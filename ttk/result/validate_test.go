@@ -34,7 +34,7 @@ func TestValidatorNamesEachBrokenRule(t *testing.T) {
 			v.(*Result).Median.Dead.Rows = rows[:len(rows)-1]
 		}},
 		{RuleIdentity, "four-minute", func(v any) { v.(*Result).Averaged.Dead.States[0].ExpectedDamage *= 1.01 }},
-		{RuleIdentity, "not-killed", func(v any) { v.(*Result).Averaged.Dead.AddedDamage *= 0.99 }},
+		{RuleIdentity, "not-killed", func(v any) { v.(*Result).Averaged.Dead.States[0].Seconds *= 0.99 }},
 		{RuleSplit, "boss", func(v any) { v.(*Result).Averaged.Dead.Splits[0].Shares[0].ShareFraction += 0.1 }},
 		{RuleBuckets, "boss", func(v any) { v.(*Result).Averaged.Buckets[1].StartSeconds += 0.5 }},
 		{RulePercentiles, "boss", func(v any) {
@@ -70,6 +70,13 @@ func TestValidatorNamesEachBrokenRule(t *testing.T) {
 		{RuleMap, "map", func(v any) { v.(*Result).Map.Lines[0].TotalSeconds += 1 }},
 		{RuleRanking, "ranking", func(v any) { v.(*Ranking).Rows[0].SavedSeconds += 1 }},
 		{RuleRanking, "boss", func(v any) { v.(*Result).Holds[0].SavedSeconds += 1 }},
+		{RuleColumns, "four-minute", func(v any) {
+			r := v.(*Result)
+			band := r.Sampled.Band
+			band.StartSeconds, band.EndSeconds = r.Averaged.Overview.StartSeconds, r.Averaged.Overview.EndSeconds
+			band.ColumnSeconds = (band.EndSeconds - band.StartSeconds) / float64(band.Columns)
+			r.Averaged.Overview.Band = &band
+		}},
 	}
 
 	for _, c := range cases {

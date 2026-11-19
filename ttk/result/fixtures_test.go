@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// TTK_FIXTURES_RECORD=1 rewrites testdata from the toy generator.
+// TTK_FIXTURES_RECORD=1 rewrites the toy-made testdata from the toy generator.
 const recordEnv = "TTK_FIXTURES_RECORD"
 
 const rankingFixture = "ranking"
@@ -39,10 +39,15 @@ func decodeStrict(data []byte, v any) error {
 	return nil
 }
 
+// engineMade fixtures are real engine results on a committed build, recorded by the engine's own test.
+var engineMade = map[string]bool{"two-hit": true, "four-minute": true, "ranged": true, "not-killed": true}
+
 func generated() map[string]any {
 	out := map[string]any{}
 	for name, r := range toyResults() {
-		out[name] = r
+		if !engineMade[name] {
+			out[name] = r
+		}
 	}
 
 	out[rankingFixture] = toyRanking()

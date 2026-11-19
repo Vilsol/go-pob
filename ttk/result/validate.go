@@ -525,6 +525,13 @@ func (c *checker) window(path string, r *Result, f *Fight, w *Window, tracks map
 		}
 	}
 
+	if w.Band != nil {
+		c.band(path+".Band", w.Band)
+		c.eq(RuleColumns, path+".Band", "Columns", float64(w.Band.Columns), float64(w.Columns))
+		c.eq(RuleIntervals, path+".Band", "StartSeconds", w.Band.StartSeconds, w.StartSeconds)
+		c.eq(RuleIntervals, path+".Band", "EndSeconds", w.Band.EndSeconds, w.EndSeconds)
+	}
+
 	if w.Account != nil {
 		if w.Account.Basis != BasisWindow {
 			c.fail(RuleIdentity, path+".Account.Basis", "%s, want %s", w.Account.Basis, BasisWindow)
@@ -575,19 +582,22 @@ func (c *checker) sampled(s *Sampled) {
 		c.fail(RulePercentiles, "Sampled.Bins", "%d runs in bins, %d killed", runs, s.KilledRuns)
 	}
 
-	b := s.Band
+	c.band("Sampled.Band", &s.Band)
+}
+
+func (c *checker) band(path string, b *Band) {
 	n := b.Columns
-	c.eq(RuleColumns, "Sampled.Band", "ColumnSeconds x Columns", b.ColumnSeconds*float64(n), b.EndSeconds-b.StartSeconds)
+	c.eq(RuleColumns, path, "ColumnSeconds x Columns", b.ColumnSeconds*float64(n), b.EndSeconds-b.StartSeconds)
 
 	bands := [][]float64{b.P5Damage, b.P25Damage, b.P50Damage, b.P75Damage, b.P95Damage}
 	for i, band := range bands {
-		c.length(fmt.Sprintf("Sampled.Band[%d]", i), len(band), n)
+		c.length(fmt.Sprintf("%s[%d]", path, i), len(band), n)
 	}
 
 	for col := range n {
 		for i := 1; i < len(bands); i++ {
 			if col < len(bands[i]) && col < len(bands[i-1]) && bands[i][col] < bands[i-1][col] {
-				c.fail(RulePercentiles, fmt.Sprintf("Sampled.Band column %d", col), "quantile %d below quantile %d", i, i-1)
+				c.fail(RulePercentiles, fmt.Sprintf("%s column %d", path, col), "quantile %d below quantile %d", i, i-1)
 			}
 		}
 	}

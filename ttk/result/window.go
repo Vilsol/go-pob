@@ -31,6 +31,8 @@ type Window struct {
 	// Account and Ledgers of the window, for a brushed window; nil in an overview.
 	Account *Account
 	Ledgers []Ledger
+	// Band is the sampled fights' pool over this window at its columns, so the band follows zoom; nil in an overview.
+	Band *Band
 }
 
 type SkillColumns struct {

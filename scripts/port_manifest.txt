@@ -739,3 +739,15 @@ ttk/enemy/monstermods/buffs.go      GO-NATIVE  stands in for the unpublished Buf
 ttk/enemy/monstermods/sheet/sheet.go GO-NATIVE  the format of the hand-written monster mod sheet for time to kill; PoB has no monster mod model
 ttk/enemy/monstermods/sheet/rows.go GO-NATIVE  hand-written behaviour of monster mods whose game rows carry no stats, for time to kill; PoB has no counterpart
 ttk/enemy/monstermods/catalogue.go  GO-NATIVE  the monster mod list for the time-to-kill page's picker; PoB has no monster mod model
+ttk/sim/engine.go                   GO-NATIVE  the time-to-kill timeline: actions, hits, flask uptime and the pool as discrete events; PoB has no time-to-kill calculation
+ttk/sim/exact.go                    GO-NATIVE  the exact hits-to-kill table of a short kill, convolved on a grid of the pool; PoB has no time-to-kill calculation
+ttk/sim/fight.go                    GO-NATIVE  turns a time-to-kill trace into the page's fight: time account, ledger and windows; PoB has no time-to-kill calculation
+ttk/sim/flask.go                    GO-NATIVE  reads the flasks a time-to-kill fight simulates, with the figures the item tooltip shows; PoB keeps every enabled flask on
+ttk/sim/levers.go                   GO-NATIVE  levers, holds and ranged-input runs of a time-to-kill result; PoB has no time-to-kill calculation
+ttk/sim/lookup.go                   GO-NATIVE  maps a time-to-kill state to the calc's outputs through the calc override, memoised across runs; PoB has no time-to-kill calculation
+ttk/sim/outputs.go                  GO-NATIVE  reads the calc outputs a time-to-kill timeline needs for one state; PoB has no time-to-kill calculation
+ttk/sim/prepare.go                  GO-NATIVE  builds a time-to-kill run from a build and an encounter; PoB has no time-to-kill calculation
+ttk/sim/runner.go                   GO-NATIVE  runs the averaged and sampled phases of a time-to-kill result; PoB has no time-to-kill calculation
+ttk/sim/trace.go                    GO-NATIVE  the pool line and per-state cells of one time-to-kill trace; PoB has no time-to-kill calculation
+ttk/sim/solver.go                   GO-NATIVE  the constant-rate cross-check of the time-to-kill timeline: pool over an uptime-weighted rate; PoB has no time-to-kill calculation
+ttk/simref/simref.go                GO-NATIVE  a fixed-step reference simulator the time-to-kill timeline is checked against; PoB has no time-to-kill calculation

@@ -462,6 +462,9 @@ type Levers struct {
 	// OnePercentSeconds is the change in dead time for 1% more damage.
 	OnePercentSeconds float64
 	Breakpoints       []Breakpoint
+	// FlippedStart re-runs the whole encounter from the other start; FlippedDeadSeconds is its dead time, 0 if not killed.
+	FlippedStart       StartState
+	FlippedDeadSeconds float64
 }
 
 type StackCap struct {
@@ -477,6 +480,9 @@ type FlaskTimes struct {
 	RefillSeconds   []float64
 	// CoverSeconds is the duration that would leave no gap before the kill.
 	CoverSeconds float64
+	// GainPerSecond is the flask's charge gain now; CoverGainPerSecond the gain that would leave no gap before the kill.
+	GainPerSecond      float64
+	CoverGainPerSecond float64
 }
 
 type Breakpoint struct {
