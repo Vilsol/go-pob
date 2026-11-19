@@ -730,3 +730,12 @@ ttk/result/window.go                GO-NATIVE  a fight reduced to the plot's col
 ttk/result/request.go               GO-NATIVE  encounter, run, trace and hold requests of the time-to-kill page; PoB has no time-to-kill calculation
 ttk/result/board.go                 GO-NATIVE  board rows, baseline summaries and ranking rows of the time-to-kill page; PoB has no time-to-kill calculation
 ttk/result/validate.go              GO-NATIVE  checks a time-to-kill result's own identities (ledger conservation, time account); there is no oracle and no Lua to cite
+ttk/enemy/monstermods/groups.go     GO-NATIVE  groups monster mods by generation type for time to kill; PoB has no monster mod model
+ttk/enemy/monstermods/tables.go     GO-NATIVE  loads monster mods and their helper monsters' skills from go-pob-data for time to kill; PoB has no counterpart
+ttk/enemy/monstermods/numeric.go    GO-NATIVE  maps monster mods' defensive stats to the enemy mods the calc reads, for time to kill; PoB has no monster mod model
+ttk/enemy/monstermods/levels.go     GO-NATIVE  reads helper skills' per-level values as ranges for time to kill; PoB has no ranged inputs
+ttk/enemy/monstermods/timed.go      GO-NATIVE  timed and triggered monster mods as scheduled enemy states for time to kill; PoB has no time axis
+ttk/enemy/monstermods/buffs.go      GO-NATIVE  stands in for the unpublished BuffDefinitions table for time to kill; PoB has no counterpart
+ttk/enemy/monstermods/sheet/sheet.go GO-NATIVE  the format of the hand-written monster mod sheet for time to kill; PoB has no monster mod model
+ttk/enemy/monstermods/sheet/rows.go GO-NATIVE  hand-written behaviour of monster mods whose game rows carry no stats, for time to kill; PoB has no counterpart
+ttk/enemy/monstermods/catalogue.go  GO-NATIVE  the monster mod list for the time-to-kill page's picker; PoB has no monster mod model

@@ -1,0 +1,1708 @@
+{
+	"version": "3.30",
+	"rows": {
+		"MonsterModAbyssMeteors": {
+			"helper": "Metadata/Monsters/AbyssTwoLeague/MeteorDaemon",
+			"skills": [
+				{
+					"id": "SOAbyssalMeteorSpawn",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0
+						}
+					]
+				},
+				{
+					"id": "GTAbyssalMeteorTriple",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 10000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModAbyssalDonut": {
+			"helper": "Metadata/Monsters/AbyssTwoLeague/AbyssalDonutDaemon",
+			"skills": [
+				{
+					"id": "EASAbyssalDonutActivate",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0
+						}
+					]
+				}
+			]
+		},
+		"MonsterModAbyssalGround": {
+			"helper": "Metadata/Monsters/AbyssTwoLeague/AbyssalGroundDaemon"
+		},
+		"MonsterModAbyssalVolcano": {
+			"helper": "Metadata/Monsters/AbyssTwoLeague/AbyssalVolcanoDaemon",
+			"skills": [
+				{
+					"id": "MMSAbyssalVolcanoMortarProj",
+					"constant": [
+						"projectile_spread_radius=10"
+					],
+					"flags": [
+						"base_is_projectile",
+						"base_deal_no_damage",
+						"always_pierce"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0
+						}
+					]
+				}
+			]
+		},
+		"MonsterModApplyRandomMark": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/DeadeyeDaemon",
+			"skills": [
+				{
+					"id": "ArchnemesisPoachersMark",
+					"constant": [
+						"base_skill_effect_duration=8800",
+						"base_additional_physical_damage_reduction_%=-20",
+						"life_granted_when_hit_by_attacks=9",
+						"mana_granted_when_hit_by_attacks=9",
+						"chance_to_grant_frenzy_charge_on_death_%=100",
+						"active_skill_area_of_effect_radius_+%_final=24"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 12000
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisAssassinsMark",
+					"constant": [
+						"base_skill_effect_duration=8800",
+						"enemy_additional_critical_strike_multiplier_against_self=44",
+						"enemy_additional_critical_strike_chance_against_self=150",
+						"life_granted_when_killed=22",
+						"mana_granted_when_killed=22",
+						"chance_to_grant_power_charge_on_death_%=100",
+						"active_skill_area_of_effect_radius_+%_final=24"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 12000
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisWarlordsMark",
+					"constant": [
+						"base_skill_effect_duration=4000",
+						"enemy_chance_to_double_stun_duration_%_vs_self=40",
+						"life_leech_on_any_damage_when_hit_by_attack_permyriad=200",
+						"mana_leech_on_any_damage_when_hit_by_attack_permyriad=200",
+						"chance_to_grant_endurance_charge_on_death_%=100",
+						"active_skill_area_of_effect_radius_+%_final=24"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 12000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModAstralDaemon": {
+			"helper": "Metadata/Monsters/FaridunLeague/FaridunAstralDaemon",
+			"skills": [
+				{
+					"id": "EASTriggerDonutFaridunAstralDaemon",
+					"flags": [
+						"action_attack_or_cast_time_uses_animation_length"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 8000
+						}
+					]
+				},
+				{
+					"id": "GSFaridunAstralDaemonInitialImpact",
+					"flags": [
+						"is_area_damage"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_physical_damage=1.2",
+								"spell_maximum_base_physical_damage=1.6"
+							]
+						}
+					]
+				},
+				{
+					"id": "GSFaridunAstralDaemonDonutImpact",
+					"flags": [
+						"is_area_damage"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_physical_damage=1.2",
+								"spell_maximum_base_physical_damage=1.6"
+							]
+						}
+					]
+				},
+				{
+					"id": "GTFaridunAstralDaemonSlowMines",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 10000
+						}
+					]
+				},
+				{
+					"id": "SOFaridunAstralDaemonMine",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0
+						}
+					]
+				},
+				{
+					"id": "GSFaridunAstralDaemonTimeMineExplosion",
+					"constant": [
+						"base_skill_effect_duration=4000"
+					],
+					"flags": [
+						"is_area_damage"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_physical_damage=0.8",
+								"spell_maximum_base_physical_damage=1.2"
+							]
+						}
+					]
+				},
+				{
+					"id": "MMSFaridunAstralDaemonMortarProjectile",
+					"flags": [
+						"is_area_damage",
+						"base_is_projectile"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 3000,
+							"stats": [
+								"spell_minimum_base_physical_damage=0.8",
+								"spell_maximum_base_physical_damage=1.2"
+							]
+						}
+					]
+				},
+				{
+					"id": "GSFaridunAstralDaemonExplosion",
+					"flags": [
+						"is_area_damage",
+						"action_attack_or_cast_time_uses_animation_length"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_physical_damage=0.8",
+								"spell_maximum_base_physical_damage=1.2"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModBurningGroundTrail": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/FlameWalkerDaemon",
+			"skills": [
+				{
+					"id": "CGEArchnemesisFlameWalkerGround",
+					"constant": [
+						"active_skill_area_of_effect_radius_+%_final=-35",
+						"base_skill_effect_duration=6000"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0,
+							"stats": [
+								"base_fire_damage_to_deal_per_minute=5"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModChilledGroundTrail": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/FrostWalkerDaemon",
+			"skills": [
+				{
+					"id": "CGEArchnemesisFrostWalkerGround",
+					"constant": [
+						"active_skill_area_of_effect_radius_+%_final=-35",
+						"base_skill_effect_duration=6000"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0,
+							"stats": [
+								"base_cold_damage_to_deal_per_minute=5"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModConsecratedGround": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/ConsecrateDaemon",
+			"skills": [
+				{
+					"id": "ArchnemesisConsecrate",
+					"constant": [
+						"base_skill_effect_duration=6000",
+						"life_regeneration_rate_per_minute_%=120",
+						"active_skill_area_of_effect_radius_+%_final=30"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 6000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModDetonateCorpses": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/CorpseExploderDaemon",
+			"skills": [
+				{
+					"id": "MonsterDetonateDeadArchnemesis",
+					"constant": [
+						"corpse_explosion_monster_life_%=1",
+						"base_skill_effect_duration=2000",
+						"upheaval_number_of_spikes=1",
+						"active_skill_area_of_effect_radius_+%_final=-30",
+						"base_sanctum_damage=15"
+					],
+					"flags": [
+						"is_area_damage"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_physical_damage=0.8",
+								"spell_maximum_base_physical_damage=1.2"
+							]
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisDesecrate",
+					"constant": [
+						"desecrate_number_of_corpses_to_create=4",
+						"desecrate_corpse_level=100",
+						"base_cast_speed_+%=65",
+						"desecrate_maximum_number_of_corpses=25",
+						"active_skill_area_of_effect_radius_+%_final=100"
+					],
+					"flags": [
+						"is_area_damage"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0
+						}
+					]
+				},
+				{
+					"id": "GTArchnemesisMassDesecrate",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 10000
+						}
+					]
+				},
+				{
+					"id": "GTArchnemesisMassDesecrateMagic",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 10000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModEmpoweringMinions": {
+			"helper": ""
+		},
+		"MonsterModFireMortar": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/BombardierDaemon",
+			"skills": [
+				{
+					"id": "GTArchnemesisBombardmentSmall",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 6000
+						}
+					]
+				},
+				{
+					"id": "GTArchnemesisBombardmentMedium",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 6000
+						}
+					]
+				},
+				{
+					"id": "GTArchnemesisBombardmentLarge",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 6000
+						}
+					]
+				},
+				{
+					"id": "MMSArchnemesisBombardier",
+					"constant": [
+						"base_sanctum_damage=8"
+					],
+					"flags": [
+						"is_area_damage",
+						"base_is_projectile",
+						"projectile_uses_contact_position",
+						"use_scaled_contact_offset"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModFlameBeacon": {
+			"helper": ""
+		},
+		"MonsterModFleeing": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/TricksterDaemon",
+			"skills": [
+				{
+					"id": "ArchnemesisFrostWall",
+					"constant": [
+						"base_skill_effect_duration=2500",
+						"wall_expand_delay_ms=150",
+						"wall_maximum_length=48",
+						"spell_maximum_action_distance_+%=40"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 1500,
+							"stats": [
+								"spell_minimum_base_cold_damage=0.8",
+								"spell_maximum_base_cold_damage=1.2"
+							]
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisFrostWallMagic",
+					"constant": [
+						"base_skill_effect_duration=2500",
+						"wall_expand_delay_ms=150",
+						"wall_maximum_length=36",
+						"spell_maximum_action_distance_+%=40"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 2500,
+							"stats": [
+								"spell_minimum_base_cold_damage=0.8",
+								"spell_maximum_base_cold_damage=1.2"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModFrenzied": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/RampageDaemon"
+		},
+		"MonsterModFrostBeacon": {
+			"helper": ""
+		},
+		"MonsterModGainCharges": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/ChargeGeneratorDaemon",
+			"skills": [
+				{
+					"id": "EASArchnemesisChargeGeneration",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 3000
+						}
+					]
+				},
+				{
+					"id": "EASArchnemesisChargeGenerationMagic",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 3000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModGraspingVines": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/ArchnemesisGraspingVinesDaemon",
+			"skills": [
+				{
+					"id": "AddSpecialBuffToTargetArchnemesisGraspingVines",
+					"constant": [
+						"grasping_vines_movement_speed_+%_final=-5",
+						"grasping_vines_initial_stack_count=5",
+						"grasping_vines_variation=5",
+						"%_of_life_to_take_as_chaos_damage_on_using_a_travel_skill=0",
+						"%_of_energy_shield_to_take_as_chaos_damage_on_using_a_travel_skill=0"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 3000,
+							"stats": [
+								"base_chaos_damage_taken_per_minute=1",
+								"your_travel_skills_are_disabled=0"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModHealingAura": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/RejuvenatorDaemon",
+			"skills": [
+				{
+					"id": "EGArchnemesisRejuvenation",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0
+						}
+					]
+				},
+				{
+					"id": "EGArchnemesisRejuvenationDebuff",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0
+						}
+					]
+				},
+				{
+					"id": "EASArchnemesisRejuvenatingChargeUp",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 8000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModHeraldingMinionTotems": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/ObeliskSpawnerDaemon"
+		},
+		"MonsterModHexingEffigy": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/HexPoleSpawnerDaemon",
+			"skills": [
+				{
+					"id": "SSMArchnemesisHexerPole",
+					"constant": [
+						"number_of_monsters_to_summon=1",
+						"alternate_minion=592"
+					],
+					"flags": [
+						"summoned_monsters_are_minions",
+						"monster_no_drops_or_experience",
+						"minion_dies_when_parent_dies",
+						"minion_dies_when_parent_deleted"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisTemporalChains",
+					"constant": [
+						"base_skill_effect_duration=5000",
+						"temporal_chains_action_speed_+%_final=-20",
+						"buff_time_passed_+%_other_than_temporal_chains=-25",
+						"temporal_chains_action_speed_+%_vs_rare_or_unique_final=-20"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 3000
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisEnfeeble",
+					"constant": [
+						"base_skill_effect_duration=5000",
+						"accuracy_rating_+%=-40",
+						"enfeeble_damage_+%_final=-40",
+						"enfeeble_damage_+%_vs_rare_or_unique_final=-15"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 3000
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisVulnerability",
+					"constant": [
+						"base_skill_effect_duration=5000",
+						"physical_damage_taken_+%=25",
+						"receive_bleeding_chance_%_when_hit_by_attack=25"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 3000
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisPunishment",
+					"constant": [
+						"base_skill_effect_duration=5000",
+						"damage_taken_+%_on_low_life=70",
+						"debilitate_self_for_x_milliseconds_on_hit=2000"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 3000
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisElementalWeakness",
+					"constant": [
+						"base_skill_effect_duration=5000",
+						"base_resist_all_elements_%=-30"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 3000
+						}
+					]
+				},
+				{
+					"id": "EASArchnemesisHexPoleSpawnerCurseZone",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 3000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModIcePrison": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/GlacialCageDaemon",
+			"skills": [
+				{
+					"id": "ArchnemesisGlacialCage",
+					"constant": [
+						"base_skill_effect_duration=5000",
+						"wall_maximum_length=315",
+						"active_skill_area_of_effect_radius_+%_final=50"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 10000
+						}
+					]
+				},
+				{
+					"id": "SOArchnemesisGlacialCageAura",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0
+						}
+					]
+				},
+				{
+					"id": "CGEArchnemesisGlacialCageChilledGround",
+					"constant": [
+						"active_skill_chill_effect_+%_final=200",
+						"base_skill_effect_duration=3000"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0
+						}
+					]
+				}
+			]
+		},
+		"MonsterModLightlessWell": {
+			"helper": "Metadata/Monsters/AbyssTwoLeague/LightlessWellDaemon",
+			"skills": [
+				{
+					"id": "SOLightlessWellSpawn",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 0
+						}
+					]
+				}
+			]
+		},
+		"MonsterModLightningBeacon": {
+			"helper": ""
+		},
+		"MonsterModMagmaBarrier": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/FlameBubbleDaemon_",
+			"skills": [
+				{
+					"id": "ArchnemesisBubbleShield",
+					"constant": [
+						"quick_guard_damage_absorbed_%=90",
+						"base_skill_effect_duration=2000",
+						"base_sanctum_damage=50"
+					],
+					"flags": [
+						"is_area_damage"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=90"
+							]
+						},
+						{
+							"level": 2,
+							"requirement": 45,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=7500"
+							]
+						},
+						{
+							"level": 3,
+							"requirement": 46,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=7800"
+							]
+						},
+						{
+							"level": 4,
+							"requirement": 67,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=30000"
+							]
+						},
+						{
+							"level": 5,
+							"requirement": 68,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=50000"
+							]
+						},
+						{
+							"level": 6,
+							"requirement": 84,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=850000"
+							]
+						}
+					]
+				},
+				{
+					"id": "ArchnemesisBubbleShieldPlayer",
+					"constant": [
+						"quick_guard_damage_absorbed_%=90",
+						"base_skill_effect_duration=2000"
+					],
+					"flags": [
+						"is_area_damage"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=50"
+							]
+						},
+						{
+							"level": 2,
+							"requirement": 45,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=1800"
+							]
+						},
+						{
+							"level": 3,
+							"requirement": 46,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=1900"
+							]
+						},
+						{
+							"level": 4,
+							"requirement": 67,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=4000"
+							]
+						},
+						{
+							"level": 5,
+							"requirement": 68,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=4100"
+							]
+						},
+						{
+							"level": 6,
+							"requirement": 84,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_fire_damage=0.8",
+								"spell_maximum_base_fire_damage=1.2",
+								"quick_guard_damage_absorb_limit=6000"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModManaSiphonAura": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/ManaDonutDaemon",
+			"skills": [
+				{
+					"id": "ArchnemesisManaDonut",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0,
+							"stats": [
+								"base_lightning_damage_to_deal_per_minute=10",
+								"mana_degeneration_per_minute_%=600",
+								"base_sanctum_damage_to_deal_per_minute=600"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModMirrorImage": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/MirrorImageDaemon",
+			"skills": [
+				{
+					"id": "EASArchnemesisCreateClones",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 8000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModRevivesMinions": {
+			"helper": ""
+		},
+		"MonsterModShockedGroundTrail": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/LightningWalkerDaemon",
+			"skills": [
+				{
+					"id": "CGEArchnemesisLightningWalkerGround",
+					"constant": [
+						"shocked_ground_base_magnitude_override=30",
+						"ground_lightning_art_variation=6",
+						"active_skill_area_of_effect_radius_+%_final=-35",
+						"base_skill_effect_duration=6000"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0
+						}
+					]
+				}
+			]
+		},
+		"MonsterModShroudWalker": {
+			"helper": "Metadata/Monsters/Daemon/NemesisDaemonSmokeDaemon",
+			"skills": [
+				{
+					"id": "NemesisDaemonSmokeMine",
+					"constant": [
+						"base_skill_effect_duration=3000",
+						"base_movement_velocity_+%=20",
+						"active_skill_area_of_effect_radius_+%_final=10"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 3000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModSkeletonZombieSummons": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/NecromancerDaemon",
+			"skills": [
+				{
+					"id": "NemesisDaemonSummonSkeleton",
+					"constant": [
+						"number_of_melee_skeletons_to_summon=2",
+						"base_number_of_skeletons_allowed=8",
+						"base_skill_effect_duration=30000",
+						"active_skill_elemental_damage_+%_final=-50",
+						"alternate_minion=1"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 4,
+							"cooldownMs": 0
+						},
+						{
+							"level": 2,
+							"requirement": 8,
+							"cooldownMs": 0
+						},
+						{
+							"level": 3,
+							"requirement": 11,
+							"cooldownMs": 0
+						},
+						{
+							"level": 4,
+							"requirement": 15,
+							"cooldownMs": 0
+						},
+						{
+							"level": 5,
+							"requirement": 20,
+							"cooldownMs": 0
+						},
+						{
+							"level": 6,
+							"requirement": 28,
+							"cooldownMs": 0
+						},
+						{
+							"level": 7,
+							"requirement": 29,
+							"cooldownMs": 0
+						},
+						{
+							"level": 8,
+							"requirement": 31,
+							"cooldownMs": 0
+						},
+						{
+							"level": 9,
+							"requirement": 32,
+							"cooldownMs": 0
+						},
+						{
+							"level": 10,
+							"requirement": 34,
+							"cooldownMs": 0
+						},
+						{
+							"level": 11,
+							"requirement": 37,
+							"cooldownMs": 0
+						},
+						{
+							"level": 12,
+							"requirement": 40,
+							"cooldownMs": 0
+						},
+						{
+							"level": 13,
+							"requirement": 42,
+							"cooldownMs": 0
+						},
+						{
+							"level": 14,
+							"requirement": 44,
+							"cooldownMs": 0
+						},
+						{
+							"level": 15,
+							"requirement": 50,
+							"cooldownMs": 0
+						},
+						{
+							"level": 16,
+							"requirement": 51,
+							"cooldownMs": 0
+						},
+						{
+							"level": 17,
+							"requirement": 52,
+							"cooldownMs": 0
+						},
+						{
+							"level": 18,
+							"requirement": 63,
+							"cooldownMs": 0
+						},
+						{
+							"level": 19,
+							"requirement": 65,
+							"cooldownMs": 0
+						},
+						{
+							"level": 20,
+							"requirement": 66,
+							"cooldownMs": 0
+						},
+						{
+							"level": 21,
+							"requirement": 67,
+							"cooldownMs": 0
+						},
+						{
+							"level": 22,
+							"requirement": 68,
+							"cooldownMs": 0
+						},
+						{
+							"level": 23,
+							"requirement": 69,
+							"cooldownMs": 0
+						},
+						{
+							"level": 24,
+							"requirement": 70,
+							"cooldownMs": 0
+						},
+						{
+							"level": 25,
+							"requirement": 71,
+							"cooldownMs": 0
+						},
+						{
+							"level": 26,
+							"requirement": 72,
+							"cooldownMs": 0
+						},
+						{
+							"level": 27,
+							"requirement": 73,
+							"cooldownMs": 0
+						},
+						{
+							"level": 28,
+							"requirement": 74,
+							"cooldownMs": 0
+						},
+						{
+							"level": 29,
+							"requirement": 75,
+							"cooldownMs": 0
+						},
+						{
+							"level": 30,
+							"requirement": 76,
+							"cooldownMs": 0
+						},
+						{
+							"level": 31,
+							"requirement": 77,
+							"cooldownMs": 0
+						},
+						{
+							"level": 32,
+							"requirement": 78,
+							"cooldownMs": 0
+						},
+						{
+							"level": 33,
+							"requirement": 79,
+							"cooldownMs": 0
+						},
+						{
+							"level": 34,
+							"requirement": 80,
+							"cooldownMs": 0
+						},
+						{
+							"level": 35,
+							"requirement": 81,
+							"cooldownMs": 0
+						},
+						{
+							"level": 36,
+							"requirement": 82,
+							"cooldownMs": 0
+						},
+						{
+							"level": 37,
+							"requirement": 83,
+							"cooldownMs": 0
+						},
+						{
+							"level": 38,
+							"requirement": 84,
+							"cooldownMs": 0
+						}
+					]
+				},
+				{
+					"id": "TalismanDaemonRaiseZombie",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 3,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=10",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=1"
+							]
+						},
+						{
+							"level": 2,
+							"requirement": 5,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=10",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=2"
+							]
+						},
+						{
+							"level": 3,
+							"requirement": 6,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=10",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=3"
+							]
+						},
+						{
+							"level": 4,
+							"requirement": 8,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=10",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=4"
+							]
+						},
+						{
+							"level": 5,
+							"requirement": 10,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=10",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=5"
+							]
+						},
+						{
+							"level": 6,
+							"requirement": 13,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=10",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=6"
+							]
+						},
+						{
+							"level": 7,
+							"requirement": 17,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=10",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=7"
+							]
+						},
+						{
+							"level": 8,
+							"requirement": 20,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=8"
+							]
+						},
+						{
+							"level": 9,
+							"requirement": 24,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=9"
+							]
+						},
+						{
+							"level": 10,
+							"requirement": 27,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=10"
+							]
+						},
+						{
+							"level": 11,
+							"requirement": 29,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=11"
+							]
+						},
+						{
+							"level": 12,
+							"requirement": 35,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=4",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=12"
+							]
+						},
+						{
+							"level": 13,
+							"requirement": 42,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=6",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=13"
+							]
+						},
+						{
+							"level": 14,
+							"requirement": 49,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=6",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=14"
+							]
+						},
+						{
+							"level": 15,
+							"requirement": 51,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=6",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=15"
+							]
+						},
+						{
+							"level": 16,
+							"requirement": 58,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=6",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=0",
+								"base_actor_scale_+%=16"
+							]
+						},
+						{
+							"level": 17,
+							"requirement": 64,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=6",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=17"
+							]
+						},
+						{
+							"level": 18,
+							"requirement": 65,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=6",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=18"
+							]
+						},
+						{
+							"level": 19,
+							"requirement": 66,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=6",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=19"
+							]
+						},
+						{
+							"level": 20,
+							"requirement": 67,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=6",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=20"
+							]
+						},
+						{
+							"level": 21,
+							"requirement": 68,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=6",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=21"
+							]
+						},
+						{
+							"level": 22,
+							"requirement": 69,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=8",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=22"
+							]
+						},
+						{
+							"level": 23,
+							"requirement": 70,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=8",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=23"
+							]
+						},
+						{
+							"level": 24,
+							"requirement": 71,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=8",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=24"
+							]
+						},
+						{
+							"level": 25,
+							"requirement": 72,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=8",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=25"
+							]
+						},
+						{
+							"level": 26,
+							"requirement": 73,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=8",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=26"
+							]
+						},
+						{
+							"level": 27,
+							"requirement": 74,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=8",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=27"
+							]
+						},
+						{
+							"level": 28,
+							"requirement": 75,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=8",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=28"
+							]
+						},
+						{
+							"level": 29,
+							"requirement": 76,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=8",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=29"
+							]
+						},
+						{
+							"level": 30,
+							"requirement": 77,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=10",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=30"
+							]
+						},
+						{
+							"level": 31,
+							"requirement": 78,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=10",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=31"
+							]
+						},
+						{
+							"level": 32,
+							"requirement": 79,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=10",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=32"
+							]
+						},
+						{
+							"level": 33,
+							"requirement": 80,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=10",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=33"
+							]
+						},
+						{
+							"level": 34,
+							"requirement": 81,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=10",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=34"
+							]
+						},
+						{
+							"level": 35,
+							"requirement": 82,
+							"cooldownMs": 0,
+							"stats": [
+								"base_number_of_zombies_allowed=10",
+								"active_skill_minion_damage_+%_final=50",
+								"active_skill_minion_life_+%_final=40",
+								"base_actor_scale_+%=35"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModStormHerald": {
+			"helper": "Metadata/Monsters/Daemon/NemesisDaemonLightningStorm",
+			"skills": [
+				{
+					"id": "NemesisDaemonLightningStorm",
+					"constant": [
+						"base_skill_effect_duration=5600",
+						"fire_storm_fireball_delay_ms=350",
+						"base_chance_to_shock_%=10",
+						"firestorm_base_area_of_effect_+%=-49",
+						"base_sanctum_damage=5",
+						"active_skill_base_area_of_effect_radius=10"
+					],
+					"flags": [
+						"is_area_damage"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 4,
+							"cooldownMs": 0,
+							"stats": [
+								"spell_minimum_base_lightning_damage=0.5",
+								"spell_maximum_base_lightning_damage=1.5"
+							]
+						}
+					]
+				}
+			]
+		},
+		"MonsterModStrongerMinions": {
+			"helper": ""
+		},
+		"MonsterModSummonEffigy": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/ArchnemesisVoodooDollDaemon",
+			"skills": [
+				{
+					"id": "SSMArchnemesisVoodoDoll",
+					"constant": [
+						"alternate_minion=599",
+						"number_of_monsters_to_summon=1",
+						"summon_specific_monsters_radius_+%=-90"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 10000
+						}
+					]
+				}
+			]
+		},
+		"MonsterModUberMapShaperTouched": {
+			"helper": "Metadata/Monsters/Daemon/UberMapShaperDaemonSpawner",
+			"skills": [
+				{
+					"id": "SSMUberMapDaemonShaper",
+					"constant": [
+						"number_of_monsters_to_summon=1",
+						"alternate_minion=653",
+						"summon_specific_monsters_radius_+%=-50"
+					],
+					"flags": [
+						"summoned_monsters_are_minions",
+						"monster_no_drops_or_experience",
+						"minion_dies_when_parent_dies",
+						"minion_dies_when_parent_deleted"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 0
+						}
+					]
+				}
+			]
+		},
+		"MonsterModVolatileFlameblood": {
+			"helper": "Metadata/Monsters/Daemon/Archnemesis/VolatileFlamebloodDaemon_",
+			"skills": [
+				{
+					"id": "GTArchnemesisFireVolatiles",
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 0,
+							"cooldownMs": 9000
+						}
+					]
+				},
+				{
+					"id": "SSMArchnemesisFireVolatile",
+					"constant": [
+						"alternate_minion=601",
+						"number_of_monsters_to_summon=1",
+						"summon_specific_monsters_radius_+%=-99"
+					],
+					"flags": [
+						"summoned_monsters_are_minions",
+						"monster_no_drops_or_experience"
+					],
+					"levels": [
+						{
+							"level": 1,
+							"requirement": 1,
+							"cooldownMs": 6000
+						}
+					]
+				}
+			]
+		}
+	}
+}
