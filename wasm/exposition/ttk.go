@@ -34,6 +34,7 @@ func TtkExports(r bind.Registry) {
 	r.Type(result.RankRequest{}, bind.Plain())
 	r.Type(result.PreviewRequest{}, bind.Plain())
 	r.Type(api.FixtureFile{}, bind.Plain())
+	r.Type(api.RankSimulate{}, bind.Plain())
 
 	r.Type(enemy.Encounter{}, bind.Plain())
 	r.Type(enemy.Enemy{}, bind.Plain())
@@ -50,11 +51,13 @@ func TtkExports(r bind.Registry) {
 	r.Func(TtkResult, bind.PlainResult())
 	r.Func(TtkCancel)
 	r.Func(TtkTrace, bind.PlainResult(), bind.AsPromise())
+	r.Func(TtkTraceAgainst, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkSeed, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkHold, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkRank)
 	r.Func(TtkRankStep, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkCancelRank)
+	r.Func(TtkRankSimulate)
 	r.Func(TtkPreview, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkStockEnemies, bind.PlainResult())
 	r.Func(TtkMonsterMods, bind.PlainResult(), bind.AsPromise())
@@ -113,6 +116,11 @@ func TtkTrace(q result.TraceQuery) (*result.Window, error) {
 	return ttk.Trace(q) //nolint:wrapcheck
 }
 
+// TtkTraceAgainst is TtkTrace with the ghosts of run baseline's averaged fight over the window's columns.
+func TtkTraceAgainst(q result.TraceQuery, baseline string) (*result.Window, error) {
+	return ttk.TraceAgainst(q, baseline) //nolint:wrapcheck
+}
+
 func TtkSeed(req result.SeedRequest) (*result.Fight, error) {
 	return ttk.Seed(req) //nolint:wrapcheck
 }
@@ -131,6 +139,11 @@ func TtkRankStep(run string, budgetMs int) (api.RankStep, error) {
 
 func TtkCancelRank(req result.CancelRequest) {
 	ttk.CancelRank(req)
+}
+
+// TtkRankSimulate asks a ranking to run estimated rows on the timeline; TtkRankStep runs them.
+func TtkRankSimulate(req api.RankSimulate) error {
+	return ttk.RankSimulate(req) //nolint:wrapcheck
 }
 
 func TtkPreview(build *pob.PathOfBuilding, req result.PreviewRequest) (*result.BoardPreview, error) {

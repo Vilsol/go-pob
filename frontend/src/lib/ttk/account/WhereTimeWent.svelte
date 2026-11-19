@@ -18,6 +18,7 @@
     timeScale,
     brushed,
     baseline,
+    brushedBaseline,
     lit,
     holds,
     holding,
@@ -52,7 +53,8 @@
   const plain = $derived(basis === 'dead' && !windowed && !byPhase);
   // the baseline's rows for the view shown, keyed as the bars are: TTK or TTL by cause, or per bucket by phase
   const ghosts = $derived.by(() => {
-    if (!baseline || windowed) return new Map<string, number>();
+    if (windowed) return new Map((brushedBaseline?.Account?.Rows ?? []).map((c) => [c.Cause, c.Seconds] as const));
+    if (!baseline) return new Map<string, number>();
     if (byPhase) {
       const at = (label: string) => (shown?.Buckets ?? []).findIndex((b) => b.Label === label);
       return new Map((baseline.BucketCauses ?? []).filter((c) => at(c.Bucket) >= 0).map((c) => [`${c.Cause}@${at(c.Bucket)}`, c.Seconds] as const));

@@ -157,14 +157,26 @@ func TestNotSimulatedStatesSayWhy(t *testing.T) {
 			if o.ConfigOption == option {
 				found = true
 
-				if o.Simulated || !strings.Contains(o.Label, why) {
-					t.Errorf("%s: simulated %v, %q does not say %q", option, o.Simulated, o.Label, why)
+				if o.Simulated || !strings.Contains(o.Why, why) {
+					t.Errorf("%s: simulated %v, %q does not say %q", option, o.Simulated, o.Why, why)
 				}
 			}
 		}
 
 		if !found {
 			t.Errorf("%s is not in the list", option)
+		}
+	}
+
+	pack, err := PreparePack(loadBuild(t, committedBuild("3.xml")), testSetup(), []PackMember{{Label: "Brute", Enemy: testBoss(1e6), Count: 3}}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Every state left unsimulated says why, and no simulated one carries a reason.
+	for _, o := range append(req.Owned, pack.Owned...) {
+		if o.Simulated == (o.Why != "") {
+			t.Errorf("%s %q: simulated %v, why %q", o.ID, o.Label, o.Simulated, o.Why)
 		}
 	}
 }

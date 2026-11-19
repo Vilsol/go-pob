@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"sort"
 	"time"
 
 	"github.com/Vilsol/go-pob/pob"
@@ -24,8 +23,10 @@ type Sim struct {
 	// cache keeps calc outputs across runs, keyed by build, enemy and state.
 	cache *sim.Cache
 	runs  map[string]*simRun
-	// whatIfs lists a ranking's what-ifs; tests shorten it.
+	// whatIfs lists a ranking's what-ifs; tests shorten it. rankTop is how many of the best estimates a ranking
+	// runs first, 0 for the engine's default; tests lower it.
 	whatIfs func(b *pob.PathOfBuilding, categories []string) []sim.WhatIf
+	rankTop int
 }
 
 func NewSim(t Tables) *Sim {
@@ -232,6 +233,35 @@ func (s *Sim) Trace(q result.TraceQuery) (*result.Window, error) {
 	return &w, nil
 }
 
+func (s *Sim) TraceAgainst(q result.TraceQuery, baseline string) (*result.Window, error) {
+	ses, err := s.session(q.Fight.Run)
+	if err != nil {
+		return nil, err
+	}
+	var w result.Window
+	base, _ := s.session(baseline)
+	switch one := ses.(type) {
+	case *sim.Session:
+		if b, ok := base.(*sim.Session); ok {
+			w, err = one.WindowWithBaseline(q, b)
+		} else {
+			w, err = one.Window(q)
+		}
+	case *sim.PackSession:
+		if b, ok := base.(*sim.PackSession); ok {
+			w, err = one.WindowWithBaseline(q, b)
+		} else {
+			w, err = one.Window(q)
+		}
+	default:
+		w, err = ses.Window(q)
+	}
+	if err != nil {
+		return nil, err //nolint:wrapcheck
+	}
+	return &w, nil
+}
+
 func (s *Sim) Seed(req result.SeedRequest) (*result.Fight, error) {
 	ses, err := s.session(req.Run)
 	if err != nil {
@@ -269,70 +299,6 @@ func whatIfs(b *pob.PathOfBuilding, categories []string) []sim.WhatIf {
 	return slices.DeleteFunc(all, func(w sim.WhatIf) bool { return !slices.Contains(categories, w.Category) })
 }
 
-// simRanking ranks what-ifs on a finished run's averaged fight. Its first step lists the what-ifs;
-// each later step ranks as many as fit its budget.
-type simRanking struct {
-	list    func(b *pob.PathOfBuilding, categories []string) []sim.WhatIf
-	b       *pob.PathOfBuilding
-	run     *simRun
-	cats    []string
-	whatIfs []sim.WhatIf
-	listed  bool
-	out     *result.Ranking
-	err     error
-}
-
-func (k *simRanking) rank(ws []sim.WhatIf, opt sim.RankOptions) (*result.Ranking, error) {
-	if k.run.pack != nil {
-		return sim.RankPack(k.run.pack, ws, opt) //nolint:wrapcheck
-	}
-	return sim.Rank(k.run.req, ws, opt) //nolint:wrapcheck
-}
-
-func (k *simRanking) Step(budget time.Duration) bool {
-	if k.err != nil {
-		return true
-	}
-	if !k.listed {
-		k.listed = true
-		k.whatIfs = k.list(k.b, k.cats)
-		k.out = &result.Ranking{Encounter: k.run.saved.Name, Total: len(k.whatIfs), Solver: result.SolverTimeline}
-		if len(k.whatIfs) > 0 {
-			return false
-		}
-	}
-	stop := make(chan struct{})
-	deadline := time.Now().Add(budget)
-	opt := sim.RankOptions{Cancel: stop, Progress: func(int, int) {
-		if stop != nil && time.Now().After(deadline) {
-			close(stop)
-			stop = nil
-		}
-	}}
-	got, err := k.rank(k.whatIfs[k.out.Done:], opt)
-	if err != nil && !errors.Is(err, sim.ErrCancelled) {
-		k.err = err
-		return true
-	}
-	if k.out.Done == 0 {
-		k.out.BaseDeadSeconds, k.out.BaseExpectedHits, k.out.Solver = got.BaseDeadSeconds, got.BaseExpectedHits, got.Solver
-	}
-	k.out.Rows = append(k.out.Rows, got.Rows...)
-	sort.SliceStable(k.out.Rows, func(i, j int) bool { return k.out.Rows[i].SavedSeconds > k.out.Rows[j].SavedSeconds })
-	k.out.Done += got.Done
-	k.out.Calcs += got.Calcs
-	return k.out.Done >= k.out.Total
-}
-
-func (k *simRanking) Ranking() *result.Ranking {
-	if k.out == nil {
-		return &result.Ranking{Encounter: k.run.saved.Name}
-	}
-	return k.out
-}
-
-func (k *simRanking) Err() error { return k.err }
-
 // Rank ranks the tree's what-ifs on run req.Run's averaged fight, single enemy or pack.
 func (s *Sim) Rank(b *pob.PathOfBuilding, req result.RankRequest) (Ranking, error) {
 	r := s.runs[req.Run]
@@ -342,14 +308,14 @@ func (s *Sim) Rank(b *pob.PathOfBuilding, req result.RankRequest) (Ranking, erro
 	if r == nil || (r.req == nil && r.pack == nil) {
 		return nil, fmt.Errorf("%w %q that a ranking can start from", errNoRun, req.Run)
 	}
-	return &simRanking{list: s.whatIfs, b: b, run: r, cats: req.Categories}, nil
+	return &simRanking{list: s.whatIfs, b: b, run: r, cats: req.Categories, top: s.rankTop}, nil
 }
 
-// Preview runs the what-if req names, by its label, against each named encounter of saved. Map indexes and
-// encounters that cannot run are left out of the preview.
+// Preview runs the what-if req names, by its ID (a ranking row's), against each named encounter of saved. Map indexes
+// and encounters that cannot run are left out of the preview.
 func (s *Sim) Preview(b *pob.PathOfBuilding, saved []enemy.Encounter, req result.PreviewRequest) (*result.BoardPreview, error) {
 	all := s.whatIfs(b, nil)
-	i := slices.IndexFunc(all, func(w sim.WhatIf) bool { return w.Label == req.WhatIf })
+	i := slices.IndexFunc(all, func(w sim.WhatIf) bool { return w.ID == req.WhatIf })
 	if i < 0 {
 		return nil, fmt.Errorf("no what-if %q", req.WhatIf)
 	}

@@ -249,7 +249,7 @@ func rank(r *encounterRun, whatIfs []WhatIf, opt RankOptions) (*result.Ranking, 
 		}
 
 		row := result.RankRow{
-			WhatIf: w.Label, Category: w.Category, DeadSeconds: got.dead, SavedSeconds: base.dead - got.dead,
+			ID: w.ID, WhatIf: w.Label, Category: w.Category, DeadSeconds: got.dead, SavedSeconds: base.dead - got.dead,
 			ExpectedHits: got.hits, DeltaExpectedHits: got.hits - base.hits,
 		}
 
@@ -430,7 +430,7 @@ func (r *encounterRun) estimated(out *result.Ranking, base ranked, whatIfs []Wha
 
 		unchanged[i] = same
 		rows = append(rows, result.RankRow{
-			WhatIf: w.Label, Category: w.Category, DeadSeconds: dead, SavedSeconds: base.dead - dead,
+			ID: w.ID, WhatIf: w.Label, Category: w.Category, DeadSeconds: dead, SavedSeconds: base.dead - dead,
 			ExpectedHits: hits, DeltaExpectedHits: hits - base.hits, Estimate: true,
 		})
 		out.Done = i + 1

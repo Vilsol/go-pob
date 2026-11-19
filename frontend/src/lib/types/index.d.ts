@@ -27,6 +27,11 @@ export declare namespace api {
     readonly Name: string;
     readonly JSON: string;
   }
+  interface RankSimulate {
+    readonly Run: string;
+    readonly IDs?: Array<string>;
+    readonly Everything: boolean;
+  }
   interface BoardPlain {
     readonly Build: string;
     readonly ConfigSet: number;
@@ -67,6 +72,8 @@ export declare namespace api {
   interface RankStepPlain {
     readonly Ranking?: result.RankingPlain;
     readonly Done: boolean;
+    readonly Queued: number;
+    readonly Simulated: number;
   }
   interface StepPlain {
     readonly Progress: result.ProgressPlain;
@@ -2672,6 +2679,7 @@ export declare namespace exposition {
   function TtkMoveEncounter(line: string, from: number, to: number): Result<api.EditPlain>;
   function TtkPreview(build: pob.PathOfBuilding | undefined, req: result.PreviewRequest): Promise<Result<(result.BoardPreviewPlain | undefined)>>;
   function TtkRank(build: pob.PathOfBuilding | undefined, req: result.RankRequest): Result<void>;
+  function TtkRankSimulate(req: api.RankSimulate): Result<void>;
   function TtkRankStep(run: string, budgetMs: number): Promise<Result<api.RankStepPlain>>;
   function TtkResult(run: string): Result<(result.ResultPlain | undefined)>;
   function TtkSeed(req: result.SeedRequest): Promise<Result<(result.FightPlain | undefined)>>;
@@ -2680,6 +2688,7 @@ export declare namespace exposition {
   function TtkStockEnemies(): api.StockCataloguePlain;
   function TtkSummary(run: string): Result<result.SummaryPlain>;
   function TtkTrace(q: result.TraceQuery): Promise<Result<(result.WindowPlain | undefined)>>;
+  function TtkTraceAgainst(q: result.TraceQuery, baseline: string): Promise<Result<(result.WindowPlain | undefined)>>;
   function TtkUpdateEncounter(line: string, index: number, e: enemy.Encounter): Result<api.EditPlain>;
   function TtkUseFixtures(files: Array<api.FixtureFile> | undefined): Result<void>;
 }
@@ -4783,6 +4792,7 @@ export declare namespace result {
     readonly ConfigOption: string;
     readonly ConfigValue: string;
     readonly Track: string;
+    readonly Why: string;
   }
   interface OwnedValuePlain {
     readonly Owned: string;
@@ -4864,6 +4874,7 @@ export declare namespace result {
     readonly SwingSeconds: number;
   }
   interface RankRowPlain {
+    readonly ID: string;
     readonly WhatIf: string;
     readonly Category: string;
     readonly DeadSeconds: number;

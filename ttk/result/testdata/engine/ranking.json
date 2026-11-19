@@ -6,6 +6,7 @@
  "Total": 16,
  "Rows": [
   {
+   "ID": "node:11700",
    "WhatIf": "Melee Area of Effect and Damage",
    "Category": "tree",
    "DeadSeconds": 23.230512823904444,
@@ -24,6 +25,7 @@
    "Estimate": false
   },
   {
+   "ID": "node:10073",
    "WhatIf": "Armour and Guard Skill Cooldown Recovery",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -42,6 +44,7 @@
    "Estimate": false
   },
   {
+   "ID": "node:10661",
    "WhatIf": "Iron Reflexes",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -60,6 +63,7 @@
    "Estimate": false
   },
   {
+   "ID": "node:10843",
    "WhatIf": "Projectile Damage",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -67,17 +71,18 @@
    "ExpectedHits": 187,
    "DeltaExpectedHits": 0,
    "Breakpoint": {
-    "Label": "1% more damage removes one hit",
-    "MoreDamageFraction": 0.0050808945670723915,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.495059589158874,
-    "ToSeconds": 23.36278620653166,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:11364",
    "WhatIf": "Ailment Damage",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -96,6 +101,7 @@
    "Estimate": false
   },
   {
+   "ID": "node:11431",
    "WhatIf": "Totem Life and Physical Damage Reduction",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -103,17 +109,18 @@
    "ExpectedHits": 187,
    "DeltaExpectedHits": 0,
    "Breakpoint": {
-    "Label": "1% more damage removes one hit",
-    "MoreDamageFraction": 0.0050808945670723915,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.495059589158874,
-    "ToSeconds": 23.36278620653166,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:11678",
    "WhatIf": "Projectile Damage",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -121,17 +128,18 @@
    "ExpectedHits": 187,
    "DeltaExpectedHits": 0,
    "Breakpoint": {
-    "Label": "1% more damage removes one hit",
-    "MoreDamageFraction": 0.0050808945670723915,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.495059589158874,
-    "ToSeconds": 23.36278620653166,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:12412:remove",
    "WhatIf": "Remove Dexterity",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -139,17 +147,18 @@
    "ExpectedHits": 187,
    "DeltaExpectedHits": 0,
    "Breakpoint": {
-    "Label": "1% more damage removes one hit",
-    "MoreDamageFraction": 0.0050808945670723915,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.495059589158874,
-    "ToSeconds": 23.36278620653166,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:12769",
    "WhatIf": "Reservation Efficiency",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -157,17 +166,18 @@
    "ExpectedHits": 187,
    "DeltaExpectedHits": 0,
    "Breakpoint": {
-    "Label": "1% more damage removes one hit",
-    "MoreDamageFraction": 0.0050808945670723915,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.495059589158874,
-    "ToSeconds": 23.36278620653166,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:12926",
    "WhatIf": "Iron Grip",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -175,17 +185,18 @@
    "ExpectedHits": 187,
    "DeltaExpectedHits": 0,
    "Breakpoint": {
-    "Label": "1% more damage removes one hit",
-    "MoreDamageFraction": 0.0050808945670723915,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.495059589158874,
-    "ToSeconds": 23.36278620653166,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:1325:remove",
    "WhatIf": "Remove Golem's Blood",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -193,17 +204,18 @@
    "ExpectedHits": 187,
    "DeltaExpectedHits": 0,
    "Breakpoint": {
-    "Label": "1% more damage removes one hit",
-    "MoreDamageFraction": 0.0050808945670723915,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.495059589158874,
-    "ToSeconds": 23.36278620653166,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:13714:remove",
    "WhatIf": "Remove Life",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -211,17 +223,18 @@
    "ExpectedHits": 187,
    "DeltaExpectedHits": 0,
    "Breakpoint": {
-    "Label": "1% more damage removes one hit",
-    "MoreDamageFraction": 0.0050808945670723915,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.495059589158874,
-    "ToSeconds": 23.36278620653166,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:13922:remove",
    "WhatIf": "Remove Steadfast",
    "Category": "tree",
    "DeadSeconds": 23.495059589158874,
@@ -229,69 +242,72 @@
    "ExpectedHits": 187,
    "DeltaExpectedHits": 0,
    "Breakpoint": {
-    "Label": "1% more damage removes one hit",
-    "MoreDamageFraction": 0.0050808945670723915,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.495059589158874,
-    "ToSeconds": 23.36278620653166,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:14056:remove",
    "WhatIf": "Remove Strength",
    "Category": "tree",
-   "DeadSeconds": 23.62733297178609,
-   "SavedSeconds": -0.13227338262721489,
-   "ExpectedHits": 188,
-   "DeltaExpectedHits": 1,
+   "DeadSeconds": 23.50724243123219,
+   "SavedSeconds": -0.012182842073315214,
+   "ExpectedHits": 187.09696470268844,
+   "DeltaExpectedHits": 0.09696470268843882,
    "Breakpoint": {
-    "Label": "0% more damage removes one hit",
-    "MoreDamageFraction": 0.0004989504814147949,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 23.62733297178609,
-    "ToSeconds": 23.495059589158874,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:11489:remove",
    "WhatIf": "Remove Dagger Critical Strike Chance and Multiplier",
    "Category": "tree",
-   "DeadSeconds": 24.685520032803808,
-   "SavedSeconds": -1.190460443644934,
-   "ExpectedHits": 196,
-   "DeltaExpectedHits": 9,
+   "DeadSeconds": 24.56287785473302,
+   "SavedSeconds": -1.0678182655741466,
+   "ExpectedHits": 195.49889377401294,
+   "DeltaExpectedHits": 8.498893774012942,
    "Breakpoint": {
-    "Label": "0% more damage removes one hit",
-    "MoreDamageFraction": 0.004262211732566357,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 24.685520032803808,
-    "ToSeconds": 24.553246650176593,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   },
   {
+   "ID": "node:12795:remove",
    "WhatIf": "Remove Versatility",
    "Category": "tree",
-   "DeadSeconds": 24.817793415431023,
-   "SavedSeconds": -1.3227338262721489,
-   "ExpectedHits": 197,
-   "DeltaExpectedHits": 10,
+   "DeadSeconds": 24.675762028454486,
+   "SavedSeconds": -1.1807024392956116,
+   "ExpectedHits": 196.39735246511813,
+   "DeltaExpectedHits": 9.397352465118132,
    "Breakpoint": {
-    "Label": "0% more damage removes one hit",
-    "MoreDamageFraction": 0.0046253502368927,
+    "Label": "",
+    "MoreDamageFraction": 0,
     "HitChanceFraction": 0,
-    "FromSeconds": 24.817793415431023,
-    "ToSeconds": 24.685520032803808,
+    "FromSeconds": 0,
+    "ToSeconds": 0,
     "KillsFraction": 0
    },
    "Shrinks": "",
-   "Estimate": false
+   "Estimate": true
   }
  ],
  "Previews": [
@@ -314,6 +330,6 @@
   }
  ],
  "Solver": "timeline",
- "Calcs": 234,
- "EstimateErrorSeconds": 0
+ "Calcs": 96,
+ "EstimateErrorSeconds": 0.0743611846595833
 }

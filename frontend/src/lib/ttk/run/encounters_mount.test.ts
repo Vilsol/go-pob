@@ -39,7 +39,9 @@ afterEach(() => {
   expect(pageErrors.splice(0, pageErrors.length), 'the mounted page threw').toEqual([]);
 });
 
-const BUILD = '0001-necromancer-unknown.xml';
+// a small build: every write exports the build and the time-to-kill worker parses it again, which a 2.7 MB build
+// makes take seconds
+const BUILD = '0280-elementalist-fireball.xml';
 
 let edit: MockInstance<(source: string, action?: string) => Promise<void>>;
 
@@ -90,7 +92,7 @@ describe('the time-to-kill page writes encounters through the build', () => {
     await vi.waitFor(() => expect(rowKeys(view)).toEqual(['']));
     await vi.waitFor(() => expect(view.container.querySelector('[data-row]')?.getAttribute('data-state')).toBe('failed'));
     expect(edit, 'opening the page issues no write').not.toHaveBeenCalled();
-    // the serialised build is a 2.9 MB byte array: toEqual walks it element by element for seconds, so compare bytes
+    // toEqual walks a serialised build element by element, so compare bytes
     const after = types.builds.SerializeBuild(build()).unwrap();
     expect(Buffer.from(after!).equals(Buffer.from(before!)), 'opening the page changes nothing in the build').toBe(true);
 

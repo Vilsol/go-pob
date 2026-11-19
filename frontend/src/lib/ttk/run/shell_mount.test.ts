@@ -147,8 +147,8 @@ const replaying = (results: result.ResultPlain[], asked: Asked, engine: Engine =
       asked.rank.push(q);
       const k = engine.ranking;
       if (!k) return Promise.reject(new Error('ranking is not in this version of the engine yet'));
-      onUpdate?.({ Ranking: { ...k, Done: 1, Rows: k.Rows?.slice(0, 1) }, Done: false });
-      return new Promise((resolve) => setTimeout(() => resolve({ Ranking: k, Done: true }), 50));
+      onUpdate?.({ Ranking: { ...k, Done: 1, Rows: k.Rows?.slice(0, 1) }, Done: false, Queued: 0, Simulated: 0 });
+      return new Promise((resolve) => setTimeout(() => resolve({ Ranking: k, Done: true, Queued: 0, Simulated: 0 }), 50));
     },
     preview: (q) => {
       asked.preview.push(q);

@@ -233,7 +233,8 @@ func foldedOwned(fs []Folded, skipped []string) []result.OwnedState {
 	}
 
 	for _, s := range skipped {
-		out = append(out, result.OwnedState{ID: "folded-averaged:" + s, Label: s, ConfigValue: "averaged over its uptime"})
+		label, why := splitWhy(s)
+		out = append(out, result.OwnedState{ID: "folded-averaged:" + s, Label: label, ConfigValue: "averaged over its uptime", Why: why})
 	}
 
 	return out

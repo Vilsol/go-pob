@@ -144,6 +144,9 @@ const (
 )
 
 type RankRow struct {
+	// ID is the what-if's own identity from the power report (a node's id, and whether it is added or removed):
+	// unique in a ranking where labels are not.
+	ID                string
 	WhatIf            string
 	Category          string
 	DeadSeconds       float64

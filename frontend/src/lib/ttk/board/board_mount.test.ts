@@ -418,7 +418,9 @@ describe('"Preview on board"', () => {
     const rows = fixtureBoard();
     const [a, b] = rows.filter((r) => r.saved);
     const preview = {
-      whatIf: 'Allocate Heart of Flame',
+      whatIf: 'node:1:add',
+      label: 'Allocate Heart of Flame',
+      estimate: false,
       running: false,
       preview: {
         WhatIf: 'Allocate Heart of Flame',
@@ -437,6 +439,24 @@ describe('"Preview on board"', () => {
     const other = rows.find((r) => r.saved && r !== a && r !== b)!;
     expect(cell(other.key, 'preview').dataset.previewChange).toBeUndefined();
     expect(cell(other.key, 'preview').textContent!.trim()).toBe('-');
+    expect(cell(a.key, 'preview').dataset.previewEstimate).toBe('false');
+    expect(view.container.querySelector('[data-head="preview"]')!.textContent).not.toContain('est.');
+  });
+
+  it('says when the what-if previewed was an estimate in the ranking, while its column is a run', () => {
+    const rows = fixtureBoard();
+    const [a] = rows.filter((r) => r.saved);
+    const preview = {
+      whatIf: 'node:1:add',
+      label: 'Allocate Heart of Flame',
+      estimate: true,
+      running: false,
+      preview: { WhatIf: 'Allocate Heart of Flame', Rows: [{ Encounter: a.encounter.Name, BaseDeadSeconds: 10, DeadSeconds: 9, ChangeSeconds: -1 }] }
+    };
+    const { cell, view } = mount(rows, { preview });
+    const head = view.container.querySelector<HTMLElement>('[data-head="preview"]')!;
+    expect(head.textContent).toContain('est. in ranking');
+    expect(cell(a.key, 'preview').dataset.previewEstimate).toBe('true');
   });
 
   it('has no preview column without a preview', () => {

@@ -20,6 +20,10 @@ type Engine interface {
 	Start(b *pob.PathOfBuilding, saved enemy.Encounter, req result.RunRequest) (Run, error)
 	// Trace, Seed and Hold read a run that Start began and Forget has not dropped.
 	Trace(q result.TraceQuery) (*result.Window, error)
+	// TraceAgainst is Trace with the ghost lines of run baseline's averaged fight over the same columns: a zoomed or
+	// brushed window's "previous run". A baseline that cannot ghost this run (gone, or another kind of fight) gives
+	// the window without ghosts.
+	TraceAgainst(q result.TraceQuery, baseline string) (*result.Window, error)
 	Seed(req result.SeedRequest) (*result.Fight, error)
 	Hold(req result.HoldRequest) (*result.Hold, error)
 	Rank(b *pob.PathOfBuilding, req result.RankRequest) (Ranking, error)
@@ -46,6 +50,12 @@ type Ranking interface {
 	Ranking() *result.Ranking
 	// Err is why a finished ranking stopped early.
 	Err() error
+	// Simulate runs estimated rows on the timeline: those named by ID, first, and with everything every other one.
+	// The ranking's Step runs them.
+	Simulate(ids []string, everything bool) error
+	// Queued is how many rows wait for a timeline run, Simulated how many estimates a run has replaced.
+	Queued() int
+	Simulated() int
 }
 
 // StockCatalogue is the enemy picker's list; Waits names the tables whose absence hides a group.

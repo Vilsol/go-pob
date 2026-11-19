@@ -72,6 +72,7 @@
   let picked = $state<result.FightPlain>();
   let trace = $state<result.WindowPlain>();
   let brushed = $state<result.WindowPlain>();
+  let brushedBaseline = $state<result.WindowPlain>();
   let boundGhost = $state<result.WindowPlain>();
   let bound = $state<'low' | 'high'>('low');
   let rangedInput = $state<string>();
@@ -85,6 +86,7 @@
   let explain = $state<Explain>('dead');
   let stateShown = $state<number>();
   let lastWindow: WindowRequest | undefined;
+  let lastBrush: WindowRequest | undefined;
 
   const boardKey = $derived(board?.key);
   $effect(() => {
@@ -96,7 +98,7 @@
   $effect(() => {
     void identity;
     untrack(() => {
-      pick = picked = trace = brushed = boundGhost = highlight = lit = stateShown = undefined;
+      pick = picked = trace = brushed = brushedBaseline = boundGhost = highlight = lit = stateShown = undefined;
       holds = [];
       holding = [];
       lastWindow = undefined;
@@ -154,12 +156,18 @@
 
   // a brushed window re-scopes the bars and the ledger to that window
   const onbrush = (w: TimeWindow | undefined) => {
-    brushed = undefined;
+    brushed = brushedBaseline = undefined;
     if (!w || !ref) return;
     const k = key();
     const id = identity;
-    store.trace(k, ref, { StartSeconds: w.start, EndSeconds: w.end, Columns: lastWindow?.Columns ?? 240 }).then((win) => {
-      if (sameRow(k, id)) brushed = win;
+    const ask = { StartSeconds: w.start, EndSeconds: w.end, Columns: lastWindow?.Columns ?? 240 };
+    lastBrush = ask;
+    store.trace(k, ref, ask).then((win) => {
+      if (sameRow(k, id) && lastBrush === ask) brushed = win;
+    }, logError);
+    // the same window of the baseline run, while the worker keeps it: the window's bars' ghosts
+    store.traceBaseline(k, ask).then((win) => {
+      if (sameRow(k, id) && lastBrush === ask) brushedBaseline = win;
     }, logError);
   };
 
@@ -407,7 +415,8 @@
           {onhold}
           selectedLine={mapLine}
           {onselectline}
-          onclearbrush={() => (brushed = undefined)} />
+          {brushedBaseline}
+          onclearbrush={() => (brushed = brushedBaseline = undefined)} />
       </div>
       <div bind:this={panels.tabs} data-panel="tabs">
         <TtkTabs
@@ -416,6 +425,7 @@
           {brushed}
           ranking={ranking?.ranking}
           rankingRunning={ranking?.running}
+          rankingQueued={ranking?.queued}
           previewing={$view.preview?.whatIf}
           bind:tab
           onseed={(seed: number) => onfight({ pick: 'bin', seed })}
@@ -423,7 +433,8 @@
           onconfig={() => void goto(`${base}/configuration`)}
           onrank={() => selected && store.rank(selected.key)}
           onstoprank={() => store.stopRank()}
-          onpreview={(whatIf: string) => store.preview(whatIf)} />
+          onpreview={(whatIf: string) => store.preview(whatIf)}
+          onsimulate={ranking?.live ? (ids: string[] | 'all') => store.simulateRows(ids) : undefined} />
         {#if ranking?.error}<p class="note text-13" data-ranking-error>{ranking.error}</p>{/if}
         {#if $view.preview?.error}<p class="note text-13" data-preview-error>{$view.preview.error}</p>{/if}
       </div>

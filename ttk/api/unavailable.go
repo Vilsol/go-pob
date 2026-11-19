@@ -40,6 +40,10 @@ func (Unavailable) Start(_ *pob.PathOfBuilding, _ enemy.Encounter, req result.Ru
 
 func (Unavailable) Trace(result.TraceQuery) (*result.Window, error) { return nil, unavailable() }
 
+func (Unavailable) TraceAgainst(result.TraceQuery, string) (*result.Window, error) {
+	return nil, unavailable()
+}
+
 func (Unavailable) Seed(result.SeedRequest) (*result.Fight, error) { return nil, unavailable() }
 
 func (Unavailable) Hold(result.HoldRequest) (*result.Hold, error) { return nil, unavailable() }

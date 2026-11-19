@@ -79,10 +79,25 @@
   const tinted = $derived(fight.Killed && fight.DeadSeconds - fight.LethalSeconds > 1e-9);
 
   const axisTicks = $derived(ticks(view, width));
-  const ghost = $derived(!compact && baseline?.GhostPoolDamage?.length ? evenPath(baseline.GhostPoolDamage, 0, baseline.GhostEndSeconds, x, y) : '');
-  const ghostCommitted = $derived(
-    !compact && baseline?.GhostCommittedDamage?.length ? evenPath(baseline.GhostCommittedDamage, 0, baseline.GhostEndSeconds, x, y) : ''
+  // a window traced against the baseline run carries its ghosts at the window's own columns, so they follow zoom;
+  // otherwise the baseline's summary draws them over the whole fight
+  const winGhost = $derived(!compact && !!win.GhostPoolDamage?.length);
+  const winEnd = $derived(win.StartSeconds + win.Columns * win.ColumnSeconds);
+  const ghost = $derived(
+    winGhost
+      ? evenPath(win.GhostPoolDamage, win.StartSeconds, winEnd, x, y)
+      : !compact && baseline?.GhostPoolDamage?.length
+        ? evenPath(baseline.GhostPoolDamage, 0, baseline.GhostEndSeconds, x, y)
+        : ''
   );
+  const ghostCommitted = $derived(
+    winGhost
+      ? evenPath(win.GhostCommittedDamage, win.StartSeconds, winEnd, x, y)
+      : !compact && baseline?.GhostCommittedDamage?.length
+        ? evenPath(baseline.GhostCommittedDamage, 0, baseline.GhostEndSeconds, x, y)
+        : ''
+  );
+  const ghostEnd = $derived(winGhost ? winEnd : (baseline?.GhostEndSeconds ?? 0));
   const bound = $derived(!compact && boundGhost ? columnPath(boundGhost, boundGhost.PoolMinDamage, boundGhost.PoolMaxDamage, x, y, view) : '');
   const alive = $derived(r.Pack && !compact ? r.Pack : undefined);
   const yAlive = (v: number) => TOP + (1 - v / Math.max(1, alive?.Count ?? 1)) * height;
@@ -160,8 +175,8 @@
       </g>
     {/if}
 
-    {#if ghost}<path class="ghost" d={ghost} data-ghost="baseline" data-end={baseline!.GhostEndSeconds}><title>Previous run</title></path>{/if}
-    {#if ghostCommitted}<path class="ghost committed" d={ghostCommitted} data-ghost="baseline-committed" data-end={baseline!.GhostEndSeconds}
+    {#if ghost}<path class="ghost" d={ghost} data-ghost="baseline" data-ghost-window={winGhost} data-end={ghostEnd}><title>Previous run</title></path>{/if}
+    {#if ghostCommitted}<path class="ghost committed" d={ghostCommitted} data-ghost="baseline-committed" data-ghost-window={winGhost} data-end={ghostEnd}
         ><title>Previous run, committed damage</title></path
       >{/if}
     {#if bound}<path class="ghost" d={bound} data-ghost="bound" data-end={boundGhost!.EndSeconds}><title>The other bound</title></path>{/if}

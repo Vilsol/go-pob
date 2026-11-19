@@ -255,7 +255,8 @@ func TestStrongestInstancesStateTheirBound(t *testing.T) {
 
 			for _, o := range req.Owned {
 				if o.ID == AilmentTrack(c.Kind) {
-					found = strings.Contains(o.Label, terms) && strings.Contains(o.Label, fmt.Sprintf("%+.2f", c.GapFraction*100))
+					said := o.Label + ": " + o.Why
+					found = strings.Contains(said, terms) && strings.Contains(said, fmt.Sprintf("%+.2f", c.GapFraction*100))
 					t.Logf("%s: %s", name, o.Label)
 				}
 			}

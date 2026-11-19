@@ -1110,7 +1110,8 @@
    "Simulated": true,
    "ConfigOption": "Flask 1",
    "ConfigValue": "always on",
-   "Track": "flask:Flask 1"
+   "Track": "flask:Flask 1",
+   "Why": ""
   },
   {
    "ID": "flask:Flask 2",
@@ -1118,7 +1119,8 @@
    "Simulated": true,
    "ConfigOption": "Flask 2",
    "ConfigValue": "always on",
-   "Track": "flask:Flask 2"
+   "Track": "flask:Flask 2",
+   "Why": ""
   },
   {
    "ID": "flask:Flask 3",
@@ -1126,7 +1128,8 @@
    "Simulated": true,
    "ConfigOption": "Flask 3",
    "ConfigValue": "always on",
-   "Track": "flask:Flask 3"
+   "Track": "flask:Flask 3",
+   "Why": ""
   },
   {
    "ID": "flask:Flask 4",
@@ -1134,7 +1137,8 @@
    "Simulated": true,
    "ConfigOption": "Flask 4",
    "ConfigValue": "always on",
-   "Track": "flask:Flask 4"
+   "Track": "flask:Flask 4",
+   "Why": ""
   },
   {
    "ID": "flask:Flask 5",
@@ -1142,7 +1146,8 @@
    "Simulated": true,
    "ConfigOption": "Flask 5",
    "ConfigValue": "always on",
-   "Track": "flask:Flask 5"
+   "Track": "flask:Flask 5",
+   "Why": ""
   },
   {
    "ID": "life-bands:conditionEnemyFullLife",
@@ -1150,7 +1155,8 @@
    "Simulated": true,
    "ConfigOption": "conditionEnemyFullLife",
    "ConfigValue": "default",
-   "Track": "enemy:full-life"
+   "Track": "enemy:full-life",
+   "Why": ""
   },
   {
    "ID": "life-bands:conditionEnemyLowLife",
@@ -1158,7 +1164,8 @@
    "Simulated": true,
    "ConfigOption": "conditionEnemyLowLife",
    "ConfigValue": "default",
-   "Track": "enemy:low-life"
+   "Track": "enemy:low-life",
+   "Why": ""
   },
   {
    "ID": "ailments:multiplierPoisonOnEnemy",
@@ -1166,7 +1173,8 @@
    "Simulated": false,
    "ConfigOption": "multiplierPoisonOnEnemy",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "the stack count a mod reads is the calc's, from Config"
   },
   {
    "ID": "ailments:multiplierBleedsOnEnemy",
@@ -1174,7 +1182,8 @@
    "Simulated": false,
    "ConfigOption": "multiplierBleedsOnEnemy",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "the stack count a mod reads is the calc's, from Config"
   },
   {
    "ID": "ailments:overrideBleedStackPotential",
@@ -1182,23 +1191,26 @@
    "Simulated": false,
    "ConfigOption": "overrideBleedStackPotential",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "the stack count a mod reads is the calc's, from Config"
   },
   {
    "ID": "stacks:multiplierWitheredStackCount",
-   "Label": "Wither stacks: Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one",
+   "Label": "Wither stacks",
    "Simulated": false,
    "ConfigOption": "multiplierWitheredStackCount",
    "ConfigValue": "15",
-   "Track": ""
+   "Track": "",
+   "Why": "Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one"
   },
   {
    "ID": "stacks:multiplierRage",
-   "Label": "Rage: Path of Building has rage on hit, kill or crit only as a flag, with no rate",
+   "Label": "Rage",
    "Simulated": false,
    "ConfigOption": "multiplierRage",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "Path of Building has rage on hit, kill or crit only as a flag, with no rate"
   },
   {
    "ID": "recently:conditionHitRecently",
@@ -1206,7 +1218,8 @@
    "Simulated": false,
    "ConfigOption": "conditionHitRecently",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "turning it on or off changes nothing in this build's calc"
   },
   {
    "ID": "recently:conditionCritRecently",
@@ -1214,7 +1227,8 @@
    "Simulated": false,
    "ConfigOption": "conditionCritRecently",
    "ConfigValue": "true",
-   "Track": ""
+   "Track": "",
+   "Why": "turning it on or off changes nothing in this build's calc"
   },
   {
    "ID": "recently:conditionKilledRecently",
@@ -1222,47 +1236,53 @@
    "Simulated": false,
    "ConfigOption": "conditionKilledRecently",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "turning it on or off changes nothing in this build's calc"
   },
   {
    "ID": "recently:conditionUsedSkillRecently",
-   "Label": "\"Recently\" conditions",
+   "Label": "Used a skill recently",
    "Simulated": false,
    "ConfigOption": "conditionUsedSkillRecently",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "the fight does not turn it on from its own skill uses in this version"
   },
   {
    "ID": "charges:usePowerCharges",
-   "Label": "Charges: Path of Building models no source that gains a charge, so the count is Config's",
+   "Label": "Charges",
    "Simulated": false,
    "ConfigOption": "usePowerCharges",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "Path of Building models no source that gains a charge, so the count is Config's"
   },
   {
    "ID": "charges:useFrenzyCharges",
-   "Label": "Charges: Path of Building models no source that gains a charge, so the count is Config's",
+   "Label": "Charges",
    "Simulated": false,
    "ConfigOption": "useFrenzyCharges",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "Path of Building models no source that gains a charge, so the count is Config's"
   },
   {
    "ID": "charges:useEnduranceCharges",
-   "Label": "Charges: Path of Building models no source that gains a charge, so the count is Config's",
+   "Label": "Charges",
    "Simulated": false,
    "ConfigOption": "useEnduranceCharges",
    "ConfigValue": "default",
-   "Track": ""
+   "Track": "",
+   "Why": "Path of Building models no source that gains a charge, so the count is Config's"
   },
   {
    "ID": "stages",
-   "Label": "Skill stages: Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version leaves every stage count at Config's",
+   "Label": "Skill stages",
    "Simulated": false,
    "ConfigOption": "",
    "ConfigValue": "as Config asserts",
-   "Track": ""
+   "Track": "",
+   "Why": "Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version leaves every stage count at Config's"
   },
   {
    "ID": "buffs",
@@ -1270,15 +1290,17 @@
    "Simulated": false,
    "ConfigOption": "",
    "ConfigValue": "as Config asserts",
-   "Track": ""
+   "Track": "",
+   "Why": "Path of Building's calc has no duration and refresh model for them"
   },
   {
    "ID": "averaged",
-   "Label": "Warcry buffs (the calc reports a buff's uptime, not its duration and cooldown), repeats, pulses, Sacred Wisps and General's Cry, and folded effects a build has not scheduled: averaged over their uptime as the calc folds them",
+   "Label": "Warcry buffs, repeats, pulses, Sacred Wisps and General's Cry, and folded effects a build has not scheduled",
    "Simulated": false,
    "ConfigOption": "",
    "ConfigValue": "as Config asserts",
-   "Track": ""
+   "Track": "",
+   "Why": "averaged over their uptime as the calc folds them; for warcry buffs the calc reports a buff's uptime, not its duration and cooldown"
   },
   {
    "ID": "ailment:poison",
@@ -1286,7 +1308,8 @@
    "Simulated": true,
    "ConfigOption": "",
    "ConfigValue": "the calc's steady stack count",
-   "Track": "ailment:poison"
+   "Track": "ailment:poison",
+   "Why": ""
   }
  ],
  "Assumed": [

@@ -278,6 +278,7 @@ export const initializeCrystalline = () => {
     TtkMoveEncounter: wrap('exposition.TtkMoveEncounter', globalThis['go']['go-pob']['exposition']['TtkMoveEncounter']),
     TtkPreview: wrap('exposition.TtkPreview', globalThis['go']['go-pob']['exposition']['TtkPreview']),
     TtkRank: wrap('exposition.TtkRank', globalThis['go']['go-pob']['exposition']['TtkRank']),
+    TtkRankSimulate: wrap('exposition.TtkRankSimulate', globalThis['go']['go-pob']['exposition']['TtkRankSimulate']),
     TtkRankStep: wrap('exposition.TtkRankStep', globalThis['go']['go-pob']['exposition']['TtkRankStep']),
     TtkResult: wrap('exposition.TtkResult', globalThis['go']['go-pob']['exposition']['TtkResult']),
     TtkSeed: wrap('exposition.TtkSeed', globalThis['go']['go-pob']['exposition']['TtkSeed']),
@@ -286,6 +287,7 @@ export const initializeCrystalline = () => {
     TtkStockEnemies: wrap('exposition.TtkStockEnemies', globalThis['go']['go-pob']['exposition']['TtkStockEnemies']),
     TtkSummary: wrap('exposition.TtkSummary', globalThis['go']['go-pob']['exposition']['TtkSummary']),
     TtkTrace: wrap('exposition.TtkTrace', globalThis['go']['go-pob']['exposition']['TtkTrace']),
+    TtkTraceAgainst: wrap('exposition.TtkTraceAgainst', globalThis['go']['go-pob']['exposition']['TtkTraceAgainst']),
     TtkUpdateEncounter: wrap('exposition.TtkUpdateEncounter', globalThis['go']['go-pob']['exposition']['TtkUpdateEncounter']),
     TtkUseFixtures: wrap('exposition.TtkUseFixtures', globalThis['go']['go-pob']['exposition']['TtkUseFixtures'])
   };

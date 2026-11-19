@@ -10,8 +10,10 @@ export type TtkTabsProps = {
   brushed?: result.WindowPlain;
   ranking?: result.RankingPlain;
   rankingRunning?: boolean;
-  /** the what-if whose preview is on the board */
+  /** the what-if whose preview is on the board, by its row's id */
   previewing?: string;
+  /** rows of the ranking waiting for a timeline run */
+  rankingQueued?: number;
   tab?: TabId;
   onseed?: (seed: number, bin: result.BinPlain) => void;
   onranged?: (input: result.RangedInputPlain) => void;
@@ -19,4 +21,6 @@ export type TtkTabsProps = {
   onrank?: () => void;
   onstoprank?: () => void;
   onpreview?: (whatIf: string) => void;
+  /** run estimated rows on the timeline: by id, or every one */
+  onsimulate?: (ids: string[] | 'all') => void;
 };

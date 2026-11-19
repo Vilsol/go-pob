@@ -145,6 +145,20 @@ func TestEstimatedRankingKeepsTheTop(t *testing.T) {
 		}
 	}
 
+	// Every row, run or estimated, carries its what-if's own id, once.
+	label := map[string]string{}
+	for _, w := range whatIfs {
+		label[w.ID] = w.Label
+	}
+
+	for _, row := range est.Rows {
+		if l, ok := label[row.ID]; !ok || l != row.WhatIf {
+			t.Errorf("row %q (estimate %v) has id %q", row.WhatIf, row.Estimate, row.ID)
+		}
+
+		delete(label, row.ID)
+	}
+
 	t.Logf("%d what-ifs: %d estimated, error %.4f s; top %q saves %.3f s", len(whatIfs), estimated, est.EstimateErrorSeconds, est.Rows[0].WhatIf, est.Rows[0].SavedSeconds)
 
 	if estimated == 0 || estimated >= len(whatIfs)-top {

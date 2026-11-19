@@ -37,6 +37,17 @@ type Step struct {
 type RankStep struct {
 	Ranking *result.Ranking
 	Done    bool
+	// Queued rows wait for a timeline run; Simulated estimates a run has replaced.
+	Queued    int
+	Simulated int
+}
+
+// RankSimulate asks the ranking of base run Run to run estimated rows on the timeline: those named by their ID, and
+// with Everything every one.
+type RankSimulate struct {
+	Run        string
+	IDs        []string
+	Everything bool
 }
 
 var errNoRun = errors.New("no such run")
@@ -114,6 +125,11 @@ func (r *Runner) Trace(q result.TraceQuery) (*result.Window, error) {
 	return r.Engine.Trace(q) //nolint:wrapcheck
 }
 
+// TraceAgainst is Trace with the ghosts of run baseline's averaged fight.
+func (r *Runner) TraceAgainst(q result.TraceQuery, baseline string) (*result.Window, error) {
+	return r.Engine.TraceAgainst(q, baseline) //nolint:wrapcheck
+}
+
 func (r *Runner) Seed(req result.SeedRequest) (*result.Fight, error) {
 	return r.Engine.Seed(req) //nolint:wrapcheck
 }
@@ -132,19 +148,28 @@ func (r *Runner) Rank(b *pob.PathOfBuilding, req result.RankRequest) error {
 	return nil
 }
 
+// RankStep advances a ranking. A finished ranking is kept, so RankSimulate can ask it for more timeline runs.
 func (r *Runner) RankStep(run string, budgetMs int) (RankStep, error) {
 	k, ok := r.rankings[run]
 	if !ok {
 		return RankStep{}, fmt.Errorf("%w %q", errNoRun, run)
 	}
 	done := k.Step(time.Duration(budgetMs) * time.Millisecond)
-	if done {
+	out := RankStep{Ranking: k.Ranking(), Done: done, Queued: k.Queued(), Simulated: k.Simulated()}
+	if err := k.Err(); done && err != nil {
 		delete(r.rankings, run)
-		if err := k.Err(); err != nil {
-			return RankStep{Ranking: k.Ranking(), Done: true}, fmt.Errorf("ranking: %w", err)
-		}
+		return out, fmt.Errorf("ranking: %w", err)
 	}
-	return RankStep{Ranking: k.Ranking(), Done: done}, nil
+	return out, nil
+}
+
+// RankSimulate queues estimated rows of a ranking for timeline runs; RankStep runs them.
+func (r *Runner) RankSimulate(req RankSimulate) error {
+	k, ok := r.rankings[req.Run]
+	if !ok {
+		return fmt.Errorf("%w %q", errNoRun, req.Run)
+	}
+	return k.Simulate(req.IDs, req.Everything) //nolint:wrapcheck
 }
 
 // Preview runs a what-if against the active config set's encounters named in req.

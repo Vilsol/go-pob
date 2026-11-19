@@ -248,6 +248,24 @@ describe('the two switches and the brushed window', () => {
     await fireEvent.click(container.querySelector('[data-clear-brush]')!);
     expect(cleared).toEqual([true]);
   });
+
+  it("gives a brushed window's bars the baseline run's same window as ghosts", async () => {
+    const r = RESULTS.fourMinute;
+    const f = r.Averaged!;
+    const b = f.Buckets![1];
+    const window = (k: number) => {
+      const rows = f.Dead.Rows!.map((x) => ({ ...x, Seconds: x.BucketSeconds![k], BucketSeconds: undefined, Spans: undefined }));
+      const account = { ...f.Dead, Basis: 'window', StartSeconds: b.StartSeconds, EndSeconds: b.EndSeconds, Rows: rows } as result.AccountPlain;
+      return { StartSeconds: b.StartSeconds, EndSeconds: b.EndSeconds, Account: account } as unknown as result.WindowPlain;
+    };
+    const brushedBaseline = window(0);
+    const { container } = mount({ result: r, fight: f, brushed: window(1), brushedBaseline });
+    await showAll(container);
+    for (const c of brushedBaseline.Account!.Rows!) expect(num(bar(container, c.Cause), 'ghost'), c.Cause).toBe(c.Seconds);
+    const without = mount({ result: r, fight: f, brushed: window(1) });
+    await showAll(without.container);
+    expect(without.container.querySelector('[data-ghost-bar]')).toBeNull();
+  });
 });
 
 describe('the links with the timeline and the cause panel', () => {

@@ -161,7 +161,8 @@ func fixtureMap(t *testing.T, pack *PackRequest, action, rate float64) *result.R
 	return r
 }
 
-// engineRanking ranks the tree's nearest what-ifs on a boss and previews the best on the boss and a pack.
+// engineRanking ranks the tree's nearest what-ifs on a boss, the best four on the timeline and the rest estimated, and
+// previews the best on the boss and a pack.
 func engineRanking(t *testing.T) *result.Ranking {
 	t.Helper()
 
@@ -178,7 +179,7 @@ func engineRanking(t *testing.T) *result.Ranking {
 		whatIfs = whatIfs[:16]
 	}
 
-	rk, err := Rank(boss, whatIfs, RankOptions{})
+	rk, err := Rank(boss, whatIfs, RankOptions{Top: 4})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -305,6 +306,20 @@ func checkRankingFixture(t *testing.T) {
 
 	if rk.Solver != result.SolverTimeline || len(rk.Rows) == 0 || len(rk.Previews) != 1 {
 		t.Errorf("ranking is not an engine ranking: solver %q, %d rows, %d previews", rk.Solver, len(rk.Rows), len(rk.Previews))
+	}
+
+	// The page's tests need both a row run on the timeline and an estimated one, each with its id.
+	kinds := map[bool]int{}
+	for _, row := range rk.Rows {
+		kinds[row.Estimate]++
+
+		if row.ID == "" {
+			t.Errorf("ranking row %q has no id", row.WhatIf)
+		}
+	}
+
+	if kinds[true] == 0 || kinds[false] == 0 || rk.EstimateErrorSeconds <= 0 {
+		t.Errorf("ranking holds %d run and %d estimated rows, error %v", kinds[false], kinds[true], rk.EstimateErrorSeconds)
 	}
 
 	if err := result.ValidateRanking(&rk); err != nil {

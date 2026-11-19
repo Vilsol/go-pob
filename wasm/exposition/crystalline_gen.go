@@ -245,11 +245,13 @@ func init() {
 	crystallineNamespace("go-pob", "exposition").Set("TtkResult", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkResult)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkCancel", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkCancel)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkTrace", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkTrace)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkTraceAgainst", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkTraceAgainst)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkSeed", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkSeed)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkHold", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkHold)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkRank", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkRank)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkRankStep", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkRankStep)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkCancelRank", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkCancelRank)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkRankSimulate", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkRankSimulate)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkPreview", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkPreview)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkStockEnemies", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkStockEnemies)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkMonsterMods", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkMonsterMods)))
@@ -9043,6 +9045,39 @@ func crystallineFnExpositionTtkTrace(this js.Value, args []js.Value) (result any
 	})
 }
 
+func crystallineFnExpositionTtkTraceAgainst(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 2 {
+		return crystallineFail("TtkTraceAgainst: expected 2 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	return crystallinePromise(func() any {
+		a0, err := crystallineToResultTraceQuery(args[0])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
+
+		a1, err := crystallineToString(args[1])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
+
+		r0, r1 := TtkTraceAgainst(a0, a1)
+
+		if r1 != nil {
+			return crystallineErr(r1)
+		}
+
+		return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+			b = crystallineAppendResultWindow(b, r0, ok)
+			return b
+		}, func() any {
+			return crystallinePlainResultWindow(r0)
+		}))
+	})
+}
+
 func crystallineFnExpositionTtkSeed(this js.Value, args []js.Value) (result any) {
 	defer crystallineRecover(&result)
 
@@ -9173,6 +9208,27 @@ func crystallineFnExpositionTtkCancelRank(this js.Value, args []js.Value) (resul
 	TtkCancelRank(a0)
 
 	return nil
+}
+
+func crystallineFnExpositionTtkRankSimulate(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkRankSimulate: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToApiRankSimulate(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0 := TtkRankSimulate(a0)
+
+	if r0 != nil {
+		return crystallineErr(r0)
+	}
+
+	return crystallineOk(nil)
 }
 
 func crystallineFnExpositionTtkPreview(this js.Value, args []js.Value) (result any) {
@@ -9545,6 +9601,50 @@ func crystallineMarshalApiFixtureFile(v *api.FixtureFile) any {
 
 	out.Set("Name", string(v.Name))
 	out.Set("JSON", string(v.JSON))
+
+	return out
+}
+
+func crystallineMarshalApiRankSimulate(v *api.RankSimulate) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Run", string(v.Run))
+	out.Set("IDs", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.IDs; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.IDs
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Everything", bool(v.Everything))
 
 	return out
 }
@@ -51228,6 +51328,10 @@ func crystallineAppendApiRankStep(b []byte, v *api.RankStep, ok *bool) []byte {
 	b = crystallineAppendResultRanking(b, v.Ranking, ok)
 	b = append(b, ",\"Done\":"...)
 	b = strconv.AppendBool(b, bool(v.Done))
+	b = append(b, ",\"Queued\":"...)
+	b = crystallineAppendNumber(b, float64(v.Queued), ok)
+	b = append(b, ",\"Simulated\":"...)
+	b = crystallineAppendNumber(b, float64(v.Simulated), ok)
 
 	return append(b, '}')
 }
@@ -57356,6 +57460,8 @@ func crystallineAppendResultOwnedState(b []byte, v *result.OwnedState, ok *bool)
 	b = crystallineAppendString(b, string(v.ConfigValue))
 	b = append(b, ",\"Track\":"...)
 	b = crystallineAppendString(b, string(v.Track))
+	b = append(b, ",\"Why\":"...)
+	b = crystallineAppendString(b, string(v.Why))
 
 	return append(b, '}')
 }
@@ -57674,7 +57780,9 @@ func crystallineAppendResultRankRow(b []byte, v *result.RankRow, ok *bool) []byt
 		return append(b, "null"...)
 	}
 
-	b = append(b, "{\"WhatIf\":"...)
+	b = append(b, "{\"ID\":"...)
+	b = crystallineAppendString(b, string(v.ID))
+	b = append(b, ",\"WhatIf\":"...)
 	b = crystallineAppendString(b, string(v.WhatIf))
 	b = append(b, ",\"Category\":"...)
 	b = crystallineAppendString(b, string(v.Category))
@@ -59051,6 +59159,8 @@ func crystallinePlainApiRankStep(v *api.RankStep) any {
 		return crystallinePlainResultRanking(v.Ranking)
 	}))
 	out.Set("Done", bool(v.Done))
+	out.Set("Queued", float64(v.Queued))
+	out.Set("Simulated", float64(v.Simulated))
 
 	return out
 }
@@ -61224,6 +61334,7 @@ func crystallinePlainResultOwnedState(v *result.OwnedState) any {
 	out.Set("ConfigOption", string(v.ConfigOption))
 	out.Set("ConfigValue", string(v.ConfigValue))
 	out.Set("Track", string(v.Track))
+	out.Set("Why", string(v.Why))
 
 	return out
 }
@@ -61567,6 +61678,7 @@ func crystallinePlainResultRankRow(v *result.RankRow) any {
 
 	out := crystallineObjects.New()
 
+	out.Set("ID", string(v.ID))
 	out.Set("WhatIf", string(v.WhatIf))
 	out.Set("Category", string(v.Category))
 	out.Set("DeadSeconds", float64(v.DeadSeconds))
@@ -63050,6 +63162,67 @@ func crystallineToApiFixtureFile(value js.Value) (api.FixtureFile, error) {
 		}
 
 		out.JSON = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownApiRankSimulate = map[string]bool{"Run": true, "IDs": true, "Everything": true}
+
+func crystallineToApiRankSimulate(value js.Value) (api.RankSimulate, error) {
+	var out api.RankSimulate
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("api.RankSimulate: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("api.RankSimulate: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*api.RankSimulate)
+		if !ok {
+			return out, errors.New("api.RankSimulate: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("api.RankSimulate: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "api.RankSimulate", crystallineKnownApiRankSimulate); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Run"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("api.RankSimulate.Run: " + err.Error())
+		}
+
+		out.Run = converted
+	}
+
+	if property := value.Get("IDs"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToSliceOfString(property)
+		if err != nil {
+			return out, errors.New("api.RankSimulate.IDs: " + err.Error())
+		}
+
+		out.IDs = converted
+	}
+
+	if property := value.Get("Everything"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToBool(property)
+		if err != nil {
+			return out, errors.New("api.RankSimulate.Everything: " + err.Error())
+		}
+
+		out.Everything = converted
 	}
 
 	return out, nil

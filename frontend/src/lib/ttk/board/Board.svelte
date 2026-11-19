@@ -123,8 +123,8 @@
       ? [
           {
             id: 'preview',
-            label: 'Preview',
-            title: `Change if ${preview.whatIf}`,
+            label: preview.estimate ? 'Preview (est. in ranking)' : 'Preview',
+            title: `Change if ${preview.label}${preview.estimate ? ". The ranking's figure for it is an estimate; this column runs it on every encounter" : ''}`,
             width: 'minmax(6.5rem,auto)',
             narrow: true,
             phone: false
@@ -572,7 +572,8 @@
                 data-col="preview"
                 data-phone-hide
                 data-preview-change={p?.ChangeSeconds}
-                title={p ? `${timeText(p.BaseDeadSeconds)} now, ${timeText(p.DeadSeconds)} if ${preview.whatIf}` : undefined}>
+                data-preview-estimate={preview.estimate ? 'true' : 'false'}
+                title={p ? `${timeText(p.BaseDeadSeconds)} now, ${timeText(p.DeadSeconds)} if ${preview.label}` : undefined}>
                 {#if p}{deltaText(p.ChangeSeconds)}{:else if preview.running}<span class="text-text-3">…</span>{:else}<span class="text-text-3">-</span>{/if}
               </div>
             {/if}

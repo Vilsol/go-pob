@@ -93,6 +93,48 @@ describe('the ranking tab with a real tree', () => {
   });
 });
 
+describe('the ranking tab with an engine ranking', () => {
+  const engineRanking = async () =>
+    JSON.parse(await readFile(`${import.meta.dirname}/../../../../../ttk/result/testdata/engine/ranking.json`, 'utf8')) as result.RankingPlain;
+
+  it('marks every estimated row and no row run on the timeline, lists the run rows first and states the error', async () => {
+    const k = await engineRanking();
+    const asked: (string[] | 'all')[] = [];
+    const previewed: string[] = [];
+    const { container } = mount({
+      result: RESULTS.boss,
+      tab: 'ranking',
+      ranking: k,
+      onsimulate: (ids) => asked.push(ids),
+      onpreview: (w) => previewed.push(w)
+    });
+    const estimated = k.Rows!.filter((x) => x.Estimate);
+    expect(estimated.length, 'the recorded ranking holds both kinds').toBeGreaterThan(0);
+    expect(estimated.length).toBeLessThan(k.Rows!.length);
+    for (const row of k.Rows!) {
+      const el = container.querySelector<HTMLElement>(`[data-rank-id="${row.ID}"]`)!;
+      expect(el.querySelector('[data-estimate-mark]') !== null, `${row.ID} ${row.WhatIf}`).toBe(row.Estimate);
+      expect(el.dataset.estimate).toBe(String(row.Estimate));
+    }
+    const order = all(container, '[data-rank-id]').map((x) => x.dataset.estimate);
+    expect(order).toEqual([...k.Rows!.filter((x) => !x.Estimate).map(() => 'false'), ...estimated.map(() => 'true')]);
+    const caption = container.querySelector<HTMLElement>('[data-estimate-caption]')!;
+    expect(num(caption, 'error')).toBe(k.EstimateErrorSeconds);
+    expect(num(caption, 'estimated')).toBe(estimated.length);
+
+    // two tree nodes share a name; each row is its own, by id
+    const twins = k.Rows!.filter((x) => x.WhatIf === 'Projectile Damage');
+    expect(new Set(twins.map((x) => x.ID)).size).toBe(2);
+    await fireEvent.click(container.querySelector(`[data-preview="${twins[1].ID}"]`)!);
+    expect(previewed).toEqual([twins[1].ID]);
+
+    await fireEvent.click(container.querySelector(`[data-simulate="${estimated[0].ID}"]`)!);
+    await fireEvent.click(container.querySelector('[data-simulate-all]')!);
+    expect(asked).toEqual([[estimated[0].ID], 'all']);
+    expect(container.querySelector(`[data-rank-id="${k.Rows![0].ID}"] [data-simulate]`), 'a row run has nothing to run').toBeNull();
+  });
+});
+
 describe('the distribution tab', () => {
   it('draws the histogram with percentiles and the sampled mean beside the expected value, and a clicked bar emits its seed', async () => {
     const r = RESULTS.boss;
@@ -183,9 +225,14 @@ describe('the assumed and ranged tab', () => {
     const wither = container.querySelector('[data-config-list] [data-owned="stacks:multiplierWitheredStackCount"]')!;
     expect(wither.textContent).toContain('15');
     expect(wither.textContent).toContain('even though the fight starts cold');
-    expect(wither.querySelector('[data-why]')!.textContent).toContain('no rate at which wither or rage is gained');
+    expect(wither.querySelector('[data-why]')!.textContent).toContain('not the rate a hit or cast applies one');
     const charges = container.querySelector('[data-config-list] [data-owned="charges:usePowerCharges"] [data-why]')!;
-    expect(charges.textContent).toContain('no source that gains charges');
+    expect(charges.textContent).toContain('no source that gains a charge');
+    // every state left out says the engine's own reason
+    for (const o of r.Owned!.filter((x) => !x.Simulated)) {
+      expect(o.Why, o.ID).toBeTruthy();
+      expect(container.querySelector(`[data-owned="${o.ID}"] [data-why]`)!.textContent!.trim(), o.ID).toBe(o.Why);
+    }
   });
 });
 

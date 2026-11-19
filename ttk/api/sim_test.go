@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/Vilsol/go-pob-data/poe"
 
@@ -23,6 +24,7 @@ import (
 	"github.com/Vilsol/go-pob/ttk/enemy/bosssheet"
 	"github.com/Vilsol/go-pob/ttk/result"
 	"github.com/Vilsol/go-pob/ttk/sim"
+	"github.com/Vilsol/go-pob/utils"
 )
 
 var gameData = sync.OnceValue(func() error {
@@ -304,11 +306,12 @@ func TestSimRanksAndPreviews(t *testing.T) {
 			break
 		}
 	}
-	if !last.Done || !slices.Equal(done, []int{0, 1, 2, 3, 4}) {
-		t.Fatalf("a zero budget lists the what-ifs, then ranks one per step: %v", done)
+	// four what-ifs are all within the default top: each is estimated, a step apiece, then run on the timeline
+	if !last.Done || !slices.Equal(done[:5], []int{0, 1, 2, 3, 4}) || last.Simulated != 4 || last.Queued != 0 {
+		t.Fatalf("a zero budget lists the what-ifs, estimates one per step, then runs each on the timeline: %v, %+v", done, last)
 	}
 	k := last.Ranking
-	if k.Total != 4 || k.Done != 4 || len(k.Rows) != 4 || k.BaseDeadSeconds != base.Averaged.DeadSeconds {
+	if k.Total != 4 || k.Done != 4 || len(k.Rows) != 4 || k.BaseDeadSeconds != base.Averaged.DeadSeconds || k.EstimateErrorSeconds != 0 {
 		t.Fatalf("the ranking covers every what-if from the run's averaged fight: %+v", k)
 	}
 	if err := result.ValidateRanking(k); err != nil {
@@ -326,15 +329,21 @@ func TestSimRanksAndPreviews(t *testing.T) {
 		t.Fatal("a stopped ranking is gone")
 	}
 
-	p, err := r.Preview(b, result.PreviewRequest{WhatIf: k.Rows[0].WhatIf, Encounters: []string{list[0].Name, list[1].Name, list[2].Name}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(p.Rows) != 2 || p.Rows[0].Encounter != list[0].Name || p.Rows[1].Encounter != list[1].Name {
-		t.Fatalf("the preview runs the encounters that can run: %+v", p.Rows)
-	}
-	if math.Abs(p.Rows[0].ChangeSeconds+k.Rows[0].SavedSeconds) > 1e-9 {
-		t.Fatalf("the preview's change on the ranked encounter is minus the time saved: %v against %v", p.Rows[0].ChangeSeconds, k.Rows[0].SavedSeconds)
+	// a row run on the timeline is the averaged fight its preview runs: they agree exactly, row by row, by id
+	for _, row := range k.Rows {
+		if row.Estimate || row.ID == "" {
+			t.Fatalf("every row of four is run and carries its id: %+v", row)
+		}
+		p, err := r.Preview(b, result.PreviewRequest{WhatIf: row.ID, Encounters: []string{list[0].Name, list[1].Name, list[2].Name}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Rows) != 2 || p.Rows[0].Encounter != list[0].Name || p.Rows[1].Encounter != list[1].Name {
+			t.Fatalf("the preview runs the encounters that can run: %+v", p.Rows)
+		}
+		if p.Rows[0].ChangeSeconds != -row.SavedSeconds {
+			t.Fatalf("%s: the preview's change on the ranked encounter is minus the time saved: %v against %v", row.ID, p.Rows[0].ChangeSeconds, row.SavedSeconds)
+		}
 	}
 }
 
@@ -396,5 +405,81 @@ func TestPhasesComeFromTheBossSheet(t *testing.T) {
 	}
 	if got := phasesOf(enemy.Resolved{Sheet: bosssheet.Boss{Missing: "x"}}); got != nil {
 		t.Fatalf("no phases on the sheet is one pool: %+v", got)
+	}
+}
+
+// A window traced against a baseline run carries that run's averaged fight as ghosts at the window's own columns: a
+// run against itself ghosts its own averaged line; a baseline gone, or of another kind of fight, gives no ghosts.
+func TestTraceAgainstABaselineRun(t *testing.T) {
+	b := committedBuild(t, "10.xml")
+	r := NewRunner(NewSim(simTables), raw.LatestVersion)
+	rare := tierSixteenRare()
+	res, _ := simRunToEnd(t, r, b, rare, result.ModeAveraged)
+	before := rare
+	before.Name = "Tier 16 rare, before"
+	before.Enemy.Level = 70
+	simRunToEnd(t, r, b, before, result.ModeAveraged)
+	simRunToEnd(t, r, b, tierSixteenPack(), result.ModeAveraged)
+
+	q := result.TraceQuery{Fight: result.FightRef{Run: rare.Name, Kind: result.FightAveraged}, StartSeconds: res.Averaged.DeadSeconds / 4, EndSeconds: res.Averaged.DeadSeconds / 2, Columns: 24}
+	self, err := r.TraceAgainst(q, rare.Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(self.GhostPoolDamage) != self.Columns || !slices.Equal(self.GhostPoolDamage, self.PoolMinDamage) {
+		t.Fatalf("a run against itself ghosts its own line:\n%v\n%v", self.GhostPoolDamage, self.PoolMinDamage)
+	}
+	other, err := r.TraceAgainst(q, before.Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(other.GhostPoolDamage) != other.Columns || slices.Equal(other.GhostPoolDamage, other.PoolMinDamage) {
+		t.Fatalf("a lower-level rare's fight is its own ghost: %v", other.GhostPoolDamage)
+	}
+	for _, baseline := range []string{"Tier 16 pack", "gone"} {
+		w, err := r.TraceAgainst(q, baseline)
+		if err != nil || w.GhostPoolDamage != nil || !slices.Equal(w.PoolMinDamage, self.PoolMinDamage) {
+			t.Fatalf("against %s: the window without ghosts, %v %v", baseline, w.GhostPoolDamage, err)
+		}
+	}
+}
+
+// How long each step of a run takes natively, per stock encounter: TTK_STEP_COST=<build path>. Opt-in: a timing.
+func TestRunStepCost(t *testing.T) {
+	path := os.Getenv("TTK_STEP_COST")
+	if path == "" {
+		t.Skip("a timing: TTK_STEP_COST=<build path>")
+	}
+	if err := gameData(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := builds.ParseBuild(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	boss := enemy.Encounter{Name: "Tier 16 map boss", Enemy: enemy.Enemy{Stock: "monster", Level: 83, Rarity: "unique", MapBoss: utils.Ptr(true)}}
+	for _, e := range []enemy.Encounter{tierSixteenRare(), tierSixteenPack(), boss} {
+		r := NewRunner(NewSim(simTables), raw.LatestVersion)
+		buildWith(t, b, []enemy.Encounter{e})
+		if err := r.Start(b, e, result.RunRequest{Run: e.Name, Mode: result.ModeFull, Seed: 7, Samples: 200, Columns: 512, CapSeconds: 600}); err != nil {
+			t.Fatal(err)
+		}
+		var steps []time.Duration
+		for {
+			t0 := time.Now()
+			s, err := r.Step(e.Name, 25)
+			if err != nil {
+				t.Fatal(err)
+			}
+			steps = append(steps, time.Since(t0))
+			if s.Done {
+				break
+			}
+		}
+		t.Logf("%s: steps %v", e.Name, steps)
 	}
 }

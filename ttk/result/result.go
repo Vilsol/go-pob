@@ -164,6 +164,8 @@ type OwnedState struct {
 	ConfigOption string
 	ConfigValue  string
 	Track        string
+	// Why is why a state that is not simulated is not; empty for a simulated one.
+	Why string
 }
 
 type AssumedState struct {

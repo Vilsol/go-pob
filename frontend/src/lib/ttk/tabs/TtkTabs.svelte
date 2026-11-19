@@ -18,13 +18,15 @@
     ranking,
     rankingRunning = false,
     previewing,
+    rankingQueued = 0,
     tab = $bindable(stored && IDS.includes(stored) ? stored : 'ledger'),
     onseed,
     onranged,
     onconfig,
     onrank,
     onstoprank,
-    onpreview
+    onpreview,
+    onsimulate
   }: TtkTabsProps = $props();
 
   const uid = $props.id();
@@ -64,7 +66,7 @@
     {:else if tab === 'assumed'}
       <AssumedTab result={r} {onranged} {onconfig} />
     {:else}
-      <RankingTab result={r} {ranking} running={rankingRunning} {previewing} {onrank} onstop={onstoprank} {onpreview} />
+      <RankingTab result={r} {ranking} running={rankingRunning} {previewing} queued={rankingQueued} {onrank} onstop={onstoprank} {onpreview} {onsimulate} />
     {/if}
   </div>
 </section>

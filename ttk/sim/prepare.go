@@ -220,6 +220,7 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 			result.OwnedState{
 				ID: "rotation:averaged", Label: "Skills besides the main one deal their calc's damage per use, crits and misses averaged, and their ailments and damage over time are not on the timeline",
 				ConfigValue: "Full DPS's per-skill figures",
+				Why:         "the timeline schedules each use of these skills but takes its damage from the skill's own calc, which averages it",
 			})
 	}
 
@@ -354,17 +355,18 @@ func abs(v float64) float64 {
 // notSimulated are the owned states of the design this engine version leaves to Config, with the
 // Config options they read.
 var notSimulated = []struct {
-	id, label string
-	options   []string
+	id, label, why string
+	options        []string
 }{
-	{"ailments", "Damaging ailment stacks as mods count them", []string{"multiplierPoisonOnEnemy", "multiplierBleedsOnEnemy", "overrideBleedStackPotential"}},
-	{"stacks", "Wither stacks: Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one", []string{"multiplierWitheredStackCount"}},
-	{"stacks", "Rage: Path of Building has rage on hit, kill or crit only as a flag, with no rate", []string{"multiplierRage"}},
-	{"recently", "\"Recently\" conditions", []string{"conditionHitRecently", "conditionCritRecently", "conditionKilledRecently", "conditionUsedSkillRecently"}},
-	{"charges", "Charges: Path of Building models no source that gains a charge, so the count is Config's", []string{"usePowerCharges", "useFrenzyCharges", "useEnduranceCharges"}},
-	{"stages", "Skill stages: Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version leaves every stage count at Config's", nil},
-	{"buffs", "Buffs with a duration", nil},
-	{"averaged", "Warcry buffs (the calc reports a buff's uptime, not its duration and cooldown), repeats, pulses, Sacred Wisps and General's Cry, and folded effects a build has not scheduled: averaged over their uptime as the calc folds them", nil},
+	{"ailments", "Damaging ailment stacks as mods count them", "the stack count a mod reads is the calc's, from Config", []string{"multiplierPoisonOnEnemy", "multiplierBleedsOnEnemy", "overrideBleedStackPotential"}},
+	{"stacks", "Wither stacks", "Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one", []string{"multiplierWitheredStackCount"}},
+	{"stacks", "Rage", "Path of Building has rage on hit, kill or crit only as a flag, with no rate", []string{"multiplierRage"}},
+	{"recently", "\"Recently\" conditions", "turning it on or off changes nothing in this build's calc", []string{"conditionHitRecently", "conditionCritRecently", "conditionKilledRecently"}},
+	{"recently", "Used a skill recently", "the fight does not turn it on from its own skill uses in this version", []string{"conditionUsedSkillRecently"}},
+	{"charges", "Charges", "Path of Building models no source that gains a charge, so the count is Config's", []string{"usePowerCharges", "useFrenzyCharges", "useEnduranceCharges"}},
+	{"stages", "Skill stages", "Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version leaves every stage count at Config's", nil},
+	{"buffs", "Buffs with a duration", "Path of Building's calc has no duration and refresh model for them", nil},
+	{"averaged", "Warcry buffs, repeats, pulses, Sacred Wisps and General's Cry, and folded effects a build has not scheduled", "averaged over their uptime as the calc folds them; for warcry buffs the calc reports a buff's uptime, not its duration and cooldown", nil},
 }
 
 func inputValue(in pob.Input) string {
@@ -406,7 +408,8 @@ func ailmentsOwned(checks []AilmentCheck) []result.OwnedState {
 
 		switch {
 		case !c.Instanced:
-			st.Label = fmt.Sprintf("%s at the calc's steady rate: instances at their steady count deal %+.2f%% of it%s", c.Kind, c.GapFraction*100, terms)
+			st.Label = fmt.Sprintf("%s at the calc's steady rate", c.Kind)
+			st.Why = fmt.Sprintf("instances at their steady count deal %+.2f%% of it%s", c.GapFraction*100, terms)
 			st.Track = ""
 		case terms != "":
 			st.Label = fmt.Sprintf("%s instances, %+.3f%% from the calc's figure%s", c.Kind, c.GapFraction*100, terms)
@@ -447,11 +450,12 @@ func modsOwned(mm *monsterMods, ts []Timed) []result.OwnedState {
 	}
 
 	for _, s := range mm.skipped {
-		out = append(out, result.OwnedState{ID: "mod-skipped:" + s, Label: s, ConfigValue: "not in Config"})
+		label, why := splitWhy(s)
+		out = append(out, result.OwnedState{ID: "mod-skipped:" + s, Label: label, ConfigValue: "not in Config", Why: why})
 	}
 
 	for _, u := range mm.unread {
-		out = append(out, result.OwnedState{ID: "mod-unread:" + u, Label: u + ": nothing reads it yet", ConfigValue: "not in Config"})
+		out = append(out, result.OwnedState{ID: "mod-unread:" + u, Label: u, ConfigValue: "not in Config", Why: "nothing in the fight reads it yet"})
 	}
 
 	return out
@@ -490,7 +494,7 @@ func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []
 	}
 
 	for _, s := range skipped {
-		out = append(out, result.OwnedState{ID: "flask:" + s.Slot, Label: s.Label + " (" + s.Reason + ")", ConfigOption: s.Slot, ConfigValue: "always on"})
+		out = append(out, result.OwnedState{ID: "flask:" + s.Slot, Label: s.Label, ConfigOption: s.Slot, ConfigValue: "always on", Why: s.Reason})
 	}
 
 	inputs := configInputs(b)
@@ -515,7 +519,7 @@ func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []
 
 	for _, n := range notSimulated {
 		if len(n.options) == 0 {
-			out = append(out, result.OwnedState{ID: n.id, Label: n.label, ConfigValue: "as Config asserts"})
+			out = append(out, result.OwnedState{ID: n.id, Label: n.label, ConfigValue: "as Config asserts", Why: n.why})
 
 			continue
 		}
@@ -530,7 +534,7 @@ func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []
 				v = "default"
 			}
 
-			out = append(out, result.OwnedState{ID: n.id + ":" + opt, Label: n.label, ConfigOption: opt, ConfigValue: v})
+			out = append(out, result.OwnedState{ID: n.id + ":" + opt, Label: n.label, ConfigOption: opt, ConfigValue: v, Why: n.why})
 		}
 	}
 
@@ -601,4 +605,14 @@ func enemyDifferences(b *pob.PathOfBuilding, e Enemy) []result.EnemyDifference {
 	}
 
 	return out
+}
+
+// splitWhy is a "name: reason" line as its name and its reason.
+func splitWhy(s string) (string, string) {
+	name, why, ok := strings.Cut(s, ": ")
+	if !ok {
+		return s, "not simulated in this version"
+	}
+
+	return name, why
 }

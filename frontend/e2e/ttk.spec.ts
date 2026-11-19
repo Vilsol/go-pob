@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import { App } from './support/app';
@@ -7,9 +9,8 @@ import { PHONE, openMore, openPhoneBuild } from './support/phone';
 
 const BUILD = '0280-elementalist-fireball';
 
-const openPage = async (page: Page) => {
-  const xml = buildXml(BUILD);
-  const app = await App.open(page, BUILD);
+const openPage = async (page: Page, xml = buildXml(BUILD), name = BUILD) => {
+  const app = await App.open(page, name);
   await page.goto(`/?import=${encodeURIComponent(await go.encode(xml))}`);
   await expect(page).toHaveURL(/\/tree$/, { timeout: 60_000 });
   const tab = page.getByRole('navigation', { name: 'Build pages' }).getByRole('link', { name: 'TTK / TTL' });
@@ -269,3 +270,102 @@ test('the six questions are answered where the page says', async ({ page }) => {
   await expect(back.locator('[data-ranking-base]')).toBeVisible();
   app.assertNoErrors();
 });
+
+// the cost of ranking the whole tree in the browser, end to end with the default options: a timing, so opt-in
+test('a whole-tree ranking runs to its end, its estimated rows marked', async ({ page }) => {
+  test.skip(process.env.E2E_TTK_RANK_WHOLE !== '1', 'a timing run: E2E_TTK_RANK_WHOLE=1');
+  test.setTimeout(30 * 60_000);
+  const load = () => readFileSync('/proc/loadavg', 'utf8').split(' ').slice(0, 3).join(' ');
+  const { app, shell } = await openPage(page);
+  await addPick(shell, 'Tier 16 rare');
+  await expect(rowOf(shell, 'Tier 16 rare')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
+  await shell.getByRole('tab', { name: /Ranking/ }).click();
+  const before = load();
+  const t0 = Date.now();
+  await shell.locator('[data-ranking-start]').click();
+  await expect(shell.locator('[data-rank]').first()).toBeVisible({ timeout: 25 * 60_000 });
+  const first = Date.now() - t0;
+  await expect(shell.locator('[data-ranking-start]')).toBeVisible({ timeout: 25 * 60_000 });
+  const end = Date.now() - t0;
+  const base = shell.locator('[data-ranking-base]');
+  const done = await num(base, 'data-done');
+  const total = await num(base, 'data-total');
+  const rows = shell.locator('[data-rank-id]');
+  const estimates = await rows.evaluateAll((els) => els.filter((e) => (e as HTMLElement).dataset.estimate === 'true').length);
+  const marks = await shell.locator('[data-estimate="true"] [data-estimate-mark]').count();
+  console.log(
+    `whole-tree ranking: ${total} what-ifs, first rows ${first} ms, end ${end} ms, ${estimates} estimated, error ${await shell.locator('[data-estimate-caption]').getAttribute('data-error')} s; load ${before} -> ${load()}`
+  );
+  expect(done).toBe(total);
+  expect(marks).toBe(estimates);
+  expect(await shell.locator('[data-estimate="false"] [data-estimate-mark]').count()).toBe(0);
+  app.assertNoErrors();
+});
+
+// the benchmark build's Full DPS schedules five skills, and the exact hits-to-kill table convolves one skill's hits
+// only, so its short kills never draw the ladder; a one-skill build one-shots a tier 16 rare
+test('a one-shot of a stock rare draws the hit ladder from the real engine', async ({ page }) => {
+  const xml = readFileSync(resolve(import.meta.dirname, '../../testdata/many-builds/10.xml'), 'utf8');
+  const { app, shell } = await openPage(page, xml, 'one-skill-frost-blades');
+  await addPick(shell, 'Tier 16 rare');
+  await expect(rowOf(shell, 'Tier 16 rare')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
+  const timeline = shell.locator('[data-timeline]');
+  await expect(timeline).toHaveAttribute('data-timeline', 'ladder');
+  await expect(timeline.locator('[data-ladder="single"] [data-ladder-summary]')).toBeVisible();
+  await expect(shell.locator('[data-exact-sentence]')).toBeVisible();
+  app.assertNoErrors();
+});
+
+// a ranged input on a stock enemy: Magma Barrier's size is a range until checked in game
+test('a rare with Magma Barrier at area level 83 lists the barrier as a ranged input, low and high', async ({ page }) => {
+  const { app, shell } = await openPage(page);
+  await addPick(shell, 'Tier 16 rare');
+  const row = rowOf(shell, 'Tier 16 rare');
+  await expect(row).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
+  await shell.locator('[data-edit-encounter]').click();
+  await shell.locator('[data-add-mod]').click();
+  await shell.locator('[data-offer="MonsterModMagmaBarrier"]').click();
+  await expect(shell.locator('[data-mod="MonsterModMagmaBarrier"]')).toBeVisible();
+  // the setup drawer overlays the page below 1500 px
+  await shell.locator('[data-drawer]').press('Escape');
+  await expect(shell.locator('[data-backdrop]')).toBeHidden();
+  await shell.getByRole('tab', { name: /Assumed/ }).click();
+  const input = shell.locator('[data-ranged="mod:MonsterModMagmaBarrier"]');
+  await expect(input).toBeVisible({ timeout: 60_000 });
+  const low = await num(input, 'data-low');
+  const high = await num(input, 'data-high');
+  expect(high).toBeGreaterThan(low);
+  expect(await num(input, 'data-swing')).toBeGreaterThan(0);
+  app.assertNoErrors();
+});
+
+// how long each step of a run holds the worker in the browser: the averaged fight landing, then the full result,
+// per stock encounter; a timing, so opt-in
+for (const pick of ['Tier 16 rare', 'Tier 16 pack', 'Tier 16 map boss']) {
+  test(`the phases of a run on ${pick}, timed in the browser`, async ({ page }) => {
+    test.skip(process.env.E2E_TTK_STEPS !== '1', 'a timing run: E2E_TTK_STEPS=1');
+    const load = () => readFileSync('/proc/loadavg', 'utf8').split(' ').slice(0, 3).join(' ');
+    const { app, shell } = await openPage(page);
+    await expect(shell.locator('[data-row]')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
+    await page.evaluate(() => {
+      const w = window as unknown as { __ttkMarks: [string, number][] };
+      w.__ttkMarks = [];
+      const root = document.querySelector('[data-ttk-page]')!;
+      new MutationObserver(() => {
+        const h = root.querySelector('section[data-headline]')?.getAttribute('data-headline') ?? 'none';
+        const fight = root.querySelector('[data-timeline]')?.getAttribute('data-fight') ?? '';
+        const mark = `${h}|${fight}|${root.querySelector('[data-chip]')?.getAttribute('data-state') ?? ''}`;
+        const last = w.__ttkMarks.at(-1);
+        if (!last || last[0] !== mark) w.__ttkMarks.push([mark, performance.now()]);
+      }).observe(root, { subtree: true, attributes: true, childList: true });
+    });
+    const before = load();
+    const t0 = await page.evaluate(() => performance.now());
+    await addPick(shell, pick);
+    await expect(rowOf(shell, pick)).toHaveAttribute('data-state', 'fresh', { timeout: 300_000 });
+    const marks = await page.evaluate(() => (window as unknown as { __ttkMarks: [string, number][] }).__ttkMarks);
+    console.log(`${pick}: load ${before} -> ${load()}`);
+    for (const [m, at] of marks) console.log(`  ${(at - t0).toFixed(0)} ms ${m}`);
+    app.assertNoErrors();
+  });
+}

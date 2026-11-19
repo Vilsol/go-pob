@@ -165,6 +165,11 @@ func (f *Fixtures) Trace(q result.TraceQuery) (*result.Window, error) {
 	return &w, nil
 }
 
+// TraceAgainst gives a recorded window without ghosts: a recorded result keeps no baseline run.
+func (f *Fixtures) TraceAgainst(q result.TraceQuery, _ string) (*result.Window, error) {
+	return f.Trace(q)
+}
+
 func (f *Fixtures) Seed(req result.SeedRequest) (*result.Fight, error) {
 	r, err := f.run(req.Run)
 	if err != nil {
@@ -196,6 +201,12 @@ type fixtureRanking struct{ r *result.Ranking }
 func (k fixtureRanking) Step(time.Duration) bool  { return true }
 func (k fixtureRanking) Ranking() *result.Ranking { return k.r }
 func (k fixtureRanking) Err() error               { return nil }
+func (k fixtureRanking) Queued() int              { return 0 }
+func (k fixtureRanking) Simulated() int           { return 0 }
+
+func (k fixtureRanking) Simulate([]string, bool) error {
+	return fmt.Errorf("running a recorded ranking's rows is %w", ErrNotYet)
+}
 
 func (f *Fixtures) Rank(*pob.PathOfBuilding, result.RankRequest) (Ranking, error) {
 	if f.ranking == nil {
@@ -206,8 +217,15 @@ func (f *Fixtures) Rank(*pob.PathOfBuilding, result.RankRequest) (Ranking, error
 
 func (f *Fixtures) Preview(_ *pob.PathOfBuilding, _ []enemy.Encounter, req result.PreviewRequest) (*result.BoardPreview, error) {
 	if f.ranking != nil {
+		// a preview names its what-if by label, the request by the row's id
+		label := req.WhatIf
+		for _, row := range f.ranking.Rows {
+			if row.ID != "" && row.ID == req.WhatIf {
+				label = row.WhatIf
+			}
+		}
 		for _, p := range f.ranking.Previews {
-			if p.WhatIf == req.WhatIf {
+			if p.WhatIf == label {
 				return &p, nil
 			}
 		}

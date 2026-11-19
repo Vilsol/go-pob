@@ -102,7 +102,7 @@ func TestFoldedEffectsConvergeOnBuilds(t *testing.T) {
 				// Its hits come at 0.36 a second and its casts at 1.97: the calc's pact uptimes count casts.
 				said := false
 				for _, o := range req.Owned {
-					said = said || strings.Contains(o.Label, "counts its empowered uses at the cast rate")
+					said = said || strings.Contains(o.Why, "counts its empowered uses at the cast rate")
 				}
 
 				if !said {

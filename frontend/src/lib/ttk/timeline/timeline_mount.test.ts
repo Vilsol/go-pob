@@ -286,6 +286,23 @@ describe('zoom, brush and hover', () => {
     expect(num(q(container, '[data-ghost="baseline-committed"]'), 'end')).toBe(9);
   });
 
+  it("draws a window's own ghosts over its columns, so they follow zoom, in place of the summary's", async () => {
+    const r = await fixture('boss');
+    const f = r.Median!;
+    const o = f.Overview;
+    const end = o.StartSeconds + o.Columns * o.ColumnSeconds;
+    const baseline = { GhostEndSeconds: 9, GhostPoolDamage: r.Averaged!.Overview.PoolMinDamage } as unknown as result.SummaryPlain;
+    const trace = { ...o, GhostPoolDamage: o.PoolMinDamage, GhostCommittedDamage: o.CommittedMinDamage } as result.WindowPlain;
+    const { container } = mount({ result: r, fight: f, baseline, trace });
+    const g = q(container, '[data-ghost="baseline"]')!;
+    expect(g.dataset.ghostWindow).toBe('true');
+    expect(num(g, 'end')).toBe(end);
+    expect(q(container, '[data-ghost="baseline-committed"]')!.dataset.ghostWindow).toBe('true');
+    const plain = mount({ result: r, fight: f, baseline, trace: o });
+    expect(q(plain.container, '[data-ghost="baseline"]')!.dataset.ghostWindow).toBe('false');
+    expect(num(q(plain.container, '[data-ghost="baseline"]'), 'end')).toBe(9);
+  });
+
   it('folds to the 48 px strip with its two markers, and stays folded', async () => {
     const r = await fixture('boss');
     const first = mount({ result: r });

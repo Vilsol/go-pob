@@ -11,6 +11,8 @@ export type WhereTimeWentProps = {
   brushed?: result.WindowPlain;
   /** the baseline run's summary, for the ghosts of the bars */
   baseline?: result.SummaryPlain;
+  /** the baseline run's averaged fight over the brushed window, for the ghosts of the window's bars */
+  brushedBaseline?: result.WindowPlain;
   /** the cause whose time spans are hovered on the timeline */
   lit?: string;
   /** "if this were gone" runs that arrived on request, beside the result's own */

@@ -104,6 +104,10 @@ export class TtkCore {
     return (await exposition.TtkTrace(q)).unwrap();
   }
 
+  async traceAgainst(q: result.TraceQuery, baseline: string) {
+    return (await exposition.TtkTraceAgainst(q, baseline)).unwrap();
+  }
+
   async seed(req: result.SeedRequest) {
     return (await exposition.TtkSeed(req)).unwrap();
   }
@@ -125,11 +129,24 @@ export class TtkCore {
     }
   }
 
+  // runs estimated rows of a finished ranking on the timeline, stepped like the ranking itself
+  async rankSimulate(req: api.RankSimulate, onUpdate?: (s: api.RankStepPlain) => void): Promise<api.RankStepPlain> {
+    const key = `rank:${req.Run}`;
+    this.cancelled.delete(key);
+    exposition.TtkRankSimulate(req).unwrap();
+    this.active.add(key);
+    try {
+      return await this.rankSteps({ Run: req.Run, Categories: [] }, key, onUpdate);
+    } finally {
+      this.active.delete(key);
+    }
+  }
+
   private async rankSteps(req: result.RankRequest, key: string, onUpdate?: (s: api.RankStepPlain) => void): Promise<api.RankStepPlain> {
     for (;;) {
       if (this.cancelled.delete(key)) {
         exposition.TtkCancelRank({ Run: req.Run });
-        return { Done: true };
+        return { Done: true, Queued: 0, Simulated: 0 };
       }
       const step = (await exposition.TtkRankStep(req.Run, STEP_MS)).unwrap();
       if (step.Done) return step;

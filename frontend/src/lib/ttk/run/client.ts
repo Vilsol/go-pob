@@ -15,10 +15,12 @@ export type TtkClient = {
   run(saved: enemy.Encounter, req: result.RunRequest, onUpdate?: (u: RunUpdate) => void): Promise<RunUpdate>;
   cancel(run: string): Async<void>;
   trace(q: result.TraceQuery): Async<result.WindowPlain | undefined>;
+  traceAgainst(q: result.TraceQuery, baseline: string): Async<result.WindowPlain | undefined>;
   seed(req: result.SeedRequest): Async<result.FightPlain | undefined>;
   hold(req: result.HoldRequest): Async<result.HoldPlain | undefined>;
   rank(req: result.RankRequest, onUpdate?: (s: api.RankStepPlain) => void): Promise<api.RankStepPlain>;
   cancelRank(run: string): Async<void>;
+  rankSimulate(req: api.RankSimulate, onUpdate?: (s: api.RankStepPlain) => void): Promise<api.RankStepPlain>;
   preview(req: result.PreviewRequest): Async<result.BoardPreviewPlain | undefined>;
   stockEnemies(): Async<api.StockCataloguePlain>;
   monsterMods(): Async<api.ModCataloguePlain>;
@@ -32,10 +34,12 @@ export const localClient = (core: TtkCore): TtkClient => ({
   run: (saved, req, onUpdate) => core.run(saved, req, onUpdate),
   cancel: (run) => Promise.resolve(core.cancel(run)),
   trace: (q) => Promise.resolve(core.trace(q)),
+  traceAgainst: (q, baseline) => Promise.resolve(core.traceAgainst(q, baseline)),
   seed: (req) => Promise.resolve(core.seed(req)),
   hold: (req) => Promise.resolve(core.hold(req)),
   rank: (req, onUpdate) => core.rank(req, onUpdate),
   cancelRank: (run) => Promise.resolve(core.cancelRank(run)),
+  rankSimulate: (req, onUpdate) => core.rankSimulate(req, onUpdate),
   preview: (req) => Promise.resolve(core.preview(req)),
   stockEnemies: () => Promise.resolve(core.stockEnemies()),
   monsterMods: () => Promise.resolve(core.monsterMods()),
@@ -77,10 +81,12 @@ const connect = (): Connection => {
     run: after((saved, req, onUpdate) => remote.run(saved, req, onUpdate && Comlink.proxy(onUpdate))),
     cancel: after((run) => remote.cancel(run)),
     trace: after((q) => remote.trace(q)),
+    traceAgainst: after((q, baseline) => remote.traceAgainst(q, baseline)),
     seed: after((req) => remote.seed(req)),
     hold: after((req) => remote.hold(req)),
     rank: after((req, onUpdate) => remote.rank(req, onUpdate && Comlink.proxy(onUpdate))),
     cancelRank: after((run) => remote.cancelRank(run)),
+    rankSimulate: after((req, onUpdate) => remote.rankSimulate(req, onUpdate && Comlink.proxy(onUpdate))),
     preview: after((req) => remote.preview(req)),
     stockEnemies: after(() => remote.stockEnemies()),
     monsterMods: after(() => remote.monsterMods()),

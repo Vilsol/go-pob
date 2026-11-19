@@ -558,19 +558,103 @@ describe('the run store', () => {
     await flush();
     expect(t.view().ranking).toEqual({ key: 'A', running: true });
     const partial = { Rows: [] } as unknown as result.RankingPlain;
-    step!({ Done: false, Ranking: partial });
+    step!({ Done: false, Ranking: partial, Queued: 0, Simulated: 0 });
     expect(t.view().ranking?.ranking).toBe(partial);
     t.store.stopRank();
     await flush();
     expect(cancelled).toEqual([t.rows()[0].run]);
-    end!({ Done: true });
+    end!({ Done: true, Queued: 0, Simulated: 0 });
     await flush();
-    expect(t.view().ranking).toEqual({ key: 'A', running: false, ranking: partial });
+    expect(t.view().ranking).toEqual({ key: 'A', running: false, ranking: partial, queued: 0, live: false });
 
     Object.assign(t.fake.client, { rank: () => Promise.reject(new Error('ranking is not in this version of the engine yet')) });
     t.store.rank('A');
     await flush();
-    expect(t.view().ranking).toEqual({ key: 'A', running: false, error: 'ranking is not in this version of the engine yet' });
+    expect(t.view().ranking).toEqual({ key: 'A', running: false, live: false, error: 'ranking is not in this version of the engine yet' });
+  });
+
+  it("keeps the baseline's run so a window carries its ghosts, and lets it go once it is no longer the baseline", async () => {
+    const t = setup();
+    const asked: [string, string | undefined][] = [];
+    Object.assign(t.fake.client, {
+      trace: (q: result.TraceQuery) => (asked.push([q.Fight.Run, undefined]), Promise.resolve(undefined)),
+      traceAgainst: (q: result.TraceQuery, base: string) => (asked.push([q.Fight.Run, base]), Promise.resolve(undefined))
+    });
+    const at = async (build: string) => {
+      t.fake.boards.set(build, board(build, ['A']));
+      t.setCode(build);
+      if (build === 'b1') t.store.setActive(true);
+      else t.store.buildChanged();
+      await flush();
+      const call = t.fake.last();
+      t.fake.finish(call, fp(build, 'A'));
+      await flush();
+      return call.req.Run;
+    };
+    const w = { StartSeconds: 1, EndSeconds: 2, Columns: 8 };
+    const fight = { Kind: 'averaged' as const, Seed: 0, Ranged: '', Bound: '' as const };
+    const first = await at('b1');
+    await t.store.trace('A', fight, w);
+    expect(await t.store.traceBaseline('A', w)).toBeUndefined();
+    const second = await at('b2');
+    expect(t.fake.cancelled, 'the baseline run stays').toEqual([]);
+    await t.store.trace('A', fight, w);
+    await t.store.traceBaseline('A', w);
+    const third = await at('b3');
+    expect(t.fake.cancelled, 'the run that is no longer the baseline goes').toEqual([first]);
+    await t.store.trace('A', fight, w);
+    expect(asked).toEqual([
+      [first, undefined],
+      [second, first],
+      [first, undefined],
+      [third, second]
+    ]);
+  });
+
+  it("runs a finished ranking's estimated rows on request, and previews a row by its id with its label and kind", async () => {
+    const t = setup();
+    const simulated: api.RankSimulate[] = [];
+    const previewed: result.PreviewRequest[] = [];
+    const ranking = {
+      Rows: [
+        { ID: 'node:1', WhatIf: 'Twin', Estimate: false },
+        { ID: 'node:2', WhatIf: 'Twin', Estimate: true }
+      ]
+    } as unknown as result.RankingPlain;
+    Object.assign(t.fake.client, {
+      rank: () => Promise.resolve({ Done: true, Ranking: ranking, Queued: 0, Simulated: 1 }),
+      rankSimulate: (q: api.RankSimulate, on: (s: api.RankStepPlain) => void) => (
+        simulated.push(q),
+        on({ Done: false, Ranking: ranking, Queued: 1, Simulated: 1 }),
+        Promise.resolve({ Done: true, Ranking: ranking, Queued: 0, Simulated: 2 })
+      ),
+      preview: (q: result.PreviewRequest) => (previewed.push(q), Promise.resolve({ WhatIf: 'Twin', Rows: [] }))
+    });
+    t.fake.boards.set('b1', board('b1', ['A']));
+    t.store.setActive(true);
+    await flush();
+    t.fake.finish(t.fake.last(), fp('b1', 'A'));
+    await flush();
+    t.store.simulateRows(['node:2']);
+    expect(simulated, 'nothing to run before a ranking').toEqual([]);
+    t.store.rank('A');
+    await flush();
+    expect(t.view().ranking).toMatchObject({ running: false, live: true, ranking });
+    const run = t.rows()[0].run!;
+    t.store.simulateRows(['node:2']);
+    await flush();
+    t.store.simulateRows('all');
+    await flush();
+    expect(simulated).toEqual([
+      { Run: run, IDs: ['node:2'], Everything: false },
+      { Run: run, IDs: [], Everything: true }
+    ]);
+    expect(t.view().ranking).toMatchObject({ running: false, live: true, queued: 0 });
+
+    t.store.preview('node:2');
+    await flush();
+    expect(previewed[0].WhatIf).toBe('node:2');
+    expect(t.view().preview).toMatchObject({ whatIf: 'node:2', label: 'Twin', estimate: true, running: false });
   });
 
   it('keeps a run the worker refused as a failed result of its fingerprint, through the next build sync', async () => {

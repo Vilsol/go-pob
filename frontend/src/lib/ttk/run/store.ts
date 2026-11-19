@@ -47,10 +47,12 @@ export type BoardRow = {
   run?: string;
 };
 
-// a ranking for one board row, started and stopped from the Ranking tab
-export type RankingView = { key: string; running: boolean; ranking?: result.RankingPlain; error?: string };
-// one ranked what-if run against every saved encounter ("Preview on board")
-export type PreviewView = { whatIf: string; running: boolean; preview?: result.BoardPreviewPlain; error?: string };
+// a ranking for one board row, started and stopped from the Ranking tab; live while the worker keeps it, so its
+// estimated rows can still be run on the timeline
+export type RankingView = { key: string; running: boolean; ranking?: result.RankingPlain; error?: string; queued?: number; live?: boolean };
+// one ranked what-if run against every saved encounter ("Preview on board"), by the row's id; estimate says the
+// ranking's own figure for it was an estimate, while the preview is a run
+export type PreviewView = { whatIf: string; label: string; estimate: boolean; running: boolean; preview?: result.BoardPreviewPlain; error?: string };
 
 export type Baseline = { build: string; label: string; pinned: boolean };
 
@@ -127,7 +129,9 @@ export class RunStore {
 
   private queue: string[] = [];
   private running?: Running;
-  private lastRun = new Map<string, string>();
+  // each row's finished runs by build: the current one, and the baseline's while it is the baseline, so a window can
+  // carry the baseline's ghosts
+  private kept = new Map<string, Map<string, string>>();
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private runSeq = 0;
 
@@ -271,11 +275,46 @@ export class RunStore {
     return this.rows.find((r) => r.key === key)?.run;
   }
 
-  // a window of one fight of a row's run, at the plot's width; undefined when the run is gone
+  // a row's run at build is kept until a newer one of the same build replaces it, or the build is neither the
+  // newest one run nor the baseline's
+  private keep(key: string, build: string, run: string) {
+    const runs = this.kept.get(key) ?? new Map<string, string>();
+    this.kept.set(key, runs);
+    const replaced = runs.get(build);
+    if (replaced && replaced !== run) this.cancelRun(replaced);
+    runs.delete(build);
+    runs.set(build, run);
+    const base = this.baseline()?.build;
+    for (const [b, id] of runs) {
+      if (b === build || b === base) continue;
+      runs.delete(b);
+      this.cancelRun(id);
+    }
+  }
+
+  // the baseline's run of a row, while the worker keeps it
+  private baselineRunOf(key: string): string | undefined {
+    const base = this.baseline()?.build;
+    const run = base === undefined ? undefined : this.kept.get(key)?.get(base);
+    return run !== this.runOf(key) ? run : undefined;
+  }
+
+  // a window of one fight of a row's run, at the plot's width, with the baseline run's ghosts when the worker keeps
+  // it; undefined when the run is gone
   async trace(key: string, fight: Omit<result.FightRef, 'Run'>, w: WindowAsk): Promise<result.WindowPlain | undefined> {
     const run = this.runOf(key);
     if (!run) return undefined;
-    return (await this.deps.client()).trace({ Fight: { ...fight, Run: run }, ...w });
+    const q = { Fight: { ...fight, Run: run }, ...w };
+    const base = this.baselineRunOf(key);
+    const c = await this.deps.client();
+    return base ? c.traceAgainst(q, base) : c.trace(q);
+  }
+
+  // the same window of the baseline run's averaged fight, for the bars' ghosts in a brushed window
+  async traceBaseline(key: string, w: WindowAsk): Promise<result.WindowPlain | undefined> {
+    const base = this.baselineRunOf(key);
+    if (!base) return undefined;
+    return (await this.deps.client()).trace({ Fight: { Run: base, Kind: 'averaged', Seed: 0, Ranged: '', Bound: '' }, ...w });
   }
 
   // one sampled fight of a row's run, re-run from its seed
@@ -304,18 +343,34 @@ export class RunStore {
     const run = this.runOf(key);
     if (!run || this.ranking?.running) return;
     const token = ++this.rankSeq;
+    this.ranking = { key, running: true };
+    this.emit();
+    this.stepRanking(token, (c, on) => c.rank({ Run: run, Categories: [] }, on));
+  }
+
+  // estimated rows of a finished ranking run on the timeline: the ones named by id, or every one
+  simulateRows(ids: string[] | 'all') {
+    const r = this.ranking;
+    const run = r && this.runOf(r.key);
+    if (!r?.live || r.running || !run) return;
+    const token = ++this.rankSeq;
+    this.ranking = { ...r, running: true, error: undefined };
+    this.emit();
+    const req: api.RankSimulate = ids === 'all' ? { Run: run, IDs: [], Everything: true } : { Run: run, IDs: ids, Everything: false };
+    this.stepRanking(token, (c, on) => c.rankSimulate(req, on));
+  }
+
+  private stepRanking(token: number, go: (c: TtkClient, on: (s: api.RankStepPlain) => void) => Promise<api.RankStepPlain>) {
     const set = (patch: Partial<RankingView>) => {
       if (token !== this.rankSeq || !this.ranking) return;
       this.ranking = { ...this.ranking, ...patch };
       this.emit();
     };
-    this.ranking = { key, running: true };
-    this.emit();
     Promise.resolve(this.deps.client())
-      .then((c) => c.rank({ Run: run, Categories: [] }, (step) => step.Ranking && set({ ranking: step.Ranking })))
+      .then((c) => go(c, (step) => step.Ranking && set({ ranking: step.Ranking, queued: step.Queued })))
       .then(
-        (step) => set({ running: false, ...(step.Ranking ? { ranking: step.Ranking } : {}) }),
-        (e: unknown) => set({ running: false, error: e instanceof Error ? e.message : String(e) })
+        (step) => set({ running: false, live: !!step.Ranking, queued: 0, ...(step.Ranking ? { ranking: step.Ranking } : {}) }),
+        (e: unknown) => set({ running: false, live: false, error: e instanceof Error ? e.message : String(e) })
       );
   }
 
@@ -324,7 +379,7 @@ export class RunStore {
     if (!r?.running) return;
     const run = this.runOf(r.key);
     this.rankSeq++;
-    this.ranking = { ...r, running: false };
+    this.ranking = { ...r, running: false, live: false };
     if (run)
       void Promise.resolve(this.deps.client()).then(
         (c) => c.cancelRank(run),
@@ -333,9 +388,10 @@ export class RunStore {
     this.emit();
   }
 
-  // "Preview on board": one ranked what-if against every saved encounter
+  // "Preview on board": one ranked what-if against every saved encounter, by its row's id
   preview(whatIf: string) {
-    const p: PreviewView = { whatIf, running: true };
+    const row = this.ranking?.ranking?.Rows?.find((x) => (x.ID || x.WhatIf) === whatIf);
+    const p: PreviewView = { whatIf, label: row?.WhatIf ?? whatIf, estimate: !!row?.Estimate, running: true };
     this.previewing = p;
     this.emit();
     const names = this.rows.filter((r) => r.saved).map((r) => r.encounter.Name);
@@ -585,9 +641,7 @@ export class RunStore {
     const outcome = u.result.Status.Outcome;
     this.remember(run.fingerprint, { result: u.result, summary: u.summary, full: run.full, run: run.run });
     if (u.summary && outcome !== 'failed' && outcome !== 'cancelled') this.settle(u.result.Fingerprint, u.summary);
-    const previous = this.lastRun.get(run.key);
-    this.lastRun.set(run.key, run.run);
-    if (previous) this.cancelRun(previous);
+    this.keep(run.key, u.result.Fingerprint.Build, run.run);
     run.job.end(outcome === 'failed' ? 'error' : 'ok', outcome === 'failed' ? u.result.Status.Reason : undefined);
     const row = this.rows.find((r) => r.key === run.key && fingerprintKey(r.fingerprint) === run.fingerprint);
     if (row) {
