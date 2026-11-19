@@ -248,9 +248,13 @@ func (b *PathOfBuilding) SetActiveConfigSet(configSetID int) {
 	c.ActiveConfigSet = c.ConfigSets[next].ID
 }
 
+// EncountersInput is the config input holding a config set's saved time-to-kill encounters. It is
+// not a config option, so resetting the options keeps it.
+const EncountersInput = "gopobEncounters"
+
 func (b *PathOfBuilding) ResetConfigOptions() {
 	b.Config.Inputs = slices.DeleteFunc(b.Config.Inputs, func(input Input) bool {
-		return input.Name != "customMods"
+		return input.Name != "customMods" && input.Name != EncountersInput
 	})
 }
 

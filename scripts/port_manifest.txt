@@ -714,3 +714,14 @@ calculator2/mod_parser_immune.go    PORT       src/Modules/ModParser.lua
 calculator2/mod_parser_index.go     GO-NATIVE  candidate-set prefilter for Go's regexp engine, which has no literal-prefix skip on anchored patterns; LuaJIT's pattern scan has no equivalent cost and PoB has no equivalent code
 calculator2/mod_parser_tools.go     PORT       src/Modules/ModParser.lua,src/Modules/ModTools.lua,src/Classes/ModList.lua,src/Modules/Data.lua
 calculator2/preload.go              GO-NATIVE  runs the lazy game-data loads ahead of the first calculation, so the PoE2 worker can start them at boot; PoB loads its data at startup
+ttk/enemy/bosssheet/bosses.go       GO-NATIVE  hand-written boss fight structure for time to kill, a feature Path of Building does not have
+ttk/enemy/bosssheet/sheet.go        GO-NATIVE  the format of the hand-written boss sheet for time to kill; PoB has no time-to-kill calculation
+ttk/enemy/defences.go               GO-NATIVE  enemy armour, evasion and accuracy readings for time to kill; PoB has no enemy model of its own
+ttk/enemy/encounters.go             GO-NATIVE  saved time-to-kill encounters stored as one config input per config set; PoB only carries the input through its ConfigTab load and save
+ttk/enemy/life.go                   GO-NATIVE  monster life, energy shield and ailment threshold from game tables for time to kill; PoB has no counterpart
+ttk/enemy/monster.go                GO-NATIVE  resolves a monster's pool and defences for time to kill; PoB has no counterpart
+ttk/enemy/range.go                  GO-NATIVE  low/high inputs for time to kill; PoB has no ranged inputs
+ttk/enemy/rows.go                   GO-NATIVE  the game-table rows the time-to-kill enemy model reads; PoB has no counterpart
+ttk/enemy/stock.go                  GO-NATIVE  the stock enemy list for time to kill; PoB's boss presets are config options, not enemies
+ttk/enemy/tables.go                 GO-NATIVE  loads the monster tables from go-pob-data for time to kill; PoB has no counterpart
+ttk/enemy/unpublished.go            GO-NATIVE  interfaces for game tables go-pob-data does not publish yet; PoB has no counterpart
