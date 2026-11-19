@@ -9,7 +9,7 @@ import (
 
 // setFlaskFigures writes Flask<n><figure> per active flask slot n: the item tooltip's effective flask stats.
 //
-//pob:src/Classes/ItemsTab.lua:4778-4958
+//pob:block:src/Classes/ItemsTab.lua:4778-4958
 func setFlaskFigures(env *Environment) {
 	modDB := env.ModDB
 	output := env.Player.Output
