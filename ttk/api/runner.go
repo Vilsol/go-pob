@@ -1,0 +1,159 @@
+package api
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/Vilsol/go-pob/pob"
+	"github.com/Vilsol/go-pob/ttk/enemy"
+	"github.com/Vilsol/go-pob/ttk/result"
+)
+
+// Runner keeps the runs and rankings in progress, by id, for a worker that steps them.
+type Runner struct {
+	Engine Engine
+	// Data is the game data version every fingerprint carries.
+	Data string
+
+	runs     map[string]*running
+	rankings map[string]Ranking
+}
+
+type running struct {
+	run         Run
+	fingerprint result.Fingerprint
+	summary     result.EncounterSummary
+	done        bool
+}
+
+// Step is one step's report: the progress, how many phases are filled and whether the run is finished.
+type Step struct {
+	Progress result.Progress
+	Phases   int
+	Done     bool
+}
+
+type RankStep struct {
+	Ranking *result.Ranking
+	Done    bool
+}
+
+var errNoRun = errors.New("no such run")
+
+func NewRunner(e Engine, data string) *Runner {
+	return &Runner{Engine: e, Data: data, runs: map[string]*running{}, rankings: map[string]Ranking{}}
+}
+
+// Start begins req.Run, replacing a run of the same id.
+func (r *Runner) Start(b *pob.PathOfBuilding, saved enemy.Encounter, req result.RunRequest) error {
+	build, err := BuildFingerprint(b)
+	if err != nil {
+		return err
+	}
+	r.Cancel(result.CancelRequest{Run: req.Run})
+	run, err := r.Engine.Start(b, saved, req)
+	if err != nil {
+		return fmt.Errorf("starting %s: %w", saved.Name, err)
+	}
+	r.runs[req.Run] = &running{
+		run:         run,
+		fingerprint: Fingerprint(build, saved, r.Data, r.Engine.Version()),
+		summary:     Summarize(saved),
+	}
+	return nil
+}
+
+// Step advances a run by about budgetMs milliseconds.
+func (r *Runner) Step(run string, budgetMs int) (Step, error) {
+	x, ok := r.runs[run]
+	if !ok {
+		return Step{}, fmt.Errorf("%w %q", errNoRun, run)
+	}
+	if !x.done {
+		x.done = x.run.Step(time.Duration(budgetMs) * time.Millisecond)
+	}
+	p := x.run.Progress()
+	p.Run = run
+	return Step{Progress: p, Phases: len(x.run.Result().Status.Phases), Done: x.done}, nil
+}
+
+// Result is what a run has so far, keyed by the fingerprint of the build and encounter it started from.
+func (r *Runner) Result(run string) (*result.Result, error) {
+	x, ok := r.runs[run]
+	if !ok {
+		return nil, fmt.Errorf("%w %q", errNoRun, run)
+	}
+	out := *x.run.Result()
+	out.Schema = result.Schema
+	out.Fingerprint = x.fingerprint
+	out.Encounter = x.summary
+	return &out, nil
+}
+
+// Cancel drops a run; a finished run's traces go with it.
+func (r *Runner) Cancel(req result.CancelRequest) {
+	if _, ok := r.runs[req.Run]; ok {
+		delete(r.runs, req.Run)
+		r.Engine.Forget(req.Run)
+	}
+}
+
+// CancelRank stops the ranking of base run req.Run and keeps the run.
+func (r *Runner) CancelRank(req result.CancelRequest) {
+	delete(r.rankings, req.Run)
+}
+
+func (r *Runner) Trace(q result.TraceQuery) (*result.Window, error) {
+	return r.Engine.Trace(q) //nolint:wrapcheck
+}
+
+func (r *Runner) Seed(req result.SeedRequest) (*result.Fight, error) {
+	return r.Engine.Seed(req) //nolint:wrapcheck
+}
+
+func (r *Runner) Hold(req result.HoldRequest) (*result.Hold, error) {
+	return r.Engine.Hold(req) //nolint:wrapcheck
+}
+
+// Rank begins a ranking under req.Run, the base run's id; CancelRank with that id stops it.
+func (r *Runner) Rank(b *pob.PathOfBuilding, req result.RankRequest) error {
+	k, err := r.Engine.Rank(b, req)
+	if err != nil {
+		return err //nolint:wrapcheck
+	}
+	r.rankings[req.Run] = k
+	return nil
+}
+
+func (r *Runner) RankStep(run string, budgetMs int) (RankStep, error) {
+	k, ok := r.rankings[run]
+	if !ok {
+		return RankStep{}, fmt.Errorf("%w %q", errNoRun, run)
+	}
+	done := k.Step(time.Duration(budgetMs) * time.Millisecond)
+	if done {
+		delete(r.rankings, run)
+	}
+	return RankStep{Ranking: k.Ranking(), Done: done}, nil
+}
+
+// Preview runs a what-if against the active config set's encounters named in req.
+func (r *Runner) Preview(b *pob.PathOfBuilding, req result.PreviewRequest) (*result.BoardPreview, error) {
+	saved, err := enemy.LoadEncounters(b, activeConfigSetID(b))
+	if err != nil {
+		return nil, err //nolint:wrapcheck
+	}
+	return r.Engine.Preview(b, saved, req) //nolint:wrapcheck
+}
+
+func (r *Runner) Board(b *pob.PathOfBuilding) (Board, error) {
+	return ReadBoard(b, r.Data, r.Engine.Version())
+}
+
+func activeConfigSetID(b *pob.PathOfBuilding) int {
+	if sets := b.Config.ConfigSets; len(sets) > 0 {
+		return sets[b.ActiveConfigSetIndex()].ID
+	}
+	return 1
+}

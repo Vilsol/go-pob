@@ -22,6 +22,62 @@ export type Result<T> = (
   /** Returns the value, or the fallback if the call failed. */
   unwrapOr(fallback: T): T;
 };
+export declare namespace api {
+  interface FixtureFile {
+    readonly Name: string;
+    readonly JSON: string;
+  }
+  interface BoardPlain {
+    readonly Build: string;
+    readonly ConfigSet: number;
+    readonly ConfigSetTitle: string;
+    readonly Sets?: Array<api.ConfigSetEncountersPlain>;
+    readonly Rows?: Array<api.BoardEncounterPlain>;
+    readonly Error: string;
+  }
+  interface BoardEncounterPlain {
+    readonly Saved: boolean;
+    readonly Encounter: enemy.Encounter;
+    readonly Request: result.Encounter;
+    readonly Summary: result.EncounterSummaryPlain;
+    readonly Fingerprint: result.FingerprintPlain;
+    readonly Seed: number;
+  }
+  interface ConfigSetEncountersPlain {
+    readonly ID: number;
+    readonly Title: string;
+    readonly Names?: Array<string>;
+  }
+  interface EditPlain {
+    readonly Line: string;
+    readonly Action: string;
+    readonly Names?: Array<string>;
+  }
+  interface ModCataloguePlain {
+    readonly Mods?: Array<api.MonsterModPlain>;
+    readonly Waits?: Array<string>;
+  }
+  interface MonsterModPlain {
+    readonly ID: string;
+    readonly Label: string;
+    readonly Timed: boolean;
+    readonly WikiValue: boolean;
+    readonly Inert: boolean;
+  }
+  interface RankStepPlain {
+    readonly Ranking?: result.RankingPlain;
+    readonly Done: boolean;
+  }
+  interface StepPlain {
+    readonly Progress: result.ProgressPlain;
+    readonly Phases: number;
+    readonly Done: boolean;
+  }
+  interface StockCataloguePlain {
+    readonly Enemies?: Array<enemy.StockEntryPlain>;
+    readonly Waits?: Array<string>;
+  }
+}
 export declare namespace builds {
   type Game = 0 | 1 | 2 | 3;
   const Game: {
@@ -2074,6 +2130,62 @@ export declare namespace debug {
     [Symbol.dispose](): void;
   }
 }
+export declare namespace enemy {
+  interface Custom {
+    readonly Name: string;
+    readonly Life?: number;
+    readonly EnergyShield?: number;
+    readonly AilmentThreshold?: number;
+    readonly Armour?: number;
+    readonly Evasion?: number;
+    readonly Resistances?: enemy.Resistances;
+  }
+  interface Encounter {
+    readonly Name: string;
+    readonly Enemy: enemy.Enemy;
+    readonly Mods?: Array<string>;
+    readonly Settings: enemy.Settings;
+  }
+  interface Enemy {
+    readonly Stock: string;
+    readonly Variety: string;
+    readonly Level: number;
+    readonly Rarity: string;
+    readonly MapBoss?: boolean;
+    readonly Custom?: enemy.Custom;
+  }
+  type Kind = "monster" | "map-boss" | "pinnacle" | "uber";
+  const Kind: {
+    readonly KindMonster: "monster";
+    readonly KindMapBoss: "map-boss";
+    readonly KindPinnacle: "pinnacle";
+    readonly KindUber: "uber";
+  };
+  interface Resistances {
+    readonly Fire: number;
+    readonly Cold: number;
+    readonly Lightning: number;
+    readonly Chaos: number;
+  }
+  interface Settings {
+    readonly Start: string;
+    readonly ActionDelay: number;
+    readonly ReactionTime: number;
+    readonly Count: number;
+    readonly TargetsPerAction: number;
+  }
+  interface StockEntryPlain {
+    readonly ID: string;
+    readonly Name: string;
+    readonly Kind: enemy.Kind;
+    readonly Varieties?: Array<string>;
+    readonly Arena: string;
+    readonly Uber: boolean;
+    readonly MapBoss: boolean;
+    readonly LifeTable: boolean;
+    readonly Level: number;
+  }
+}
 export declare namespace exposition {
   interface AddedItem {
     readonly ID: number;
@@ -2534,6 +2646,29 @@ export declare namespace exposition {
   function TreeSpecRespecCost(build: pob.PathOfBuilding | undefined, index: number): calculator.TreeSpecRespec;
   function TreeTattooArt(build: pob.PathOfBuilding | undefined): (Array<exposition.TattooArt> | undefined);
   function TreeTattooNodes(build: pob.PathOfBuilding | undefined): (Array<exposition.TattooNodeTip> | undefined);
+  function TtkBoard(build: pob.PathOfBuilding | undefined): Result<api.BoardPlain>;
+  function TtkCancel(req: result.CancelRequest): void;
+  function TtkCancelRank(req: result.CancelRequest): void;
+  function TtkCopyEncounters(from: string, to: string, names: Array<string> | undefined): Result<api.EditPlain>;
+  function TtkCreateEncounter(line: string, e: enemy.Encounter): Result<api.EditPlain>;
+  function TtkDeleteEncounter(line: string, index: number): Result<api.EditPlain>;
+  function TtkEncounters(line: string): Result<(Array<enemy.Encounter> | undefined)>;
+  function TtkEngine(): string;
+  function TtkHold(req: result.HoldRequest): Result<(result.HoldPlain | undefined)>;
+  function TtkMonsterMods(): api.ModCataloguePlain;
+  function TtkMoveEncounter(line: string, from: number, to: number): Result<api.EditPlain>;
+  function TtkPreview(build: pob.PathOfBuilding | undefined, req: result.PreviewRequest): Result<(result.BoardPreviewPlain | undefined)>;
+  function TtkRank(build: pob.PathOfBuilding | undefined, req: result.RankRequest): Result<void>;
+  function TtkRankStep(run: string, budgetMs: number): Result<api.RankStepPlain>;
+  function TtkResult(run: string): Result<(result.ResultPlain | undefined)>;
+  function TtkSeed(req: result.SeedRequest): Result<(result.FightPlain | undefined)>;
+  function TtkStart(build: pob.PathOfBuilding | undefined, saved: enemy.Encounter, req: result.RunRequest): Result<void>;
+  function TtkStep(run: string, budgetMs: number): Result<api.StepPlain>;
+  function TtkStockEnemies(): api.StockCataloguePlain;
+  function TtkSummary(run: string): Result<result.SummaryPlain>;
+  function TtkTrace(q: result.TraceQuery): Result<(result.WindowPlain | undefined)>;
+  function TtkUpdateEncounter(line: string, index: number, e: enemy.Encounter): Result<api.EditPlain>;
+  function TtkUseFixtures(files: Array<api.FixtureFile> | undefined): Result<void>;
 }
 export declare namespace fwd {
   interface Reader {
@@ -3160,6 +3295,7 @@ export declare namespace pob {
     DeleteSocketGroup(index: number): void;
     DeleteSpec(specID: number): void;
     DisablePartyEffects(): void;
+    EncounterList(configSetID: number): string;
     ExportParty(): boolean;
     GetBooleanOption(name: string): boolean;
     GetCustomModifierBlocks(): (Array<pob.CustomModifierBlock> | undefined);
@@ -3213,6 +3349,7 @@ export declare namespace pob {
     SetDefaultGemLevel(gemLevel: number): void;
     SetDefaultGemLevelMode(mode: string): void;
     SetDefaultGemQuality(gemQuality: number): void;
+    SetEncounterList(configSetID: number, line: string): boolean;
     SetExportParty(on: boolean): void;
     SetExportedBuffs(texts: Record<string, string> | undefined): void;
     SetFlaskActive(slotName: string, active: boolean): void;
@@ -4158,6 +4295,708 @@ export declare namespace raw {
   function InitializeAll(version: string, updateFunc: (stage: string, done: number, total: number) => void): Promise<Result<void>>;
   function LoadDeferred(): Promise<Result<void>>;
 }
+export declare namespace result {
+  type AnnotationKind = "phase" | "immune" | "guarded" | "mod-cycle" | "low-life" | "cull";
+  const AnnotationKind: {
+    readonly AnnotationPhase: "phase";
+    readonly AnnotationImmune: "immune";
+    readonly AnnotationGuarded: "guarded";
+    readonly AnnotationModCycle: "mod-cycle";
+    readonly AnnotationLowLife: "low-life";
+    readonly AnnotationCull: "cull";
+  };
+  type Basis = "dead" | "lethal" | "window";
+  const Basis: {
+    readonly BasisDead: "dead";
+    readonly BasisLethal: "lethal";
+    readonly BasisWindow: "window";
+  };
+  type Bound = "" | "low" | "high";
+  const Bound: {
+    readonly BoundNominal: "";
+    readonly BoundLow: "low";
+    readonly BoundHigh: "high";
+  };
+  interface CancelRequest {
+    readonly Run: string;
+  }
+  type CauseGroup = "start" | "yours" | "encounter" | "settings" | "not-split" | "luck";
+  const CauseGroup: {
+    readonly GroupStart: "start";
+    readonly GroupYours: "yours";
+    readonly GroupEncounter: "encounter";
+    readonly GroupSettings: "settings";
+    readonly GroupNotSplit: "not-split";
+    readonly GroupLuck: "luck";
+  };
+  interface Encounter {
+    readonly Name: string;
+    readonly Kind: result.EncounterKind;
+    readonly Enemy: result.EnemyRef;
+    readonly MonsterMods?: Array<string>;
+    readonly Start: result.StartState;
+    readonly ActionDelaySeconds: number;
+    readonly ReactionSeconds: number;
+    readonly Pack?: result.PackSetup;
+    readonly Map?: result.MapSetup;
+  }
+  type EncounterKind = "boss" | "pack" | "map";
+  const EncounterKind: {
+    readonly KindBoss: "boss";
+    readonly KindPack: "pack";
+    readonly KindMap: "map";
+  };
+  interface EnemyRef {
+    readonly ID: string;
+    readonly AreaLevel: number;
+    readonly Overrides?: Array<result.Override>;
+  }
+  type FightKind = "averaged" | "sampled";
+  const FightKind: {
+    readonly FightAveraged: "averaged";
+    readonly FightSampled: "sampled";
+  };
+  interface FightRef {
+    readonly Run: string;
+    readonly Kind: result.FightKind;
+    readonly Seed: number;
+    readonly Ranged: string;
+    readonly Bound: result.Bound;
+  }
+  type HitKind = "hit" | "crit" | "miss";
+  const HitKind: {
+    readonly HitNormal: "hit";
+    readonly HitCrit: "crit";
+    readonly HitMiss: "miss";
+  };
+  interface HoldRequest {
+    readonly Run: string;
+    readonly Cause: string;
+  }
+  type MapLineKind = "pack" | "rare" | "boss" | "travel";
+  const MapLineKind: {
+    readonly MapPack: "pack";
+    readonly MapRare: "rare";
+    readonly MapBoss: "boss";
+    readonly MapTravel: "travel";
+  };
+  interface MapLineSetup {
+    readonly Kind: result.MapLineKind;
+    readonly Encounter: string;
+    readonly Count: number;
+    readonly BaseTravelSeconds: number;
+  }
+  interface MapSetup {
+    readonly Lines?: Array<result.MapLineSetup>;
+  }
+  type Outcome = "killed" | "not-killed" | "failed" | "cancelled";
+  const Outcome: {
+    readonly OutcomeKilled: "killed";
+    readonly OutcomeNotKilled: "not-killed";
+    readonly OutcomeFailed: "failed";
+    readonly OutcomeCancelled: "cancelled";
+  };
+  interface Override {
+    readonly Key: string;
+    readonly Value: number;
+  }
+  interface PackMember {
+    readonly Enemy: result.EnemyRef;
+    readonly Count: number;
+  }
+  interface PackSetup {
+    readonly Members?: Array<result.PackMember>;
+    readonly TargetsPerAction: number;
+  }
+  type Phase = "averaged" | "sampled" | "split" | "ranged" | "holds";
+  const Phase: {
+    readonly PhaseAveraged: "averaged";
+    readonly PhaseSampled: "sampled";
+    readonly PhaseSplit: "split";
+    readonly PhaseRanged: "ranged";
+    readonly PhaseHolds: "holds";
+  };
+  type Pick = "" | "median" | "fast" | "slow" | "bin";
+  const Pick: {
+    readonly PickNone: "";
+    readonly PickMedian: "median";
+    readonly PickFast: "fast";
+    readonly PickSlow: "slow";
+    readonly PickBin: "bin";
+  };
+  interface PreviewRequest {
+    readonly WhatIf: string;
+    readonly Encounters?: Array<string>;
+  }
+  interface RankRequest {
+    readonly Run: string;
+    readonly Categories?: Array<string>;
+  }
+  type Reason = "" | "not-built-yet" | "expired" | "reset-by-phase" | "waiting-on-reaction" | "immune" | "guarded" | "action-delay";
+  const Reason: {
+    readonly ReasonNone: "";
+    readonly ReasonNotBuilt: "not-built-yet";
+    readonly ReasonExpired: "expired";
+    readonly ReasonPhaseReset: "reset-by-phase";
+    readonly ReasonReaction: "waiting-on-reaction";
+    readonly ReasonImmune: "immune";
+    readonly ReasonGuarded: "guarded";
+    readonly ReasonActionDelay: "action-delay";
+  };
+  type RunMode = "averaged" | "full";
+  const RunMode: {
+    readonly ModeAveraged: "averaged";
+    readonly ModeFull: "full";
+  };
+  interface RunRequest {
+    readonly Run: string;
+    readonly Encounter: result.Encounter;
+    readonly Mode: result.RunMode;
+    readonly Seed: number;
+    readonly Samples: number;
+    readonly CapSeconds: number;
+    readonly Columns: number;
+  }
+  interface SeedRequest {
+    readonly Run: string;
+    readonly Seed: number;
+    readonly Columns: number;
+  }
+  type SpreadForm = "hits" | "histogram" | "figure";
+  const SpreadForm: {
+    readonly SpreadHits: "hits";
+    readonly SpreadHistogram: "histogram";
+    readonly SpreadFigure: "figure";
+  };
+  type StartState = "warm" | "cold";
+  const StartState: {
+    readonly StartWarm: "warm";
+    readonly StartCold: "cold";
+  };
+  type Term = "sidebar" | "enemy" | "rotation" | "added" | "culled" | "overkill" | "deficit" | "luck";
+  const Term: {
+    readonly TermSidebar: "sidebar";
+    readonly TermEnemy: "enemy";
+    readonly TermRotation: "rotation";
+    readonly TermAdded: "added";
+    readonly TermCulled: "culled";
+    readonly TermOverkill: "overkill";
+    readonly TermDeficit: "deficit";
+    readonly TermLuck: "luck";
+  };
+  interface TraceQuery {
+    readonly Fight: result.FightRef;
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly Columns: number;
+  }
+  type TrackGroup = "pace" | "actions" | "buffs" | "stacks" | "charges" | "enemy" | "constant";
+  const TrackGroup: {
+    readonly TrackPace: "pace";
+    readonly TrackActions: "actions";
+    readonly TrackBuffs: "buffs";
+    readonly TrackStacks: "stacks";
+    readonly TrackCharges: "charges";
+    readonly TrackEnemy: "enemy";
+    readonly TrackConstant: "constant";
+  };
+  type TrackKind = "intervals" | "steps" | "marks";
+  const TrackKind: {
+    readonly TrackIntervals: "intervals";
+    readonly TrackSteps: "steps";
+    readonly TrackMarks: "marks";
+  };
+  interface AccountPlain {
+    readonly Basis: result.Basis;
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly StartPoolDamage: number;
+    readonly EndPoolDamage: number;
+    readonly AddedDamage: number;
+    readonly CulledDamage: number;
+    readonly OverkillDamage: number;
+    readonly SidebarDPS: number;
+    readonly ConfigDPS: number;
+    readonly RotationDPS: number;
+    readonly States?: Array<result.StateUsePlain>;
+    readonly Rows?: Array<result.CauseRowPlain>;
+    readonly Splits?: Array<result.SplitPlain>;
+    readonly SplitCalcs: number;
+    readonly SplitCoveredFraction: number;
+  }
+  interface AnnotationPlain {
+    readonly Kind: result.AnnotationKind;
+    readonly Label: string;
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly LevelFraction: number;
+    readonly Source: string;
+  }
+  interface AssumedStatePlain {
+    readonly Label: string;
+    readonly ConfigOption: string;
+    readonly Value: string;
+  }
+  interface BandPlain {
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly Columns: number;
+    readonly ColumnSeconds: number;
+    readonly P5Damage?: Array<number>;
+    readonly P25Damage?: Array<number>;
+    readonly P50Damage?: Array<number>;
+    readonly P75Damage?: Array<number>;
+    readonly P95Damage?: Array<number>;
+  }
+  interface BinPlain {
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly Runs: number;
+    readonly Seed: number;
+  }
+  interface BoardPreviewPlain {
+    readonly WhatIf: string;
+    readonly Rows?: Array<result.PreviewRowPlain>;
+  }
+  interface BreakpointPlain {
+    readonly Label: string;
+    readonly MoreDamageFraction: number;
+    readonly HitChanceFraction: number;
+    readonly FromSeconds: number;
+    readonly ToSeconds: number;
+    readonly KillsFraction: number;
+  }
+  interface BucketPlain {
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly Label: string;
+  }
+  interface CalcSummaryPlain {
+    readonly HitDamage: number;
+    readonly CritChanceFraction: number;
+    readonly HitChanceFraction: number;
+    readonly DPS: number;
+  }
+  interface CauseRowPlain {
+    readonly Cause: string;
+    readonly Group: result.CauseGroup;
+    readonly Label: string;
+    readonly Seconds: number;
+    readonly Parts?: Array<result.PartPlain>;
+    readonly BucketSeconds?: Array<number>;
+    readonly Spans?: Array<result.SpanPlain>;
+    readonly Repeats: number;
+  }
+  interface CauseSecondsPlain {
+    readonly Cause: string;
+    readonly Seconds: number;
+  }
+  interface EncounterSummaryPlain {
+    readonly Name: string;
+    readonly Kind: result.EncounterKind;
+    readonly AreaLevel: number;
+    readonly Start: result.StartState;
+    readonly MonsterMods: number;
+    readonly Tags?: Array<string>;
+    readonly Settings?: Array<string>;
+  }
+  interface EnemySidePlain {
+    readonly Added?: Array<result.PoolFlowPlain>;
+    readonly CulledDamage: number;
+  }
+  interface FightPlain {
+    readonly Kind: result.FightKind;
+    readonly Seed: number;
+    readonly Pick: result.Pick;
+    readonly PercentileFraction: number;
+    readonly Killed: boolean;
+    readonly DeadSeconds: number;
+    readonly LethalSeconds: number;
+    readonly EndSeconds: number;
+    readonly PoolDamage: number;
+    readonly EndPoolDamage: number;
+    readonly Actions: number;
+    readonly Hits: number;
+    readonly Buckets?: Array<result.BucketPlain>;
+    readonly Ledgers?: Array<result.LedgerPlain>;
+    readonly Dead: result.AccountPlain;
+    readonly Lethal?: result.AccountPlain;
+    readonly Enemy: result.EnemySidePlain;
+    readonly Annotations?: Array<result.AnnotationPlain>;
+    readonly Tracks?: Array<result.TrackPlain>;
+    readonly Overview: result.WindowPlain;
+  }
+  interface FingerprintPlain {
+    readonly Build: string;
+    readonly Encounter: string;
+    readonly Enemy: string;
+    readonly Data: string;
+    readonly Engine: string;
+  }
+  interface FlaskTimesPlain {
+    readonly Track: string;
+    readonly DurationSeconds: number;
+    readonly ExpirySeconds?: Array<number>;
+    readonly RefillSeconds?: Array<number>;
+    readonly CoverSeconds: number;
+    readonly GainPerSecond: number;
+    readonly CoverGainPerSecond: number;
+  }
+  interface HitMarkPlain {
+    readonly TimeSeconds: number;
+    readonly Ordinal: number;
+    readonly Skill: number;
+    readonly Enemy: number;
+    readonly Kind: result.HitKind;
+    readonly Damage: number;
+    readonly PoolDamage: number;
+  }
+  interface HitOutcomePlain {
+    readonly Hits: number;
+    readonly Seconds: number;
+    readonly ProbabilityFraction: number;
+    readonly Condition: string;
+  }
+  interface HitsToKillPlain {
+    readonly Exact: boolean;
+    readonly ExpectedHits: number;
+    readonly OneShotFraction: number;
+    readonly Outcomes?: Array<result.HitOutcomePlain>;
+  }
+  interface HoldPlain {
+    readonly Cause: string;
+    readonly Killed: boolean;
+    readonly DeadSeconds: number;
+    readonly LethalSeconds: number;
+    readonly SavedSeconds: number;
+  }
+  interface IntervalPlain {
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly ProbabilityFraction: number;
+    readonly Label: string;
+    readonly Reason: result.Reason;
+  }
+  interface LedgerPlain {
+    readonly Enemy: number;
+    readonly PoolDamage: number;
+    readonly EndPoolDamage: number;
+    readonly AddedDamage: number;
+    readonly CulledDamage: number;
+    readonly OverkillDamage: number;
+    readonly CommittedNeverDealtDamage: number;
+    readonly Sources?: Array<result.LedgerSourcePlain>;
+  }
+  interface LedgerSourcePlain {
+    readonly Source: string;
+    readonly Damage: number;
+    readonly BucketDamage?: Array<number>;
+  }
+  interface LeversPlain {
+    readonly CumulativeDamage?: Array<number>;
+    readonly FirstHit: number;
+    readonly CullSeconds: number;
+    readonly CullFraction: number;
+    readonly StackCaps?: Array<result.StackCapPlain>;
+    readonly Flasks?: Array<result.FlaskTimesPlain>;
+    readonly OnePercentSeconds: number;
+    readonly Breakpoints?: Array<result.BreakpointPlain>;
+    readonly FlippedStart: result.StartState;
+    readonly FlippedDeadSeconds: number;
+  }
+  interface MapIndexPlain {
+    readonly Label: string;
+    readonly Lines?: Array<result.MapLinePlain>;
+    readonly TotalSeconds: number;
+  }
+  interface MapLinePlain {
+    readonly Kind: result.MapLineKind;
+    readonly Label: string;
+    readonly Encounter: string;
+    readonly Count: number;
+    readonly EachSeconds: number;
+    readonly TravelSeconds: number;
+    readonly TotalSeconds: number;
+  }
+  interface OwnedStatePlain {
+    readonly ID: string;
+    readonly Label: string;
+    readonly Simulated: boolean;
+    readonly ConfigOption: string;
+    readonly ConfigValue: string;
+    readonly Track: string;
+  }
+  interface OwnedValuePlain {
+    readonly Owned: string;
+    readonly Value: number;
+  }
+  interface PackPlain {
+    readonly Count: number;
+    readonly TargetsPerAction: number;
+    readonly KillsPerSecond: number;
+    readonly Kinds?: Array<result.PackKindPlain>;
+    readonly Enemies?: Array<result.PackEnemyPlain>;
+    readonly Alive?: Array<result.StepPlain>;
+  }
+  interface PackEnemyPlain {
+    readonly Kind: number;
+    readonly LethalSeconds: number;
+    readonly DeadSeconds: number;
+  }
+  interface PackKindPlain {
+    readonly Label: string;
+    readonly Count: number;
+    readonly PoolDamage: number;
+    readonly Hits: result.HitsToKillPlain;
+  }
+  interface PartPlain {
+    readonly Label: string;
+    readonly Term: result.Term;
+    readonly Seconds: number;
+    readonly Track: string;
+  }
+  interface PercentilesPlain {
+    readonly P5Seconds: number;
+    readonly P25Seconds: number;
+    readonly P50Seconds: number;
+    readonly P75Seconds: number;
+    readonly P95Seconds: number;
+  }
+  interface PoolFlowPlain {
+    readonly Source: string;
+    readonly Damage: number;
+  }
+  interface PoolPointPlain {
+    readonly TimeSeconds: number;
+    readonly PoolDamage: number;
+    readonly PendingDamage: number;
+  }
+  interface PreviewRowPlain {
+    readonly Encounter: string;
+    readonly BaseDeadSeconds: number;
+    readonly DeadSeconds: number;
+    readonly ChangeSeconds: number;
+  }
+  interface ProgressPlain {
+    readonly Run: string;
+    readonly Phase: result.Phase;
+    readonly StatesVisited: number;
+    readonly SamplesDone: number;
+    readonly SamplesTotal: number;
+  }
+  interface RangedPlain {
+    readonly Inputs?: Array<result.RangedInputPlain>;
+    readonly AllLow: result.RunSummaryPlain;
+    readonly AllHigh: result.RunSummaryPlain;
+  }
+  interface RangedInputPlain {
+    readonly ID: string;
+    readonly Label: string;
+    readonly Unit: string;
+    readonly LowValue: number;
+    readonly NominalValue: number;
+    readonly HighValue: number;
+    readonly Why: string;
+    readonly Settle: string;
+    readonly Cause: string;
+    readonly CauseLowSeconds: number;
+    readonly CauseHighSeconds: number;
+    readonly Low: result.RunSummaryPlain;
+    readonly High: result.RunSummaryPlain;
+    readonly SwingSeconds: number;
+  }
+  interface RankRowPlain {
+    readonly WhatIf: string;
+    readonly Category: string;
+    readonly DeadSeconds: number;
+    readonly SavedSeconds: number;
+    readonly ExpectedHits: number;
+    readonly DeltaExpectedHits: number;
+    readonly Breakpoint: result.BreakpointPlain;
+    readonly Shrinks: string;
+  }
+  interface RankingPlain {
+    readonly Encounter: string;
+    readonly BaseDeadSeconds: number;
+    readonly BaseExpectedHits: number;
+    readonly Done: number;
+    readonly Total: number;
+    readonly Rows?: Array<result.RankRowPlain>;
+    readonly Previews?: Array<result.BoardPreviewPlain>;
+  }
+  interface ReferenceRatesPlain {
+    readonly SidebarDPS: number;
+    readonly SidebarLabel: string;
+    readonly ConfigDPS: number;
+    readonly RotationDPS: number;
+    readonly SharedActionTime: boolean;
+  }
+  interface ResultPlain {
+    readonly Schema: number;
+    readonly Fingerprint: result.FingerprintPlain;
+    readonly Encounter: result.EncounterSummaryPlain;
+    readonly Status: result.StatusPlain;
+    readonly Spread: result.SpreadForm;
+    readonly Reference: result.ReferenceRatesPlain;
+    readonly Rotation?: Array<result.RotationEntryPlain>;
+    readonly States?: Array<result.VisitedStatePlain>;
+    readonly Owned?: Array<result.OwnedStatePlain>;
+    readonly Assumed?: Array<result.AssumedStatePlain>;
+    readonly Averaged?: result.FightPlain;
+    readonly Median?: result.FightPlain;
+    readonly Sampled?: result.SampledPlain;
+    readonly Hits: result.HitsToKillPlain;
+    readonly Levers?: result.LeversPlain;
+    readonly Ranged?: result.RangedPlain;
+    readonly Holds?: Array<result.HoldPlain>;
+    readonly Pack?: result.PackPlain;
+    readonly Map?: result.MapIndexPlain;
+  }
+  interface RotationEntryPlain {
+    readonly Skill: string;
+    readonly SkillGroup: number;
+    readonly CooldownSeconds: number;
+  }
+  interface RunSummaryPlain {
+    readonly Fight: result.FightRef;
+    readonly Killed: boolean;
+    readonly DeadSeconds: number;
+    readonly LethalSeconds: number;
+  }
+  interface SampledPlain {
+    readonly Runs: number;
+    readonly KilledRuns: number;
+    readonly MeanSeconds: number;
+    readonly StdDevSeconds: number;
+    readonly SamplingErrorSeconds: number;
+    readonly Percentiles: result.PercentilesPlain;
+    readonly MedianSeed: number;
+    readonly FastSeed: number;
+    readonly SlowSeed: number;
+    readonly Bins?: Array<result.BinPlain>;
+    readonly Band: result.BandPlain;
+  }
+  interface SharePlain {
+    readonly Cause: string;
+    readonly RestoredRatio: number;
+    readonly ShareFraction: number;
+  }
+  interface SkillColumnsPlain {
+    readonly Skill: number;
+    readonly Hits?: Array<number>;
+    readonly Crits?: Array<number>;
+    readonly Misses?: Array<number>;
+  }
+  interface SpanPlain {
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly Reason: result.Reason;
+  }
+  interface SplitPlain {
+    readonly State: number;
+    readonly DeficitSeconds: number;
+    readonly Shares?: Array<result.SharePlain>;
+    readonly Unstable: boolean;
+  }
+  interface StackCapPlain {
+    readonly Track: string;
+    readonly CapSeconds: number;
+    readonly MaxValue: number;
+  }
+  interface StateSpanPlain {
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly State: number;
+  }
+  interface StateUsePlain {
+    readonly State: number;
+    readonly Seconds: number;
+    readonly Damage: number;
+    readonly ExpectedDamage: number;
+  }
+  interface StatusPlain {
+    readonly Outcome: result.Outcome;
+    readonly Reason: string;
+    readonly Phases?: Array<result.Phase>;
+    readonly CapSeconds: number;
+  }
+  interface StepPlain {
+    readonly TimeSeconds: number;
+    readonly Value: number;
+  }
+  interface SummaryPlain {
+    readonly Fingerprint: result.FingerprintPlain;
+    readonly Encounter: result.EncounterSummaryPlain;
+    readonly Outcome: result.Outcome;
+    readonly DeadSeconds: number;
+    readonly LethalSeconds: number;
+    readonly FlatSeconds: number;
+    readonly RangeLowSeconds: number;
+    readonly RangeHighSeconds: number;
+    readonly RangedInputs: number;
+    readonly KillsPerSecond: number;
+    readonly Exact: boolean;
+    readonly ExpectedHits: number;
+    readonly OneShotFraction: number;
+    readonly Outcomes?: Array<result.HitOutcomePlain>;
+    readonly Spread: result.SpreadForm;
+    readonly StdDevSeconds: number;
+    readonly SamplingErrorSeconds: number;
+    readonly Bins?: Array<result.BinPlain>;
+    readonly Causes?: Array<result.CauseSecondsPlain>;
+    readonly GhostEndSeconds: number;
+    readonly GhostPoolDamage?: Array<number>;
+  }
+  interface TrackPlain {
+    readonly ID: string;
+    readonly Group: result.TrackGroup;
+    readonly Kind: result.TrackKind;
+    readonly Label: string;
+    readonly Owned: string;
+    readonly Constant: boolean;
+    readonly ChanceDriven: boolean;
+    readonly UptimeFraction: number;
+    readonly MaxValue: number;
+    readonly RatePerSecond: number;
+  }
+  interface TrackWindowPlain {
+    readonly Track: string;
+    readonly CoverageFraction?: Array<number>;
+    readonly MinValue?: Array<number>;
+    readonly MaxValue?: Array<number>;
+    readonly ElementCount: number;
+    readonly Intervals?: Array<result.IntervalPlain>;
+    readonly Steps?: Array<result.StepPlain>;
+  }
+  interface VisitedStatePlain {
+    readonly Signature?: Array<result.OwnedValuePlain>;
+    readonly Calc: result.CalcSummaryPlain;
+  }
+  interface WindowPlain {
+    readonly StartSeconds: number;
+    readonly EndSeconds: number;
+    readonly Columns: number;
+    readonly ColumnSeconds: number;
+    readonly RawLimit: number;
+    readonly PoolMinDamage?: Array<number>;
+    readonly PoolMaxDamage?: Array<number>;
+    readonly CommittedMinDamage?: Array<number>;
+    readonly CommittedMaxDamage?: Array<number>;
+    readonly PaceFraction?: Array<number>;
+    readonly DominantState?: Array<number>;
+    readonly Skills?: Array<result.SkillColumnsPlain>;
+    readonly Tracks?: Array<result.TrackWindowPlain>;
+    readonly HitCount: number;
+    readonly HitMarks?: Array<result.HitMarkPlain>;
+    readonly PointCount: number;
+    readonly Points?: Array<result.PoolPointPlain>;
+    readonly SpanCount: number;
+    readonly StateSpans?: Array<result.StateSpanPlain>;
+    readonly Account?: result.AccountPlain;
+    readonly Ledgers?: Array<result.LedgerPlain>;
+    readonly Band?: result.BandPlain;
+  }
+}
 export declare namespace storage {
   interface DirEntry {
     readonly Name: string;
@@ -4181,5 +5020,5 @@ export declare namespace storage {
   function NewFolder(path: string): Promise<Result<void>>;
   function SetBuild(path: string, value: string): Promise<Result<void>>;
 }
-export function boot(wasm: string | URL | BufferSource): Promise<{ builds: typeof builds; calculator: typeof calculator; config: typeof config; data: typeof data; exposition: typeof exposition; mod: typeof mod; msgp: typeof msgp; pob: typeof pob; poe: typeof poe; raw: typeof raw; storage: typeof storage }>;
+export function boot(wasm: string | URL | BufferSource): Promise<{ builds: typeof builds; calculator: typeof calculator; config: typeof config; data: typeof data; enemy: typeof enemy; exposition: typeof exposition; mod: typeof mod; msgp: typeof msgp; pob: typeof pob; poe: typeof poe; raw: typeof raw; result: typeof result; storage: typeof storage }>;
 export const initializeCrystalline: () => void;

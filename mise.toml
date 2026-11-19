@@ -50,7 +50,7 @@ run = 'eval "set -- $usage_args"; mise run e2e --slow -- "$@"'
 
 # the packages the two wasm builds compile (GOOS=js GOARCH=wasm go list -deps ./wasm ./wasm2)
 [task_templates.wasm-sources]
-sources = ["go.mod", "go.sum", "builds/**/*.go", "calculator/**/*.go", "calculator2/**/*.go", "config/**/*.go", "data/**/*.go", "mod/**/*.go", "moddb/**/*.go", "pob/**/*.go", "pob2/**/*.go", "storage/**/*.go", "utils/**/*.go", "wasm/**/*.go", "wasm2/**/*.go"]
+sources = ["go.mod", "go.sum", "builds/**/*.go", "calculator/**/*.go", "calculator2/**/*.go", "config/**/*.go", "data/**/*.go", "mod/**/*.go", "moddb/**/*.go", "pob/**/*.go", "pob2/**/*.go", "storage/**/*.go", "ttk/**/*.go", "utils/**/*.go", "wasm/**/*.go", "wasm2/**/*.go"]
 
 [tasks.dev-go]
 description = "Watch the wasm's Go packages and rebuild the wasm + typings (filesystem events, no polling)"

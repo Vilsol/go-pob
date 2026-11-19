@@ -15,6 +15,7 @@ export const GAME_PAGES: Record<string, GamePage> = {
   notes: { label: 'Notes', poe1: 'route', poe2: 'route' },
   party: { label: 'Party', poe1: 'route', poe2: 'route' },
   compare: { label: 'Compare', poe1: 'route', poe2: 'route' },
+  ttk: { label: 'TTK / TTL', poe1: 'route' },
   // a dialog, not a page: the top bar leaves it out, and the phone frame's More links its address, which opens it
   import: { label: 'Import / Export', poe1: 'route', poe2: 'route' }
 };

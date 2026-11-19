@@ -24,6 +24,9 @@ import (
 	moddb "github.com/Vilsol/go-pob/moddb"
 	pob "github.com/Vilsol/go-pob/pob"
 	storage "github.com/Vilsol/go-pob/storage"
+	api "github.com/Vilsol/go-pob/ttk/api"
+	enemy "github.com/Vilsol/go-pob/ttk/enemy"
+	result "github.com/Vilsol/go-pob/ttk/result"
 	fwd "github.com/philhofer/fwd"
 	msgp "github.com/tinylib/msgp/msgp"
 	debug "runtime/debug"
@@ -234,6 +237,29 @@ func init() {
 	crystallineNamespace("go-pob", "exposition").Set("GetTreeVersionOptions", crystallineWrap(js.FuncOf(crystallineFnExpositionGetTreeVersionOptions)))
 	crystallineNamespace("go-pob", "exposition").Set("ConvertTreeSpec", crystallineWrap(js.FuncOf(crystallineFnExpositionConvertTreeSpec)))
 	crystallineNamespace("go-pob", "exposition").Set("ConvertAllTreeSpecs", crystallineWrap(js.FuncOf(crystallineFnExpositionConvertAllTreeSpecs)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkEngine", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkEngine)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkUseFixtures", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkUseFixtures)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkBoard", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkBoard)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkStart", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkStart)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkStep", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkStep)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkResult", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkResult)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkCancel", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkCancel)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkTrace", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkTrace)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkSeed", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkSeed)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkHold", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkHold)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkRank", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkRank)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkRankStep", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkRankStep)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkCancelRank", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkCancelRank)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkPreview", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkPreview)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkStockEnemies", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkStockEnemies)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkMonsterMods", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkMonsterMods)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkSummary", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkSummary)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkEncounters", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkEncounters)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkCreateEncounter", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkCreateEncounter)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkUpdateEncounter", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkUpdateEncounter)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkDeleteEncounter", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkDeleteEncounter)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkMoveEncounter", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkMoveEncounter)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkCopyEncounters", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkCopyEncounters)))
 	crystallineNamespace("go-pob", "calculator").Set("SetDefaultItemAffixQuality", crystallineWrap(js.FuncOf(crystallineFnCalculatorSetDefaultItemAffixQuality)))
 	crystallineNamespace("go-pob", "pob").Set("BuildViewMode", map[string]any{
 		"ViewModeTree":   "TREE",
@@ -722,6 +748,125 @@ func init() {
 		"GamePoE2":       float64(2),
 		"GamePoE2Legacy": float64(3),
 	})
+	crystallineNamespace("go-pob", "result").Set("EncounterKind", map[string]any{
+		"KindBoss": "boss",
+		"KindPack": "pack",
+		"KindMap":  "map",
+	})
+	crystallineNamespace("go-pob", "result").Set("StartState", map[string]any{
+		"StartWarm": "warm",
+		"StartCold": "cold",
+	})
+	crystallineNamespace("go-pob", "result").Set("MapLineKind", map[string]any{
+		"MapPack":   "pack",
+		"MapRare":   "rare",
+		"MapBoss":   "boss",
+		"MapTravel": "travel",
+	})
+	crystallineNamespace("go-pob", "result").Set("RunMode", map[string]any{
+		"ModeAveraged": "averaged",
+		"ModeFull":     "full",
+	})
+	crystallineNamespace("go-pob", "result").Set("FightKind", map[string]any{
+		"FightAveraged": "averaged",
+		"FightSampled":  "sampled",
+	})
+	crystallineNamespace("go-pob", "result").Set("Bound", map[string]any{
+		"BoundNominal": "",
+		"BoundLow":     "low",
+		"BoundHigh":    "high",
+	})
+	crystallineNamespace("go-pob", "result").Set("Phase", map[string]any{
+		"PhaseAveraged": "averaged",
+		"PhaseSampled":  "sampled",
+		"PhaseSplit":    "split",
+		"PhaseRanged":   "ranged",
+		"PhaseHolds":    "holds",
+	})
+	crystallineNamespace("go-pob", "result").Set("Outcome", map[string]any{
+		"OutcomeKilled":    "killed",
+		"OutcomeNotKilled": "not-killed",
+		"OutcomeFailed":    "failed",
+		"OutcomeCancelled": "cancelled",
+	})
+	crystallineNamespace("go-pob", "result").Set("SpreadForm", map[string]any{
+		"SpreadHits":      "hits",
+		"SpreadHistogram": "histogram",
+		"SpreadFigure":    "figure",
+	})
+	crystallineNamespace("go-pob", "result").Set("Pick", map[string]any{
+		"PickNone":   "",
+		"PickMedian": "median",
+		"PickFast":   "fast",
+		"PickSlow":   "slow",
+		"PickBin":    "bin",
+	})
+	crystallineNamespace("go-pob", "result").Set("Basis", map[string]any{
+		"BasisDead":   "dead",
+		"BasisLethal": "lethal",
+		"BasisWindow": "window",
+	})
+	crystallineNamespace("go-pob", "result").Set("CauseGroup", map[string]any{
+		"GroupStart":     "start",
+		"GroupYours":     "yours",
+		"GroupEncounter": "encounter",
+		"GroupSettings":  "settings",
+		"GroupNotSplit":  "not-split",
+		"GroupLuck":      "luck",
+	})
+	crystallineNamespace("go-pob", "result").Set("Term", map[string]any{
+		"TermSidebar":  "sidebar",
+		"TermEnemy":    "enemy",
+		"TermRotation": "rotation",
+		"TermAdded":    "added",
+		"TermCulled":   "culled",
+		"TermOverkill": "overkill",
+		"TermDeficit":  "deficit",
+		"TermLuck":     "luck",
+	})
+	crystallineNamespace("go-pob", "result").Set("Reason", map[string]any{
+		"ReasonNone":        "",
+		"ReasonNotBuilt":    "not-built-yet",
+		"ReasonExpired":     "expired",
+		"ReasonPhaseReset":  "reset-by-phase",
+		"ReasonReaction":    "waiting-on-reaction",
+		"ReasonImmune":      "immune",
+		"ReasonGuarded":     "guarded",
+		"ReasonActionDelay": "action-delay",
+	})
+	crystallineNamespace("go-pob", "result").Set("AnnotationKind", map[string]any{
+		"AnnotationPhase":    "phase",
+		"AnnotationImmune":   "immune",
+		"AnnotationGuarded":  "guarded",
+		"AnnotationModCycle": "mod-cycle",
+		"AnnotationLowLife":  "low-life",
+		"AnnotationCull":     "cull",
+	})
+	crystallineNamespace("go-pob", "result").Set("TrackGroup", map[string]any{
+		"TrackPace":     "pace",
+		"TrackActions":  "actions",
+		"TrackBuffs":    "buffs",
+		"TrackStacks":   "stacks",
+		"TrackCharges":  "charges",
+		"TrackEnemy":    "enemy",
+		"TrackConstant": "constant",
+	})
+	crystallineNamespace("go-pob", "result").Set("TrackKind", map[string]any{
+		"TrackIntervals": "intervals",
+		"TrackSteps":     "steps",
+		"TrackMarks":     "marks",
+	})
+	crystallineNamespace("go-pob", "result").Set("HitKind", map[string]any{
+		"HitNormal": "hit",
+		"HitCrit":   "crit",
+		"HitMiss":   "miss",
+	})
+	crystallineNamespace("go-pob", "enemy").Set("Kind", map[string]any{
+		"KindMonster":  "monster",
+		"KindMapBoss":  "map-boss",
+		"KindPinnacle": "pinnacle",
+		"KindUber":     "uber",
+	})
 
 	BuySimilarExports(crystallineRegistry{})
 	CompareItemsExports(crystallineRegistry{})
@@ -761,6 +906,7 @@ func init() {
 	TreeTooltipExports(crystallineRegistry{})
 	TreeVersionExports(crystallineRegistry{})
 	TreeCompare30Exports(crystallineRegistry{})
+	TtkExports(crystallineRegistry{})
 	Uigo2Exports(crystallineRegistry{})
 }
 
@@ -8674,6 +8820,634 @@ func crystallineFnExpositionConvertAllTreeSpecs(this js.Value, args []js.Value) 
 	})
 }
 
+func crystallineFnExpositionTtkEngine(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 0 {
+		return crystallineFail("TtkEngine: expected 0 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	r0 := TtkEngine()
+
+	return string(r0)
+}
+
+func crystallineFnExpositionTtkUseFixtures(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkUseFixtures: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToSliceOfApiFixtureFile(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0 := TtkUseFixtures(a0)
+
+	if r0 != nil {
+		return crystallineErr(r0)
+	}
+
+	return crystallineOk(nil)
+}
+
+func crystallineFnExpositionTtkBoard(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkBoard: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToPtrPobPathOfBuilding(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkBoard(a0)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiBoard(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiBoard(&r0)
+	}))
+}
+
+func crystallineFnExpositionTtkStart(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 3 {
+		return crystallineFail("TtkStart: expected 3 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToPtrPobPathOfBuilding(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToEnemyEncounter(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a2, err := crystallineToResultRunRequest(args[2])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0 := TtkStart(a0, a1, a2)
+
+	if r0 != nil {
+		return crystallineErr(r0)
+	}
+
+	return crystallineOk(nil)
+}
+
+func crystallineFnExpositionTtkStep(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 2 {
+		return crystallineFail("TtkStep: expected 2 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToInt(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkStep(a0, a1)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiStep(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiStep(&r0)
+	}))
+}
+
+func crystallineFnExpositionTtkResult(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkResult: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkResult(a0)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultResult(b, r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultResult(r0)
+	}))
+}
+
+func crystallineFnExpositionTtkCancel(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkCancel: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToResultCancelRequest(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	TtkCancel(a0)
+
+	return nil
+}
+
+func crystallineFnExpositionTtkTrace(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkTrace: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToResultTraceQuery(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkTrace(a0)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultWindow(b, r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultWindow(r0)
+	}))
+}
+
+func crystallineFnExpositionTtkSeed(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkSeed: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToResultSeedRequest(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkSeed(a0)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultFight(b, r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultFight(r0)
+	}))
+}
+
+func crystallineFnExpositionTtkHold(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkHold: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToResultHoldRequest(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkHold(a0)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultHold(b, r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultHold(r0)
+	}))
+}
+
+func crystallineFnExpositionTtkRank(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 2 {
+		return crystallineFail("TtkRank: expected 2 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToPtrPobPathOfBuilding(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToResultRankRequest(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0 := TtkRank(a0, a1)
+
+	if r0 != nil {
+		return crystallineErr(r0)
+	}
+
+	return crystallineOk(nil)
+}
+
+func crystallineFnExpositionTtkRankStep(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 2 {
+		return crystallineFail("TtkRankStep: expected 2 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToInt(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkRankStep(a0, a1)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiRankStep(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiRankStep(&r0)
+	}))
+}
+
+func crystallineFnExpositionTtkCancelRank(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkCancelRank: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToResultCancelRequest(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	TtkCancelRank(a0)
+
+	return nil
+}
+
+func crystallineFnExpositionTtkPreview(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 2 {
+		return crystallineFail("TtkPreview: expected 2 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToPtrPobPathOfBuilding(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToResultPreviewRequest(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkPreview(a0, a1)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultBoardPreview(b, r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultBoardPreview(r0)
+	}))
+}
+
+func crystallineFnExpositionTtkStockEnemies(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 0 {
+		return crystallineFail("TtkStockEnemies: expected 0 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	r0 := TtkStockEnemies()
+
+	return crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiStockCatalogue(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiStockCatalogue(&r0)
+	})
+}
+
+func crystallineFnExpositionTtkMonsterMods(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 0 {
+		return crystallineFail("TtkMonsterMods: expected 0 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	r0 := TtkMonsterMods()
+
+	return crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiModCatalogue(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiModCatalogue(&r0)
+	})
+}
+
+func crystallineFnExpositionTtkSummary(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkSummary: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkSummary(a0)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultSummary(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultSummary(&r0)
+	}))
+}
+
+func crystallineFnExpositionTtkEncounters(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkEncounters: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkEncounters(a0)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := r0; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendEnemyEncounter(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := r0
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallineMarshalEnemyEncounter(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+}
+
+func crystallineFnExpositionTtkCreateEncounter(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 2 {
+		return crystallineFail("TtkCreateEncounter: expected 2 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToEnemyEncounter(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkCreateEncounter(a0, a1)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiEdit(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiEdit(&r0)
+	}))
+}
+
+func crystallineFnExpositionTtkUpdateEncounter(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 3 {
+		return crystallineFail("TtkUpdateEncounter: expected 3 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToInt(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a2, err := crystallineToEnemyEncounter(args[2])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkUpdateEncounter(a0, a1, a2)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiEdit(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiEdit(&r0)
+	}))
+}
+
+func crystallineFnExpositionTtkDeleteEncounter(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 2 {
+		return crystallineFail("TtkDeleteEncounter: expected 2 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToInt(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkDeleteEncounter(a0, a1)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiEdit(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiEdit(&r0)
+	}))
+}
+
+func crystallineFnExpositionTtkMoveEncounter(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 3 {
+		return crystallineFail("TtkMoveEncounter: expected 3 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToInt(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a2, err := crystallineToInt(args[2])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkMoveEncounter(a0, a1, a2)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiEdit(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiEdit(&r0)
+	}))
+}
+
+func crystallineFnExpositionTtkCopyEncounters(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 3 {
+		return crystallineFail("TtkCopyEncounters: expected 3 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a1, err := crystallineToString(args[1])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	a2, err := crystallineToSliceOfString(args[2])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkCopyEncounters(a0, a1, a2)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiEdit(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiEdit(&r0)
+	}))
+}
+
 func crystallineFnCalculatorSetDefaultItemAffixQuality(this js.Value, args []js.Value) (result any) {
 	defer crystallineRecover(&result)
 
@@ -8691,6 +9465,19 @@ func crystallineFnCalculatorSetDefaultItemAffixQuality(this js.Value, args []js.
 
 		return nil
 	})
+}
+
+func crystallineMarshalApiFixtureFile(v *api.FixtureFile) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Name", string(v.Name))
+	out.Set("JSON", string(v.JSON))
+
+	return out
 }
 
 var crystallineMarshalBuildsSavedBuildShape js.Value
@@ -31626,6 +32413,173 @@ func crystallineMarshalDebugModule(v *debug.Module) any {
 	return crystallineMarshalDebugModuleShape.Invoke(crystallineRetain(v))
 }
 
+func crystallineMarshalEnemyCustom(v *enemy.Custom) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Name", string(v.Name))
+	out.Set("Life", func() any {
+		if v.Life == nil {
+			return nil
+		}
+
+		return float64((*v.Life))
+	}())
+	out.Set("EnergyShield", func() any {
+		if v.EnergyShield == nil {
+			return nil
+		}
+
+		return float64((*v.EnergyShield))
+	}())
+	out.Set("AilmentThreshold", func() any {
+		if v.AilmentThreshold == nil {
+			return nil
+		}
+
+		return float64((*v.AilmentThreshold))
+	}())
+	out.Set("Armour", func() any {
+		if v.Armour == nil {
+			return nil
+		}
+
+		return float64((*v.Armour))
+	}())
+	out.Set("Evasion", func() any {
+		if v.Evasion == nil {
+			return nil
+		}
+
+		return float64((*v.Evasion))
+	}())
+	out.Set("Resistances", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendEnemyResistances(b, v.Resistances, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalEnemyResistances(v.Resistances)
+	}))
+
+	return out
+}
+
+func crystallineMarshalEnemyEncounter(v *enemy.Encounter) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Name", string(v.Name))
+	out.Set("Enemy", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendEnemyEnemy(b, &v.Enemy, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalEnemyEnemy(&v.Enemy)
+	}))
+	out.Set("Mods", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Mods; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Mods
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Settings", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendEnemySettings(b, &v.Settings, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalEnemySettings(&v.Settings)
+	}))
+
+	return out
+}
+
+func crystallineMarshalEnemyEnemy(v *enemy.Enemy) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Stock", string(v.Stock))
+	out.Set("Variety", string(v.Variety))
+	out.Set("Level", float64(v.Level))
+	out.Set("Rarity", string(v.Rarity))
+	out.Set("MapBoss", func() any {
+		if v.MapBoss == nil {
+			return nil
+		}
+
+		return bool((*v.MapBoss))
+	}())
+	out.Set("Custom", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendEnemyCustom(b, v.Custom, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalEnemyCustom(v.Custom)
+	}))
+
+	return out
+}
+
+func crystallineMarshalEnemyResistances(v *enemy.Resistances) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Fire", float64(v.Fire))
+	out.Set("Cold", float64(v.Cold))
+	out.Set("Lightning", float64(v.Lightning))
+	out.Set("Chaos", float64(v.Chaos))
+
+	return out
+}
+
+func crystallineMarshalEnemySettings(v *enemy.Settings) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Start", string(v.Start))
+	out.Set("ActionDelay", float64(v.ActionDelay))
+	out.Set("ReactionTime", float64(v.ReactionTime))
+	out.Set("Count", float64(v.Count))
+	out.Set("TargetsPerAction", float64(v.TargetsPerAction))
+
+	return out
+}
+
 func crystallineMarshalExpositionAddedItem(v *AddedItem) any {
 	if v == nil {
 		return nil
@@ -38398,7 +39352,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					})(value)
 				}
 			},
-			[]string{"ActiveConfigSetIndex", "ActiveSkillSetIndex", "ActiveSpecIndex", "AddItem", "AddNewSocketGroup", "AddPartyMember", "AddSpec", "AllocateNodes", "ApplyNewBuildDefaults", "CalcsInputBool", "CalcsInputNumber", "CalcsInputString", "CalcsSectionCollapsed", "ClearParty", "ConvertToLiveVersion", "CopyCompareSpec", "CopyConfigSet", "CopyItemSet", "CopySkillSet", "CopySocketGroup", "CopySpec", "DeallocateNodes", "DeallocateSpecNodes", "DeleteAllItems", "DeleteAllSocketGroups", "DeleteConfigSet", "DeleteItem", "DeleteItemSet", "DeleteSkillSet", "DeleteSocketGroup", "DeleteSpec", "DisablePartyEffects", "ExportParty", "GetBooleanOption", "GetCustomModifierBlocks", "GetNumberOption", "GetNumberOptionOK", "GetNumberPlaceholder", "GetStringOption", "GetTimelessData", "GetTreeView", "GuessMainSocketGroup", "ImportParty", "MoveConfigSet", "MoveItem", "MoveItemSet", "MoveSocketGroup", "MoveSpec", "NeedsVersionConversion", "NewConfigSet", "NewItemSet", "NewSkillSet", "PartyBuffers", "PartyEffectsApplied", "PartyEffectsDisabled", "PartyMembers", "PartyOptions", "PasteSocketGroup", "RebuildParty", "RemoveConfigOption", "RemovePartyMember", "RemoveTattoo", "RenameConfigSet", "RenameItemSet", "RenameSkillSet", "RenameSpec", "ResetConfigOptions", "RichNotesDoc", "RichNotesStatus", "SetActiveConfigSet", "SetActiveItemSet", "SetActiveSkillSet", "SetActiveSpec", "SetAscendancy", "SetCalcsInputBool", "SetCalcsInputNumber", "SetCalcsInputString", "SetCalcsSectionCollapsed", "SetCharacterLevelAutoMode", "SetClass", "SetConfigOption", "SetCustomModifierBlocks", "SetDefaultGemLevel", "SetDefaultGemLevelMode", "SetDefaultGemQuality", "SetExportParty", "SetExportedBuffs", "SetFlaskActive", "SetGemSkillMineCount", "SetGemSkillMineCountCalcs", "SetGemSkillMinion", "SetGemSkillMinionCalcs", "SetGemSkillMinionItemSet", "SetGemSkillMinionItemSetCalcs", "SetGemSkillMinionSkill", "SetGemSkillMinionSkillCalcs", "SetGemSkillPart", "SetGemSkillPartCalcs", "SetGemSkillStageCount", "SetGemSkillStageCountCalcs", "SetItemText", "SetLevel", "SetMainActiveSkill", "SetMainActiveSkillCalcs", "SetMainSocketGroup", "SetMasteryEffect", "SetMatchGemLevelToCharacterLevel", "SetNotes", "SetPartyBuffer", "SetPartyMemberActive", "SetPartyOptions", "SetRichNotes", "SetSetSlotItem", "SetShowAltQualityGems", "SetShowLegacyGems", "SetShowStatDifferences", "SetShowSupportGemTypes", "SetSkillGroupName", "SetSlotItem", "SetSlotItemID", "SetSocketGroupGems", "SetSocketGroupImbuedSupport", "SetSocketGroupSlot", "SetSortGemsByDPS", "SetSortGemsByDPSField", "SetSpectres", "SetTattoo", "SetTimelessData", "SetTreeView", "SetUseSecondWeaponSet", "SocketJewel", "SocketedJewel", "SpectreIDs", "StatDifferencesShown", "TattooCount", "TattooOn", "WithMainSkill", "WithMainSocketGroup", "WithoutPartyEffects"},
+			[]string{"ActiveConfigSetIndex", "ActiveSkillSetIndex", "ActiveSpecIndex", "AddItem", "AddNewSocketGroup", "AddPartyMember", "AddSpec", "AllocateNodes", "ApplyNewBuildDefaults", "CalcsInputBool", "CalcsInputNumber", "CalcsInputString", "CalcsSectionCollapsed", "ClearParty", "ConvertToLiveVersion", "CopyCompareSpec", "CopyConfigSet", "CopyItemSet", "CopySkillSet", "CopySocketGroup", "CopySpec", "DeallocateNodes", "DeallocateSpecNodes", "DeleteAllItems", "DeleteAllSocketGroups", "DeleteConfigSet", "DeleteItem", "DeleteItemSet", "DeleteSkillSet", "DeleteSocketGroup", "DeleteSpec", "DisablePartyEffects", "EncounterList", "ExportParty", "GetBooleanOption", "GetCustomModifierBlocks", "GetNumberOption", "GetNumberOptionOK", "GetNumberPlaceholder", "GetStringOption", "GetTimelessData", "GetTreeView", "GuessMainSocketGroup", "ImportParty", "MoveConfigSet", "MoveItem", "MoveItemSet", "MoveSocketGroup", "MoveSpec", "NeedsVersionConversion", "NewConfigSet", "NewItemSet", "NewSkillSet", "PartyBuffers", "PartyEffectsApplied", "PartyEffectsDisabled", "PartyMembers", "PartyOptions", "PasteSocketGroup", "RebuildParty", "RemoveConfigOption", "RemovePartyMember", "RemoveTattoo", "RenameConfigSet", "RenameItemSet", "RenameSkillSet", "RenameSpec", "ResetConfigOptions", "RichNotesDoc", "RichNotesStatus", "SetActiveConfigSet", "SetActiveItemSet", "SetActiveSkillSet", "SetActiveSpec", "SetAscendancy", "SetCalcsInputBool", "SetCalcsInputNumber", "SetCalcsInputString", "SetCalcsSectionCollapsed", "SetCharacterLevelAutoMode", "SetClass", "SetConfigOption", "SetCustomModifierBlocks", "SetDefaultGemLevel", "SetDefaultGemLevelMode", "SetDefaultGemQuality", "SetEncounterList", "SetExportParty", "SetExportedBuffs", "SetFlaskActive", "SetGemSkillMineCount", "SetGemSkillMineCountCalcs", "SetGemSkillMinion", "SetGemSkillMinionCalcs", "SetGemSkillMinionItemSet", "SetGemSkillMinionItemSetCalcs", "SetGemSkillMinionSkill", "SetGemSkillMinionSkillCalcs", "SetGemSkillPart", "SetGemSkillPartCalcs", "SetGemSkillStageCount", "SetGemSkillStageCountCalcs", "SetItemText", "SetLevel", "SetMainActiveSkill", "SetMainActiveSkillCalcs", "SetMainSocketGroup", "SetMasteryEffect", "SetMatchGemLevelToCharacterLevel", "SetNotes", "SetPartyBuffer", "SetPartyMemberActive", "SetPartyOptions", "SetRichNotes", "SetSetSlotItem", "SetShowAltQualityGems", "SetShowLegacyGems", "SetShowStatDifferences", "SetShowSupportGemTypes", "SetSkillGroupName", "SetSlotItem", "SetSlotItemID", "SetSocketGroupGems", "SetSocketGroupImbuedSupport", "SetSocketGroupSlot", "SetSortGemsByDPS", "SetSortGemsByDPSField", "SetSpectres", "SetTattoo", "SetTimelessData", "SetTreeView", "SetUseSecondWeaponSet", "SocketJewel", "SocketedJewel", "SpectreIDs", "StatDifferencesShown", "TattooCount", "TattooOn", "WithMainSkill", "WithMainSocketGroup", "WithoutPartyEffects"},
 			func(v *pob.PathOfBuilding, method int, args []js.Value) any {
 				switch method {
 				case 0:
@@ -38842,6 +39796,19 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 
 					return nil
 				case 32:
+					if len(args) != 1 {
+						return crystallineFail("EncounterList: expected 1 arguments, got " + strconv.Itoa(len(args)))
+					}
+
+					a0, err := crystallineToInt(args[0])
+					if err != nil {
+						return crystallineFail(err.Error())
+					}
+
+					r0 := v.EncounterList(a0)
+
+					return string(r0)
+				case 33:
 					if len(args) != 0 {
 						return crystallineFail("ExportParty: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38849,7 +39816,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.ExportParty()
 
 					return bool(r0)
-				case 33:
+				case 34:
 					if len(args) != 1 {
 						return crystallineFail("GetBooleanOption: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38862,7 +39829,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.GetBooleanOption(a0)
 
 					return bool(r0)
-				case 34:
+				case 35:
 					if len(args) != 0 {
 						return crystallineFail("GetCustomModifierBlocks: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38900,7 +39867,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 							return out
 						}()
 					})
-				case 35:
+				case 36:
 					if len(args) != 1 {
 						return crystallineFail("GetNumberOption: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38913,7 +39880,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.GetNumberOption(a0)
 
 					return float64(r0)
-				case 36:
+				case 37:
 					if len(args) != 1 {
 						return crystallineFail("GetNumberOptionOK: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38926,7 +39893,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0, r1 := v.GetNumberOptionOK(a0)
 
 					return []any{float64(r0), bool(r1)}
-				case 37:
+				case 38:
 					if len(args) != 1 {
 						return crystallineFail("GetNumberPlaceholder: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38939,7 +39906,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.GetNumberPlaceholder(a0)
 
 					return float64(r0)
-				case 38:
+				case 39:
 					if len(args) != 1 {
 						return crystallineFail("GetStringOption: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38952,7 +39919,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.GetStringOption(a0)
 
 					return string(r0)
-				case 39:
+				case 40:
 					if len(args) != 0 {
 						return crystallineFail("GetTimelessData: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38965,7 +39932,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					}, func() any {
 						return crystallineMarshalPobTimelessData(&r0)
 					})
-				case 40:
+				case 41:
 					if len(args) != 0 {
 						return crystallineFail("GetTreeView: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38978,7 +39945,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					}, func() any {
 						return crystallineMarshalPobTreeView(&r0)
 					})
-				case 41:
+				case 42:
 					if len(args) != 0 {
 						return crystallineFail("GuessMainSocketGroup: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -38986,7 +39953,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.GuessMainSocketGroup()
 
 					return float64(r0)
-				case 42:
+				case 43:
 					if len(args) != 3 {
 						return crystallineFail("ImportParty: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39013,7 +39980,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					}
 
 					return crystallineOk(nil)
-				case 43:
+				case 44:
 					if len(args) != 2 {
 						return crystallineFail("MoveConfigSet: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39031,7 +39998,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.MoveConfigSet(a0, a1)
 
 					return nil
-				case 44:
+				case 45:
 					if len(args) != 2 {
 						return crystallineFail("MoveItem: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39049,7 +40016,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.MoveItem(a0, a1)
 
 					return nil
-				case 45:
+				case 46:
 					if len(args) != 2 {
 						return crystallineFail("MoveItemSet: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39067,7 +40034,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.MoveItemSet(a0, a1)
 
 					return nil
-				case 46:
+				case 47:
 					if len(args) != 2 {
 						return crystallineFail("MoveSocketGroup: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39085,7 +40052,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.MoveSocketGroup(a0, a1)
 
 					return nil
-				case 47:
+				case 48:
 					if len(args) != 2 {
 						return crystallineFail("MoveSpec: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39103,7 +40070,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.MoveSpec(a0, a1)
 
 					return nil
-				case 48:
+				case 49:
 					if len(args) != 0 {
 						return crystallineFail("NeedsVersionConversion: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39111,7 +40078,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.NeedsVersionConversion()
 
 					return bool(r0)
-				case 49:
+				case 50:
 					if len(args) != 1 {
 						return crystallineFail("NewConfigSet: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39124,7 +40091,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.NewConfigSet(a0)
 
 					return float64(r0)
-				case 50:
+				case 51:
 					if len(args) != 1 {
 						return crystallineFail("NewItemSet: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39137,7 +40104,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.NewItemSet(a0)
 
 					return float64(r0)
-				case 51:
+				case 52:
 					if len(args) != 1 {
 						return crystallineFail("NewSkillSet: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39150,7 +40117,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.NewSkillSet(a0)
 
 					return float64(r0)
-				case 52:
+				case 53:
 					if len(args) != 0 {
 						return crystallineFail("PartyBuffers: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39191,7 +40158,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 							return out
 						}()
 					})
-				case 53:
+				case 54:
 					if len(args) != 0 {
 						return crystallineFail("PartyEffectsApplied: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39199,7 +40166,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.PartyEffectsApplied()
 
 					return bool(r0)
-				case 54:
+				case 55:
 					if len(args) != 0 {
 						return crystallineFail("PartyEffectsDisabled: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39207,7 +40174,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.PartyEffectsDisabled()
 
 					return bool(r0)
-				case 55:
+				case 56:
 					if len(args) != 0 {
 						return crystallineFail("PartyMembers: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39227,7 +40194,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 
 						return out
 					}()
-				case 56:
+				case 57:
 					if len(args) != 0 {
 						return crystallineFail("PartyOptions: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39235,7 +40202,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0, r1, r2 := v.PartyOptions()
 
 					return []any{string(r0), bool(r1), bool(r2)}
-				case 57:
+				case 58:
 					if len(args) != 1 {
 						return crystallineFail("PasteSocketGroup: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39248,7 +40215,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.PasteSocketGroup(a0)
 
 					return float64(r0)
-				case 58:
+				case 59:
 					if len(args) != 0 {
 						return crystallineFail("RebuildParty: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39256,7 +40223,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.RebuildParty()
 
 					return nil
-				case 59:
+				case 60:
 					if len(args) != 1 {
 						return crystallineFail("RemoveConfigOption: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39269,7 +40236,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.RemoveConfigOption(a0)
 
 					return nil
-				case 60:
+				case 61:
 					if len(args) != 1 {
 						return crystallineFail("RemovePartyMember: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39282,7 +40249,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.RemovePartyMember(a0)
 
 					return nil
-				case 61:
+				case 62:
 					if len(args) != 1 {
 						return crystallineFail("RemoveTattoo: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39295,7 +40262,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.RemoveTattoo(a0)
 
 					return bool(r0)
-				case 62:
+				case 63:
 					if len(args) != 2 {
 						return crystallineFail("RenameConfigSet: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39313,7 +40280,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.RenameConfigSet(a0, a1)
 
 					return nil
-				case 63:
+				case 64:
 					if len(args) != 2 {
 						return crystallineFail("RenameItemSet: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39331,7 +40298,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.RenameItemSet(a0, a1)
 
 					return nil
-				case 64:
+				case 65:
 					if len(args) != 2 {
 						return crystallineFail("RenameSkillSet: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39349,7 +40316,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.RenameSkillSet(a0, a1)
 
 					return nil
-				case 65:
+				case 66:
 					if len(args) != 2 {
 						return crystallineFail("RenameSpec: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39367,7 +40334,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.RenameSpec(a0, a1)
 
 					return nil
-				case 66:
+				case 67:
 					if len(args) != 0 {
 						return crystallineFail("ResetConfigOptions: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39375,7 +40342,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.ResetConfigOptions()
 
 					return nil
-				case 67:
+				case 68:
 					if len(args) != 0 {
 						return crystallineFail("RichNotesDoc: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39383,7 +40350,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.RichNotesDoc()
 
 					return string(r0)
-				case 68:
+				case 69:
 					if len(args) != 0 {
 						return crystallineFail("RichNotesStatus: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39391,7 +40358,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.RichNotesStatus()
 
 					return string(r0)
-				case 69:
+				case 70:
 					if len(args) != 1 {
 						return crystallineFail("SetActiveConfigSet: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39404,7 +40371,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetActiveConfigSet(a0)
 
 					return nil
-				case 70:
+				case 71:
 					if len(args) != 1 {
 						return crystallineFail("SetActiveItemSet: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39417,7 +40384,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetActiveItemSet(a0)
 
 					return nil
-				case 71:
+				case 72:
 					if len(args) != 1 {
 						return crystallineFail("SetActiveSkillSet: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39430,7 +40397,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetActiveSkillSet(a0)
 
 					return nil
-				case 72:
+				case 73:
 					if len(args) != 1 {
 						return crystallineFail("SetActiveSpec: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39443,7 +40410,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetActiveSpec(a0)
 
 					return nil
-				case 73:
+				case 74:
 					if len(args) != 1 {
 						return crystallineFail("SetAscendancy: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39456,7 +40423,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetAscendancy(a0)
 
 					return nil
-				case 74:
+				case 75:
 					if len(args) != 2 {
 						return crystallineFail("SetCalcsInputBool: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39474,7 +40441,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetCalcsInputBool(a0, a1)
 
 					return nil
-				case 75:
+				case 76:
 					if len(args) != 2 {
 						return crystallineFail("SetCalcsInputNumber: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39492,7 +40459,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetCalcsInputNumber(a0, a1)
 
 					return nil
-				case 76:
+				case 77:
 					if len(args) != 2 {
 						return crystallineFail("SetCalcsInputString: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39510,7 +40477,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetCalcsInputString(a0, a1)
 
 					return nil
-				case 77:
+				case 78:
 					if len(args) != 3 {
 						return crystallineFail("SetCalcsSectionCollapsed: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39533,7 +40500,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetCalcsSectionCollapsed(a0, a1, a2)
 
 					return nil
-				case 78:
+				case 79:
 					if len(args) != 1 {
 						return crystallineFail("SetCharacterLevelAutoMode: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39546,7 +40513,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetCharacterLevelAutoMode(a0)
 
 					return nil
-				case 79:
+				case 80:
 					if len(args) != 1 {
 						return crystallineFail("SetClass: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39559,7 +40526,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetClass(a0)
 
 					return nil
-				case 80:
+				case 81:
 					if len(args) != 1 {
 						return crystallineFail("SetConfigOption: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39572,7 +40539,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetConfigOption(a0)
 
 					return nil
-				case 81:
+				case 82:
 					if len(args) != 1 {
 						return crystallineFail("SetCustomModifierBlocks: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39585,7 +40552,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetCustomModifierBlocks(a0)
 
 					return nil
-				case 82:
+				case 83:
 					if len(args) != 1 {
 						return crystallineFail("SetDefaultGemLevel: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39598,7 +40565,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetDefaultGemLevel(a0)
 
 					return nil
-				case 83:
+				case 84:
 					if len(args) != 1 {
 						return crystallineFail("SetDefaultGemLevelMode: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39611,7 +40578,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetDefaultGemLevelMode(a0)
 
 					return nil
-				case 84:
+				case 85:
 					if len(args) != 1 {
 						return crystallineFail("SetDefaultGemQuality: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39624,7 +40591,25 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetDefaultGemQuality(a0)
 
 					return nil
-				case 85:
+				case 86:
+					if len(args) != 2 {
+						return crystallineFail("SetEncounterList: expected 2 arguments, got " + strconv.Itoa(len(args)))
+					}
+
+					a0, err := crystallineToInt(args[0])
+					if err != nil {
+						return crystallineFail(err.Error())
+					}
+
+					a1, err := crystallineToString(args[1])
+					if err != nil {
+						return crystallineFail(err.Error())
+					}
+
+					r0 := v.SetEncounterList(a0, a1)
+
+					return bool(r0)
+				case 87:
 					if len(args) != 1 {
 						return crystallineFail("SetExportParty: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39637,7 +40622,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetExportParty(a0)
 
 					return nil
-				case 86:
+				case 88:
 					if len(args) != 1 {
 						return crystallineFail("SetExportedBuffs: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39650,7 +40635,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetExportedBuffs(a0)
 
 					return nil
-				case 87:
+				case 89:
 					if len(args) != 2 {
 						return crystallineFail("SetFlaskActive: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39668,7 +40653,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetFlaskActive(a0, a1)
 
 					return nil
-				case 88:
+				case 90:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillMineCount: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39696,7 +40681,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillMineCount(a0, a1, a2, a3)
 
 					return nil
-				case 89:
+				case 91:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillMineCountCalcs: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39724,7 +40709,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillMineCountCalcs(a0, a1, a2, a3)
 
 					return nil
-				case 90:
+				case 92:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillMinion: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39752,7 +40737,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillMinion(a0, a1, a2, a3)
 
 					return nil
-				case 91:
+				case 93:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillMinionCalcs: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39780,7 +40765,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillMinionCalcs(a0, a1, a2, a3)
 
 					return nil
-				case 92:
+				case 94:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillMinionItemSet: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39808,7 +40793,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillMinionItemSet(a0, a1, a2, a3)
 
 					return nil
-				case 93:
+				case 95:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillMinionItemSetCalcs: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39836,7 +40821,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillMinionItemSetCalcs(a0, a1, a2, a3)
 
 					return nil
-				case 94:
+				case 96:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillMinionSkill: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39864,7 +40849,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillMinionSkill(a0, a1, a2, a3)
 
 					return nil
-				case 95:
+				case 97:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillMinionSkillCalcs: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39892,7 +40877,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillMinionSkillCalcs(a0, a1, a2, a3)
 
 					return nil
-				case 96:
+				case 98:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillPart: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39920,7 +40905,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillPart(a0, a1, a2, a3)
 
 					return nil
-				case 97:
+				case 99:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillPartCalcs: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39948,7 +40933,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillPartCalcs(a0, a1, a2, a3)
 
 					return nil
-				case 98:
+				case 100:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillStageCount: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -39976,7 +40961,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillStageCount(a0, a1, a2, a3)
 
 					return nil
-				case 99:
+				case 101:
 					if len(args) != 4 {
 						return crystallineFail("SetGemSkillStageCountCalcs: expected 4 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40004,7 +40989,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetGemSkillStageCountCalcs(a0, a1, a2, a3)
 
 					return nil
-				case 100:
+				case 102:
 					if len(args) != 2 {
 						return crystallineFail("SetItemText: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40022,7 +41007,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.SetItemText(a0, a1)
 
 					return bool(r0)
-				case 101:
+				case 103:
 					if len(args) != 1 {
 						return crystallineFail("SetLevel: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40035,7 +41020,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetLevel(a0)
 
 					return nil
-				case 102:
+				case 104:
 					if len(args) != 3 {
 						return crystallineFail("SetMainActiveSkill: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40058,7 +41043,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetMainActiveSkill(a0, a1, a2)
 
 					return nil
-				case 103:
+				case 105:
 					if len(args) != 3 {
 						return crystallineFail("SetMainActiveSkillCalcs: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40081,7 +41066,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetMainActiveSkillCalcs(a0, a1, a2)
 
 					return nil
-				case 104:
+				case 106:
 					if len(args) != 1 {
 						return crystallineFail("SetMainSocketGroup: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40094,7 +41079,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetMainSocketGroup(a0)
 
 					return nil
-				case 105:
+				case 107:
 					if len(args) != 2 {
 						return crystallineFail("SetMasteryEffect: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40112,7 +41097,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetMasteryEffect(a0, a1)
 
 					return nil
-				case 106:
+				case 108:
 					if len(args) != 1 {
 						return crystallineFail("SetMatchGemLevelToCharacterLevel: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40125,7 +41110,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetMatchGemLevelToCharacterLevel(a0)
 
 					return nil
-				case 107:
+				case 109:
 					if len(args) != 1 {
 						return crystallineFail("SetNotes: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40138,7 +41123,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetNotes(a0)
 
 					return nil
-				case 108:
+				case 110:
 					if len(args) != 2 {
 						return crystallineFail("SetPartyBuffer: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40156,7 +41141,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetPartyBuffer(a0, a1)
 
 					return nil
-				case 109:
+				case 111:
 					if len(args) != 2 {
 						return crystallineFail("SetPartyMemberActive: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40174,7 +41159,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetPartyMemberActive(a0, a1)
 
 					return nil
-				case 110:
+				case 112:
 					if len(args) != 3 {
 						return crystallineFail("SetPartyOptions: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40197,7 +41182,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetPartyOptions(a0, a1, a2)
 
 					return nil
-				case 111:
+				case 113:
 					if len(args) != 2 {
 						return crystallineFail("SetRichNotes: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40215,7 +41200,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetRichNotes(a0, a1)
 
 					return nil
-				case 112:
+				case 114:
 					if len(args) != 3 {
 						return crystallineFail("SetSetSlotItem: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40238,7 +41223,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.SetSetSlotItem(a0, a1, a2)
 
 					return bool(r0)
-				case 113:
+				case 115:
 					if len(args) != 1 {
 						return crystallineFail("SetShowAltQualityGems: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40251,7 +41236,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetShowAltQualityGems(a0)
 
 					return nil
-				case 114:
+				case 116:
 					if len(args) != 1 {
 						return crystallineFail("SetShowLegacyGems: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40264,7 +41249,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetShowLegacyGems(a0)
 
 					return nil
-				case 115:
+				case 117:
 					if len(args) != 1 {
 						return crystallineFail("SetShowStatDifferences: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40277,7 +41262,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetShowStatDifferences(a0)
 
 					return nil
-				case 116:
+				case 118:
 					if len(args) != 1 {
 						return crystallineFail("SetShowSupportGemTypes: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40290,7 +41275,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetShowSupportGemTypes(a0)
 
 					return nil
-				case 117:
+				case 119:
 					if len(args) != 3 {
 						return crystallineFail("SetSkillGroupName: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40313,7 +41298,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetSkillGroupName(a0, a1, a2)
 
 					return nil
-				case 118:
+				case 120:
 					if len(args) != 2 {
 						return crystallineFail("SetSlotItem: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40331,7 +41316,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetSlotItem(a0, a1)
 
 					return nil
-				case 119:
+				case 121:
 					if len(args) != 2 {
 						return crystallineFail("SetSlotItemID: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40349,7 +41334,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.SetSlotItemID(a0, a1)
 
 					return float64(r0)
-				case 120:
+				case 122:
 					if len(args) != 3 {
 						return crystallineFail("SetSocketGroupGems: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40372,7 +41357,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetSocketGroupGems(a0, a1, a2)
 
 					return nil
-				case 121:
+				case 123:
 					if len(args) != 3 {
 						return crystallineFail("SetSocketGroupImbuedSupport: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40395,7 +41380,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetSocketGroupImbuedSupport(a0, a1, a2)
 
 					return nil
-				case 122:
+				case 124:
 					if len(args) != 3 {
 						return crystallineFail("SetSocketGroupSlot: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40418,7 +41403,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetSocketGroupSlot(a0, a1, a2)
 
 					return nil
-				case 123:
+				case 125:
 					if len(args) != 1 {
 						return crystallineFail("SetSortGemsByDPS: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40431,7 +41416,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetSortGemsByDPS(a0)
 
 					return nil
-				case 124:
+				case 126:
 					if len(args) != 1 {
 						return crystallineFail("SetSortGemsByDPSField: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40444,7 +41429,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetSortGemsByDPSField(a0)
 
 					return nil
-				case 125:
+				case 127:
 					if len(args) != 1 {
 						return crystallineFail("SetSpectres: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40457,7 +41442,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetSpectres(a0)
 
 					return nil
-				case 126:
+				case 128:
 					if len(args) != 1 {
 						return crystallineFail("SetTattoo: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40470,7 +41455,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetTattoo(a0)
 
 					return nil
-				case 127:
+				case 129:
 					if len(args) != 1 {
 						return crystallineFail("SetTimelessData: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40483,7 +41468,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetTimelessData(a0)
 
 					return nil
-				case 128:
+				case 130:
 					if len(args) != 1 {
 						return crystallineFail("SetTreeView: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40496,7 +41481,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SetTreeView(a0)
 
 					return nil
-				case 129:
+				case 131:
 					if len(args) != 1 {
 						return crystallineFail("SetUseSecondWeaponSet: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40509,7 +41494,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.SetUseSecondWeaponSet(a0)
 
 					return bool(r0)
-				case 130:
+				case 132:
 					if len(args) != 2 {
 						return crystallineFail("SocketJewel: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40527,7 +41512,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					v.SocketJewel(a0, a1)
 
 					return nil
-				case 131:
+				case 133:
 					if len(args) != 1 {
 						return crystallineFail("SocketedJewel: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40540,7 +41525,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.SocketedJewel(a0)
 
 					return float64(r0)
-				case 132:
+				case 134:
 					if len(args) != 0 {
 						return crystallineFail("SpectreIDs: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40578,7 +41563,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 							return out
 						}()
 					})
-				case 133:
+				case 135:
 					if len(args) != 0 {
 						return crystallineFail("StatDifferencesShown: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40586,7 +41571,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.StatDifferencesShown()
 
 					return bool(r0)
-				case 134:
+				case 136:
 					if len(args) != 0 {
 						return crystallineFail("TattooCount: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40594,7 +41579,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.TattooCount()
 
 					return float64(r0)
-				case 135:
+				case 137:
 					if len(args) != 1 {
 						return crystallineFail("TattooOn: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40607,7 +41592,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.TattooOn(a0)
 
 					return string(r0)
-				case 136:
+				case 138:
 					if len(args) != 2 {
 						return crystallineFail("WithMainSkill: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40625,7 +41610,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.WithMainSkill(a0, a1)
 
 					return crystallineMarshalPobPathOfBuilding(r0)
-				case 137:
+				case 139:
 					if len(args) != 1 {
 						return crystallineFail("WithMainSocketGroup: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -40638,7 +41623,7 @@ func crystallineMarshalPobPathOfBuilding(v *pob.PathOfBuilding) any {
 					r0 := v.WithMainSocketGroup(a0)
 
 					return crystallineMarshalPobPathOfBuilding(r0)
-				case 138:
+				case 140:
 					if len(args) != 0 {
 						return crystallineFail("WithoutPartyEffects: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -49494,6 +50479,430 @@ func crystallineMarshalRawSkillPart(v *raw.SkillPart) any {
 	return crystallineMarshalRawSkillPartShape.Invoke(crystallineRetain(v))
 }
 
+func crystallineMarshalResultCancelRequest(v *result.CancelRequest) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Run", string(v.Run))
+
+	return out
+}
+
+func crystallineMarshalResultEncounter(v *result.Encounter) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Name", string(v.Name))
+	out.Set("Kind", string(v.Kind))
+	out.Set("Enemy", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultEnemyRef(b, &v.Enemy, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalResultEnemyRef(&v.Enemy)
+	}))
+	out.Set("MonsterMods", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.MonsterMods; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.MonsterMods
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Start", string(v.Start))
+	out.Set("ActionDelaySeconds", float64(v.ActionDelaySeconds))
+	out.Set("ReactionSeconds", float64(v.ReactionSeconds))
+	out.Set("Pack", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultPackSetup(b, v.Pack, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalResultPackSetup(v.Pack)
+	}))
+	out.Set("Map", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultMapSetup(b, v.Map, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalResultMapSetup(v.Map)
+	}))
+
+	return out
+}
+
+func crystallineMarshalResultEnemyRef(v *result.EnemyRef) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("ID", string(v.ID))
+	out.Set("AreaLevel", float64(v.AreaLevel))
+	out.Set("Overrides", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Overrides; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultOverride(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Overrides
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallineMarshalResultOverride(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallineMarshalResultFightRef(v *result.FightRef) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Run", string(v.Run))
+	out.Set("Kind", string(v.Kind))
+	out.Set("Seed", float64(v.Seed))
+	out.Set("Ranged", string(v.Ranged))
+	out.Set("Bound", string(v.Bound))
+
+	return out
+}
+
+func crystallineMarshalResultHoldRequest(v *result.HoldRequest) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Run", string(v.Run))
+	out.Set("Cause", string(v.Cause))
+
+	return out
+}
+
+func crystallineMarshalResultMapLineSetup(v *result.MapLineSetup) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Kind", string(v.Kind))
+	out.Set("Encounter", string(v.Encounter))
+	out.Set("Count", float64(v.Count))
+	out.Set("BaseTravelSeconds", float64(v.BaseTravelSeconds))
+
+	return out
+}
+
+func crystallineMarshalResultMapSetup(v *result.MapSetup) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Lines", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Lines; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultMapLineSetup(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Lines
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallineMarshalResultMapLineSetup(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallineMarshalResultOverride(v *result.Override) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Key", string(v.Key))
+	out.Set("Value", float64(v.Value))
+
+	return out
+}
+
+func crystallineMarshalResultPackMember(v *result.PackMember) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Enemy", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultEnemyRef(b, &v.Enemy, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalResultEnemyRef(&v.Enemy)
+	}))
+	out.Set("Count", float64(v.Count))
+
+	return out
+}
+
+func crystallineMarshalResultPackSetup(v *result.PackSetup) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Members", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Members; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultPackMember(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Members
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallineMarshalResultPackMember(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("TargetsPerAction", float64(v.TargetsPerAction))
+
+	return out
+}
+
+func crystallineMarshalResultPreviewRequest(v *result.PreviewRequest) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("WhatIf", string(v.WhatIf))
+	out.Set("Encounters", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Encounters; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Encounters
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallineMarshalResultRankRequest(v *result.RankRequest) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Run", string(v.Run))
+	out.Set("Categories", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Categories; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Categories
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallineMarshalResultRunRequest(v *result.RunRequest) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Run", string(v.Run))
+	out.Set("Encounter", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultEncounter(b, &v.Encounter, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalResultEncounter(&v.Encounter)
+	}))
+	out.Set("Mode", string(v.Mode))
+	out.Set("Seed", float64(v.Seed))
+	out.Set("Samples", float64(v.Samples))
+	out.Set("CapSeconds", float64(v.CapSeconds))
+	out.Set("Columns", float64(v.Columns))
+
+	return out
+}
+
+func crystallineMarshalResultSeedRequest(v *result.SeedRequest) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Run", string(v.Run))
+	out.Set("Seed", float64(v.Seed))
+	out.Set("Columns", float64(v.Columns))
+
+	return out
+}
+
+func crystallineMarshalResultTraceQuery(v *result.TraceQuery) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Fight", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultFightRef(b, &v.Fight, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalResultFightRef(&v.Fight)
+	}))
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("Columns", float64(v.Columns))
+
+	return out
+}
+
 func crystallineMarshalStorageDirEntry(v *storage.DirEntry) any {
 	if v == nil {
 		return nil
@@ -49511,6 +50920,255 @@ func crystallineMarshalStorageDirEntry(v *storage.DirEntry) any {
 	out.Set("Game", string(v.Game))
 
 	return out
+}
+
+func crystallineAppendApiBoard(b []byte, v *api.Board, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Build\":"...)
+	b = crystallineAppendString(b, string(v.Build))
+	b = append(b, ",\"ConfigSet\":"...)
+	b = crystallineAppendNumber(b, float64(v.ConfigSet), ok)
+	b = append(b, ",\"ConfigSetTitle\":"...)
+	b = crystallineAppendString(b, string(v.ConfigSetTitle))
+	b = append(b, ",\"Sets\":"...)
+	if items0 := v.Sets; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendApiConfigSetEncounters(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Rows\":"...)
+	if items0 := v.Rows; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendApiBoardEncounter(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Error\":"...)
+	b = crystallineAppendString(b, string(v.Error))
+
+	return append(b, '}')
+}
+
+func crystallineAppendApiBoardEncounter(b []byte, v *api.BoardEncounter, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Saved\":"...)
+	b = strconv.AppendBool(b, bool(v.Saved))
+	b = append(b, ",\"Encounter\":"...)
+	b = crystallineAppendEnemyEncounter(b, &v.Encounter, ok)
+	b = append(b, ",\"Request\":"...)
+	b = crystallineAppendResultEncounter(b, &v.Request, ok)
+	b = append(b, ",\"Summary\":"...)
+	b = crystallineAppendResultEncounterSummary(b, &v.Summary, ok)
+	b = append(b, ",\"Fingerprint\":"...)
+	b = crystallineAppendResultFingerprint(b, &v.Fingerprint, ok)
+	b = append(b, ",\"Seed\":"...)
+	b = crystallineAppendNumber(b, float64(v.Seed), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendApiConfigSetEncounters(b []byte, v *api.ConfigSetEncounters, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"ID\":"...)
+	b = crystallineAppendNumber(b, float64(v.ID), ok)
+	b = append(b, ",\"Title\":"...)
+	b = crystallineAppendString(b, string(v.Title))
+	b = append(b, ",\"Names\":"...)
+	if items0 := v.Names; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendApiEdit(b []byte, v *api.Edit, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Line\":"...)
+	b = crystallineAppendString(b, string(v.Line))
+	b = append(b, ",\"Action\":"...)
+	b = crystallineAppendString(b, string(v.Action))
+	b = append(b, ",\"Names\":"...)
+	if items0 := v.Names; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendApiModCatalogue(b []byte, v *api.ModCatalogue, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Mods\":"...)
+	if items0 := v.Mods; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendApiMonsterMod(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Waits\":"...)
+	if items0 := v.Waits; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendApiMonsterMod(b []byte, v *api.MonsterMod, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"ID\":"...)
+	b = crystallineAppendString(b, string(v.ID))
+	b = append(b, ",\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Timed\":"...)
+	b = strconv.AppendBool(b, bool(v.Timed))
+	b = append(b, ",\"WikiValue\":"...)
+	b = strconv.AppendBool(b, bool(v.WikiValue))
+	b = append(b, ",\"Inert\":"...)
+	b = strconv.AppendBool(b, bool(v.Inert))
+
+	return append(b, '}')
+}
+
+func crystallineAppendApiRankStep(b []byte, v *api.RankStep, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Ranking\":"...)
+	b = crystallineAppendResultRanking(b, v.Ranking, ok)
+	b = append(b, ",\"Done\":"...)
+	b = strconv.AppendBool(b, bool(v.Done))
+
+	return append(b, '}')
+}
+
+func crystallineAppendApiStep(b []byte, v *api.Step, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Progress\":"...)
+	b = crystallineAppendResultProgress(b, &v.Progress, ok)
+	b = append(b, ",\"Phases\":"...)
+	b = crystallineAppendNumber(b, float64(v.Phases), ok)
+	b = append(b, ",\"Done\":"...)
+	b = strconv.AppendBool(b, bool(v.Done))
+
+	return append(b, '}')
+}
+
+func crystallineAppendApiStockCatalogue(b []byte, v *api.StockCatalogue, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Enemies\":"...)
+	if items0 := v.Enemies; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendEnemyStockEntry(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Waits\":"...)
+	if items0 := v.Waits; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
 }
 
 func crystallineAppendCalculatorAffixControl(b []byte, v *calculator.AffixControl, ok *bool) []byte {
@@ -52254,6 +53912,180 @@ func crystallineAppendCalculatorTreeSpecRow(b []byte, v *calculator.TreeSpecRow,
 	return append(b, '}')
 }
 
+func crystallineAppendEnemyCustom(b []byte, v *enemy.Custom, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Name\":"...)
+	b = crystallineAppendString(b, string(v.Name))
+	b = append(b, ",\"Life\":"...)
+	if v.Life == nil {
+		b = append(b, "null"...)
+	} else {
+		b = crystallineAppendNumber(b, float64((*v.Life)), ok)
+	}
+	b = append(b, ",\"EnergyShield\":"...)
+	if v.EnergyShield == nil {
+		b = append(b, "null"...)
+	} else {
+		b = crystallineAppendNumber(b, float64((*v.EnergyShield)), ok)
+	}
+	b = append(b, ",\"AilmentThreshold\":"...)
+	if v.AilmentThreshold == nil {
+		b = append(b, "null"...)
+	} else {
+		b = crystallineAppendNumber(b, float64((*v.AilmentThreshold)), ok)
+	}
+	b = append(b, ",\"Armour\":"...)
+	if v.Armour == nil {
+		b = append(b, "null"...)
+	} else {
+		b = crystallineAppendNumber(b, float64((*v.Armour)), ok)
+	}
+	b = append(b, ",\"Evasion\":"...)
+	if v.Evasion == nil {
+		b = append(b, "null"...)
+	} else {
+		b = crystallineAppendNumber(b, float64((*v.Evasion)), ok)
+	}
+	b = append(b, ",\"Resistances\":"...)
+	b = crystallineAppendEnemyResistances(b, v.Resistances, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendEnemyEncounter(b []byte, v *enemy.Encounter, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Name\":"...)
+	b = crystallineAppendString(b, string(v.Name))
+	b = append(b, ",\"Enemy\":"...)
+	b = crystallineAppendEnemyEnemy(b, &v.Enemy, ok)
+	b = append(b, ",\"Mods\":"...)
+	if items0 := v.Mods; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Settings\":"...)
+	b = crystallineAppendEnemySettings(b, &v.Settings, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendEnemyEnemy(b []byte, v *enemy.Enemy, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Stock\":"...)
+	b = crystallineAppendString(b, string(v.Stock))
+	b = append(b, ",\"Variety\":"...)
+	b = crystallineAppendString(b, string(v.Variety))
+	b = append(b, ",\"Level\":"...)
+	b = crystallineAppendNumber(b, float64(v.Level), ok)
+	b = append(b, ",\"Rarity\":"...)
+	b = crystallineAppendString(b, string(v.Rarity))
+	b = append(b, ",\"MapBoss\":"...)
+	if v.MapBoss == nil {
+		b = append(b, "null"...)
+	} else {
+		b = strconv.AppendBool(b, bool((*v.MapBoss)))
+	}
+	b = append(b, ",\"Custom\":"...)
+	b = crystallineAppendEnemyCustom(b, v.Custom, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendEnemyResistances(b []byte, v *enemy.Resistances, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Fire\":"...)
+	b = crystallineAppendNumber(b, float64(v.Fire), ok)
+	b = append(b, ",\"Cold\":"...)
+	b = crystallineAppendNumber(b, float64(v.Cold), ok)
+	b = append(b, ",\"Lightning\":"...)
+	b = crystallineAppendNumber(b, float64(v.Lightning), ok)
+	b = append(b, ",\"Chaos\":"...)
+	b = crystallineAppendNumber(b, float64(v.Chaos), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendEnemySettings(b []byte, v *enemy.Settings, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Start\":"...)
+	b = crystallineAppendString(b, string(v.Start))
+	b = append(b, ",\"ActionDelay\":"...)
+	b = crystallineAppendNumber(b, float64(v.ActionDelay), ok)
+	b = append(b, ",\"ReactionTime\":"...)
+	b = crystallineAppendNumber(b, float64(v.ReactionTime), ok)
+	b = append(b, ",\"Count\":"...)
+	b = crystallineAppendNumber(b, float64(v.Count), ok)
+	b = append(b, ",\"TargetsPerAction\":"...)
+	b = crystallineAppendNumber(b, float64(v.TargetsPerAction), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendEnemyStockEntry(b []byte, v *enemy.StockEntry, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"ID\":"...)
+	b = crystallineAppendString(b, string(v.ID))
+	b = append(b, ",\"Name\":"...)
+	b = crystallineAppendString(b, string(v.Name))
+	b = append(b, ",\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Varieties\":"...)
+	if items0 := v.Varieties; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Arena\":"...)
+	b = crystallineAppendString(b, string(v.Arena))
+	b = append(b, ",\"Uber\":"...)
+	b = strconv.AppendBool(b, bool(v.Uber))
+	b = append(b, ",\"MapBoss\":"...)
+	b = strconv.AppendBool(b, bool(v.MapBoss))
+	b = append(b, ",\"LifeTable\":"...)
+	b = strconv.AppendBool(b, bool(v.LifeTable))
+	b = append(b, ",\"Level\":"...)
+	b = crystallineAppendNumber(b, float64(v.Level), ok)
+
+	return append(b, '}')
+}
+
 func crystallineAppendExpositionAddedItem(b []byte, v *AddedItem, ok *bool) []byte {
 	if v == nil {
 		return append(b, "null"...)
@@ -54201,6 +56033,2350 @@ func crystallineAppendPobTreeView(b []byte, v *pob.TreeView, ok *bool) []byte {
 	return append(b, '}')
 }
 
+func crystallineAppendResultAccount(b []byte, v *result.Account, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Basis\":"...)
+	b = crystallineAppendString(b, string(v.Basis))
+	b = append(b, ",\"StartSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"StartPoolDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartPoolDamage), ok)
+	b = append(b, ",\"EndPoolDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndPoolDamage), ok)
+	b = append(b, ",\"AddedDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.AddedDamage), ok)
+	b = append(b, ",\"CulledDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.CulledDamage), ok)
+	b = append(b, ",\"OverkillDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.OverkillDamage), ok)
+	b = append(b, ",\"SidebarDPS\":"...)
+	b = crystallineAppendNumber(b, float64(v.SidebarDPS), ok)
+	b = append(b, ",\"ConfigDPS\":"...)
+	b = crystallineAppendNumber(b, float64(v.ConfigDPS), ok)
+	b = append(b, ",\"RotationDPS\":"...)
+	b = crystallineAppendNumber(b, float64(v.RotationDPS), ok)
+	b = append(b, ",\"States\":"...)
+	if items0 := v.States; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultStateUse(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Rows\":"...)
+	if items0 := v.Rows; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultCauseRow(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Splits\":"...)
+	if items0 := v.Splits; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultSplit(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"SplitCalcs\":"...)
+	b = crystallineAppendNumber(b, float64(v.SplitCalcs), ok)
+	b = append(b, ",\"SplitCoveredFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.SplitCoveredFraction), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultAnnotation(b []byte, v *result.Annotation, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"StartSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"LevelFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.LevelFraction), ok)
+	b = append(b, ",\"Source\":"...)
+	b = crystallineAppendString(b, string(v.Source))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultAssumedState(b []byte, v *result.AssumedState, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"ConfigOption\":"...)
+	b = crystallineAppendString(b, string(v.ConfigOption))
+	b = append(b, ",\"Value\":"...)
+	b = crystallineAppendString(b, string(v.Value))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultBand(b []byte, v *result.Band, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"StartSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"Columns\":"...)
+	b = crystallineAppendNumber(b, float64(v.Columns), ok)
+	b = append(b, ",\"ColumnSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.ColumnSeconds), ok)
+	b = append(b, ",\"P5Damage\":"...)
+	if items0 := v.P5Damage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"P25Damage\":"...)
+	if items0 := v.P25Damage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"P50Damage\":"...)
+	if items0 := v.P50Damage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"P75Damage\":"...)
+	if items0 := v.P75Damage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"P95Damage\":"...)
+	if items0 := v.P95Damage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultBin(b []byte, v *result.Bin, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"StartSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"Runs\":"...)
+	b = crystallineAppendNumber(b, float64(v.Runs), ok)
+	b = append(b, ",\"Seed\":"...)
+	b = crystallineAppendNumber(b, float64(v.Seed), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultBoardPreview(b []byte, v *result.BoardPreview, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"WhatIf\":"...)
+	b = crystallineAppendString(b, string(v.WhatIf))
+	b = append(b, ",\"Rows\":"...)
+	if items0 := v.Rows; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultPreviewRow(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultBreakpoint(b []byte, v *result.Breakpoint, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"MoreDamageFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.MoreDamageFraction), ok)
+	b = append(b, ",\"HitChanceFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.HitChanceFraction), ok)
+	b = append(b, ",\"FromSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.FromSeconds), ok)
+	b = append(b, ",\"ToSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.ToSeconds), ok)
+	b = append(b, ",\"KillsFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.KillsFraction), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultBucket(b []byte, v *result.Bucket, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"StartSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultCalcSummary(b []byte, v *result.CalcSummary, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"HitDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.HitDamage), ok)
+	b = append(b, ",\"CritChanceFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.CritChanceFraction), ok)
+	b = append(b, ",\"HitChanceFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.HitChanceFraction), ok)
+	b = append(b, ",\"DPS\":"...)
+	b = crystallineAppendNumber(b, float64(v.DPS), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultCauseRow(b []byte, v *result.CauseRow, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Cause\":"...)
+	b = crystallineAppendString(b, string(v.Cause))
+	b = append(b, ",\"Group\":"...)
+	b = crystallineAppendString(b, string(v.Group))
+	b = append(b, ",\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.Seconds), ok)
+	b = append(b, ",\"Parts\":"...)
+	if items0 := v.Parts; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultPart(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"BucketSeconds\":"...)
+	if items0 := v.BucketSeconds; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Spans\":"...)
+	if items0 := v.Spans; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultSpan(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Repeats\":"...)
+	b = crystallineAppendNumber(b, float64(v.Repeats), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultCauseSeconds(b []byte, v *result.CauseSeconds, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Cause\":"...)
+	b = crystallineAppendString(b, string(v.Cause))
+	b = append(b, ",\"Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.Seconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultEncounter(b []byte, v *result.Encounter, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Name\":"...)
+	b = crystallineAppendString(b, string(v.Name))
+	b = append(b, ",\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Enemy\":"...)
+	b = crystallineAppendResultEnemyRef(b, &v.Enemy, ok)
+	b = append(b, ",\"MonsterMods\":"...)
+	if items0 := v.MonsterMods; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Start\":"...)
+	b = crystallineAppendString(b, string(v.Start))
+	b = append(b, ",\"ActionDelaySeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.ActionDelaySeconds), ok)
+	b = append(b, ",\"ReactionSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.ReactionSeconds), ok)
+	b = append(b, ",\"Pack\":"...)
+	b = crystallineAppendResultPackSetup(b, v.Pack, ok)
+	b = append(b, ",\"Map\":"...)
+	b = crystallineAppendResultMapSetup(b, v.Map, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultEncounterSummary(b []byte, v *result.EncounterSummary, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Name\":"...)
+	b = crystallineAppendString(b, string(v.Name))
+	b = append(b, ",\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"AreaLevel\":"...)
+	b = crystallineAppendNumber(b, float64(v.AreaLevel), ok)
+	b = append(b, ",\"Start\":"...)
+	b = crystallineAppendString(b, string(v.Start))
+	b = append(b, ",\"MonsterMods\":"...)
+	b = crystallineAppendNumber(b, float64(v.MonsterMods), ok)
+	b = append(b, ",\"Tags\":"...)
+	if items0 := v.Tags; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Settings\":"...)
+	if items0 := v.Settings; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultEnemyRef(b []byte, v *result.EnemyRef, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"ID\":"...)
+	b = crystallineAppendString(b, string(v.ID))
+	b = append(b, ",\"AreaLevel\":"...)
+	b = crystallineAppendNumber(b, float64(v.AreaLevel), ok)
+	b = append(b, ",\"Overrides\":"...)
+	if items0 := v.Overrides; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultOverride(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultEnemySide(b []byte, v *result.EnemySide, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Added\":"...)
+	if items0 := v.Added; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultPoolFlow(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"CulledDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.CulledDamage), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultFight(b []byte, v *result.Fight, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Seed\":"...)
+	b = crystallineAppendNumber(b, float64(v.Seed), ok)
+	b = append(b, ",\"Pick\":"...)
+	b = crystallineAppendString(b, string(v.Pick))
+	b = append(b, ",\"PercentileFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.PercentileFraction), ok)
+	b = append(b, ",\"Killed\":"...)
+	b = strconv.AppendBool(b, bool(v.Killed))
+	b = append(b, ",\"DeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.DeadSeconds), ok)
+	b = append(b, ",\"LethalSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.LethalSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"PoolDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.PoolDamage), ok)
+	b = append(b, ",\"EndPoolDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndPoolDamage), ok)
+	b = append(b, ",\"Actions\":"...)
+	b = crystallineAppendNumber(b, float64(v.Actions), ok)
+	b = append(b, ",\"Hits\":"...)
+	b = crystallineAppendNumber(b, float64(v.Hits), ok)
+	b = append(b, ",\"Buckets\":"...)
+	if items0 := v.Buckets; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultBucket(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Ledgers\":"...)
+	if items0 := v.Ledgers; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultLedger(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Dead\":"...)
+	b = crystallineAppendResultAccount(b, &v.Dead, ok)
+	b = append(b, ",\"Lethal\":"...)
+	b = crystallineAppendResultAccount(b, v.Lethal, ok)
+	b = append(b, ",\"Enemy\":"...)
+	b = crystallineAppendResultEnemySide(b, &v.Enemy, ok)
+	b = append(b, ",\"Annotations\":"...)
+	if items0 := v.Annotations; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultAnnotation(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Tracks\":"...)
+	if items0 := v.Tracks; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultTrack(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Overview\":"...)
+	b = crystallineAppendResultWindow(b, &v.Overview, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultFightRef(b []byte, v *result.FightRef, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Run\":"...)
+	b = crystallineAppendString(b, string(v.Run))
+	b = append(b, ",\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Seed\":"...)
+	b = crystallineAppendNumber(b, float64(v.Seed), ok)
+	b = append(b, ",\"Ranged\":"...)
+	b = crystallineAppendString(b, string(v.Ranged))
+	b = append(b, ",\"Bound\":"...)
+	b = crystallineAppendString(b, string(v.Bound))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultFingerprint(b []byte, v *result.Fingerprint, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Build\":"...)
+	b = crystallineAppendString(b, string(v.Build))
+	b = append(b, ",\"Encounter\":"...)
+	b = crystallineAppendString(b, string(v.Encounter))
+	b = append(b, ",\"Enemy\":"...)
+	b = crystallineAppendString(b, string(v.Enemy))
+	b = append(b, ",\"Data\":"...)
+	b = crystallineAppendString(b, string(v.Data))
+	b = append(b, ",\"Engine\":"...)
+	b = crystallineAppendString(b, string(v.Engine))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultFlaskTimes(b []byte, v *result.FlaskTimes, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Track\":"...)
+	b = crystallineAppendString(b, string(v.Track))
+	b = append(b, ",\"DurationSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.DurationSeconds), ok)
+	b = append(b, ",\"ExpirySeconds\":"...)
+	if items0 := v.ExpirySeconds; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"RefillSeconds\":"...)
+	if items0 := v.RefillSeconds; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"CoverSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.CoverSeconds), ok)
+	b = append(b, ",\"GainPerSecond\":"...)
+	b = crystallineAppendNumber(b, float64(v.GainPerSecond), ok)
+	b = append(b, ",\"CoverGainPerSecond\":"...)
+	b = crystallineAppendNumber(b, float64(v.CoverGainPerSecond), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultHitMark(b []byte, v *result.HitMark, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"TimeSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.TimeSeconds), ok)
+	b = append(b, ",\"Ordinal\":"...)
+	b = crystallineAppendNumber(b, float64(v.Ordinal), ok)
+	b = append(b, ",\"Skill\":"...)
+	b = crystallineAppendNumber(b, float64(v.Skill), ok)
+	b = append(b, ",\"Enemy\":"...)
+	b = crystallineAppendNumber(b, float64(v.Enemy), ok)
+	b = append(b, ",\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Damage\":"...)
+	b = crystallineAppendNumber(b, float64(v.Damage), ok)
+	b = append(b, ",\"PoolDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.PoolDamage), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultHitOutcome(b []byte, v *result.HitOutcome, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Hits\":"...)
+	b = crystallineAppendNumber(b, float64(v.Hits), ok)
+	b = append(b, ",\"Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.Seconds), ok)
+	b = append(b, ",\"ProbabilityFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.ProbabilityFraction), ok)
+	b = append(b, ",\"Condition\":"...)
+	b = crystallineAppendString(b, string(v.Condition))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultHitsToKill(b []byte, v *result.HitsToKill, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Exact\":"...)
+	b = strconv.AppendBool(b, bool(v.Exact))
+	b = append(b, ",\"ExpectedHits\":"...)
+	b = crystallineAppendNumber(b, float64(v.ExpectedHits), ok)
+	b = append(b, ",\"OneShotFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.OneShotFraction), ok)
+	b = append(b, ",\"Outcomes\":"...)
+	if items0 := v.Outcomes; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultHitOutcome(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultHold(b []byte, v *result.Hold, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Cause\":"...)
+	b = crystallineAppendString(b, string(v.Cause))
+	b = append(b, ",\"Killed\":"...)
+	b = strconv.AppendBool(b, bool(v.Killed))
+	b = append(b, ",\"DeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.DeadSeconds), ok)
+	b = append(b, ",\"LethalSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.LethalSeconds), ok)
+	b = append(b, ",\"SavedSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.SavedSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultInterval(b []byte, v *result.Interval, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"StartSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"ProbabilityFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.ProbabilityFraction), ok)
+	b = append(b, ",\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Reason\":"...)
+	b = crystallineAppendString(b, string(v.Reason))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultLedger(b []byte, v *result.Ledger, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Enemy\":"...)
+	b = crystallineAppendNumber(b, float64(v.Enemy), ok)
+	b = append(b, ",\"PoolDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.PoolDamage), ok)
+	b = append(b, ",\"EndPoolDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndPoolDamage), ok)
+	b = append(b, ",\"AddedDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.AddedDamage), ok)
+	b = append(b, ",\"CulledDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.CulledDamage), ok)
+	b = append(b, ",\"OverkillDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.OverkillDamage), ok)
+	b = append(b, ",\"CommittedNeverDealtDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.CommittedNeverDealtDamage), ok)
+	b = append(b, ",\"Sources\":"...)
+	if items0 := v.Sources; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultLedgerSource(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultLedgerSource(b []byte, v *result.LedgerSource, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Source\":"...)
+	b = crystallineAppendString(b, string(v.Source))
+	b = append(b, ",\"Damage\":"...)
+	b = crystallineAppendNumber(b, float64(v.Damage), ok)
+	b = append(b, ",\"BucketDamage\":"...)
+	if items0 := v.BucketDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultLevers(b []byte, v *result.Levers, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"CumulativeDamage\":"...)
+	if items0 := v.CumulativeDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"FirstHit\":"...)
+	b = crystallineAppendNumber(b, float64(v.FirstHit), ok)
+	b = append(b, ",\"CullSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.CullSeconds), ok)
+	b = append(b, ",\"CullFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.CullFraction), ok)
+	b = append(b, ",\"StackCaps\":"...)
+	if items0 := v.StackCaps; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultStackCap(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Flasks\":"...)
+	if items0 := v.Flasks; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultFlaskTimes(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"OnePercentSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.OnePercentSeconds), ok)
+	b = append(b, ",\"Breakpoints\":"...)
+	if items0 := v.Breakpoints; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultBreakpoint(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"FlippedStart\":"...)
+	b = crystallineAppendString(b, string(v.FlippedStart))
+	b = append(b, ",\"FlippedDeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.FlippedDeadSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultMapIndex(b []byte, v *result.MapIndex, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Lines\":"...)
+	if items0 := v.Lines; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultMapLine(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"TotalSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.TotalSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultMapLine(b []byte, v *result.MapLine, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Encounter\":"...)
+	b = crystallineAppendString(b, string(v.Encounter))
+	b = append(b, ",\"Count\":"...)
+	b = crystallineAppendNumber(b, float64(v.Count), ok)
+	b = append(b, ",\"EachSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EachSeconds), ok)
+	b = append(b, ",\"TravelSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.TravelSeconds), ok)
+	b = append(b, ",\"TotalSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.TotalSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultMapLineSetup(b []byte, v *result.MapLineSetup, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Encounter\":"...)
+	b = crystallineAppendString(b, string(v.Encounter))
+	b = append(b, ",\"Count\":"...)
+	b = crystallineAppendNumber(b, float64(v.Count), ok)
+	b = append(b, ",\"BaseTravelSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.BaseTravelSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultMapSetup(b []byte, v *result.MapSetup, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Lines\":"...)
+	if items0 := v.Lines; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultMapLineSetup(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultOverride(b []byte, v *result.Override, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Key\":"...)
+	b = crystallineAppendString(b, string(v.Key))
+	b = append(b, ",\"Value\":"...)
+	b = crystallineAppendNumber(b, float64(v.Value), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultOwnedState(b []byte, v *result.OwnedState, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"ID\":"...)
+	b = crystallineAppendString(b, string(v.ID))
+	b = append(b, ",\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Simulated\":"...)
+	b = strconv.AppendBool(b, bool(v.Simulated))
+	b = append(b, ",\"ConfigOption\":"...)
+	b = crystallineAppendString(b, string(v.ConfigOption))
+	b = append(b, ",\"ConfigValue\":"...)
+	b = crystallineAppendString(b, string(v.ConfigValue))
+	b = append(b, ",\"Track\":"...)
+	b = crystallineAppendString(b, string(v.Track))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultOwnedValue(b []byte, v *result.OwnedValue, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Owned\":"...)
+	b = crystallineAppendString(b, string(v.Owned))
+	b = append(b, ",\"Value\":"...)
+	b = crystallineAppendNumber(b, float64(v.Value), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPack(b []byte, v *result.Pack, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Count\":"...)
+	b = crystallineAppendNumber(b, float64(v.Count), ok)
+	b = append(b, ",\"TargetsPerAction\":"...)
+	b = crystallineAppendNumber(b, float64(v.TargetsPerAction), ok)
+	b = append(b, ",\"KillsPerSecond\":"...)
+	b = crystallineAppendNumber(b, float64(v.KillsPerSecond), ok)
+	b = append(b, ",\"Kinds\":"...)
+	if items0 := v.Kinds; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultPackKind(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Enemies\":"...)
+	if items0 := v.Enemies; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultPackEnemy(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Alive\":"...)
+	if items0 := v.Alive; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultStep(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPackEnemy(b []byte, v *result.PackEnemy, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Kind\":"...)
+	b = crystallineAppendNumber(b, float64(v.Kind), ok)
+	b = append(b, ",\"LethalSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.LethalSeconds), ok)
+	b = append(b, ",\"DeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.DeadSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPackKind(b []byte, v *result.PackKind, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Count\":"...)
+	b = crystallineAppendNumber(b, float64(v.Count), ok)
+	b = append(b, ",\"PoolDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.PoolDamage), ok)
+	b = append(b, ",\"Hits\":"...)
+	b = crystallineAppendResultHitsToKill(b, &v.Hits, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPackMember(b []byte, v *result.PackMember, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Enemy\":"...)
+	b = crystallineAppendResultEnemyRef(b, &v.Enemy, ok)
+	b = append(b, ",\"Count\":"...)
+	b = crystallineAppendNumber(b, float64(v.Count), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPackSetup(b []byte, v *result.PackSetup, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Members\":"...)
+	if items0 := v.Members; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultPackMember(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"TargetsPerAction\":"...)
+	b = crystallineAppendNumber(b, float64(v.TargetsPerAction), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPart(b []byte, v *result.Part, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Term\":"...)
+	b = crystallineAppendString(b, string(v.Term))
+	b = append(b, ",\"Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.Seconds), ok)
+	b = append(b, ",\"Track\":"...)
+	b = crystallineAppendString(b, string(v.Track))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPercentiles(b []byte, v *result.Percentiles, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"P5Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.P5Seconds), ok)
+	b = append(b, ",\"P25Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.P25Seconds), ok)
+	b = append(b, ",\"P50Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.P50Seconds), ok)
+	b = append(b, ",\"P75Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.P75Seconds), ok)
+	b = append(b, ",\"P95Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.P95Seconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPoolFlow(b []byte, v *result.PoolFlow, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Source\":"...)
+	b = crystallineAppendString(b, string(v.Source))
+	b = append(b, ",\"Damage\":"...)
+	b = crystallineAppendNumber(b, float64(v.Damage), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPoolPoint(b []byte, v *result.PoolPoint, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"TimeSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.TimeSeconds), ok)
+	b = append(b, ",\"PoolDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.PoolDamage), ok)
+	b = append(b, ",\"PendingDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.PendingDamage), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultPreviewRow(b []byte, v *result.PreviewRow, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Encounter\":"...)
+	b = crystallineAppendString(b, string(v.Encounter))
+	b = append(b, ",\"BaseDeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.BaseDeadSeconds), ok)
+	b = append(b, ",\"DeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.DeadSeconds), ok)
+	b = append(b, ",\"ChangeSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.ChangeSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultProgress(b []byte, v *result.Progress, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Run\":"...)
+	b = crystallineAppendString(b, string(v.Run))
+	b = append(b, ",\"Phase\":"...)
+	b = crystallineAppendString(b, string(v.Phase))
+	b = append(b, ",\"StatesVisited\":"...)
+	b = crystallineAppendNumber(b, float64(v.StatesVisited), ok)
+	b = append(b, ",\"SamplesDone\":"...)
+	b = crystallineAppendNumber(b, float64(v.SamplesDone), ok)
+	b = append(b, ",\"SamplesTotal\":"...)
+	b = crystallineAppendNumber(b, float64(v.SamplesTotal), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultRanged(b []byte, v *result.Ranged, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Inputs\":"...)
+	if items0 := v.Inputs; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultRangedInput(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"AllLow\":"...)
+	b = crystallineAppendResultRunSummary(b, &v.AllLow, ok)
+	b = append(b, ",\"AllHigh\":"...)
+	b = crystallineAppendResultRunSummary(b, &v.AllHigh, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultRangedInput(b []byte, v *result.RangedInput, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"ID\":"...)
+	b = crystallineAppendString(b, string(v.ID))
+	b = append(b, ",\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Unit\":"...)
+	b = crystallineAppendString(b, string(v.Unit))
+	b = append(b, ",\"LowValue\":"...)
+	b = crystallineAppendNumber(b, float64(v.LowValue), ok)
+	b = append(b, ",\"NominalValue\":"...)
+	b = crystallineAppendNumber(b, float64(v.NominalValue), ok)
+	b = append(b, ",\"HighValue\":"...)
+	b = crystallineAppendNumber(b, float64(v.HighValue), ok)
+	b = append(b, ",\"Why\":"...)
+	b = crystallineAppendString(b, string(v.Why))
+	b = append(b, ",\"Settle\":"...)
+	b = crystallineAppendString(b, string(v.Settle))
+	b = append(b, ",\"Cause\":"...)
+	b = crystallineAppendString(b, string(v.Cause))
+	b = append(b, ",\"CauseLowSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.CauseLowSeconds), ok)
+	b = append(b, ",\"CauseHighSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.CauseHighSeconds), ok)
+	b = append(b, ",\"Low\":"...)
+	b = crystallineAppendResultRunSummary(b, &v.Low, ok)
+	b = append(b, ",\"High\":"...)
+	b = crystallineAppendResultRunSummary(b, &v.High, ok)
+	b = append(b, ",\"SwingSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.SwingSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultRankRow(b []byte, v *result.RankRow, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"WhatIf\":"...)
+	b = crystallineAppendString(b, string(v.WhatIf))
+	b = append(b, ",\"Category\":"...)
+	b = crystallineAppendString(b, string(v.Category))
+	b = append(b, ",\"DeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.DeadSeconds), ok)
+	b = append(b, ",\"SavedSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.SavedSeconds), ok)
+	b = append(b, ",\"ExpectedHits\":"...)
+	b = crystallineAppendNumber(b, float64(v.ExpectedHits), ok)
+	b = append(b, ",\"DeltaExpectedHits\":"...)
+	b = crystallineAppendNumber(b, float64(v.DeltaExpectedHits), ok)
+	b = append(b, ",\"Breakpoint\":"...)
+	b = crystallineAppendResultBreakpoint(b, &v.Breakpoint, ok)
+	b = append(b, ",\"Shrinks\":"...)
+	b = crystallineAppendString(b, string(v.Shrinks))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultRanking(b []byte, v *result.Ranking, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Encounter\":"...)
+	b = crystallineAppendString(b, string(v.Encounter))
+	b = append(b, ",\"BaseDeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.BaseDeadSeconds), ok)
+	b = append(b, ",\"BaseExpectedHits\":"...)
+	b = crystallineAppendNumber(b, float64(v.BaseExpectedHits), ok)
+	b = append(b, ",\"Done\":"...)
+	b = crystallineAppendNumber(b, float64(v.Done), ok)
+	b = append(b, ",\"Total\":"...)
+	b = crystallineAppendNumber(b, float64(v.Total), ok)
+	b = append(b, ",\"Rows\":"...)
+	if items0 := v.Rows; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultRankRow(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Previews\":"...)
+	if items0 := v.Previews; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultBoardPreview(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultReferenceRates(b []byte, v *result.ReferenceRates, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"SidebarDPS\":"...)
+	b = crystallineAppendNumber(b, float64(v.SidebarDPS), ok)
+	b = append(b, ",\"SidebarLabel\":"...)
+	b = crystallineAppendString(b, string(v.SidebarLabel))
+	b = append(b, ",\"ConfigDPS\":"...)
+	b = crystallineAppendNumber(b, float64(v.ConfigDPS), ok)
+	b = append(b, ",\"RotationDPS\":"...)
+	b = crystallineAppendNumber(b, float64(v.RotationDPS), ok)
+	b = append(b, ",\"SharedActionTime\":"...)
+	b = strconv.AppendBool(b, bool(v.SharedActionTime))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultResult(b []byte, v *result.Result, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Schema\":"...)
+	b = crystallineAppendNumber(b, float64(v.Schema), ok)
+	b = append(b, ",\"Fingerprint\":"...)
+	b = crystallineAppendResultFingerprint(b, &v.Fingerprint, ok)
+	b = append(b, ",\"Encounter\":"...)
+	b = crystallineAppendResultEncounterSummary(b, &v.Encounter, ok)
+	b = append(b, ",\"Status\":"...)
+	b = crystallineAppendResultStatus(b, &v.Status, ok)
+	b = append(b, ",\"Spread\":"...)
+	b = crystallineAppendString(b, string(v.Spread))
+	b = append(b, ",\"Reference\":"...)
+	b = crystallineAppendResultReferenceRates(b, &v.Reference, ok)
+	b = append(b, ",\"Rotation\":"...)
+	if items0 := v.Rotation; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultRotationEntry(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"States\":"...)
+	if items0 := v.States; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultVisitedState(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Owned\":"...)
+	if items0 := v.Owned; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultOwnedState(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Assumed\":"...)
+	if items0 := v.Assumed; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultAssumedState(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Averaged\":"...)
+	b = crystallineAppendResultFight(b, v.Averaged, ok)
+	b = append(b, ",\"Median\":"...)
+	b = crystallineAppendResultFight(b, v.Median, ok)
+	b = append(b, ",\"Sampled\":"...)
+	b = crystallineAppendResultSampled(b, v.Sampled, ok)
+	b = append(b, ",\"Hits\":"...)
+	b = crystallineAppendResultHitsToKill(b, &v.Hits, ok)
+	b = append(b, ",\"Levers\":"...)
+	b = crystallineAppendResultLevers(b, v.Levers, ok)
+	b = append(b, ",\"Ranged\":"...)
+	b = crystallineAppendResultRanged(b, v.Ranged, ok)
+	b = append(b, ",\"Holds\":"...)
+	if items0 := v.Holds; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultHold(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Pack\":"...)
+	b = crystallineAppendResultPack(b, v.Pack, ok)
+	b = append(b, ",\"Map\":"...)
+	b = crystallineAppendResultMapIndex(b, v.Map, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultRotationEntry(b []byte, v *result.RotationEntry, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Skill\":"...)
+	b = crystallineAppendString(b, string(v.Skill))
+	b = append(b, ",\"SkillGroup\":"...)
+	b = crystallineAppendNumber(b, float64(v.SkillGroup), ok)
+	b = append(b, ",\"CooldownSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.CooldownSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultRunSummary(b []byte, v *result.RunSummary, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Fight\":"...)
+	b = crystallineAppendResultFightRef(b, &v.Fight, ok)
+	b = append(b, ",\"Killed\":"...)
+	b = strconv.AppendBool(b, bool(v.Killed))
+	b = append(b, ",\"DeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.DeadSeconds), ok)
+	b = append(b, ",\"LethalSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.LethalSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultSampled(b []byte, v *result.Sampled, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Runs\":"...)
+	b = crystallineAppendNumber(b, float64(v.Runs), ok)
+	b = append(b, ",\"KilledRuns\":"...)
+	b = crystallineAppendNumber(b, float64(v.KilledRuns), ok)
+	b = append(b, ",\"MeanSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.MeanSeconds), ok)
+	b = append(b, ",\"StdDevSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StdDevSeconds), ok)
+	b = append(b, ",\"SamplingErrorSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.SamplingErrorSeconds), ok)
+	b = append(b, ",\"Percentiles\":"...)
+	b = crystallineAppendResultPercentiles(b, &v.Percentiles, ok)
+	b = append(b, ",\"MedianSeed\":"...)
+	b = crystallineAppendNumber(b, float64(v.MedianSeed), ok)
+	b = append(b, ",\"FastSeed\":"...)
+	b = crystallineAppendNumber(b, float64(v.FastSeed), ok)
+	b = append(b, ",\"SlowSeed\":"...)
+	b = crystallineAppendNumber(b, float64(v.SlowSeed), ok)
+	b = append(b, ",\"Bins\":"...)
+	if items0 := v.Bins; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultBin(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Band\":"...)
+	b = crystallineAppendResultBand(b, &v.Band, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultShare(b []byte, v *result.Share, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Cause\":"...)
+	b = crystallineAppendString(b, string(v.Cause))
+	b = append(b, ",\"RestoredRatio\":"...)
+	b = crystallineAppendNumber(b, float64(v.RestoredRatio), ok)
+	b = append(b, ",\"ShareFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.ShareFraction), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultSkillColumns(b []byte, v *result.SkillColumns, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Skill\":"...)
+	b = crystallineAppendNumber(b, float64(v.Skill), ok)
+	b = append(b, ",\"Hits\":"...)
+	if items0 := v.Hits; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Crits\":"...)
+	if items0 := v.Crits; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Misses\":"...)
+	if items0 := v.Misses; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultSpan(b []byte, v *result.Span, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"StartSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"Reason\":"...)
+	b = crystallineAppendString(b, string(v.Reason))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultSplit(b []byte, v *result.Split, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"State\":"...)
+	b = crystallineAppendNumber(b, float64(v.State), ok)
+	b = append(b, ",\"DeficitSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.DeficitSeconds), ok)
+	b = append(b, ",\"Shares\":"...)
+	if items0 := v.Shares; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultShare(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Unstable\":"...)
+	b = strconv.AppendBool(b, bool(v.Unstable))
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultStackCap(b []byte, v *result.StackCap, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Track\":"...)
+	b = crystallineAppendString(b, string(v.Track))
+	b = append(b, ",\"CapSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.CapSeconds), ok)
+	b = append(b, ",\"MaxValue\":"...)
+	b = crystallineAppendNumber(b, float64(v.MaxValue), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultStateSpan(b []byte, v *result.StateSpan, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"StartSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"State\":"...)
+	b = crystallineAppendNumber(b, float64(v.State), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultStateUse(b []byte, v *result.StateUse, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"State\":"...)
+	b = crystallineAppendNumber(b, float64(v.State), ok)
+	b = append(b, ",\"Seconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.Seconds), ok)
+	b = append(b, ",\"Damage\":"...)
+	b = crystallineAppendNumber(b, float64(v.Damage), ok)
+	b = append(b, ",\"ExpectedDamage\":"...)
+	b = crystallineAppendNumber(b, float64(v.ExpectedDamage), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultStatus(b []byte, v *result.Status, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Outcome\":"...)
+	b = crystallineAppendString(b, string(v.Outcome))
+	b = append(b, ",\"Reason\":"...)
+	b = crystallineAppendString(b, string(v.Reason))
+	b = append(b, ",\"Phases\":"...)
+	if items0 := v.Phases; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"CapSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.CapSeconds), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultStep(b []byte, v *result.Step, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"TimeSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.TimeSeconds), ok)
+	b = append(b, ",\"Value\":"...)
+	b = crystallineAppendNumber(b, float64(v.Value), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultSummary(b []byte, v *result.Summary, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Fingerprint\":"...)
+	b = crystallineAppendResultFingerprint(b, &v.Fingerprint, ok)
+	b = append(b, ",\"Encounter\":"...)
+	b = crystallineAppendResultEncounterSummary(b, &v.Encounter, ok)
+	b = append(b, ",\"Outcome\":"...)
+	b = crystallineAppendString(b, string(v.Outcome))
+	b = append(b, ",\"DeadSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.DeadSeconds), ok)
+	b = append(b, ",\"LethalSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.LethalSeconds), ok)
+	b = append(b, ",\"FlatSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.FlatSeconds), ok)
+	b = append(b, ",\"RangeLowSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.RangeLowSeconds), ok)
+	b = append(b, ",\"RangeHighSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.RangeHighSeconds), ok)
+	b = append(b, ",\"RangedInputs\":"...)
+	b = crystallineAppendNumber(b, float64(v.RangedInputs), ok)
+	b = append(b, ",\"KillsPerSecond\":"...)
+	b = crystallineAppendNumber(b, float64(v.KillsPerSecond), ok)
+	b = append(b, ",\"Exact\":"...)
+	b = strconv.AppendBool(b, bool(v.Exact))
+	b = append(b, ",\"ExpectedHits\":"...)
+	b = crystallineAppendNumber(b, float64(v.ExpectedHits), ok)
+	b = append(b, ",\"OneShotFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.OneShotFraction), ok)
+	b = append(b, ",\"Outcomes\":"...)
+	if items0 := v.Outcomes; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultHitOutcome(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Spread\":"...)
+	b = crystallineAppendString(b, string(v.Spread))
+	b = append(b, ",\"StdDevSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StdDevSeconds), ok)
+	b = append(b, ",\"SamplingErrorSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.SamplingErrorSeconds), ok)
+	b = append(b, ",\"Bins\":"...)
+	if items0 := v.Bins; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultBin(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Causes\":"...)
+	if items0 := v.Causes; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultCauseSeconds(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"GhostEndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.GhostEndSeconds), ok)
+	b = append(b, ",\"GhostPoolDamage\":"...)
+	if items0 := v.GhostPoolDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultTrack(b []byte, v *result.Track, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"ID\":"...)
+	b = crystallineAppendString(b, string(v.ID))
+	b = append(b, ",\"Group\":"...)
+	b = crystallineAppendString(b, string(v.Group))
+	b = append(b, ",\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"Owned\":"...)
+	b = crystallineAppendString(b, string(v.Owned))
+	b = append(b, ",\"Constant\":"...)
+	b = strconv.AppendBool(b, bool(v.Constant))
+	b = append(b, ",\"ChanceDriven\":"...)
+	b = strconv.AppendBool(b, bool(v.ChanceDriven))
+	b = append(b, ",\"UptimeFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.UptimeFraction), ok)
+	b = append(b, ",\"MaxValue\":"...)
+	b = crystallineAppendNumber(b, float64(v.MaxValue), ok)
+	b = append(b, ",\"RatePerSecond\":"...)
+	b = crystallineAppendNumber(b, float64(v.RatePerSecond), ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultTrackWindow(b []byte, v *result.TrackWindow, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Track\":"...)
+	b = crystallineAppendString(b, string(v.Track))
+	b = append(b, ",\"CoverageFraction\":"...)
+	if items0 := v.CoverageFraction; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"MinValue\":"...)
+	if items0 := v.MinValue; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"MaxValue\":"...)
+	if items0 := v.MaxValue; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"ElementCount\":"...)
+	b = crystallineAppendNumber(b, float64(v.ElementCount), ok)
+	b = append(b, ",\"Intervals\":"...)
+	if items0 := v.Intervals; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultInterval(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Steps\":"...)
+	if items0 := v.Steps; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultStep(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultVisitedState(b []byte, v *result.VisitedState, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Signature\":"...)
+	if items0 := v.Signature; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultOwnedValue(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Calc\":"...)
+	b = crystallineAppendResultCalcSummary(b, &v.Calc, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultWindow(b []byte, v *result.Window, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"StartSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.StartSeconds), ok)
+	b = append(b, ",\"EndSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EndSeconds), ok)
+	b = append(b, ",\"Columns\":"...)
+	b = crystallineAppendNumber(b, float64(v.Columns), ok)
+	b = append(b, ",\"ColumnSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.ColumnSeconds), ok)
+	b = append(b, ",\"RawLimit\":"...)
+	b = crystallineAppendNumber(b, float64(v.RawLimit), ok)
+	b = append(b, ",\"PoolMinDamage\":"...)
+	if items0 := v.PoolMinDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"PoolMaxDamage\":"...)
+	if items0 := v.PoolMaxDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"CommittedMinDamage\":"...)
+	if items0 := v.CommittedMinDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"CommittedMaxDamage\":"...)
+	if items0 := v.CommittedMaxDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"PaceFraction\":"...)
+	if items0 := v.PaceFraction; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"DominantState\":"...)
+	if items0 := v.DominantState; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Skills\":"...)
+	if items0 := v.Skills; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultSkillColumns(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Tracks\":"...)
+	if items0 := v.Tracks; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultTrackWindow(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"HitCount\":"...)
+	b = crystallineAppendNumber(b, float64(v.HitCount), ok)
+	b = append(b, ",\"HitMarks\":"...)
+	if items0 := v.HitMarks; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultHitMark(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"PointCount\":"...)
+	b = crystallineAppendNumber(b, float64(v.PointCount), ok)
+	b = append(b, ",\"Points\":"...)
+	if items0 := v.Points; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultPoolPoint(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"SpanCount\":"...)
+	b = crystallineAppendNumber(b, float64(v.SpanCount), ok)
+	b = append(b, ",\"StateSpans\":"...)
+	if items0 := v.StateSpans; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultStateSpan(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Account\":"...)
+	b = crystallineAppendResultAccount(b, v.Account, ok)
+	b = append(b, ",\"Ledgers\":"...)
+	if items0 := v.Ledgers; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultLedger(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Band\":"...)
+	b = crystallineAppendResultBand(b, v.Band, ok)
+
+	return append(b, '}')
+}
+
 func crystallineAppendStorageDirEntry(b []byte, v *storage.DirEntry, ok *bool) []byte {
 	if v == nil {
 		return append(b, "null"...)
@@ -54224,6 +58400,407 @@ func crystallineAppendStorageDirEntry(b []byte, v *storage.DirEntry, ok *bool) [
 	b = crystallineAppendString(b, string(v.Game))
 
 	return append(b, '}')
+}
+
+func crystallinePlainApiBoard(v *api.Board) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Build", string(v.Build))
+	out.Set("ConfigSet", float64(v.ConfigSet))
+	out.Set("ConfigSetTitle", string(v.ConfigSetTitle))
+	out.Set("Sets", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Sets; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendApiConfigSetEncounters(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Sets
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainApiConfigSetEncounters(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Rows", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Rows; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendApiBoardEncounter(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Rows
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainApiBoardEncounter(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Error", string(v.Error))
+
+	return out
+}
+
+func crystallinePlainApiBoardEncounter(v *api.BoardEncounter) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Saved", bool(v.Saved))
+	out.Set("Encounter", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendEnemyEncounter(b, &v.Encounter, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalEnemyEncounter(&v.Encounter)
+	}))
+	out.Set("Request", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultEncounter(b, &v.Request, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalResultEncounter(&v.Request)
+	}))
+	out.Set("Summary", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultEncounterSummary(b, &v.Summary, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultEncounterSummary(&v.Summary)
+	}))
+	out.Set("Fingerprint", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultFingerprint(b, &v.Fingerprint, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultFingerprint(&v.Fingerprint)
+	}))
+	out.Set("Seed", float64(v.Seed))
+
+	return out
+}
+
+func crystallinePlainApiConfigSetEncounters(v *api.ConfigSetEncounters) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("ID", float64(v.ID))
+	out.Set("Title", string(v.Title))
+	out.Set("Names", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Names; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Names
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainApiEdit(v *api.Edit) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Line", string(v.Line))
+	out.Set("Action", string(v.Action))
+	out.Set("Names", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Names; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Names
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainApiModCatalogue(v *api.ModCatalogue) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Mods", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Mods; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendApiMonsterMod(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Mods
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainApiMonsterMod(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Waits", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Waits; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Waits
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainApiMonsterMod(v *api.MonsterMod) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("ID", string(v.ID))
+	out.Set("Label", string(v.Label))
+	out.Set("Timed", bool(v.Timed))
+	out.Set("WikiValue", bool(v.WikiValue))
+	out.Set("Inert", bool(v.Inert))
+
+	return out
+}
+
+func crystallinePlainApiRankStep(v *api.RankStep) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Ranking", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultRanking(b, v.Ranking, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultRanking(v.Ranking)
+	}))
+	out.Set("Done", bool(v.Done))
+
+	return out
+}
+
+func crystallinePlainApiStep(v *api.Step) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Progress", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultProgress(b, &v.Progress, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultProgress(&v.Progress)
+	}))
+	out.Set("Phases", float64(v.Phases))
+	out.Set("Done", bool(v.Done))
+
+	return out
+}
+
+func crystallinePlainApiStockCatalogue(v *api.StockCatalogue) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Enemies", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Enemies; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendEnemyStockEntry(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Enemies
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainEnemyStockEntry(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Waits", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Waits; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Waits
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
 }
 
 func crystallinePlainCalculatorArmourData(v *calculator.ArmourData) any {
@@ -54774,6 +59351,56 @@ func crystallinePlainCalculatorItemGrantedSkill(v *calculator.ItemGrantedSkill) 
 	return out
 }
 
+func crystallinePlainEnemyStockEntry(v *enemy.StockEntry) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("ID", string(v.ID))
+	out.Set("Name", string(v.Name))
+	out.Set("Kind", string(v.Kind))
+	out.Set("Varieties", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Varieties; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Varieties
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Arena", string(v.Arena))
+	out.Set("Uber", bool(v.Uber))
+	out.Set("MapBoss", bool(v.MapBoss))
+	out.Set("LifeTable", bool(v.LifeTable))
+	out.Set("Level", float64(v.Level))
+
+	return out
+}
+
 func crystallinePlainModItemRequirement(v *mod.ItemRequirement) any {
 	if v == nil {
 		return nil
@@ -54955,6 +59582,2864 @@ func crystallinePlainModdbRules(v *moddb.Rules) any {
 	}))
 
 	return out
+}
+
+func crystallinePlainResultAccount(v *result.Account) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Basis", string(v.Basis))
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("StartPoolDamage", float64(v.StartPoolDamage))
+	out.Set("EndPoolDamage", float64(v.EndPoolDamage))
+	out.Set("AddedDamage", float64(v.AddedDamage))
+	out.Set("CulledDamage", float64(v.CulledDamage))
+	out.Set("OverkillDamage", float64(v.OverkillDamage))
+	out.Set("SidebarDPS", float64(v.SidebarDPS))
+	out.Set("ConfigDPS", float64(v.ConfigDPS))
+	out.Set("RotationDPS", float64(v.RotationDPS))
+	out.Set("States", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.States; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultStateUse(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.States
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultStateUse(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Rows", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Rows; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultCauseRow(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Rows
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultCauseRow(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Splits", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Splits; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultSplit(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Splits
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultSplit(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("SplitCalcs", float64(v.SplitCalcs))
+	out.Set("SplitCoveredFraction", float64(v.SplitCoveredFraction))
+
+	return out
+}
+
+func crystallinePlainResultAnnotation(v *result.Annotation) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Kind", string(v.Kind))
+	out.Set("Label", string(v.Label))
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("LevelFraction", float64(v.LevelFraction))
+	out.Set("Source", string(v.Source))
+
+	return out
+}
+
+func crystallinePlainResultAssumedState(v *result.AssumedState) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Label", string(v.Label))
+	out.Set("ConfigOption", string(v.ConfigOption))
+	out.Set("Value", string(v.Value))
+
+	return out
+}
+
+func crystallinePlainResultBand(v *result.Band) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("Columns", float64(v.Columns))
+	out.Set("ColumnSeconds", float64(v.ColumnSeconds))
+	out.Set("P5Damage", func() any {
+		items := v.P5Damage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("P25Damage", func() any {
+		items := v.P25Damage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("P50Damage", func() any {
+		items := v.P50Damage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("P75Damage", func() any {
+		items := v.P75Damage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("P95Damage", func() any {
+		items := v.P95Damage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+
+	return out
+}
+
+func crystallinePlainResultBin(v *result.Bin) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("Runs", float64(v.Runs))
+	out.Set("Seed", float64(v.Seed))
+
+	return out
+}
+
+func crystallinePlainResultBoardPreview(v *result.BoardPreview) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("WhatIf", string(v.WhatIf))
+	out.Set("Rows", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Rows; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultPreviewRow(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Rows
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultPreviewRow(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainResultBreakpoint(v *result.Breakpoint) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Label", string(v.Label))
+	out.Set("MoreDamageFraction", float64(v.MoreDamageFraction))
+	out.Set("HitChanceFraction", float64(v.HitChanceFraction))
+	out.Set("FromSeconds", float64(v.FromSeconds))
+	out.Set("ToSeconds", float64(v.ToSeconds))
+	out.Set("KillsFraction", float64(v.KillsFraction))
+
+	return out
+}
+
+func crystallinePlainResultBucket(v *result.Bucket) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("Label", string(v.Label))
+
+	return out
+}
+
+func crystallinePlainResultCalcSummary(v *result.CalcSummary) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("HitDamage", float64(v.HitDamage))
+	out.Set("CritChanceFraction", float64(v.CritChanceFraction))
+	out.Set("HitChanceFraction", float64(v.HitChanceFraction))
+	out.Set("DPS", float64(v.DPS))
+
+	return out
+}
+
+func crystallinePlainResultCauseRow(v *result.CauseRow) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Cause", string(v.Cause))
+	out.Set("Group", string(v.Group))
+	out.Set("Label", string(v.Label))
+	out.Set("Seconds", float64(v.Seconds))
+	out.Set("Parts", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Parts; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultPart(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Parts
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultPart(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("BucketSeconds", func() any {
+		items := v.BucketSeconds
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("Spans", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Spans; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultSpan(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Spans
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultSpan(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Repeats", float64(v.Repeats))
+
+	return out
+}
+
+func crystallinePlainResultCauseSeconds(v *result.CauseSeconds) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Cause", string(v.Cause))
+	out.Set("Seconds", float64(v.Seconds))
+
+	return out
+}
+
+func crystallinePlainResultEncounterSummary(v *result.EncounterSummary) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Name", string(v.Name))
+	out.Set("Kind", string(v.Kind))
+	out.Set("AreaLevel", float64(v.AreaLevel))
+	out.Set("Start", string(v.Start))
+	out.Set("MonsterMods", float64(v.MonsterMods))
+	out.Set("Tags", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Tags; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Tags
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Settings", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Settings; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Settings
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainResultEnemySide(v *result.EnemySide) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Added", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Added; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultPoolFlow(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Added
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultPoolFlow(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("CulledDamage", float64(v.CulledDamage))
+
+	return out
+}
+
+func crystallinePlainResultFight(v *result.Fight) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Kind", string(v.Kind))
+	out.Set("Seed", float64(v.Seed))
+	out.Set("Pick", string(v.Pick))
+	out.Set("PercentileFraction", float64(v.PercentileFraction))
+	out.Set("Killed", bool(v.Killed))
+	out.Set("DeadSeconds", float64(v.DeadSeconds))
+	out.Set("LethalSeconds", float64(v.LethalSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("PoolDamage", float64(v.PoolDamage))
+	out.Set("EndPoolDamage", float64(v.EndPoolDamage))
+	out.Set("Actions", float64(v.Actions))
+	out.Set("Hits", float64(v.Hits))
+	out.Set("Buckets", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Buckets; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultBucket(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Buckets
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultBucket(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Ledgers", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Ledgers; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultLedger(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Ledgers
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultLedger(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Dead", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultAccount(b, &v.Dead, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultAccount(&v.Dead)
+	}))
+	out.Set("Lethal", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultAccount(b, v.Lethal, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultAccount(v.Lethal)
+	}))
+	out.Set("Enemy", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultEnemySide(b, &v.Enemy, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultEnemySide(&v.Enemy)
+	}))
+	out.Set("Annotations", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Annotations; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultAnnotation(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Annotations
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultAnnotation(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Tracks", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Tracks; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultTrack(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Tracks
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultTrack(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Overview", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultWindow(b, &v.Overview, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultWindow(&v.Overview)
+	}))
+
+	return out
+}
+
+func crystallinePlainResultFingerprint(v *result.Fingerprint) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Build", string(v.Build))
+	out.Set("Encounter", string(v.Encounter))
+	out.Set("Enemy", string(v.Enemy))
+	out.Set("Data", string(v.Data))
+	out.Set("Engine", string(v.Engine))
+
+	return out
+}
+
+func crystallinePlainResultFlaskTimes(v *result.FlaskTimes) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Track", string(v.Track))
+	out.Set("DurationSeconds", float64(v.DurationSeconds))
+	out.Set("ExpirySeconds", func() any {
+		items := v.ExpirySeconds
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("RefillSeconds", func() any {
+		items := v.RefillSeconds
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("CoverSeconds", float64(v.CoverSeconds))
+	out.Set("GainPerSecond", float64(v.GainPerSecond))
+	out.Set("CoverGainPerSecond", float64(v.CoverGainPerSecond))
+
+	return out
+}
+
+func crystallinePlainResultHitMark(v *result.HitMark) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("TimeSeconds", float64(v.TimeSeconds))
+	out.Set("Ordinal", float64(v.Ordinal))
+	out.Set("Skill", float64(v.Skill))
+	out.Set("Enemy", float64(v.Enemy))
+	out.Set("Kind", string(v.Kind))
+	out.Set("Damage", float64(v.Damage))
+	out.Set("PoolDamage", float64(v.PoolDamage))
+
+	return out
+}
+
+func crystallinePlainResultHitOutcome(v *result.HitOutcome) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Hits", float64(v.Hits))
+	out.Set("Seconds", float64(v.Seconds))
+	out.Set("ProbabilityFraction", float64(v.ProbabilityFraction))
+	out.Set("Condition", string(v.Condition))
+
+	return out
+}
+
+func crystallinePlainResultHitsToKill(v *result.HitsToKill) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Exact", bool(v.Exact))
+	out.Set("ExpectedHits", float64(v.ExpectedHits))
+	out.Set("OneShotFraction", float64(v.OneShotFraction))
+	out.Set("Outcomes", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Outcomes; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultHitOutcome(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Outcomes
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultHitOutcome(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainResultHold(v *result.Hold) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Cause", string(v.Cause))
+	out.Set("Killed", bool(v.Killed))
+	out.Set("DeadSeconds", float64(v.DeadSeconds))
+	out.Set("LethalSeconds", float64(v.LethalSeconds))
+	out.Set("SavedSeconds", float64(v.SavedSeconds))
+
+	return out
+}
+
+func crystallinePlainResultInterval(v *result.Interval) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("ProbabilityFraction", float64(v.ProbabilityFraction))
+	out.Set("Label", string(v.Label))
+	out.Set("Reason", string(v.Reason))
+
+	return out
+}
+
+func crystallinePlainResultLedger(v *result.Ledger) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Enemy", float64(v.Enemy))
+	out.Set("PoolDamage", float64(v.PoolDamage))
+	out.Set("EndPoolDamage", float64(v.EndPoolDamage))
+	out.Set("AddedDamage", float64(v.AddedDamage))
+	out.Set("CulledDamage", float64(v.CulledDamage))
+	out.Set("OverkillDamage", float64(v.OverkillDamage))
+	out.Set("CommittedNeverDealtDamage", float64(v.CommittedNeverDealtDamage))
+	out.Set("Sources", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Sources; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultLedgerSource(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Sources
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultLedgerSource(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainResultLedgerSource(v *result.LedgerSource) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Source", string(v.Source))
+	out.Set("Damage", float64(v.Damage))
+	out.Set("BucketDamage", func() any {
+		items := v.BucketDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+
+	return out
+}
+
+func crystallinePlainResultLevers(v *result.Levers) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("CumulativeDamage", func() any {
+		items := v.CumulativeDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("FirstHit", float64(v.FirstHit))
+	out.Set("CullSeconds", float64(v.CullSeconds))
+	out.Set("CullFraction", float64(v.CullFraction))
+	out.Set("StackCaps", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.StackCaps; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultStackCap(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.StackCaps
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultStackCap(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Flasks", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Flasks; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultFlaskTimes(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Flasks
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultFlaskTimes(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("OnePercentSeconds", float64(v.OnePercentSeconds))
+	out.Set("Breakpoints", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Breakpoints; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultBreakpoint(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Breakpoints
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultBreakpoint(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("FlippedStart", string(v.FlippedStart))
+	out.Set("FlippedDeadSeconds", float64(v.FlippedDeadSeconds))
+
+	return out
+}
+
+func crystallinePlainResultMapIndex(v *result.MapIndex) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Label", string(v.Label))
+	out.Set("Lines", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Lines; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultMapLine(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Lines
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultMapLine(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("TotalSeconds", float64(v.TotalSeconds))
+
+	return out
+}
+
+func crystallinePlainResultMapLine(v *result.MapLine) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Kind", string(v.Kind))
+	out.Set("Label", string(v.Label))
+	out.Set("Encounter", string(v.Encounter))
+	out.Set("Count", float64(v.Count))
+	out.Set("EachSeconds", float64(v.EachSeconds))
+	out.Set("TravelSeconds", float64(v.TravelSeconds))
+	out.Set("TotalSeconds", float64(v.TotalSeconds))
+
+	return out
+}
+
+func crystallinePlainResultOwnedState(v *result.OwnedState) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("ID", string(v.ID))
+	out.Set("Label", string(v.Label))
+	out.Set("Simulated", bool(v.Simulated))
+	out.Set("ConfigOption", string(v.ConfigOption))
+	out.Set("ConfigValue", string(v.ConfigValue))
+	out.Set("Track", string(v.Track))
+
+	return out
+}
+
+func crystallinePlainResultOwnedValue(v *result.OwnedValue) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Owned", string(v.Owned))
+	out.Set("Value", float64(v.Value))
+
+	return out
+}
+
+func crystallinePlainResultPack(v *result.Pack) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Count", float64(v.Count))
+	out.Set("TargetsPerAction", float64(v.TargetsPerAction))
+	out.Set("KillsPerSecond", float64(v.KillsPerSecond))
+	out.Set("Kinds", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Kinds; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultPackKind(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Kinds
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultPackKind(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Enemies", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Enemies; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultPackEnemy(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Enemies
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultPackEnemy(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Alive", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Alive; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultStep(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Alive
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultStep(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainResultPackEnemy(v *result.PackEnemy) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Kind", float64(v.Kind))
+	out.Set("LethalSeconds", float64(v.LethalSeconds))
+	out.Set("DeadSeconds", float64(v.DeadSeconds))
+
+	return out
+}
+
+func crystallinePlainResultPackKind(v *result.PackKind) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Label", string(v.Label))
+	out.Set("Count", float64(v.Count))
+	out.Set("PoolDamage", float64(v.PoolDamage))
+	out.Set("Hits", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultHitsToKill(b, &v.Hits, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultHitsToKill(&v.Hits)
+	}))
+
+	return out
+}
+
+func crystallinePlainResultPart(v *result.Part) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Label", string(v.Label))
+	out.Set("Term", string(v.Term))
+	out.Set("Seconds", float64(v.Seconds))
+	out.Set("Track", string(v.Track))
+
+	return out
+}
+
+func crystallinePlainResultPercentiles(v *result.Percentiles) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("P5Seconds", float64(v.P5Seconds))
+	out.Set("P25Seconds", float64(v.P25Seconds))
+	out.Set("P50Seconds", float64(v.P50Seconds))
+	out.Set("P75Seconds", float64(v.P75Seconds))
+	out.Set("P95Seconds", float64(v.P95Seconds))
+
+	return out
+}
+
+func crystallinePlainResultPoolFlow(v *result.PoolFlow) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Source", string(v.Source))
+	out.Set("Damage", float64(v.Damage))
+
+	return out
+}
+
+func crystallinePlainResultPoolPoint(v *result.PoolPoint) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("TimeSeconds", float64(v.TimeSeconds))
+	out.Set("PoolDamage", float64(v.PoolDamage))
+	out.Set("PendingDamage", float64(v.PendingDamage))
+
+	return out
+}
+
+func crystallinePlainResultPreviewRow(v *result.PreviewRow) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Encounter", string(v.Encounter))
+	out.Set("BaseDeadSeconds", float64(v.BaseDeadSeconds))
+	out.Set("DeadSeconds", float64(v.DeadSeconds))
+	out.Set("ChangeSeconds", float64(v.ChangeSeconds))
+
+	return out
+}
+
+func crystallinePlainResultProgress(v *result.Progress) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Run", string(v.Run))
+	out.Set("Phase", string(v.Phase))
+	out.Set("StatesVisited", float64(v.StatesVisited))
+	out.Set("SamplesDone", float64(v.SamplesDone))
+	out.Set("SamplesTotal", float64(v.SamplesTotal))
+
+	return out
+}
+
+func crystallinePlainResultRanged(v *result.Ranged) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Inputs", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Inputs; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultRangedInput(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Inputs
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultRangedInput(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("AllLow", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultRunSummary(b, &v.AllLow, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultRunSummary(&v.AllLow)
+	}))
+	out.Set("AllHigh", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultRunSummary(b, &v.AllHigh, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultRunSummary(&v.AllHigh)
+	}))
+
+	return out
+}
+
+func crystallinePlainResultRangedInput(v *result.RangedInput) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("ID", string(v.ID))
+	out.Set("Label", string(v.Label))
+	out.Set("Unit", string(v.Unit))
+	out.Set("LowValue", float64(v.LowValue))
+	out.Set("NominalValue", float64(v.NominalValue))
+	out.Set("HighValue", float64(v.HighValue))
+	out.Set("Why", string(v.Why))
+	out.Set("Settle", string(v.Settle))
+	out.Set("Cause", string(v.Cause))
+	out.Set("CauseLowSeconds", float64(v.CauseLowSeconds))
+	out.Set("CauseHighSeconds", float64(v.CauseHighSeconds))
+	out.Set("Low", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultRunSummary(b, &v.Low, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultRunSummary(&v.Low)
+	}))
+	out.Set("High", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultRunSummary(b, &v.High, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultRunSummary(&v.High)
+	}))
+	out.Set("SwingSeconds", float64(v.SwingSeconds))
+
+	return out
+}
+
+func crystallinePlainResultRankRow(v *result.RankRow) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("WhatIf", string(v.WhatIf))
+	out.Set("Category", string(v.Category))
+	out.Set("DeadSeconds", float64(v.DeadSeconds))
+	out.Set("SavedSeconds", float64(v.SavedSeconds))
+	out.Set("ExpectedHits", float64(v.ExpectedHits))
+	out.Set("DeltaExpectedHits", float64(v.DeltaExpectedHits))
+	out.Set("Breakpoint", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultBreakpoint(b, &v.Breakpoint, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultBreakpoint(&v.Breakpoint)
+	}))
+	out.Set("Shrinks", string(v.Shrinks))
+
+	return out
+}
+
+func crystallinePlainResultRanking(v *result.Ranking) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Encounter", string(v.Encounter))
+	out.Set("BaseDeadSeconds", float64(v.BaseDeadSeconds))
+	out.Set("BaseExpectedHits", float64(v.BaseExpectedHits))
+	out.Set("Done", float64(v.Done))
+	out.Set("Total", float64(v.Total))
+	out.Set("Rows", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Rows; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultRankRow(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Rows
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultRankRow(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Previews", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Previews; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultBoardPreview(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Previews
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultBoardPreview(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainResultReferenceRates(v *result.ReferenceRates) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("SidebarDPS", float64(v.SidebarDPS))
+	out.Set("SidebarLabel", string(v.SidebarLabel))
+	out.Set("ConfigDPS", float64(v.ConfigDPS))
+	out.Set("RotationDPS", float64(v.RotationDPS))
+	out.Set("SharedActionTime", bool(v.SharedActionTime))
+
+	return out
+}
+
+func crystallinePlainResultResult(v *result.Result) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Schema", float64(v.Schema))
+	out.Set("Fingerprint", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultFingerprint(b, &v.Fingerprint, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultFingerprint(&v.Fingerprint)
+	}))
+	out.Set("Encounter", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultEncounterSummary(b, &v.Encounter, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultEncounterSummary(&v.Encounter)
+	}))
+	out.Set("Status", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultStatus(b, &v.Status, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultStatus(&v.Status)
+	}))
+	out.Set("Spread", string(v.Spread))
+	out.Set("Reference", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultReferenceRates(b, &v.Reference, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultReferenceRates(&v.Reference)
+	}))
+	out.Set("Rotation", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Rotation; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultRotationEntry(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Rotation
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultRotationEntry(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("States", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.States; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultVisitedState(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.States
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultVisitedState(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Owned", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Owned; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultOwnedState(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Owned
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultOwnedState(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Assumed", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Assumed; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultAssumedState(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Assumed
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultAssumedState(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Averaged", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultFight(b, v.Averaged, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultFight(v.Averaged)
+	}))
+	out.Set("Median", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultFight(b, v.Median, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultFight(v.Median)
+	}))
+	out.Set("Sampled", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultSampled(b, v.Sampled, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultSampled(v.Sampled)
+	}))
+	out.Set("Hits", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultHitsToKill(b, &v.Hits, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultHitsToKill(&v.Hits)
+	}))
+	out.Set("Levers", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultLevers(b, v.Levers, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultLevers(v.Levers)
+	}))
+	out.Set("Ranged", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultRanged(b, v.Ranged, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultRanged(v.Ranged)
+	}))
+	out.Set("Holds", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Holds; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultHold(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Holds
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultHold(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Pack", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultPack(b, v.Pack, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultPack(v.Pack)
+	}))
+	out.Set("Map", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultMapIndex(b, v.Map, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultMapIndex(v.Map)
+	}))
+
+	return out
+}
+
+func crystallinePlainResultRotationEntry(v *result.RotationEntry) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Skill", string(v.Skill))
+	out.Set("SkillGroup", float64(v.SkillGroup))
+	out.Set("CooldownSeconds", float64(v.CooldownSeconds))
+
+	return out
+}
+
+func crystallinePlainResultRunSummary(v *result.RunSummary) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Fight", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultFightRef(b, &v.Fight, ok)
+		return b
+	}, func() any {
+		return crystallineMarshalResultFightRef(&v.Fight)
+	}))
+	out.Set("Killed", bool(v.Killed))
+	out.Set("DeadSeconds", float64(v.DeadSeconds))
+	out.Set("LethalSeconds", float64(v.LethalSeconds))
+
+	return out
+}
+
+func crystallinePlainResultSampled(v *result.Sampled) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Runs", float64(v.Runs))
+	out.Set("KilledRuns", float64(v.KilledRuns))
+	out.Set("MeanSeconds", float64(v.MeanSeconds))
+	out.Set("StdDevSeconds", float64(v.StdDevSeconds))
+	out.Set("SamplingErrorSeconds", float64(v.SamplingErrorSeconds))
+	out.Set("Percentiles", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultPercentiles(b, &v.Percentiles, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultPercentiles(&v.Percentiles)
+	}))
+	out.Set("MedianSeed", float64(v.MedianSeed))
+	out.Set("FastSeed", float64(v.FastSeed))
+	out.Set("SlowSeed", float64(v.SlowSeed))
+	out.Set("Bins", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Bins; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultBin(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Bins
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultBin(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Band", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultBand(b, &v.Band, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultBand(&v.Band)
+	}))
+
+	return out
+}
+
+func crystallinePlainResultShare(v *result.Share) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Cause", string(v.Cause))
+	out.Set("RestoredRatio", float64(v.RestoredRatio))
+	out.Set("ShareFraction", float64(v.ShareFraction))
+
+	return out
+}
+
+func crystallinePlainResultSkillColumns(v *result.SkillColumns) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Skill", float64(v.Skill))
+	out.Set("Hits", func() any {
+		items := v.Hits
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("Crits", func() any {
+		items := v.Crits
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("Misses", func() any {
+		items := v.Misses
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+
+	return out
+}
+
+func crystallinePlainResultSpan(v *result.Span) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("Reason", string(v.Reason))
+
+	return out
+}
+
+func crystallinePlainResultSplit(v *result.Split) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("State", float64(v.State))
+	out.Set("DeficitSeconds", float64(v.DeficitSeconds))
+	out.Set("Shares", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Shares; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultShare(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Shares
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultShare(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Unstable", bool(v.Unstable))
+
+	return out
+}
+
+func crystallinePlainResultStackCap(v *result.StackCap) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Track", string(v.Track))
+	out.Set("CapSeconds", float64(v.CapSeconds))
+	out.Set("MaxValue", float64(v.MaxValue))
+
+	return out
+}
+
+func crystallinePlainResultStateSpan(v *result.StateSpan) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("State", float64(v.State))
+
+	return out
+}
+
+func crystallinePlainResultStateUse(v *result.StateUse) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("State", float64(v.State))
+	out.Set("Seconds", float64(v.Seconds))
+	out.Set("Damage", float64(v.Damage))
+	out.Set("ExpectedDamage", float64(v.ExpectedDamage))
+
+	return out
+}
+
+func crystallinePlainResultStatus(v *result.Status) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Outcome", string(v.Outcome))
+	out.Set("Reason", string(v.Reason))
+	out.Set("Phases", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Phases; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Phases
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("CapSeconds", float64(v.CapSeconds))
+
+	return out
+}
+
+func crystallinePlainResultStep(v *result.Step) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("TimeSeconds", float64(v.TimeSeconds))
+	out.Set("Value", float64(v.Value))
+
+	return out
+}
+
+func crystallinePlainResultSummary(v *result.Summary) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Fingerprint", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultFingerprint(b, &v.Fingerprint, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultFingerprint(&v.Fingerprint)
+	}))
+	out.Set("Encounter", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultEncounterSummary(b, &v.Encounter, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultEncounterSummary(&v.Encounter)
+	}))
+	out.Set("Outcome", string(v.Outcome))
+	out.Set("DeadSeconds", float64(v.DeadSeconds))
+	out.Set("LethalSeconds", float64(v.LethalSeconds))
+	out.Set("FlatSeconds", float64(v.FlatSeconds))
+	out.Set("RangeLowSeconds", float64(v.RangeLowSeconds))
+	out.Set("RangeHighSeconds", float64(v.RangeHighSeconds))
+	out.Set("RangedInputs", float64(v.RangedInputs))
+	out.Set("KillsPerSecond", float64(v.KillsPerSecond))
+	out.Set("Exact", bool(v.Exact))
+	out.Set("ExpectedHits", float64(v.ExpectedHits))
+	out.Set("OneShotFraction", float64(v.OneShotFraction))
+	out.Set("Outcomes", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Outcomes; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultHitOutcome(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Outcomes
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultHitOutcome(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Spread", string(v.Spread))
+	out.Set("StdDevSeconds", float64(v.StdDevSeconds))
+	out.Set("SamplingErrorSeconds", float64(v.SamplingErrorSeconds))
+	out.Set("Bins", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Bins; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultBin(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Bins
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultBin(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Causes", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Causes; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultCauseSeconds(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Causes
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultCauseSeconds(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("GhostEndSeconds", float64(v.GhostEndSeconds))
+	out.Set("GhostPoolDamage", func() any {
+		items := v.GhostPoolDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+
+	return out
+}
+
+func crystallinePlainResultTrack(v *result.Track) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("ID", string(v.ID))
+	out.Set("Group", string(v.Group))
+	out.Set("Kind", string(v.Kind))
+	out.Set("Label", string(v.Label))
+	out.Set("Owned", string(v.Owned))
+	out.Set("Constant", bool(v.Constant))
+	out.Set("ChanceDriven", bool(v.ChanceDriven))
+	out.Set("UptimeFraction", float64(v.UptimeFraction))
+	out.Set("MaxValue", float64(v.MaxValue))
+	out.Set("RatePerSecond", float64(v.RatePerSecond))
+
+	return out
+}
+
+func crystallinePlainResultTrackWindow(v *result.TrackWindow) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Track", string(v.Track))
+	out.Set("CoverageFraction", func() any {
+		items := v.CoverageFraction
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("MinValue", func() any {
+		items := v.MinValue
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("MaxValue", func() any {
+		items := v.MaxValue
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("ElementCount", float64(v.ElementCount))
+	out.Set("Intervals", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Intervals; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultInterval(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Intervals
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultInterval(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Steps", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Steps; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultStep(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Steps
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultStep(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainResultVisitedState(v *result.VisitedState) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Signature", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Signature; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultOwnedValue(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Signature
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultOwnedValue(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Calc", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultCalcSummary(b, &v.Calc, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultCalcSummary(&v.Calc)
+	}))
+
+	return out
+}
+
+func crystallinePlainResultWindow(v *result.Window) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("StartSeconds", float64(v.StartSeconds))
+	out.Set("EndSeconds", float64(v.EndSeconds))
+	out.Set("Columns", float64(v.Columns))
+	out.Set("ColumnSeconds", float64(v.ColumnSeconds))
+	out.Set("RawLimit", float64(v.RawLimit))
+	out.Set("PoolMinDamage", func() any {
+		items := v.PoolMinDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("PoolMaxDamage", func() any {
+		items := v.PoolMaxDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("CommittedMinDamage", func() any {
+		items := v.CommittedMinDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("CommittedMaxDamage", func() any {
+		items := v.CommittedMaxDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("PaceFraction", func() any {
+		items := v.PaceFraction
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("DominantState", func() any {
+		items := v.DominantState
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("Skills", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Skills; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultSkillColumns(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Skills
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultSkillColumns(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Tracks", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Tracks; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultTrackWindow(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Tracks
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultTrackWindow(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("HitCount", float64(v.HitCount))
+	out.Set("HitMarks", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.HitMarks; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultHitMark(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.HitMarks
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultHitMark(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("PointCount", float64(v.PointCount))
+	out.Set("Points", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Points; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultPoolPoint(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Points
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultPoolPoint(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("SpanCount", float64(v.SpanCount))
+	out.Set("StateSpans", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.StateSpans; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultStateSpan(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.StateSpans
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultStateSpan(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Account", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultAccount(b, v.Account, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultAccount(v.Account)
+	}))
+	out.Set("Ledgers", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Ledgers; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultLedger(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Ledgers
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultLedger(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Band", crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendResultBand(b, v.Band, ok)
+		return b
+	}, func() any {
+		return crystallinePlainResultBand(v.Band)
+	}))
+
+	return out
+}
+
+var crystallineKnownApiFixtureFile = map[string]bool{"Name": true, "JSON": true}
+
+func crystallineToApiFixtureFile(value js.Value) (api.FixtureFile, error) {
+	var out api.FixtureFile
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("api.FixtureFile: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("api.FixtureFile: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*api.FixtureFile)
+		if !ok {
+			return out, errors.New("api.FixtureFile: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("api.FixtureFile: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "api.FixtureFile", crystallineKnownApiFixtureFile); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Name"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("api.FixtureFile.Name: " + err.Error())
+		}
+
+		out.Name = converted
+	}
+
+	if property := value.Get("JSON"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("api.FixtureFile.JSON: " + err.Error())
+		}
+
+		out.JSON = converted
+	}
+
+	return out, nil
 }
 
 func crystallineToBool(value js.Value) (bool, error) {
@@ -62115,6 +69600,410 @@ func crystallineToDebugModule(value js.Value) (debug.Module, error) {
 	return out, nil
 }
 
+var crystallineKnownEnemyCustom = map[string]bool{"Name": true, "Life": true, "EnergyShield": true, "AilmentThreshold": true, "Armour": true, "Evasion": true, "Resistances": true}
+
+func crystallineToEnemyCustom(value js.Value) (enemy.Custom, error) {
+	var out enemy.Custom
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("enemy.Custom: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("enemy.Custom: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*enemy.Custom)
+		if !ok {
+			return out, errors.New("enemy.Custom: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("enemy.Custom: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "enemy.Custom", crystallineKnownEnemyCustom); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Name"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("enemy.Custom.Name: " + err.Error())
+		}
+
+		out.Name = converted
+	}
+
+	if property := value.Get("Life"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrFloat64(property)
+		if err != nil {
+			return out, errors.New("enemy.Custom.Life: " + err.Error())
+		}
+
+		out.Life = converted
+	}
+
+	if property := value.Get("EnergyShield"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrFloat64(property)
+		if err != nil {
+			return out, errors.New("enemy.Custom.EnergyShield: " + err.Error())
+		}
+
+		out.EnergyShield = converted
+	}
+
+	if property := value.Get("AilmentThreshold"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrFloat64(property)
+		if err != nil {
+			return out, errors.New("enemy.Custom.AilmentThreshold: " + err.Error())
+		}
+
+		out.AilmentThreshold = converted
+	}
+
+	if property := value.Get("Armour"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrFloat64(property)
+		if err != nil {
+			return out, errors.New("enemy.Custom.Armour: " + err.Error())
+		}
+
+		out.Armour = converted
+	}
+
+	if property := value.Get("Evasion"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrFloat64(property)
+		if err != nil {
+			return out, errors.New("enemy.Custom.Evasion: " + err.Error())
+		}
+
+		out.Evasion = converted
+	}
+
+	if property := value.Get("Resistances"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrEnemyResistances(property)
+		if err != nil {
+			return out, errors.New("enemy.Custom.Resistances: " + err.Error())
+		}
+
+		out.Resistances = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownEnemyEncounter = map[string]bool{"Name": true, "Enemy": true, "Mods": true, "Settings": true}
+
+func crystallineToEnemyEncounter(value js.Value) (enemy.Encounter, error) {
+	var out enemy.Encounter
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("enemy.Encounter: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("enemy.Encounter: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*enemy.Encounter)
+		if !ok {
+			return out, errors.New("enemy.Encounter: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("enemy.Encounter: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "enemy.Encounter", crystallineKnownEnemyEncounter); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Name"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("enemy.Encounter.Name: " + err.Error())
+		}
+
+		out.Name = converted
+	}
+
+	if property := value.Get("Enemy"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToEnemyEnemy(property)
+		if err != nil {
+			return out, errors.New("enemy.Encounter.Enemy: " + err.Error())
+		}
+
+		out.Enemy = converted
+	}
+
+	if property := value.Get("Mods"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToSliceOfString(property)
+		if err != nil {
+			return out, errors.New("enemy.Encounter.Mods: " + err.Error())
+		}
+
+		out.Mods = converted
+	}
+
+	if property := value.Get("Settings"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToEnemySettings(property)
+		if err != nil {
+			return out, errors.New("enemy.Encounter.Settings: " + err.Error())
+		}
+
+		out.Settings = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownEnemyEnemy = map[string]bool{"Stock": true, "Variety": true, "Level": true, "Rarity": true, "MapBoss": true, "Custom": true}
+
+func crystallineToEnemyEnemy(value js.Value) (enemy.Enemy, error) {
+	var out enemy.Enemy
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("enemy.Enemy: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("enemy.Enemy: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*enemy.Enemy)
+		if !ok {
+			return out, errors.New("enemy.Enemy: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("enemy.Enemy: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "enemy.Enemy", crystallineKnownEnemyEnemy); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Stock"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("enemy.Enemy.Stock: " + err.Error())
+		}
+
+		out.Stock = converted
+	}
+
+	if property := value.Get("Variety"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("enemy.Enemy.Variety: " + err.Error())
+		}
+
+		out.Variety = converted
+	}
+
+	if property := value.Get("Level"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("enemy.Enemy.Level: " + err.Error())
+		}
+
+		out.Level = converted
+	}
+
+	if property := value.Get("Rarity"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("enemy.Enemy.Rarity: " + err.Error())
+		}
+
+		out.Rarity = converted
+	}
+
+	if property := value.Get("MapBoss"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrBool(property)
+		if err != nil {
+			return out, errors.New("enemy.Enemy.MapBoss: " + err.Error())
+		}
+
+		out.MapBoss = converted
+	}
+
+	if property := value.Get("Custom"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrEnemyCustom(property)
+		if err != nil {
+			return out, errors.New("enemy.Enemy.Custom: " + err.Error())
+		}
+
+		out.Custom = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownEnemyResistances = map[string]bool{"Fire": true, "Cold": true, "Lightning": true, "Chaos": true}
+
+func crystallineToEnemyResistances(value js.Value) (enemy.Resistances, error) {
+	var out enemy.Resistances
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("enemy.Resistances: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("enemy.Resistances: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*enemy.Resistances)
+		if !ok {
+			return out, errors.New("enemy.Resistances: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("enemy.Resistances: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "enemy.Resistances", crystallineKnownEnemyResistances); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Fire"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("enemy.Resistances.Fire: " + err.Error())
+		}
+
+		out.Fire = converted
+	}
+
+	if property := value.Get("Cold"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("enemy.Resistances.Cold: " + err.Error())
+		}
+
+		out.Cold = converted
+	}
+
+	if property := value.Get("Lightning"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("enemy.Resistances.Lightning: " + err.Error())
+		}
+
+		out.Lightning = converted
+	}
+
+	if property := value.Get("Chaos"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("enemy.Resistances.Chaos: " + err.Error())
+		}
+
+		out.Chaos = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownEnemySettings = map[string]bool{"Start": true, "ActionDelay": true, "ReactionTime": true, "Count": true, "TargetsPerAction": true}
+
+func crystallineToEnemySettings(value js.Value) (enemy.Settings, error) {
+	var out enemy.Settings
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("enemy.Settings: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("enemy.Settings: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*enemy.Settings)
+		if !ok {
+			return out, errors.New("enemy.Settings: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("enemy.Settings: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "enemy.Settings", crystallineKnownEnemySettings); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Start"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("enemy.Settings.Start: " + err.Error())
+		}
+
+		out.Start = converted
+	}
+
+	if property := value.Get("ActionDelay"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("enemy.Settings.ActionDelay: " + err.Error())
+		}
+
+		out.ActionDelay = converted
+	}
+
+	if property := value.Get("ReactionTime"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("enemy.Settings.ReactionTime: " + err.Error())
+		}
+
+		out.ReactionTime = converted
+	}
+
+	if property := value.Get("Count"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("enemy.Settings.Count: " + err.Error())
+		}
+
+		out.Count = converted
+	}
+
+	if property := value.Get("TargetsPerAction"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("enemy.Settings.TargetsPerAction: " + err.Error())
+		}
+
+		out.TargetsPerAction = converted
+	}
+
+	return out, nil
+}
+
 var crystallineKnownExpositionArtQuery = map[string]bool{"Name": true, "Base": true, "Unique": true, "Gem": true}
 
 func crystallineToExpositionArtQuery(value js.Value) (ArtQuery, error) {
@@ -66896,6 +74785,60 @@ func crystallineToPtrDebugModule(value js.Value) (*debug.Module, error) {
 	return &built, nil
 }
 
+func crystallineToPtrEnemyCustom(value js.Value) (*enemy.Custom, error) {
+	if value.IsUndefined() || value.IsNull() {
+		return nil, nil
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return nil, errors.New("the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*enemy.Custom)
+		if !ok {
+			return nil, errors.New("handle refers to a different type")
+		}
+
+		return typed, nil
+	}
+
+	built, err := crystallineToEnemyCustom(value)
+	if err != nil {
+		return nil, err
+	}
+
+	return &built, nil
+}
+
+func crystallineToPtrEnemyResistances(value js.Value) (*enemy.Resistances, error) {
+	if value.IsUndefined() || value.IsNull() {
+		return nil, nil
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return nil, errors.New("the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*enemy.Resistances)
+		if !ok {
+			return nil, errors.New("handle refers to a different type")
+		}
+
+		return typed, nil
+	}
+
+	built, err := crystallineToEnemyResistances(value)
+	if err != nil {
+		return nil, err
+	}
+
+	return &built, nil
+}
+
 func crystallineToPtrExpositionElementWrapper(value js.Value) (*ElementWrapper, error) {
 	if value.IsUndefined() || value.IsNull() {
 		return nil, nil
@@ -67426,6 +75369,60 @@ func crystallineToPtrRawCalculatedLevel(value js.Value) (*raw.CalculatedLevel, e
 	}
 
 	built, err := crystallineToRawCalculatedLevel(value)
+	if err != nil {
+		return nil, err
+	}
+
+	return &built, nil
+}
+
+func crystallineToPtrResultMapSetup(value js.Value) (*result.MapSetup, error) {
+	if value.IsUndefined() || value.IsNull() {
+		return nil, nil
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return nil, errors.New("the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.MapSetup)
+		if !ok {
+			return nil, errors.New("handle refers to a different type")
+		}
+
+		return typed, nil
+	}
+
+	built, err := crystallineToResultMapSetup(value)
+	if err != nil {
+		return nil, err
+	}
+
+	return &built, nil
+}
+
+func crystallineToPtrResultPackSetup(value js.Value) (*result.PackSetup, error) {
+	if value.IsUndefined() || value.IsNull() {
+		return nil, nil
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return nil, errors.New("the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.PackSetup)
+		if !ok {
+			return nil, errors.New("handle refers to a different type")
+		}
+
+		return typed, nil
+	}
+
+	built, err := crystallineToResultPackSetup(value)
 	if err != nil {
 		return nil, err
 	}
@@ -69587,6 +77584,1046 @@ func crystallineToRawSkillPart(value js.Value) (raw.SkillPart, error) {
 	return out, nil
 }
 
+func crystallineToResultBound(value js.Value) (result.Bound, error) {
+	converted, err := crystallineToString(value)
+	if err != nil {
+		var zero result.Bound
+
+		return zero, err
+	}
+
+	return result.Bound(converted), nil
+}
+
+var crystallineKnownResultCancelRequest = map[string]bool{"Run": true}
+
+func crystallineToResultCancelRequest(value js.Value) (result.CancelRequest, error) {
+	var out result.CancelRequest
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.CancelRequest: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.CancelRequest: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.CancelRequest)
+		if !ok {
+			return out, errors.New("result.CancelRequest: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.CancelRequest: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.CancelRequest", crystallineKnownResultCancelRequest); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Run"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.CancelRequest.Run: " + err.Error())
+		}
+
+		out.Run = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownResultEncounter = map[string]bool{"Name": true, "Kind": true, "Enemy": true, "MonsterMods": true, "Start": true, "ActionDelaySeconds": true, "ReactionSeconds": true, "Pack": true, "Map": true}
+
+func crystallineToResultEncounter(value js.Value) (result.Encounter, error) {
+	var out result.Encounter
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.Encounter: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.Encounter: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.Encounter)
+		if !ok {
+			return out, errors.New("result.Encounter: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.Encounter: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.Encounter", crystallineKnownResultEncounter); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Name"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.Encounter.Name: " + err.Error())
+		}
+
+		out.Name = converted
+	}
+
+	if property := value.Get("Kind"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultEncounterKind(property)
+		if err != nil {
+			return out, errors.New("result.Encounter.Kind: " + err.Error())
+		}
+
+		out.Kind = converted
+	}
+
+	if property := value.Get("Enemy"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultEnemyRef(property)
+		if err != nil {
+			return out, errors.New("result.Encounter.Enemy: " + err.Error())
+		}
+
+		out.Enemy = converted
+	}
+
+	if property := value.Get("MonsterMods"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToSliceOfString(property)
+		if err != nil {
+			return out, errors.New("result.Encounter.MonsterMods: " + err.Error())
+		}
+
+		out.MonsterMods = converted
+	}
+
+	if property := value.Get("Start"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultStartState(property)
+		if err != nil {
+			return out, errors.New("result.Encounter.Start: " + err.Error())
+		}
+
+		out.Start = converted
+	}
+
+	if property := value.Get("ActionDelaySeconds"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("result.Encounter.ActionDelaySeconds: " + err.Error())
+		}
+
+		out.ActionDelaySeconds = converted
+	}
+
+	if property := value.Get("ReactionSeconds"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("result.Encounter.ReactionSeconds: " + err.Error())
+		}
+
+		out.ReactionSeconds = converted
+	}
+
+	if property := value.Get("Pack"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrResultPackSetup(property)
+		if err != nil {
+			return out, errors.New("result.Encounter.Pack: " + err.Error())
+		}
+
+		out.Pack = converted
+	}
+
+	if property := value.Get("Map"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToPtrResultMapSetup(property)
+		if err != nil {
+			return out, errors.New("result.Encounter.Map: " + err.Error())
+		}
+
+		out.Map = converted
+	}
+
+	return out, nil
+}
+
+func crystallineToResultEncounterKind(value js.Value) (result.EncounterKind, error) {
+	converted, err := crystallineToString(value)
+	if err != nil {
+		var zero result.EncounterKind
+
+		return zero, err
+	}
+
+	return result.EncounterKind(converted), nil
+}
+
+var crystallineKnownResultEnemyRef = map[string]bool{"ID": true, "AreaLevel": true, "Overrides": true}
+
+func crystallineToResultEnemyRef(value js.Value) (result.EnemyRef, error) {
+	var out result.EnemyRef
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.EnemyRef: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.EnemyRef: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.EnemyRef)
+		if !ok {
+			return out, errors.New("result.EnemyRef: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.EnemyRef: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.EnemyRef", crystallineKnownResultEnemyRef); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("ID"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.EnemyRef.ID: " + err.Error())
+		}
+
+		out.ID = converted
+	}
+
+	if property := value.Get("AreaLevel"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("result.EnemyRef.AreaLevel: " + err.Error())
+		}
+
+		out.AreaLevel = converted
+	}
+
+	if property := value.Get("Overrides"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToSliceOfResultOverride(property)
+		if err != nil {
+			return out, errors.New("result.EnemyRef.Overrides: " + err.Error())
+		}
+
+		out.Overrides = converted
+	}
+
+	return out, nil
+}
+
+func crystallineToResultFightKind(value js.Value) (result.FightKind, error) {
+	converted, err := crystallineToString(value)
+	if err != nil {
+		var zero result.FightKind
+
+		return zero, err
+	}
+
+	return result.FightKind(converted), nil
+}
+
+var crystallineKnownResultFightRef = map[string]bool{"Run": true, "Kind": true, "Seed": true, "Ranged": true, "Bound": true}
+
+func crystallineToResultFightRef(value js.Value) (result.FightRef, error) {
+	var out result.FightRef
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.FightRef: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.FightRef: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.FightRef)
+		if !ok {
+			return out, errors.New("result.FightRef: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.FightRef: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.FightRef", crystallineKnownResultFightRef); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Run"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.FightRef.Run: " + err.Error())
+		}
+
+		out.Run = converted
+	}
+
+	if property := value.Get("Kind"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultFightKind(property)
+		if err != nil {
+			return out, errors.New("result.FightRef.Kind: " + err.Error())
+		}
+
+		out.Kind = converted
+	}
+
+	if property := value.Get("Seed"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToUint32(property)
+		if err != nil {
+			return out, errors.New("result.FightRef.Seed: " + err.Error())
+		}
+
+		out.Seed = converted
+	}
+
+	if property := value.Get("Ranged"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.FightRef.Ranged: " + err.Error())
+		}
+
+		out.Ranged = converted
+	}
+
+	if property := value.Get("Bound"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultBound(property)
+		if err != nil {
+			return out, errors.New("result.FightRef.Bound: " + err.Error())
+		}
+
+		out.Bound = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownResultHoldRequest = map[string]bool{"Run": true, "Cause": true}
+
+func crystallineToResultHoldRequest(value js.Value) (result.HoldRequest, error) {
+	var out result.HoldRequest
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.HoldRequest: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.HoldRequest: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.HoldRequest)
+		if !ok {
+			return out, errors.New("result.HoldRequest: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.HoldRequest: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.HoldRequest", crystallineKnownResultHoldRequest); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Run"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.HoldRequest.Run: " + err.Error())
+		}
+
+		out.Run = converted
+	}
+
+	if property := value.Get("Cause"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.HoldRequest.Cause: " + err.Error())
+		}
+
+		out.Cause = converted
+	}
+
+	return out, nil
+}
+
+func crystallineToResultMapLineKind(value js.Value) (result.MapLineKind, error) {
+	converted, err := crystallineToString(value)
+	if err != nil {
+		var zero result.MapLineKind
+
+		return zero, err
+	}
+
+	return result.MapLineKind(converted), nil
+}
+
+var crystallineKnownResultMapLineSetup = map[string]bool{"Kind": true, "Encounter": true, "Count": true, "BaseTravelSeconds": true}
+
+func crystallineToResultMapLineSetup(value js.Value) (result.MapLineSetup, error) {
+	var out result.MapLineSetup
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.MapLineSetup: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.MapLineSetup: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.MapLineSetup)
+		if !ok {
+			return out, errors.New("result.MapLineSetup: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.MapLineSetup: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.MapLineSetup", crystallineKnownResultMapLineSetup); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Kind"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultMapLineKind(property)
+		if err != nil {
+			return out, errors.New("result.MapLineSetup.Kind: " + err.Error())
+		}
+
+		out.Kind = converted
+	}
+
+	if property := value.Get("Encounter"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.MapLineSetup.Encounter: " + err.Error())
+		}
+
+		out.Encounter = converted
+	}
+
+	if property := value.Get("Count"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("result.MapLineSetup.Count: " + err.Error())
+		}
+
+		out.Count = converted
+	}
+
+	if property := value.Get("BaseTravelSeconds"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("result.MapLineSetup.BaseTravelSeconds: " + err.Error())
+		}
+
+		out.BaseTravelSeconds = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownResultMapSetup = map[string]bool{"Lines": true}
+
+func crystallineToResultMapSetup(value js.Value) (result.MapSetup, error) {
+	var out result.MapSetup
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.MapSetup: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.MapSetup: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.MapSetup)
+		if !ok {
+			return out, errors.New("result.MapSetup: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.MapSetup: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.MapSetup", crystallineKnownResultMapSetup); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Lines"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToSliceOfResultMapLineSetup(property)
+		if err != nil {
+			return out, errors.New("result.MapSetup.Lines: " + err.Error())
+		}
+
+		out.Lines = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownResultOverride = map[string]bool{"Key": true, "Value": true}
+
+func crystallineToResultOverride(value js.Value) (result.Override, error) {
+	var out result.Override
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.Override: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.Override: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.Override)
+		if !ok {
+			return out, errors.New("result.Override: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.Override: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.Override", crystallineKnownResultOverride); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Key"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.Override.Key: " + err.Error())
+		}
+
+		out.Key = converted
+	}
+
+	if property := value.Get("Value"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("result.Override.Value: " + err.Error())
+		}
+
+		out.Value = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownResultPackMember = map[string]bool{"Enemy": true, "Count": true}
+
+func crystallineToResultPackMember(value js.Value) (result.PackMember, error) {
+	var out result.PackMember
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.PackMember: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.PackMember: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.PackMember)
+		if !ok {
+			return out, errors.New("result.PackMember: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.PackMember: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.PackMember", crystallineKnownResultPackMember); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Enemy"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultEnemyRef(property)
+		if err != nil {
+			return out, errors.New("result.PackMember.Enemy: " + err.Error())
+		}
+
+		out.Enemy = converted
+	}
+
+	if property := value.Get("Count"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("result.PackMember.Count: " + err.Error())
+		}
+
+		out.Count = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownResultPackSetup = map[string]bool{"Members": true, "TargetsPerAction": true}
+
+func crystallineToResultPackSetup(value js.Value) (result.PackSetup, error) {
+	var out result.PackSetup
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.PackSetup: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.PackSetup: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.PackSetup)
+		if !ok {
+			return out, errors.New("result.PackSetup: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.PackSetup: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.PackSetup", crystallineKnownResultPackSetup); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Members"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToSliceOfResultPackMember(property)
+		if err != nil {
+			return out, errors.New("result.PackSetup.Members: " + err.Error())
+		}
+
+		out.Members = converted
+	}
+
+	if property := value.Get("TargetsPerAction"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("result.PackSetup.TargetsPerAction: " + err.Error())
+		}
+
+		out.TargetsPerAction = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownResultPreviewRequest = map[string]bool{"WhatIf": true, "Encounters": true}
+
+func crystallineToResultPreviewRequest(value js.Value) (result.PreviewRequest, error) {
+	var out result.PreviewRequest
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.PreviewRequest: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.PreviewRequest: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.PreviewRequest)
+		if !ok {
+			return out, errors.New("result.PreviewRequest: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.PreviewRequest: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.PreviewRequest", crystallineKnownResultPreviewRequest); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("WhatIf"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.PreviewRequest.WhatIf: " + err.Error())
+		}
+
+		out.WhatIf = converted
+	}
+
+	if property := value.Get("Encounters"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToSliceOfString(property)
+		if err != nil {
+			return out, errors.New("result.PreviewRequest.Encounters: " + err.Error())
+		}
+
+		out.Encounters = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownResultRankRequest = map[string]bool{"Run": true, "Categories": true}
+
+func crystallineToResultRankRequest(value js.Value) (result.RankRequest, error) {
+	var out result.RankRequest
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.RankRequest: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.RankRequest: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.RankRequest)
+		if !ok {
+			return out, errors.New("result.RankRequest: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.RankRequest: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.RankRequest", crystallineKnownResultRankRequest); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Run"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.RankRequest.Run: " + err.Error())
+		}
+
+		out.Run = converted
+	}
+
+	if property := value.Get("Categories"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToSliceOfString(property)
+		if err != nil {
+			return out, errors.New("result.RankRequest.Categories: " + err.Error())
+		}
+
+		out.Categories = converted
+	}
+
+	return out, nil
+}
+
+func crystallineToResultRunMode(value js.Value) (result.RunMode, error) {
+	converted, err := crystallineToString(value)
+	if err != nil {
+		var zero result.RunMode
+
+		return zero, err
+	}
+
+	return result.RunMode(converted), nil
+}
+
+var crystallineKnownResultRunRequest = map[string]bool{"Run": true, "Encounter": true, "Mode": true, "Seed": true, "Samples": true, "CapSeconds": true, "Columns": true}
+
+func crystallineToResultRunRequest(value js.Value) (result.RunRequest, error) {
+	var out result.RunRequest
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.RunRequest: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.RunRequest: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.RunRequest)
+		if !ok {
+			return out, errors.New("result.RunRequest: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.RunRequest: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.RunRequest", crystallineKnownResultRunRequest); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Run"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.RunRequest.Run: " + err.Error())
+		}
+
+		out.Run = converted
+	}
+
+	if property := value.Get("Encounter"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultEncounter(property)
+		if err != nil {
+			return out, errors.New("result.RunRequest.Encounter: " + err.Error())
+		}
+
+		out.Encounter = converted
+	}
+
+	if property := value.Get("Mode"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultRunMode(property)
+		if err != nil {
+			return out, errors.New("result.RunRequest.Mode: " + err.Error())
+		}
+
+		out.Mode = converted
+	}
+
+	if property := value.Get("Seed"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToUint32(property)
+		if err != nil {
+			return out, errors.New("result.RunRequest.Seed: " + err.Error())
+		}
+
+		out.Seed = converted
+	}
+
+	if property := value.Get("Samples"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("result.RunRequest.Samples: " + err.Error())
+		}
+
+		out.Samples = converted
+	}
+
+	if property := value.Get("CapSeconds"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("result.RunRequest.CapSeconds: " + err.Error())
+		}
+
+		out.CapSeconds = converted
+	}
+
+	if property := value.Get("Columns"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("result.RunRequest.Columns: " + err.Error())
+		}
+
+		out.Columns = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownResultSeedRequest = map[string]bool{"Run": true, "Seed": true, "Columns": true}
+
+func crystallineToResultSeedRequest(value js.Value) (result.SeedRequest, error) {
+	var out result.SeedRequest
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.SeedRequest: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.SeedRequest: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.SeedRequest)
+		if !ok {
+			return out, errors.New("result.SeedRequest: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.SeedRequest: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.SeedRequest", crystallineKnownResultSeedRequest); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Run"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("result.SeedRequest.Run: " + err.Error())
+		}
+
+		out.Run = converted
+	}
+
+	if property := value.Get("Seed"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToUint32(property)
+		if err != nil {
+			return out, errors.New("result.SeedRequest.Seed: " + err.Error())
+		}
+
+		out.Seed = converted
+	}
+
+	if property := value.Get("Columns"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("result.SeedRequest.Columns: " + err.Error())
+		}
+
+		out.Columns = converted
+	}
+
+	return out, nil
+}
+
+func crystallineToResultStartState(value js.Value) (result.StartState, error) {
+	converted, err := crystallineToString(value)
+	if err != nil {
+		var zero result.StartState
+
+		return zero, err
+	}
+
+	return result.StartState(converted), nil
+}
+
+var crystallineKnownResultTraceQuery = map[string]bool{"Fight": true, "StartSeconds": true, "EndSeconds": true, "Columns": true}
+
+func crystallineToResultTraceQuery(value js.Value) (result.TraceQuery, error) {
+	var out result.TraceQuery
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("result.TraceQuery: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("result.TraceQuery: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*result.TraceQuery)
+		if !ok {
+			return out, errors.New("result.TraceQuery: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("result.TraceQuery: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "result.TraceQuery", crystallineKnownResultTraceQuery); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Fight"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToResultFightRef(property)
+		if err != nil {
+			return out, errors.New("result.TraceQuery.Fight: " + err.Error())
+		}
+
+		out.Fight = converted
+	}
+
+	if property := value.Get("StartSeconds"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("result.TraceQuery.StartSeconds: " + err.Error())
+		}
+
+		out.StartSeconds = converted
+	}
+
+	if property := value.Get("EndSeconds"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("result.TraceQuery.EndSeconds: " + err.Error())
+		}
+
+		out.EndSeconds = converted
+	}
+
+	if property := value.Get("Columns"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("result.TraceQuery.Columns: " + err.Error())
+		}
+
+		out.Columns = converted
+	}
+
+	return out, nil
+}
+
+func crystallineToSliceOfApiFixtureFile(value js.Value) ([]api.FixtureFile, error) {
+	if value.IsUndefined() || value.IsNull() {
+		return nil, nil
+	}
+
+	if !js.Global().Get("Array").Call("isArray", value).Bool() {
+		return nil, errors.New("expected an array")
+	}
+
+	out := make([]api.FixtureFile, 0, value.Length())
+
+	for i := 0; i < value.Length(); i++ {
+		item, err := crystallineToApiFixtureFile(value.Index(i))
+		if err != nil {
+			return nil, errors.New("[" + strconv.Itoa(i) + "]: " + err.Error())
+		}
+
+		out = append(out, item)
+	}
+
+	return out, nil
+}
+
 func crystallineToSliceOfCalculatorBCol(value js.Value) ([]calculator.BCol, error) {
 	if value.IsUndefined() || value.IsNull() {
 		return nil, nil
@@ -70681,6 +79718,75 @@ func crystallineToSliceOfRawSkillPart(value js.Value) ([]raw.SkillPart, error) {
 
 	for i := 0; i < value.Length(); i++ {
 		item, err := crystallineToRawSkillPart(value.Index(i))
+		if err != nil {
+			return nil, errors.New("[" + strconv.Itoa(i) + "]: " + err.Error())
+		}
+
+		out = append(out, item)
+	}
+
+	return out, nil
+}
+
+func crystallineToSliceOfResultMapLineSetup(value js.Value) ([]result.MapLineSetup, error) {
+	if value.IsUndefined() || value.IsNull() {
+		return nil, nil
+	}
+
+	if !js.Global().Get("Array").Call("isArray", value).Bool() {
+		return nil, errors.New("expected an array")
+	}
+
+	out := make([]result.MapLineSetup, 0, value.Length())
+
+	for i := 0; i < value.Length(); i++ {
+		item, err := crystallineToResultMapLineSetup(value.Index(i))
+		if err != nil {
+			return nil, errors.New("[" + strconv.Itoa(i) + "]: " + err.Error())
+		}
+
+		out = append(out, item)
+	}
+
+	return out, nil
+}
+
+func crystallineToSliceOfResultOverride(value js.Value) ([]result.Override, error) {
+	if value.IsUndefined() || value.IsNull() {
+		return nil, nil
+	}
+
+	if !js.Global().Get("Array").Call("isArray", value).Bool() {
+		return nil, errors.New("expected an array")
+	}
+
+	out := make([]result.Override, 0, value.Length())
+
+	for i := 0; i < value.Length(); i++ {
+		item, err := crystallineToResultOverride(value.Index(i))
+		if err != nil {
+			return nil, errors.New("[" + strconv.Itoa(i) + "]: " + err.Error())
+		}
+
+		out = append(out, item)
+	}
+
+	return out, nil
+}
+
+func crystallineToSliceOfResultPackMember(value js.Value) ([]result.PackMember, error) {
+	if value.IsUndefined() || value.IsNull() {
+		return nil, nil
+	}
+
+	if !js.Global().Get("Array").Call("isArray", value).Bool() {
+		return nil, errors.New("expected an array")
+	}
+
+	out := make([]result.PackMember, 0, value.Length())
+
+	for i := 0; i < value.Length(); i++ {
+		item, err := crystallineToResultPackMember(value.Index(i))
 		if err != nil {
 			return nil, errors.New("[" + strconv.Itoa(i) + "]: " + err.Error())
 		}

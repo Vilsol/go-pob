@@ -105,6 +105,8 @@ const cb = remote.currentBuild;
 
 const settle = () => new Promise((r) => setTimeout(r, 150));
 
+const ENCOUNTERS = '{"v":1,"encounters":[{"name":"Harness & <Elder>","enemy":{"stock":"uber-elder-uber"},"settings":{}}]}';
+
 await cb.SetNotes('HARNESS-CONTROL');
 await settle();
 const controlLanded = build.Notes === 'HARNESS-CONTROL';
@@ -216,6 +218,12 @@ cases.push(
     apply: () => cb.ResetConfigOptions(),
     read: () => build.GetBooleanOption('conditionOnslaught'),
     want: false
+  },
+  {
+    name: "SetEncounterList -> the active config set's encounter input",
+    apply: () => cb.SetEncounterList(0, ENCOUNTERS),
+    read: () => build.EncounterList(0),
+    want: ENCOUNTERS
   }
 );
 
@@ -276,6 +284,12 @@ for (const c of cases) {
     saved.includes(`<Slot itemId="${itemId}" name="Helmet"`) && text === 'Rarity: Rare\nHarness Crown\nHubris Circlet\n+10 to Strength &amp; &lt;more&gt;',
     `text=${JSON.stringify(text)}`
   );
+}
+
+{
+  const saved = new TextDecoder().decode(builds.SerializeBuild(build).unwrap());
+  const reparsed = builds.ParseBuildStr(saved).unwrap();
+  check('the encounter list survives a save', reparsed.EncounterList(0) === ENCOUNTERS, `got=${JSON.stringify(reparsed.EncounterList(0))}`);
 }
 
 {

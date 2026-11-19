@@ -30,12 +30,14 @@ export let builds = pending('builds');
 export let calculator = pending('calculator');
 export let config = pending('config');
 export let data = pending('data');
+export let enemy = pending('enemy');
 export let exposition = pending('exposition');
 export let mod = pending('mod');
 export let msgp = pending('msgp');
 export let pob = pending('pob');
 export let poe = pending('poe');
 export let raw = pending('raw');
+export let result = pending('result');
 export let storage = pending('storage');
 
 export const initializeCrystalline = () => {
@@ -77,6 +79,9 @@ export const initializeCrystalline = () => {
   data = {
     DamageType: globalThis['go']['go-pob']['data']['DamageType'],
     ItemClassName: globalThis['go']['go-pob']['data']['ItemClassName']
+  };
+  enemy = {
+    Kind: globalThis['go']['go-pob']['enemy']['Kind']
   };
   exposition = {
     AddDBItem: wrap('exposition.AddDBItem', globalThis['go']['go-pob']['exposition']['AddDBItem']),
@@ -258,7 +263,30 @@ export const initializeCrystalline = () => {
     TreeSpecCompare: wrap('exposition.TreeSpecCompare', globalThis['go']['go-pob']['exposition']['TreeSpecCompare']),
     TreeSpecRespecCost: wrap('exposition.TreeSpecRespecCost', globalThis['go']['go-pob']['exposition']['TreeSpecRespecCost']),
     TreeTattooArt: wrap('exposition.TreeTattooArt', globalThis['go']['go-pob']['exposition']['TreeTattooArt']),
-    TreeTattooNodes: wrap('exposition.TreeTattooNodes', globalThis['go']['go-pob']['exposition']['TreeTattooNodes'])
+    TreeTattooNodes: wrap('exposition.TreeTattooNodes', globalThis['go']['go-pob']['exposition']['TreeTattooNodes']),
+    TtkBoard: wrap('exposition.TtkBoard', globalThis['go']['go-pob']['exposition']['TtkBoard']),
+    TtkCancel: wrap('exposition.TtkCancel', globalThis['go']['go-pob']['exposition']['TtkCancel']),
+    TtkCancelRank: wrap('exposition.TtkCancelRank', globalThis['go']['go-pob']['exposition']['TtkCancelRank']),
+    TtkCopyEncounters: wrap('exposition.TtkCopyEncounters', globalThis['go']['go-pob']['exposition']['TtkCopyEncounters']),
+    TtkCreateEncounter: wrap('exposition.TtkCreateEncounter', globalThis['go']['go-pob']['exposition']['TtkCreateEncounter']),
+    TtkDeleteEncounter: wrap('exposition.TtkDeleteEncounter', globalThis['go']['go-pob']['exposition']['TtkDeleteEncounter']),
+    TtkEncounters: wrap('exposition.TtkEncounters', globalThis['go']['go-pob']['exposition']['TtkEncounters']),
+    TtkEngine: wrap('exposition.TtkEngine', globalThis['go']['go-pob']['exposition']['TtkEngine']),
+    TtkHold: wrap('exposition.TtkHold', globalThis['go']['go-pob']['exposition']['TtkHold']),
+    TtkMonsterMods: wrap('exposition.TtkMonsterMods', globalThis['go']['go-pob']['exposition']['TtkMonsterMods']),
+    TtkMoveEncounter: wrap('exposition.TtkMoveEncounter', globalThis['go']['go-pob']['exposition']['TtkMoveEncounter']),
+    TtkPreview: wrap('exposition.TtkPreview', globalThis['go']['go-pob']['exposition']['TtkPreview']),
+    TtkRank: wrap('exposition.TtkRank', globalThis['go']['go-pob']['exposition']['TtkRank']),
+    TtkRankStep: wrap('exposition.TtkRankStep', globalThis['go']['go-pob']['exposition']['TtkRankStep']),
+    TtkResult: wrap('exposition.TtkResult', globalThis['go']['go-pob']['exposition']['TtkResult']),
+    TtkSeed: wrap('exposition.TtkSeed', globalThis['go']['go-pob']['exposition']['TtkSeed']),
+    TtkStart: wrap('exposition.TtkStart', globalThis['go']['go-pob']['exposition']['TtkStart']),
+    TtkStep: wrap('exposition.TtkStep', globalThis['go']['go-pob']['exposition']['TtkStep']),
+    TtkStockEnemies: wrap('exposition.TtkStockEnemies', globalThis['go']['go-pob']['exposition']['TtkStockEnemies']),
+    TtkSummary: wrap('exposition.TtkSummary', globalThis['go']['go-pob']['exposition']['TtkSummary']),
+    TtkTrace: wrap('exposition.TtkTrace', globalThis['go']['go-pob']['exposition']['TtkTrace']),
+    TtkUpdateEncounter: wrap('exposition.TtkUpdateEncounter', globalThis['go']['go-pob']['exposition']['TtkUpdateEncounter']),
+    TtkUseFixtures: wrap('exposition.TtkUseFixtures', globalThis['go']['go-pob']['exposition']['TtkUseFixtures'])
   };
   mod = {
     KeywordFlag: globalThis['go']['go-pob']['mod']['KeywordFlag'],
@@ -288,6 +316,26 @@ export const initializeCrystalline = () => {
     InitializeAll: wrap('raw.InitializeAll', globalThis['go']['go-pob']['raw']['InitializeAll']),
     LoadDeferred: wrap('raw.LoadDeferred', globalThis['go']['go-pob']['raw']['LoadDeferred']),
     TagName: globalThis['go']['go-pob']['raw']['TagName']
+  };
+  result = {
+    AnnotationKind: globalThis['go']['go-pob']['result']['AnnotationKind'],
+    Basis: globalThis['go']['go-pob']['result']['Basis'],
+    Bound: globalThis['go']['go-pob']['result']['Bound'],
+    CauseGroup: globalThis['go']['go-pob']['result']['CauseGroup'],
+    EncounterKind: globalThis['go']['go-pob']['result']['EncounterKind'],
+    FightKind: globalThis['go']['go-pob']['result']['FightKind'],
+    HitKind: globalThis['go']['go-pob']['result']['HitKind'],
+    MapLineKind: globalThis['go']['go-pob']['result']['MapLineKind'],
+    Outcome: globalThis['go']['go-pob']['result']['Outcome'],
+    Phase: globalThis['go']['go-pob']['result']['Phase'],
+    Pick: globalThis['go']['go-pob']['result']['Pick'],
+    Reason: globalThis['go']['go-pob']['result']['Reason'],
+    RunMode: globalThis['go']['go-pob']['result']['RunMode'],
+    SpreadForm: globalThis['go']['go-pob']['result']['SpreadForm'],
+    StartState: globalThis['go']['go-pob']['result']['StartState'],
+    Term: globalThis['go']['go-pob']['result']['Term'],
+    TrackGroup: globalThis['go']['go-pob']['result']['TrackGroup'],
+    TrackKind: globalThis['go']['go-pob']['result']['TrackKind']
   };
   storage = {
     DeleteBuild: wrap('storage.DeleteBuild', globalThis['go']['go-pob']['storage']['DeleteBuild']),
@@ -328,5 +376,5 @@ export const boot = async (wasm) => {
 
   initializeCrystalline();
 
-  return { builds, calculator, config, data, exposition, mod, msgp, pob, poe, raw, storage };
+  return { builds, calculator, config, data, enemy, exposition, mod, msgp, pob, poe, raw, result, storage };
 };
