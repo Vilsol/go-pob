@@ -2242,7 +2242,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 	if skillData.ExplodeCorpse && (skillData.CorpseLife != 0 || env.EnemyLevel != 0) {
 		localCorpseLife := skillData.CorpseLife
 		if localCorpseLife == 0 && env.EnemyLevel < len(data.MonsterLifeTable) {
-			localCorpseLife = data.MonsterLifeTable[env.EnemyLevel]
+			// Go differs from the Lua here: a calc override can replace the table's enemy life.
+			localCorpseLife = env.override.enemyLife(data.MonsterLifeTable[env.EnemyLevel])
 		}
 		damageType := skillData.CorpseExplosionDamageType
 		if damageType == "" {
@@ -2263,6 +2264,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 		if env.EnemyLevel >= 1 && env.EnemyLevel < len(data.MonsterLifeTable) {
 			monsterLife = data.MonsterLifeTable[env.EnemyLevel]
 		}
+		// Go differs from the Lua here: a calc override can replace the table's enemy life.
+		monsterLife = env.override.enemyLife(monsterLife)
 	}
 	//pob:block:src/Modules/CalcOffence.lua:1940-1947
 	if skillFlags[SkillFlagMonsterExplode] {
@@ -4128,7 +4131,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 					totalCritMax = totalCritMax + damageTypeHitMax
 				} else {
 					//pob:src/Modules/CalcOffence.lua:3697-3700
-					if env.Mode == OutputModeCalcs {
+					// Go differs from the Lua here: a calc override also asks for them outside CALCS.
+					if env.Mode == OutputModeCalcs || env.override.perHit() {
 						pass.Output[string(damageType)+"Min"] = damageTypeHitMin
 						pass.Output[string(damageType)+"Max"] = damageTypeHitMax
 					}
@@ -4176,6 +4180,11 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 
 		pass.Output["TotalMin"] = totalHitMin
 		pass.Output["TotalMax"] = totalHitMax
+		// Go differs from the Lua here: a calc override keeps the crit totals, which the Lua leaves local.
+		if env.override.perHit() {
+			pass.Output["TotalCritMin"] = totalCritMin
+			pass.Output["TotalCritMax"] = totalCritMax
+		}
 
 		/*
 			TODO ElementalEquilibrium
@@ -4314,6 +4323,10 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 
 		//pob:src/Modules/CalcOffence.lua:3845
 		pass.Output["TotalDPS"] = pass.Output["AverageDamage"] * selectedSpeed * utils.OrDefault(skillData.DpsMultiplier, 1) * quantityMultiplier
+		// Go differs from the Lua here: a calc override reports skillData.dpsMultiplier.
+		if env.override.perHit() {
+			pass.Output["DpsMultiplier"] = utils.OrDefault(skillData.DpsMultiplier, 1)
+		}
 		//pob:block:src/Modules/CalcOffence.lua:3846-3878
 		if breakdown != nil {
 			if pass.Output["CritEffect"] != 1 {
@@ -5082,7 +5095,7 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 				}
 			}
 
-			var sourceMinHitDmg, sourceMaxHitDmg, sourceMaxCritDmg float64
+			var sourceMinHitDmg, sourceMaxHitDmg, sourceMinCritDmg, sourceMaxCritDmg float64
 
 			for _, sub_pass := range []int{1, 2} {
 				dotCfg.SkillCond["CriticalStrike"] = sub_pass != 1
@@ -5106,7 +5119,7 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 					} else {
 						output["CritBleedDotMulti"] = bleedDotMulti()
 					}
-					sourceMinCritDmg := float64(minDmg * output["CritBleedDotMulti"])
+					sourceMinCritDmg = float64(minDmg * output["CritBleedDotMulti"])
 					sourceMaxCritDmg = float64(maxDmg * output["CritBleedDotMulti"])
 					sourceCritDmg = sourceMinCritDmg + (sourceMaxCritDmg-sourceMinCritDmg)*bleedRollAverage/100
 				} else {
@@ -5176,6 +5189,11 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 				maxBleedDPSUncapped := float64(baseMaxVal * effectMod * rateMod * activeBleeds * effMult)
 				maxBleedDPSCapped := min(maxBleedDPSUncapped, data.DotDpsCap)
 				output["BleedDPS"] = bleedDPSCapped
+				// Go differs from the Lua here: a calc override reports one bleed from a single non-crit or crit hit.
+				if env.override.perHit() {
+					setAilmentPerHit(output, "Bleed", basePercent/100*output["RuthlessBlowAilmentEffect"]*output["FistOfWarDamageEffect"]*globalOutput["AilmentWarcryEffect"]*effectMod*rateMod*effMult,
+						sourceMinHitDmg, sourceMaxHitDmg, sourceMinCritDmg, sourceMaxCritDmg)
+				}
 				globalOutput["BleedStacks"] = bleedStacks
 				globalOutput["BleedDamage"] = output["BaseBleedDPS"] * globalOutput["BleedDuration"]
 				//pob:block:src/Modules/CalcOffence.lua:4646-4724
@@ -5369,7 +5387,7 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 
 			sourceHitDmg := float64(0)
 			sourceCritDmg := float64(0)
-			var sourceMinHitDmg, sourceMaxHitDmg, sourceMaxCritDmg float64
+			var sourceMinHitDmg, sourceMaxHitDmg, sourceMinCritDmg, sourceMaxCritDmg float64
 
 			for _, sub_pass := range []int{1, 2} {
 				dotCfg.SkillCond["CriticalStrike"] = sub_pass != 1
@@ -5441,6 +5459,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 					}
 					sourceCritDmg = (totalMin + totalMax) / 2 * output["CritPoisonDotMulti"]
 					sourceMaxCritDmg = totalMax * output["CritPoisonDotMulti"]
+					// Go differs from the Lua here: kept for the per-hit outputs.
+					sourceMinCritDmg = totalMin * output["CritPoisonDotMulti"]
 				} else {
 					output["PoisonDotMulti"] = poisonDotMulti()
 					sourceHitDmg = (totalMin + totalMax) / 2 * output["PoisonDotMulti"]
@@ -5487,6 +5507,11 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 				singlePoisonDPSUncapped := min(baseVal*effectMod*rateMod*effMult, data.DotDpsCap)
 				singlePoisonDPSCapped := min(singlePoisonDPSUncapped, data.DotDpsCap)
 				output["PoisonDPS"] = singlePoisonDPSCapped
+				// Go differs from the Lua here: a calc override reports one poison from a single non-crit or crit hit.
+				if env.override.perHit() {
+					setAilmentPerHit(output, "Poison", data.PoisonPercentBase*output["RuthlessBlowAilmentEffect"]*output["FistOfWarDamageEffect"]*globalOutput["AilmentWarcryEffect"]*effectMod*rateMod*effMult,
+						sourceMinHitDmg, sourceMaxHitDmg, sourceMinCritDmg, sourceMaxCritDmg)
+				}
 				output["PoisonDamage"] = output["PoisonDPS"] * globalOutput["PoisonDuration"]
 				minPoisonDPSUncapped := float64(baseMinVal * effectMod * rateMod * effMult)
 				minPoisonDPSCapped := min(minPoisonDPSUncapped, data.DotDpsCap)
@@ -5642,7 +5667,7 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 
 			sourceHitDmg := float64(0)
 			sourceCritDmg := float64(0)
-			var sourceMaxCritDmg, sourceMinHitDmg, sourceMaxHitDmg float64
+			var sourceMinCritDmg, sourceMaxCritDmg, sourceMinHitDmg, sourceMaxHitDmg float64
 			/*
 				TODO Breakdown
 				if breakdown != nil {
@@ -5700,6 +5725,10 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 				globalOutput["IgniteStackPotential"] = *overrideStackPotential
 			} else {
 				globalOutput["IgniteStackPotential"] = igniteStacks / maxStacks
+			}
+			// Go differs from the Lua here: a calc override reports the stack count the Lua leaves local.
+			if env.override.perHit() {
+				globalOutput["IgniteStacks"] = igniteStacks
 			}
 			//pob:block:src/Modules/CalcOffence.lua:5087-5115
 			if globalBreakdown != nil {
@@ -5839,6 +5868,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 					}
 					sourceCritDmg = (totalMin + (totalMax-totalMin)*igniteRollAverage/100) * output["CritIgniteDotMulti"]
 					sourceMaxCritDmg = totalMax * output["CritIgniteDotMulti"]
+					// Go differs from the Lua here: kept for the per-hit outputs.
+					sourceMinCritDmg = totalMin * output["CritIgniteDotMulti"]
 				} else {
 					output["IgniteDotMulti"] = dotMulti()
 					sourceHitDmg = (totalMin + (totalMax-totalMin)*igniteRollAverage/100) * output["IgniteDotMulti"]
@@ -5920,6 +5951,11 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 				maxIgniteDPSUncapped := float64(baseMaxVal * effectMod * rateMod * activeIgnites * effMult)
 				maxIgniteDPSCapped := min(maxIgniteDPSUncapped, data.DotDpsCap)
 				output["IgniteDPS"] = igniteDPSCapped
+				// Go differs from the Lua here: a calc override reports one ignite from a single non-crit or crit hit.
+				if env.override.perHit() {
+					setAilmentPerHit(output, "Ignite", data.IgnitePercentBase*output["RuthlessBlowAilmentEffect"]*output["FistOfWarDamageEffect"]*globalOutput["AilmentWarcryEffect"]*effectMod*rateMod*effMult,
+						sourceMinHitDmg, sourceMaxHitDmg, sourceMinCritDmg, sourceMaxCritDmg)
+				}
 				globalOutput["IgniteDamage"] = output["IgniteDPS"] * globalOutput["IgniteDuration"]
 
 				//pob:block:src/Modules/CalcOffence.lua:5266-5275

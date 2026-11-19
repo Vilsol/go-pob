@@ -514,6 +514,10 @@ func initEnvSpecKeep(build *pob.PathOfBuilding, envCache *EnvironmentCache, mode
 		confModList, confEnemyModList := buildConfigModLists(env, build)
 		env.ModDB.AddList(confModList)
 		env.EnemyModDB.AddList(confEnemyModList)
+		// Go differs from the Lua here: a calc override can add enemy mods beside Config's.
+		for _, m := range override.EnemyMods {
+			env.EnemyModDB.AddMod(m)
+		}
 
 		// Add mods from the party tab
 		//pob:block:src/Modules/CalcSetup.lua:697
