@@ -19,6 +19,8 @@
     // the stock-enemy catalogue
     stock: enemy.StockEntryPlain[];
     stockWaits?: string[];
+    // the stock fights a run refuses until the game data has the tables named
+    enemyWaits?: api.StockWaitsPlain[];
     // the monster-mod catalogue
     mods: api.MonsterModPlain[];
     modWaits?: string[];
@@ -38,6 +40,7 @@
     row,
     stock,
     stockWaits,
+    enemyWaits,
     mods,
     modWaits,
     enemyStats,
@@ -117,7 +120,7 @@
           >{pinned ? 'Unpin' : 'Pin beside the result'}</Button>
         <Button variant="close" aria-label="Close the setup" onclick={() => (open = false)}><Icon name="close" size={14} /></Button>
       </header>
-      <EnemyBlock encounter={row.encounter} {stock} {stockWaits} {enemyStats} onedit={edit} />
+      <EnemyBlock encounter={row.encounter} {stock} {stockWaits} {enemyWaits} {enemyStats} onedit={edit} />
       <ModsBlock encounter={row.encounter} {mods} {modWaits} onedit={edit} />
       <EncounterBlock encounter={row.encounter} summary={row.summary} rotation={row.result?.Rotation} onedit={edit} {onskills} />
       <CopyBlock {sets} {configSet} {configSetTitle} {oncopy} />

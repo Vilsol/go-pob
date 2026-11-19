@@ -18,6 +18,14 @@
   };
   let { encounter, summary, rotation, onedit, onskills }: Props = $props();
 
+  const ROLES: Record<string, string> = {
+    main: 'main skill',
+    cooldown: 'when ready',
+    independent: 'on its own clock',
+    spam: 'never reached'
+  };
+  const dps = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}k` : v.toFixed(0));
+
   const s = $derived(encounter.Settings);
   const pack = $derived(summary.Kind === 'pack');
 </script>
@@ -85,8 +93,13 @@
     {#if rotation?.length}
       <ol class="rotation m-0 flex flex-col gap-0.5 p-0">
         {#each rotation as e, i (i)}
-          <li data-skill={e.Skill} data-cooldown={e.CooldownSeconds || undefined}>
-            {e.Skill}{#if e.CooldownSeconds > 0}<span class="ml-1 text-text-2">cooldown {timeText(e.CooldownSeconds)}</span>{/if}
+          <li data-skill={e.Skill} data-role={e.Role || undefined} data-cooldown={e.CooldownSeconds || undefined} data-scheduled-dps={e.ScheduledDPS}>
+            {e.Skill}{#if e.Role}<span class="ml-1 text-text-2">{ROLES[e.Role] ?? e.Role}</span>{/if}{#if e.CooldownSeconds > 0}<span class="ml-1 text-text-2"
+                >cooldown {timeText(e.CooldownSeconds)}{e.StoredUses > 1 ? `, ${e.StoredUses} uses stored` : ''}</span
+              >{/if}{#if e.ScheduledDPS > 0 || e.CalcDPS > 0}<span
+                class="ml-1 font-mono text-11 text-text-2"
+                title="Damage per second as scheduled, and as the calc gives it">{dps(e.ScheduledDPS)} of {dps(e.CalcDPS)} DPS</span
+              >{/if}
           </li>
         {/each}
       </ol>

@@ -30,16 +30,6 @@ export type Row = {
 
 export type Group = { id: result.TrackGroup; label: string; rows: Row[] };
 
-const SKILL_ID = /^skill:(\d+)$/;
-
-// an action track names its rotation entry by an id of the form skill:<index>, else by the skill's name
-const skillOf = (r: result.ResultPlain, t: result.TrackPlain) => {
-  const m = SKILL_ID.exec(t.ID);
-  if (m) return Number(m[1]);
-  const i = (r.Rotation ?? []).findIndex((e) => e.Skill === t.Label);
-  return i >= 0 ? i : undefined;
-};
-
 const numberOf = (t: result.TrackPlain, series?: result.TrackWindowPlain): [number, string] => {
   if (t.Kind === 'marks') return [t.RatePerSecond, rateText(t.RatePerSecond)];
   if (t.Kind === 'steps') return [t.MaxValue, `max ${hitsText(Math.round(t.MaxValue * 10) / 10)}`];
@@ -51,7 +41,8 @@ const numberOf = (t: result.TrackPlain, series?: result.TrackWindowPlain): [numb
 const rowOf = (r: result.ResultPlain, t: result.TrackPlain, w: result.WindowPlain): Row => {
   const series = w.Tracks?.find((s) => s.Track === t.ID);
   const [number, value] = numberOf(t, series);
-  const skill = t.Kind === 'marks' ? skillOf(r, t) : undefined;
+  // an action track names its rotation entry
+  const skill = t.Kind === 'marks' ? (t.Skill ?? 0) : undefined;
   const cooldownSeconds = skill === undefined ? 0 : (r.Rotation?.[skill]?.CooldownSeconds ?? 0);
   const cooldown = cooldownSeconds > 0;
   return {

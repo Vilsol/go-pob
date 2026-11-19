@@ -91,6 +91,24 @@ func Fingerprint(build string, e enemy.Encounter, data, engine string) result.Fi
 	return result.Fingerprint{Build: build, Encounter: enc, Enemy: en, Data: data, Engine: engine}
 }
 
+// fingerprintIn is e's fingerprint in its list: a map index also keys on the encounters its lines name,
+// so an edit to one of them makes the map stale.
+func fingerprintIn(build string, e enemy.Encounter, list []enemy.Encounter, data, engine string) result.Fingerprint {
+	f := Fingerprint(build, e, data, engine)
+	if len(e.Map) == 0 {
+		return f
+	}
+	parts := [][]byte{[]byte(f.Encounter)}
+	for _, l := range e.Map {
+		if i := slices.IndexFunc(list, func(x enemy.Encounter) bool { return x.Name == l.Encounter }); i >= 0 {
+			enc, _ := encounterKeys(list[i])
+			parts = append(parts, []byte(l.Encounter), []byte(enc))
+		}
+	}
+	f.Encounter = hash(parts...)
+	return f
+}
+
 func seedOf(e enemy.Encounter) uint32 {
 	enc, _ := encounterKeys(e)
 	h := fnv.New32a()
@@ -98,13 +116,13 @@ func seedOf(e enemy.Encounter) uint32 {
 	return h.Sum32()
 }
 
-func row(build string, e enemy.Encounter, saved bool, data, engine string) BoardEncounter {
+func row(build string, e enemy.Encounter, list []enemy.Encounter, saved bool, data, engine string) BoardEncounter {
 	return BoardEncounter{
 		Saved:       saved,
 		Encounter:   e,
 		Request:     Request(e),
 		Summary:     Summarize(e),
-		Fingerprint: Fingerprint(build, e, data, engine),
+		Fingerprint: fingerprintIn(build, e, list, data, engine),
 		Seed:        seedOf(e),
 	}
 }
@@ -143,10 +161,10 @@ func ReadBoard(b *pob.PathOfBuilding, data, engine string) (Board, error) {
 		out.Error = err.Error()
 	}
 	for _, e := range list {
-		out.Rows = append(out.Rows, row(build, e, true, data, engine))
+		out.Rows = append(out.Rows, row(build, e, list, true, data, engine))
 	}
 	if len(out.Rows) == 0 {
-		out.Rows = []BoardEncounter{row(build, ConfigEnemy(), false, data, engine)}
+		out.Rows = []BoardEncounter{row(build, ConfigEnemy(), nil, false, data, engine)}
 	}
 	return out, nil
 }

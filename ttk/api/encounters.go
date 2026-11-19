@@ -8,6 +8,7 @@ import (
 	"github.com/Vilsol/go-pob/pob"
 	"github.com/Vilsol/go-pob/ttk/enemy"
 	"github.com/Vilsol/go-pob/ttk/result"
+	"github.com/Vilsol/go-pob/ttk/sim"
 )
 
 // Edit is a config set's encounter list after one operation: the line to store with
@@ -134,6 +135,50 @@ func CopyEncounters(from, to string, names []string) (Edit, error) {
 		action = "Copied encounter " + added[0]
 	}
 	return edited(list, action, added...)
+}
+
+func tierSixteen(name, rarity string, e enemy.Encounter) enemy.Encounter {
+	e.Name, e.Enemy = name, enemy.Enemy{Stock: enemy.StockMonster.ID, Level: 83, Rarity: rarity}
+	return e
+}
+
+// AddStandardMap appends a map index over the list's first pack, rare and unique monster, the standard map's
+// counts and travel; a tier 16 one of each the list lacks is added first.
+func AddStandardMap(line string) (Edit, error) {
+	list, err := Encounters(line)
+	if err != nil {
+		return Edit{}, err
+	}
+	var added []string
+	pick := func(match func(enemy.Encounter) bool, fallback enemy.Encounter) string {
+		for _, e := range list {
+			if match(e) {
+				return e.Name
+			}
+		}
+		fallback.Name = freeName(list, -1, fallback.Name)
+		list = append(list, fallback)
+		added = append(added, fallback.Name)
+		return fallback.Name
+	}
+	single := func(rarity string) func(enemy.Encounter) bool {
+		return func(e enemy.Encounter) bool {
+			return kindOf(e) == result.KindBoss && e.Enemy.Stock == enemy.StockMonster.ID && e.Enemy.Rarity == rarity
+		}
+	}
+	pack := pick(func(e enemy.Encounter) bool { return kindOf(e) == result.KindPack },
+		tierSixteen("Tier 16 pack", "normal", enemy.Encounter{Settings: enemy.Settings{Count: 8, TargetsPerAction: 3}}))
+	rare := pick(single("rare"), tierSixteen("Tier 16 rare", "rare", enemy.Encounter{}))
+	mapBoss := tierSixteen("Tier 16 map boss", "unique", enemy.Encounter{})
+	mapBoss.Enemy.MapBoss = new(bool)
+	*mapBoss.Enemy.MapBoss = true
+	boss := pick(single("unique"), mapBoss)
+
+	m := enemy.Encounter{Name: freeName(list, -1, "Standard map")}
+	for _, l := range sim.StandardMap(pack, rare, boss) {
+		m.Map = append(m.Map, enemy.MapLine{Kind: string(l.Kind), Encounter: l.Encounter, Count: l.Count, Travel: l.BaseTravelSeconds})
+	}
+	return edited(append(list, m), "Added map index "+m.Name, append(added, m.Name)...)
 }
 
 // ConfigEnemy is the board's unsaved row while a config set has no encounters: the Config page's enemy.

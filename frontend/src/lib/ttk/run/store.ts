@@ -138,6 +138,8 @@ export class RunStore {
   private ranking?: RankingView;
   private rankSeq = 0;
   private previewing?: PreviewView;
+  // rows shown below a map index's table: they get the full run a selected row gets
+  private shown = new Set<string>();
 
   constructor(private readonly deps: StoreDeps) {
     this.autoRun = this.read(AUTO_RUN_KEY) !== 'false';
@@ -199,6 +201,17 @@ export class RunStore {
 
   select(key: string) {
     this.selected = key;
+    const row = this.rows.find((r) => r.key === key);
+    if (row && this.active && this.needsRun(row, true)) {
+      this.queue = [key, ...this.queue.filter((k) => k !== key)];
+      this.pump();
+    }
+    this.emit();
+  }
+
+  // a map line's encounter shown below the map's table, run in full like a selected row, without selecting it
+  show(key: string) {
+    this.shown.add(key);
     const row = this.rows.find((r) => r.key === key);
     if (row && this.active && this.needsRun(row, true)) {
       this.queue = [key, ...this.queue.filter((k) => k !== key)];
@@ -445,8 +458,12 @@ export class RunStore {
     return !cached || (full && !cached.full && !failedOrNot(cached.result));
   }
 
+  private full(key: string) {
+    return key === this.selected || this.shown.has(key);
+  }
+
   private wanted(row: BoardRow) {
-    return this.needsRun(row, row.key === this.selected);
+    return this.needsRun(row, this.full(row.key));
   }
 
   // on arrival and after a build edit: the selected encounter first, then the rest in board order when auto-run is on
@@ -514,7 +531,7 @@ export class RunStore {
   }
 
   private start(row: BoardRow) {
-    const full = row.key === this.selected;
+    const full = this.full(row.key);
     const run = `ttk-${++this.runSeq}`;
     const job = (this.deps.startJob ?? activityJob)('ttk', `TTK / TTL: ${row.encounter.Name}`).phase(PHASE_LABELS.averaged);
     this.running = { key: row.key, run, fingerprint: fingerprintKey(row.fingerprint), job, full, phase: 'averaged' };

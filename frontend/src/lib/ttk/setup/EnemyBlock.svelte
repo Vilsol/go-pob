@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { enemy } from '$lib/types';
+  import type { api, enemy } from '$lib/types';
   import Button from '$lib/design/Button.svelte';
   import NumberInput from '$lib/design/NumberInput.svelte';
   import SearchField from '$lib/design/SearchField.svelte';
@@ -27,10 +27,13 @@
     stock: enemy.StockEntryPlain[];
     // tables the loaded game data does not carry yet, as the catalogue names them
     stockWaits?: string[];
+    // the stock fights a run refuses until the game data has the tables named
+    enemyWaits?: api.StockWaitsPlain[];
     enemyStats?: EnemyDerived;
     onedit: (next: enemy.Encounter) => void;
   };
-  let { encounter, stock, stockWaits = [], enemyStats, onedit }: Props = $props();
+  let { encounter, stock, stockWaits = [], enemyWaits = [], enemyStats, onedit }: Props = $props();
+  const waitsOf = (id: string) => enemyWaits.find((w) => w.ID === id)?.Waits?.join('; ');
 
   let picking = $state(false);
   let query = $state('');
@@ -98,7 +101,11 @@
                   onedit(pickStock(encounter, s));
                   picking = false;
                 }}
-                >{s.Name}{#if s.Level}<span class="ml-1 text-11 text-text-2">L{s.Level}</span>{/if}</button>
+                title={waitsOf(s.ID) ? `A run waits for game data not published yet: ${waitsOf(s.ID)}` : undefined}
+                data-waits={waitsOf(s.ID)}
+                >{s.Name}{#if s.Level}<span class="ml-1 text-11 text-text-2">L{s.Level}</span>{/if}{#if waitsOf(s.ID)}<span class="ml-1 text-11 text-text-3"
+                    >waits for game data</span
+                  >{/if}</button>
             {/each}
           {/if}
         </div>

@@ -18,7 +18,8 @@ export type EncounterOp =
   | { op: 'update'; line: string; index: number; encounter: enemy.Encounter }
   | { op: 'delete'; line: string; index: number }
   | { op: 'move'; line: string; from: number; to: number }
-  | { op: 'copy'; from: string; to: string; names?: string[] };
+  | { op: 'copy'; from: string; to: string; names?: string[] }
+  | { op: 'map'; line: string };
 
 // a run gives the event loop back between steps, so a cancel posted meanwhile is read before the next one
 const yieldToQueue = () =>
@@ -171,6 +172,8 @@ export class TtkCore {
         return exposition.TtkMoveEncounter(op.line, op.from, op.to).unwrap();
       case 'copy':
         return exposition.TtkCopyEncounters(op.from, op.to, op.names).unwrap();
+      case 'map':
+        return exposition.TtkAddStandardMap(op.line).unwrap();
     }
   }
 }

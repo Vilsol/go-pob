@@ -47,9 +47,18 @@ const cumulative = (lv: result.LeversPlain, pool: number): Lever[] =>
 
 const flipped = (lv: result.LeversPlain, dead: number): Lever[] => {
   if (!lv.FlippedStart) return [];
-  const then = lv.FlippedDeadSeconds > 0 ? `dead at ${seconds(lv.FlippedDeadSeconds)}` : 'not killed within the cap';
-  return [{ id: 'flipped', text: `Start ${lv.FlippedStart}: ${then} (now ${seconds(dead)})` }];
+  if (lv.FlippedDeadSeconds <= 0) return [{ id: 'flipped', text: `Start ${lv.FlippedStart}: not killed within the cap (now ${seconds(dead)})` }];
+  return [{ id: 'flipped', text: `Start ${lv.FlippedStart}: ${signedSeconds(-lv.FlippedSavedSeconds)}, dead at ${seconds(lv.FlippedDeadSeconds)}` }];
 };
+
+const slack = (lv: result.LeversPlain): Lever[] =>
+  lv.SlackFraction > 0 ? [{ id: 'slack', text: `Slack: you can lose ${percent(lv.SlackFraction)} damage before the kill needs another hit` }] : [];
+
+const enemyDifferences = (lv: result.LeversPlain | undefined): Lever[] =>
+  (lv?.EnemyDifferences ?? []).map((d, i) => ({
+    id: `enemy-${i}`,
+    text: `${d.Label}: ${d.EncounterValue} here, ${d.ConfigValue} in Config${d.ConfigDefault ? ' (its default)' : ''}`
+  }));
 
 const flasks = (r: result.ResultPlain, lv: result.LeversPlain, cause: string): Lever[] => {
   const all = lv.Flasks ?? [];
@@ -73,15 +82,18 @@ const flasks = (r: result.ResultPlain, lv: result.LeversPlain, cause: string): L
 const cull = (lv: result.LeversPlain): Lever[] => {
   if (lv.CullSeconds > 0) return [{ id: 'cull', text: `Cull takes the last ${percent(lv.CullFraction)}, reached at ${seconds(lv.CullSeconds)}` }];
   if (lv.CullFraction > 0) return [{ id: 'cull', text: `Cull at ${percent(lv.CullFraction)} of the pool: not reached` }];
+  if (lv.CullingSavedSeconds > 0) return [{ id: 'cull', text: `A culling hit would save ${seconds(lv.CullingSavedSeconds)}` }];
   return [{ id: 'cull', text: 'No culling strike in this build' }];
 };
 
+const ANNOTATIONS: Partial<Record<result.CauseKind, string[]>> = { immune: ['immune', 'guarded', 'phase'], 'monster-mod': ['mod-cycle'] };
+
 const encounter = (fight: result.FightPlain | undefined, row: result.CauseRowPlain): Lever[] => {
   const out: Lever[] = [];
-  const kinds = row.Cause === 'immune' ? ['immune', 'guarded'] : row.Cause === 'phase' ? ['phase'] : [];
+  const kinds = ANNOTATIONS[row.Kind] ?? [];
   for (const [i, a] of (fight?.Annotations ?? []).entries())
     if (kinds.includes(a.Kind)) out.push({ id: `annotation-${i}`, text: `${a.Label} ${seconds(a.StartSeconds)} to ${seconds(a.EndSeconds)}: ${a.Source}` });
-  if (row.Cause === 'recovery')
+  if (row.Kind === 'recovery')
     for (const [i, f] of (fight?.Enemy.Added ?? []).entries()) out.push({ id: `added-${i}`, text: `${f.Source}: ${damage(f.Damage)} added to the pool` });
   return out;
 };
@@ -97,7 +109,7 @@ const ranged = (r: result.ResultPlain, cause: string): Lever[] =>
 export const leversOf = (r: result.ResultPlain, fight: result.FightPlain | undefined, acc: result.AccountPlain, row: result.CauseRowPlain): Lever[] => {
   const lv = r.Levers;
   const averaged = r.Averaged;
-  const kind = kindOf(row, lv);
+  const kind = kindOf(row);
   const note = KIND_NOTES[kind];
   const out: Lever[] = note ? [{ id: 'note', text: note }] : [];
   switch (kind) {
@@ -112,6 +124,7 @@ export const leversOf = (r: result.ResultPlain, fight: result.FightPlain | undef
         id: 'enemy',
         text: `Against this enemy the calc gives ${damage(acc.ConfigDPS)} DPS; the sidebar's ${damage(acc.SidebarDPS)} is against Config's enemy`
       });
+      out.push(...enemyDifferences(lv));
       break;
     case 'rotation':
       out.push({ id: 'rotation', text: `The rotation delivers ${damage(acc.RotationDPS)} DPS; PoB's sum of the skills is ${damage(acc.ConfigDPS)}` });
@@ -128,7 +141,7 @@ export const leversOf = (r: result.ResultPlain, fight: result.FightPlain | undef
       if (lv) out.push(...cull(lv));
       break;
     case 'whole-hits':
-      if (lv) out.push(...breakpoints(lv), ...cumulative(lv, averaged?.PoolDamage ?? 0));
+      if (lv) out.push(...breakpoints(lv), ...slack(lv), ...cumulative(lv, averaged?.PoolDamage ?? 0));
       break;
     case 'encounter':
       out.push(...encounter(fight, row));
@@ -150,7 +163,7 @@ export const leversOf = (r: result.ResultPlain, fight: result.FightPlain | undef
 export const resultLevers = (r: result.ResultPlain): Lever[] => {
   const lv = r.Levers;
   if (!lv) return [];
-  return [...breakpoints(lv), ...onePercent(lv)];
+  return [...breakpoints(lv), ...slack(lv), ...onePercent(lv)];
 };
 
 export const holdOf = (cause: string, ...sets: (readonly result.HoldPlain[] | undefined)[]) => sets.flatMap((s) => s ?? []).find((h) => h.Cause === cause);

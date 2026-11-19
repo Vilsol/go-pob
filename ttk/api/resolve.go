@@ -53,17 +53,20 @@ func waitsThatMatter(waits []string) []string {
 	return out
 }
 
-// Resolved is a saved encounter's enemy as the engine takes it.
+// Resolved is a saved encounter's enemy as the engine takes it: life and energy shield before the
+// encounter's monster mods, which the engine applies itself.
 type Resolved struct {
 	Enemy        sim.Enemy
 	Life         *sim.LifeRange
 	EnergyShield *sim.LifeRange
-	// Unapplied are what the encounter's monster mods do that this engine version cannot take yet.
-	Unapplied []string
+	// Phases are the boss sheet's; none fights the boss as one pool.
+	Phases []sim.Phase
+	// Notes are what the page lists with the assumed states: why a boss is fought as one pool.
+	Notes []result.AssumedState
 }
 
-// ResolveEnemy resolves a saved encounter's enemy through the enemy model, and its monster mods'
-// pool changes through the monster-mod tables. The Config page's enemy keeps Config's defences.
+// ResolveEnemy resolves a saved encounter's enemy through the enemy model, with the boss sheet's
+// phases. The Config page's enemy keeps Config's defences.
 func ResolveEnemy(b *pob.PathOfBuilding, saved enemy.Encounter, t Tables) (Resolved, error) {
 	tables, err := t.Enemy()
 	if err != nil {
@@ -82,55 +85,38 @@ func ResolveEnemy(b *pob.PathOfBuilding, saved enemy.Encounter, t Tables) (Resol
 	}
 
 	m := r.Monsters[0]
-	life, lifeRange := m.Life.Low, (*sim.LifeRange)(nil)
-	es := m.EnergyShield
 	out := Resolved{Enemy: sim.Enemy{
 		Name: m.Name, Level: m.Level,
 		FireResist: utils.Ptr(float64(m.Resistances.Fire)), ColdResist: utils.Ptr(float64(m.Resistances.Cold)),
 		LightningResist: utils.Ptr(float64(m.Resistances.Lightning)), ChaosResist: utils.Ptr(float64(m.Resistances.Chaos)),
 		Armour: utils.Ptr(m.Armour.Low), Evasion: utils.Ptr(m.Evasion.Low),
 		DamageTakenMorePercent: r.DamageTakenMorePercent,
-	}}
+		LifeDamage:             m.Life.Low,
+		EnergyShieldDamage:     m.EnergyShield,
+	}, Phases: phasesOf(r)}
 	if r.Custom {
 		out.Enemy.Name = "custom " + out.Enemy.Name
 	}
-
-	scale := 1.0
-	if len(saved.Mods) > 0 {
-		mods, err := t.Mods()
-		if err != nil {
-			return Resolved{}, fmt.Errorf("loading the monster mods: %w", err)
-		}
-		n, err := mods.Numeric(saved.Mods)
-		if err != nil {
-			return Resolved{}, err //nolint:wrapcheck
-		}
-		scale += n.Pool.LifeIncreasePercent / 100
-		if p := n.Pool.LifeAsEnergyShieldPercent; p != 0 {
-			es += life * scale * p / 100
-		}
-		if len(n.EnemyMods) > 0 {
-			out.Unapplied = append(out.Unapplied, fmt.Sprintf("%d monster-mod stats on the enemy's defences", len(n.EnemyMods)))
-		}
-		if n.Pool.LifeRegenPercentPerSecond != 0 {
-			out.Unapplied = append(out.Unapplied, "monster-mod life regeneration")
-		}
-		for _, u := range n.Unread {
-			out.Unapplied = append(out.Unapplied, u.Mod+": "+u.Stat)
-		}
+	if r.NoPhases != "" {
+		out.Notes = append(out.Notes, result.AssumedState{Label: "Boss phases", Value: r.NoPhases})
 	}
-	out.Enemy.LifeDamage = life * scale
-	out.Enemy.EnergyShieldDamage = es
 	if !m.Life.IsExact() {
 		// the low reading is the nominal one: the life table ignored, as poedb publishes it
-		lifeRange = &sim.LifeRange{
-			Low: m.Life.Low * scale, Nominal: m.Life.Low * scale, High: m.Life.High * scale,
+		out.Life = &sim.LifeRange{
+			Low: m.Life.Low, Nominal: m.Life.Low, High: m.Life.High,
 			Why:    "the life tables' readings disagree and none is checked in game",
 			Settle: "the boss's life in game",
 		}
 	}
-	out.Life = lifeRange
 	return out, nil
+}
+
+// phasesOf are a resolved boss's phases from its sheet entry.
+func phasesOf(r enemy.Resolved) []sim.Phase {
+	if len(r.Sheet.Phases) == 0 {
+		return nil
+	}
+	return sim.PhasesFromSheet(r.Sheet)
 }
 
 // configEnemy is the Config page's enemy: its level and boss setting through the enemy model's pool, with

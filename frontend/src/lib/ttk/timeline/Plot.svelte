@@ -80,6 +80,9 @@
 
   const axisTicks = $derived(ticks(view, width));
   const ghost = $derived(!compact && baseline?.GhostPoolDamage?.length ? evenPath(baseline.GhostPoolDamage, 0, baseline.GhostEndSeconds, x, y) : '');
+  const ghostCommitted = $derived(
+    !compact && baseline?.GhostCommittedDamage?.length ? evenPath(baseline.GhostCommittedDamage, 0, baseline.GhostEndSeconds, x, y) : ''
+  );
   const bound = $derived(!compact && boundGhost ? columnPath(boundGhost, boundGhost.PoolMinDamage, boundGhost.PoolMaxDamage, x, y, view) : '');
   const alive = $derived(r.Pack && !compact ? r.Pack : undefined);
   const yAlive = (v: number) => TOP + (1 - v / Math.max(1, alive?.Count ?? 1)) * height;
@@ -158,6 +161,9 @@
     {/if}
 
     {#if ghost}<path class="ghost" d={ghost} data-ghost="baseline" data-end={baseline!.GhostEndSeconds}><title>Previous run</title></path>{/if}
+    {#if ghostCommitted}<path class="ghost committed" d={ghostCommitted} data-ghost="baseline-committed" data-end={baseline!.GhostEndSeconds}
+        ><title>Previous run, committed damage</title></path
+      >{/if}
     {#if bound}<path class="ghost" d={bound} data-ghost="bound" data-end={boundGhost!.EndSeconds}><title>The other bound</title></path>{/if}
 
     {#if flatSeconds > 0 && !compact}
@@ -234,7 +240,7 @@
       <line class="marker ttl" x1={x(fight.LethalSeconds)} x2={x(fight.LethalSeconds)} y1={TOP - 4} y2={bottom} />
       <text class="marker-label ttl" x={x(fight.LethalSeconds)} y={TOP - 6} text-anchor="end"><title>{TTL_TITLE}</title>TTL</text>
     </g>
-    <g data-marker="ttk" data-t={fight.DeadSeconds}>
+    <g data-marker="ttk" data-t={fight.DeadSeconds} data-x={x(fight.DeadSeconds)}>
       <line class="marker ttk" x1={x(fight.DeadSeconds)} x2={x(fight.DeadSeconds)} y1={TOP - 4} y2={bottom} />
       <text class="marker-label" x={x(fight.DeadSeconds) + 2} y={TOP - 6}><title>{TTK_TITLE}</title>TTK</text>
     </g>
@@ -345,6 +351,9 @@
   .band-inner {
     fill: var(--color-better);
     opacity: 0.2;
+  }
+  .ghost.committed {
+    stroke-dasharray: 2 3;
   }
   .ghost {
     fill: none;

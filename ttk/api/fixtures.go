@@ -195,6 +195,7 @@ type fixtureRanking struct{ r *result.Ranking }
 
 func (k fixtureRanking) Step(time.Duration) bool  { return true }
 func (k fixtureRanking) Ranking() *result.Ranking { return k.r }
+func (k fixtureRanking) Err() error               { return nil }
 
 func (f *Fixtures) Rank(*pob.PathOfBuilding, result.RankRequest) (Ranking, error) {
 	if f.ranking == nil {

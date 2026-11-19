@@ -76,6 +76,11 @@ export declare namespace api {
   interface StockCataloguePlain {
     readonly Enemies?: Array<enemy.StockEntryPlain>;
     readonly Waits?: Array<string>;
+    readonly EnemyWaits?: Array<api.StockWaitsPlain>;
+  }
+  interface StockWaitsPlain {
+    readonly ID: string;
+    readonly Waits?: Array<string>;
   }
 }
 export declare namespace builds {
@@ -2653,6 +2658,7 @@ export declare namespace exposition {
   function TreeSpecRespecCost(build: pob.PathOfBuilding | undefined, index: number): calculator.TreeSpecRespec;
   function TreeTattooArt(build: pob.PathOfBuilding | undefined): (Array<exposition.TattooArt> | undefined);
   function TreeTattooNodes(build: pob.PathOfBuilding | undefined): (Array<exposition.TattooNodeTip> | undefined);
+  function TtkAddStandardMap(line: string): Result<api.EditPlain>;
   function TtkBoard(build: pob.PathOfBuilding | undefined): Result<api.BoardPlain>;
   function TtkCancel(req: result.CancelRequest): void;
   function TtkCancelRank(req: result.CancelRequest): void;

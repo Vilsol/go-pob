@@ -94,36 +94,36 @@ describe('the time-to-kill page writes encounters through the build', () => {
     const after = types.builds.SerializeBuild(build()).unwrap();
     expect(Buffer.from(after!).equals(Buffer.from(before!)), 'opening the page changes nothing in the build').toBe(true);
 
-    await fireEvent.click(view.container.querySelector('[data-quick-pick="Uber Elder"]')!);
-    await vi.waitFor(() => expect(names()).toEqual(['Uber Elder']));
+    await fireEvent.click(view.container.querySelector('[data-quick-pick="Tier 16 rare"]')!);
+    await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare']));
     expect(edit).toHaveBeenCalledTimes(1);
-    expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added encounter Uber Elder');
-    await vi.waitFor(() => expect(rowKeys(view)).toEqual(['Uber Elder']));
+    expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added encounter Tier 16 rare');
+    await vi.waitFor(() => expect(rowKeys(view)).toEqual(['Tier 16 rare']));
 
     await fireEvent.click(view.container.querySelector('[data-edit-encounter]')!);
     const start = view.container.querySelector<HTMLElement>('[data-drawer] [data-start]')!;
     await fireEvent.click(within(start).getByText('Warm'));
     await vi.waitFor(() => expect(types.exposition.TtkEncounters(build().EncounterList(0)).unwrap()?.[0].Settings.Start).toBe('warm'));
-    expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Edited encounter Uber Elder');
+    expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Edited encounter Tier 16 rare');
 
     await fireEvent.click(view.container.querySelector('[data-manage-encounters]')!);
     await fireEvent.click(manager().getByText('Copy'));
     const title = manager().getByRole('textbox');
     await fireEvent.input(title, { target: { value: 'Uber Shaper' } });
     await fireEvent.click(manager().getByText('Save'));
-    await vi.waitFor(() => expect(names()).toEqual(['Uber Elder', 'Uber Shaper']));
+    await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare', 'Uber Shaper']));
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added encounter Uber Shaper');
 
     await vi.waitFor(() => expect(manager().getByText('Move up')).toHaveProperty('disabled', false));
     await fireEvent.click(manager().getByText('Move up'));
-    await vi.waitFor(() => expect(names()).toEqual(['Uber Shaper', 'Uber Elder']));
+    await vi.waitFor(() => expect(names()).toEqual(['Uber Shaper', 'Tier 16 rare']));
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Moved encounter Uber Shaper');
 
-    await vi.waitFor(() => expect(rowKeys(view)).toEqual(['Uber Shaper', 'Uber Elder']));
+    await vi.waitFor(() => expect(rowKeys(view)).toEqual(['Uber Shaper', 'Tier 16 rare']));
     await fireEvent.click(manager().getByText('Uber Shaper'));
     await fireEvent.click(manager().getByText('Delete'));
     await fireEvent.click(manager().getByRole('button', { name: 'Delete' }));
-    await vi.waitFor(() => expect(names()).toEqual(['Uber Elder']));
+    await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare']));
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Deleted encounter Uber Shaper');
     expect(edit).toHaveBeenCalledTimes(5);
   });
@@ -147,9 +147,22 @@ describe('the time-to-kill page writes encounters through the build', () => {
     const set = within(view.container.querySelector<HTMLElement>(`[data-copy-set="${second}"]`)!);
     await fireEvent.click(set.getByText('All'));
     await fireEvent.click(set.getByRole('button'));
-    await vi.waitFor(() => expect(names()).toEqual(['Uber Elder', 'T16 rares']));
+    await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare', 'T16 rares']));
     expect(edit.mock.calls.length).toBe(calls + 1);
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Copied encounter T16 rares');
     expect(names(second), 'a copy leaves its source alone').toEqual(['T16 rares']);
+  });
+
+  it('adds the standard map over the list, and marks the stock fights that wait before a click', async () => {
+    const calls = edit.mock.calls.length;
+    const { view } = mount();
+    await vi.waitFor(() => expect(view.container.querySelector('[data-add] option[value="Uber Elder"]')?.hasAttribute('disabled')).toBe(true));
+    const add = view.container.querySelector<HTMLSelectElement>('[data-add]')!;
+    await fireEvent.change(add, { target: { value: 'Standard map' } });
+    await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare', 'T16 rares', 'Tier 16 map boss', 'Standard map']));
+    expect(edit.mock.calls.length).toBe(calls + 1);
+    expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added map index Standard map');
+    const map = types.exposition.TtkEncounters(build().EncounterList(0)).unwrap()![3];
+    expect(map.Map?.map((l) => l.Encounter)).toEqual(['T16 rares', 'Tier 16 rare', '', 'Tier 16 map boss']);
   });
 });

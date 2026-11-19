@@ -115,6 +115,16 @@ describe('the enemy', () => {
     expect(view.container.querySelector('[data-enemy-picker]')).toBeNull();
   });
 
+  it('marks the stock fights a run would refuse until the game data has their tables', async () => {
+    const { open, drawer } = mount(fixtureRow('boss'), { enemyWaits: [{ ID: 'maven-uber', Waits: ['MapDeviceRecipes'] }] });
+    await open();
+    await fireEvent.click(drawer().querySelector('[data-enemy-current]')!);
+    const uber = drawer().querySelector<HTMLElement>('[data-pick="maven-uber"]')!;
+    expect(uber.dataset.waits).toBe('MapDeviceRecipes');
+    expect(uber.textContent).toContain('waits for game data');
+    expect(drawer().querySelector<HTMLElement>('[data-pick="maven"]')!.dataset.waits).toBeUndefined();
+  });
+
   it('gives a monster its area level and rarity', async () => {
     const row = fixtureRow('pack');
     const { open, drawer, last } = mount(row);

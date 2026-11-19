@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -19,7 +20,9 @@ import (
 	"github.com/Vilsol/go-pob/pob"
 	"github.com/Vilsol/go-pob/storage"
 	"github.com/Vilsol/go-pob/ttk/enemy"
+	"github.com/Vilsol/go-pob/ttk/enemy/bosssheet"
 	"github.com/Vilsol/go-pob/ttk/result"
+	"github.com/Vilsol/go-pob/ttk/sim"
 )
 
 var gameData = sync.OnceValue(func() error {
@@ -110,9 +113,6 @@ func TestSimRunsAStockEnemyThroughTheEngine(t *testing.T) {
 	if err != nil || f.Kind != result.FightSampled {
 		t.Fatalf("a fight from a seed: %v", err)
 	}
-	if err := r.Rank(b, result.RankRequest{Run: "Tier 16 rare"}); !errors.Is(err, ErrNotYet) {
-		t.Fatalf("ranking says it is not in this version yet: %v", err)
-	}
 
 	r.Cancel(result.CancelRequest{Run: "Tier 16 rare"})
 	if _, err := r.Trace(result.TraceQuery{Fight: result.FightRef{Run: "Tier 16 rare"}, EndSeconds: 1, Columns: 10}); err == nil {
@@ -129,18 +129,14 @@ func TestSimAveragedModeStopsAfterPhaseOne(t *testing.T) {
 	}
 }
 
+// The engine applies the encounter's monster mods: a life mod scales the pool it fights.
 func TestSimMonsterModsChangeThePool(t *testing.T) {
 	b := committedBuild(t, "10.xml")
-	plain, err := ResolveEnemy(b, tierSixteenRare(), simTables)
-	if err != nil {
-		t.Fatal(err)
-	}
+	r := NewRunner(NewSim(simTables), raw.LatestVersion)
+	plain, _ := simRunToEnd(t, r, b, tierSixteenRare(), result.ModeAveraged)
 	withMod := tierSixteenRare()
-	withMod.Mods = []string{"MonsterIncreasedLife1"}
-	more, err := ResolveEnemy(b, withMod, simTables)
-	if err != nil {
-		t.Fatal(err)
-	}
+	withMod.Name, withMod.Mods = "with mod", []string{"MonsterIncreasedLife1"}
+	more, _ := simRunToEnd(t, r, b, withMod, result.ModeAveraged)
 	mods, err := simTables.Mods()
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +145,7 @@ func TestSimMonsterModsChangeThePool(t *testing.T) {
 	if err != nil || n.Pool.LifeIncreasePercent <= 0 {
 		t.Fatalf("the mod increases life: %+v %v", n.Pool, err)
 	}
-	if got, want := more.Enemy.LifeDamage, plain.Enemy.LifeDamage*(1+n.Pool.LifeIncreasePercent/100); math.Abs(got-want) > 1e-9*want {
+	if got, want := more.Averaged.PoolDamage, plain.Averaged.PoolDamage*(1+n.Pool.LifeIncreasePercent/100); math.Abs(got-want) > 1e-9*want {
 		t.Fatalf("increased life: %v, want %v", got, want)
 	}
 }
@@ -157,17 +153,188 @@ func TestSimMonsterModsChangeThePool(t *testing.T) {
 func TestSimRefusesWhatItCannotRun(t *testing.T) {
 	b := committedBuild(t, "10.xml")
 	r := NewRunner(NewSim(simTables), raw.LatestVersion)
-	pack := tierSixteenRare()
-	pack.Name, pack.Settings.Count = "pack", 6
 	uber := uberElder()
-	for _, c := range []struct {
-		saved enemy.Encounter
-		why   string
-	}{{pack, "packs"}, {uber, enemy.WaitsRecipes}} {
-		res, _ := simRunToEnd(t, r, b, c.saved, result.ModeFull)
-		if res.Status.Outcome != result.OutcomeFailed || !strings.Contains(res.Status.Reason, c.why) {
-			t.Errorf("%s fails saying %q: %+v", c.saved.Name, c.why, res.Status)
+	res, _ := simRunToEnd(t, r, b, uber, result.ModeFull)
+	if res.Status.Outcome != result.OutcomeFailed || !strings.Contains(res.Status.Reason, enemy.WaitsRecipes) {
+		t.Errorf("%s fails saying %q: %+v", uber.Name, enemy.WaitsRecipes, res.Status)
+	}
+}
+
+// The picker knows before a run which stock fights wait for unpublished tables.
+func TestStockCatalogueNamesTheFightsThatWait(t *testing.T) {
+	c := NewSim(simTables).StockEnemies()
+	waits := map[string][]string{}
+	for _, w := range c.EnemyWaits {
+		waits[w.ID] = w.Waits
+	}
+	if w := waits[uberElder().Enemy.Stock]; !slices.Contains(w, enemy.WaitsRecipes) {
+		t.Fatalf("Uber Elder waits for the recipes: %v", w)
+	}
+	if w := waits["shaper"]; !slices.Contains(w, enemy.WaitsAreas) {
+		t.Fatalf("the Shaper waits for the arena's level: %v", w)
+	}
+	if _, ok := waits[enemy.StockMonster.ID]; ok {
+		t.Fatal("an ordinary monster does not wait")
+	}
+}
+
+func tierSixteenPack() enemy.Encounter {
+	e := tierSixteenRare()
+	e.Name, e.Enemy.Rarity, e.Settings.Count, e.Settings.TargetsPerAction = "Tier 16 pack", "normal", 6, 3
+	return e
+}
+
+func TestSimRunsAPack(t *testing.T) {
+	b := committedBuild(t, "10.xml")
+	r := NewRunner(NewSim(simTables), raw.LatestVersion)
+	res, steps := simRunToEnd(t, r, b, tierSixteenPack(), result.ModeFull)
+	if res.Status.Outcome != result.OutcomeKilled || len(steps) != 2 || steps[0].Phases != 1 {
+		t.Fatalf("the pack is killed, its averaged fight first: %+v %+v", res.Status, steps)
+	}
+	if err := result.Validate(res); err != nil {
+		t.Fatalf("the pack's result fails the validator:\n%v", err)
+	}
+	if res.Pack == nil || res.Pack.Count != 6 || res.Pack.TargetsPerAction != 3 || res.Pack.KillsPerSecond <= 0 || len(res.Pack.Enemies) != 6 {
+		t.Fatalf("the pack carries its count, targets and kills per second: %+v", res.Pack)
+	}
+	if got, want := res.Pack.KillsPerSecond, 6/res.Averaged.LethalSeconds; math.Abs(got-want) > 1e-9*want {
+		t.Fatalf("kills per second is the count over the pack's lethal time: %v, want %v", got, want)
+	}
+	if s := result.Summarize(res); s.KillsPerSecond != res.Pack.KillsPerSecond {
+		t.Fatalf("the board row carries the pack's kills per second: %v", s.KillsPerSecond)
+	}
+	if _, err := r.Trace(result.TraceQuery{Fight: result.FightRef{Run: "Tier 16 pack", Kind: result.FightAveraged}, EndSeconds: res.Averaged.EndSeconds, Columns: 20}); err != nil {
+		t.Fatalf("a window of the pack's fight: %v", err)
+	}
+	if _, err := r.Seed(result.SeedRequest{Run: "Tier 16 pack", Seed: res.Sampled.MedianSeed}); err != nil {
+		t.Fatalf("a pack fight from a seed: %v", err)
+	}
+	if _, err := r.Hold(result.HoldRequest{Run: "Tier 16 pack", Cause: "whole-hits"}); !errors.Is(err, ErrNotYet) {
+		t.Fatalf("a pack's hold says it is not in this version yet: %v", err)
+	}
+}
+
+// buildWith saves list in b's active config set.
+func buildWith(t *testing.T, b *pob.PathOfBuilding, list []enemy.Encounter) {
+	t.Helper()
+	if err := enemy.SaveEncounters(b, activeConfigSetID(b), list); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSimRunsAMapIndex(t *testing.T) {
+	b := committedBuild(t, "10.xml")
+	edit, err := AddStandardMap("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := Encounters(edit.Line)
+	if err != nil || len(list) != 4 || len(list[3].Map) != 4 {
+		t.Fatalf("the standard map adds a pack, a rare, a boss and the map over them: %+v %v", list, err)
+	}
+	buildWith(t, b, list)
+	r := NewRunner(NewSim(simTables), raw.LatestVersion)
+	res, steps := simRunToEnd(t, r, b, list[3], result.ModeFull)
+	if res.Status.Outcome != result.OutcomeKilled || len(steps) != 1 || res.Map == nil {
+		t.Fatalf("the map index is one step: %+v %+v", res.Status, steps)
+	}
+	if err := result.Validate(res); err != nil {
+		t.Fatalf("the map's result fails the validator:\n%v", err)
+	}
+	sum := 0.0
+	for _, l := range res.Map.Lines {
+		sum += l.TotalSeconds
+		if l.Kind != result.MapTravel && l.EachSeconds <= 0 {
+			t.Fatalf("each fight line has its time: %+v", l)
 		}
+	}
+	if len(res.Map.Lines) != 4 || math.Abs(sum-res.Map.TotalSeconds) > 1e-9*sum {
+		t.Fatalf("the lines sum to the map's total: %v, want %v", sum, res.Map.TotalSeconds)
+	}
+
+	if err := r.Rank(b, result.RankRequest{Run: list[3].Name}); err == nil || !strings.Contains(err.Error(), "rank one of its lines") {
+		t.Fatalf("a map index says to rank one of its lines: %v", err)
+	}
+
+	before := ReadBoardOrFail(t, b)
+	list[0].Settings.Count = 12
+	buildWith(t, b, list)
+	after := ReadBoardOrFail(t, b)
+	if before.Rows[3].Fingerprint == after.Rows[3].Fingerprint || before.Rows[1].Fingerprint != after.Rows[1].Fingerprint {
+		t.Fatal("an edit to a pack the map names makes the map stale, and only the map")
+	}
+}
+
+func ReadBoardOrFail(t *testing.T, b *pob.PathOfBuilding) Board {
+	t.Helper()
+	board, err := ReadBoard(b, "data", "engine")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return board
+}
+
+func firstWhatIfs(n int) func(*pob.PathOfBuilding, []string) []sim.WhatIf {
+	return func(b *pob.PathOfBuilding, cats []string) []sim.WhatIf {
+		return whatIfs(b, cats)[:n]
+	}
+}
+
+func TestSimRanksAndPreviews(t *testing.T) {
+	b := committedBuild(t, "10.xml")
+	engine := NewSim(simTables)
+	engine.whatIfs = firstWhatIfs(4)
+	r := NewRunner(engine, raw.LatestVersion)
+	list := []enemy.Encounter{tierSixteenRare(), tierSixteenPack(), uberElder()}
+	buildWith(t, b, list)
+	base, _ := simRunToEnd(t, r, b, list[0], result.ModeAveraged)
+
+	if err := r.Rank(b, result.RankRequest{Run: list[0].Name}); err != nil {
+		t.Fatal(err)
+	}
+	var done []int
+	var last RankStep
+	for range 20 {
+		s, err := r.RankStep(list[0].Name, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		done, last = append(done, s.Ranking.Done), s
+		if s.Done {
+			break
+		}
+	}
+	if !last.Done || !slices.Equal(done, []int{0, 1, 2, 3, 4}) {
+		t.Fatalf("a zero budget lists the what-ifs, then ranks one per step: %v", done)
+	}
+	k := last.Ranking
+	if k.Total != 4 || k.Done != 4 || len(k.Rows) != 4 || k.BaseDeadSeconds != base.Averaged.DeadSeconds {
+		t.Fatalf("the ranking covers every what-if from the run's averaged fight: %+v", k)
+	}
+	if err := result.ValidateRanking(k); err != nil {
+		t.Fatalf("the ranking fails the validator:\n%v", err)
+	}
+
+	if err := r.Rank(b, result.RankRequest{Run: list[0].Name}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.RankStep(list[0].Name, 0); err != nil {
+		t.Fatal(err)
+	}
+	r.CancelRank(result.CancelRequest{Run: list[0].Name})
+	if _, err := r.RankStep(list[0].Name, 0); err == nil {
+		t.Fatal("a stopped ranking is gone")
+	}
+
+	p, err := r.Preview(b, result.PreviewRequest{WhatIf: k.Rows[0].WhatIf, Encounters: []string{list[0].Name, list[1].Name, list[2].Name}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Rows) != 2 || p.Rows[0].Encounter != list[0].Name || p.Rows[1].Encounter != list[1].Name {
+		t.Fatalf("the preview runs the encounters that can run: %+v", p.Rows)
+	}
+	if math.Abs(p.Rows[0].ChangeSeconds+k.Rows[0].SavedSeconds) > 1e-9 {
+		t.Fatalf("the preview's change on the ranked encounter is minus the time saved: %v against %v", p.Rows[0].ChangeSeconds, k.Rows[0].SavedSeconds)
 	}
 }
 
@@ -214,5 +381,20 @@ func TestSimRunsTheSavedEncounterNotTheRequest(t *testing.T) {
 	}
 	if got.Averaged.DeadSeconds != want.Averaged.DeadSeconds || want.Averaged.DeadSeconds <= 0 {
 		t.Fatalf("a stale request ran instead of the saved encounter: %v s, want %v s", got.Averaged.DeadSeconds, want.Averaged.DeadSeconds)
+	}
+}
+
+// A boss sheet entry's phases reach the engine; an entry without them leaves one pool.
+func TestPhasesComeFromTheBossSheet(t *testing.T) {
+	sheet := bosssheet.Boss{Phases: []bosssheet.Phase{
+		{Name: "one", LifeFraction: bosssheet.Value{Value: 0.5, Source: "s"}, ImmuneSeconds: bosssheet.Value{Value: 3, Source: "s"}},
+		{Name: "two", LifeFraction: bosssheet.Value{Value: 0.5, Source: "s"}},
+	}}
+	got := phasesOf(enemy.Resolved{Sheet: sheet})
+	if len(got) != 2 || got[0].PoolFraction != 0.5 || got[0].ImmuneSeconds != 3 || got[1].Name != "two" {
+		t.Fatalf("the sheet's phases: %+v", got)
+	}
+	if got := phasesOf(enemy.Resolved{Sheet: bosssheet.Boss{Missing: "x"}}); got != nil {
+		t.Fatalf("no phases on the sheet is one pool: %+v", got)
 	}
 }

@@ -15,7 +15,7 @@
   import Button from '$lib/design/Button.svelte';
   import SetManager from '$lib/design/SetManager.svelte';
   import type { SetListOp } from '$lib/design/set_list';
-  import { QUICK_PICKS } from './run/encounters';
+  import { QUICK_PICKS, quickPicks } from './run/encounters';
   import type { Explain, TimeScale as BarScale } from './account/account';
   import { createTimeScale, fightBounds, timeToX, type TimeWindow } from './timeline/scale';
   import type { FightPick, Highlight, HoverSpan, Viewport, WindowRequest } from './timeline/types';
@@ -43,8 +43,16 @@
   const write = (p: Promise<unknown>) => void p.catch(logError);
 
   const rows = $derived($view.rows);
-  const selected = $derived(rows.find((r) => r.key === $view.selected) ?? rows[0]);
+  const board = $derived(rows.find((r) => r.key === $view.selected) ?? rows[0]);
+  // a map index's selected line shows that line's encounter in the panels below the map's table
+  let mapLine = $state<string>();
+  const lineRow = $derived(board?.summary.Kind === 'map' && mapLine ? rows.find((x) => x.key === mapLine) : undefined);
+  const selected = $derived(lineRow ?? board);
   const r = $derived(selected?.result);
+  const onselectline = (line: result.MapLinePlain) => {
+    mapLine = line.Encounter && line.Encounter !== mapLine ? line.Encounter : undefined;
+    if (mapLine) store.show(mapLine);
+  };
 
   // the setup's pickers, read once from the worker
   let stock = $state<api.StockCataloguePlain>({ Enemies: [], Waits: [] });
@@ -78,6 +86,12 @@
   let stateShown = $state<number>();
   let lastWindow: WindowRequest | undefined;
 
+  const boardKey = $derived(board?.key);
+  $effect(() => {
+    void boardKey;
+    untrack(() => (mapLine = undefined));
+  });
+
   const identity = $derived(`${selected?.key}|${selected?.run}|${r?.Status.Phases?.length ?? 0}`);
   $effect(() => {
     void identity;
@@ -104,11 +118,13 @@
 
   // one seconds scale for the timeline and the bars, shared while the timeline shows the whole fight
   const scale = createTimeScale();
+  const scaleLayout = scale.layout;
   const barScale = $derived.by((): BarScale | undefined => {
     const w = $scale;
     const b = r && fight ? fightBounds(r, fight, selected?.baseline) : undefined;
     if (!b || w.start > b.start + 1e-9 || w.end < b.end - 1e-9) return undefined;
-    return { startSeconds: w.start, endSeconds: w.end, x: (s) => timeToX(s, w, 1) };
+    const px = $scaleLayout.width > 0 ? { ...$scaleLayout } : undefined;
+    return { startSeconds: w.start, endSeconds: w.end, x: (s) => timeToX(s, w, 1), px };
   });
 
   const key = () => selected?.key ?? '';
@@ -283,7 +299,7 @@
 
   <Board
     {rows}
-    selected={selected?.key}
+    selected={board?.key}
     configSetTitle={$view.configSetTitle}
     autoRun={$view.autoRun}
     baseline={$view.baseline}
@@ -293,6 +309,9 @@
     {onlink}
     onmove={(from: number, to: number) => write(editor.move(from, to))}
     onadd={(e: enemy.Encounter) => write(editor.create(e))}
+    onaddmap={() => write(editor.addStandardMap())}
+    quickPicks={quickPicks(stock.EnemyWaits)}
+    preview={$view.preview}
     onrun={(k: string) => store.run(k)}
     onrunall={() => store.runAll()}
     onautorun={(on: boolean) => store.setAutoRun(on)}
@@ -310,7 +329,7 @@
       sets={saved.map((x) => x.encounter.Name)}
       current={Math.max(
         0,
-        saved.findIndex((x) => x.key === selected?.key)
+        saved.findIndex((x) => x.key === board?.key)
       )}
       movable
       onactivate={(i: number) => saved[i] && store.select(saved[i].key)}
@@ -318,9 +337,10 @@
   {/if}
 
   <Setup
-    row={selected}
+    row={board}
     stock={[...(stock.Enemies ?? [])]}
     stockWaits={[...(stock.Waits ?? [])]}
+    enemyWaits={[...(stock.EnemyWaits ?? [])]}
     mods={[...(mods.Mods ?? [])]}
     modWaits={[...(mods.Waits ?? [])]}
     sets={$view.sets}
@@ -329,7 +349,14 @@
     {onedit}
     oncopy={(set: number, names: string[]) => write(editor.copyFrom(set, names))}
     onskills={() => void goto(`${base}/skills`)}>
-    <Headline row={selected} baselineLabel={$view.baseline?.label} {bound} onbound={(b: 'low' | 'high') => void (bound = b)} />
+    <Headline row={board} baselineLabel={$view.baseline?.label} {bound} onbound={(b: 'low' | 'high') => void (bound = b)} />
+
+    {#if lineRow && board?.result?.Map}
+      <div data-panel="map">
+        <WhereTimeWent result={board.result} selectedLine={mapLine} {onselectline} />
+      </div>
+      <p class="note-sm" data-map-line-shown={mapLine}>Below: {mapLine}, a line of the map's table.</p>
+    {/if}
 
     {#if r && fight}
       <div bind:this={panels.timeline} data-panel="timeline">
@@ -378,6 +405,8 @@
           onhover={onbarhover}
           {onzoom}
           {onhold}
+          selectedLine={mapLine}
+          {onselectline}
           onclearbrush={() => (brushed = undefined)} />
       </div>
       <div bind:this={panels.tabs} data-panel="tabs">

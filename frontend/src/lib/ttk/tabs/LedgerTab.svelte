@@ -7,8 +7,8 @@
 
   const windowed = $derived(!!brushed?.Ledgers);
   const ledgers = $derived(brushed?.Ledgers ?? fight?.Ledgers ?? []);
-  // a window's ledger is its total; a fight's has a column per boss phase or time bucket
-  const buckets = $derived(windowed ? [] : (fight?.Buckets ?? []));
+  // a column per boss phase or time bucket: the fight's, or the fight's cut to a brushed window
+  const buckets = $derived(windowed ? (brushed?.Buckets ?? []) : (fight?.Buckets ?? []));
 
   const enemyName = (l: result.LedgerPlain) => {
     const p = r.Pack;

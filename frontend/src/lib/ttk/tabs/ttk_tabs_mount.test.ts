@@ -2,6 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/svelte';
+import { readFile } from 'node:fs/promises';
 import type { result } from '$lib/types';
 import TtkTabs from './TtkTabs.svelte';
 import type { TtkTabsProps } from './props';
@@ -64,6 +65,31 @@ describe('the ledger tab', () => {
     expect(container.querySelector('[data-ledger-window]')!.textContent).toContain('From 3.30 s to 8.25 s');
     expect(all(container, '[data-bucket-head]')).toEqual([]);
     conserves(container.querySelector('[data-ledger]')!);
+  });
+  it("gives a brushed window's ledger the fight's buckets cut to the window as its columns", () => {
+    const r = RESULTS.boss;
+    const l = r.Averaged!.Ledgers![0];
+    const buckets = [
+      { StartSeconds: 3.3, EndSeconds: 5, Label: 'phase 1' },
+      { StartSeconds: 5, EndSeconds: 8.25, Label: 'phase 2' }
+    ];
+    const ledger = { ...l, Sources: l.Sources!.map((s) => ({ ...s, BucketDamage: [s.Damage / 4, (s.Damage * 3) / 4] })) };
+    const brushed = { StartSeconds: 3.3, EndSeconds: 8.25, Buckets: buckets, Ledgers: [ledger] };
+    const { container } = mount({ result: r, fight: r.Averaged, brushed: brushed as unknown as result.WindowPlain, tab: 'ledger' });
+    expect(container.querySelectorAll('[data-bucket-head]').length).toBe(2);
+    const first = ledger.Sources[0];
+    expect(Number(container.querySelector<HTMLElement>('[data-bucket="1"]')!.dataset.damage)).toBe(first.BucketDamage[1]);
+  });
+});
+
+describe('the ranking tab with a real tree', () => {
+  it('lists what-ifs that share a name, as two tree nodes can, and says where a stopped ranking stopped', () => {
+    const r = RESULTS.boss;
+    const row = RANKING.Rows![0];
+    const ranking = { ...RANKING, Done: 2, Total: 2008, Rows: [row, { ...row, SavedSeconds: row.SavedSeconds / 2 }] };
+    const { container } = mount({ result: r, tab: 'ranking', ranking, rankingRunning: false });
+    expect(all(container, '[data-rank]')).toHaveLength(2);
+    expect(container.querySelector('[data-ranking-base]')!.textContent).toContain('stopped after 2 of 2008');
   });
 });
 
@@ -141,6 +167,25 @@ describe('the assumed and ranged tab', () => {
     expect(owned.filter((o) => o.dataset.simulated === 'true').map((o) => o.dataset.owned)).toEqual(r.Owned!.filter((o) => o.Simulated).map((o) => o.ID));
     expect(owned.filter((o) => o.dataset.simulated === 'false').map((o) => o.dataset.owned)).toEqual(r.Owned!.filter((o) => !o.Simulated).map((o) => o.ID));
     expect(container.querySelector('[data-no-ranged]')).not.toBeNull();
+  });
+
+  it('says, for a cold start, what was built up, what was averaged and what stayed at Config, each with why', async () => {
+    const r = JSON.parse(await readFile(`${import.meta.dirname}/../../../../../ttk/result/testdata/engine/boss.json`, 'utf8')) as result.ResultPlain;
+    const { container } = mount({ result: r, tab: 'assumed' });
+    expect(container.querySelector<HTMLElement>('[data-start]')!.dataset.start).toBe('cold');
+    expect(container.querySelector('[data-start]')!.textContent).toContain('starts cold');
+    const ids = (sel: string) => all(container, `${sel} [data-owned]`).map((o) => o.dataset.owned);
+    expect(ids('[data-simulated-list]')).toEqual(r.Owned!.filter((o) => o.Simulated).map((o) => o.ID));
+    expect(ids('[data-averaged-list]')).toEqual(['averaged']);
+    const config = ids('[data-config-list]');
+    expect(config).toContain('charges:useFrenzyCharges');
+    expect(config).toContain('stacks:multiplierWitheredStackCount');
+    const wither = container.querySelector('[data-config-list] [data-owned="stacks:multiplierWitheredStackCount"]')!;
+    expect(wither.textContent).toContain('15');
+    expect(wither.textContent).toContain('even though the fight starts cold');
+    expect(wither.querySelector('[data-why]')!.textContent).toContain('no rate at which wither or rage is gained');
+    const charges = container.querySelector('[data-config-list] [data-owned="charges:usePowerCharges"] [data-why]')!;
+    expect(charges.textContent).toContain('no source that gains charges');
   });
 });
 

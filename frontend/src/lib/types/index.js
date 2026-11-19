@@ -264,6 +264,7 @@ export const initializeCrystalline = () => {
     TreeSpecRespecCost: wrap('exposition.TreeSpecRespecCost', globalThis['go']['go-pob']['exposition']['TreeSpecRespecCost']),
     TreeTattooArt: wrap('exposition.TreeTattooArt', globalThis['go']['go-pob']['exposition']['TreeTattooArt']),
     TreeTattooNodes: wrap('exposition.TreeTattooNodes', globalThis['go']['go-pob']['exposition']['TreeTattooNodes']),
+    TtkAddStandardMap: wrap('exposition.TtkAddStandardMap', globalThis['go']['go-pob']['exposition']['TtkAddStandardMap']),
     TtkBoard: wrap('exposition.TtkBoard', globalThis['go']['go-pob']['exposition']['TtkBoard']),
     TtkCancel: wrap('exposition.TtkCancel', globalThis['go']['go-pob']['exposition']['TtkCancel']),
     TtkCancelRank: wrap('exposition.TtkCancelRank', globalThis['go']['go-pob']['exposition']['TtkCancelRank']),

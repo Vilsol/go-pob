@@ -62,7 +62,7 @@
     if (overkill > 0) out.push({ label: 'overkill', damage: overkill, from: prev / total, to: (prev + overkill) / total, overkill: true });
     return out;
   });
-  const slack = $derived(overkill > 0 && pool > 0 ? overkill / (pool + overkill) : undefined);
+  const slack = $derived(levers?.SlackFraction ? levers.SlackFraction : undefined);
   const firstAction = $derived(slots[0]?.start ?? 0);
   const sidebar = $derived(r.Reference.SidebarDPS);
   const flat = $derived(sidebar > 0 ? pool / sidebar : 0);

@@ -37,6 +37,13 @@ const sumsToEnd = (c: HTMLElement, acc: result.AccountPlain) => {
 
 const FORMS = ['boss', 'twoHit', 'fourMinute', 'ranged', 'pack', 'notKilled'] as const;
 
+// the fixtures predate CauseRow.Kind: a test names the kinds it relies on
+const withKinds = (r: result.ResultPlain, kinds: Record<string, result.CauseKind>, levers: Partial<result.LeversPlain> = {}): result.ResultPlain => {
+  const fight = (f: result.FightPlain | undefined) =>
+    f && { ...f, Dead: { ...f.Dead, Rows: f.Dead.Rows?.map((row) => (kinds[row.Cause] ? { ...row, Kind: kinds[row.Cause] } : row)) } };
+  return { ...r, Averaged: fight(r.Averaged), Median: fight(r.Median), Levers: r.Levers && { ...r.Levers, ...levers } };
+};
+
 describe('where the time went, from every fixture', () => {
   for (const name of FORMS) {
     const r = RESULTS[name];
@@ -146,6 +153,20 @@ describe('the bars, their groups and their edge cases', () => {
     const { container } = mount({ result: r, fight: r.Averaged, baseline: { Causes: causes } as unknown as result.SummaryPlain });
     for (const c of causes) expect(num(bar(container, c.Cause), 'ghost')).toBe(c.Seconds);
     expect(bar(container, 'immune').querySelector('[data-ghost-bar]')).not.toBeNull();
+  });
+
+  it("explained by TTL, the ghosts are the baseline's TTL rows", () => {
+    const r = RESULTS.boss;
+    const rows = r.Averaged!.Lethal!.Rows!;
+    const lethal = rows.map((x) => ({ Cause: x.Cause, Seconds: x.Seconds * 2 }));
+    const { container } = mount({
+      result: r,
+      fight: r.Averaged,
+      explain: 'lethal',
+      baseline: { Causes: [], LethalCauses: lethal } as unknown as result.SummaryPlain
+    });
+    expect(container.querySelector<HTMLElement>('[data-account]')!.dataset.basis).toBe('lethal');
+    for (const c of lethal) expect(num(bar(container, c.Cause), 'ghost')).toBe(c.Seconds);
   });
 
   it('marks lethal on the result bar and names the cap when the enemy was not killed', () => {
@@ -260,7 +281,7 @@ describe('the links with the timeline and the cause panel', () => {
   });
 
   it('says what a pinned row is made of, its levers and what a re-run without it returns', async () => {
-    const r = RESULTS.boss;
+    const r = withKinds(RESULTS.boss, { stacks: 'stacks' });
     const { container } = mount({ result: r, fight: r.Averaged });
     await fireEvent.click(bar(container, 'stacks'));
     const panel = container.querySelector<HTMLElement>('[data-cause-panel="stacks"]')!;
@@ -285,6 +306,39 @@ describe('the links with the timeline and the cause panel', () => {
     const arrived = { Cause: 'flask:Flask 1', Killed: true, DeadSeconds: 25, LethalSeconds: 25, SavedSeconds: 1.4 };
     await rerender({ result: r, fight: r.Averaged, onhold: (c: string) => asked.push(c), holds: [arrived] });
     expect(num(container.querySelector('[data-hold-saved]')!, 'holdSaved')).toBe(1.4);
+  });
+
+  it("takes a row's lever kind from CauseRow.Kind, not its cause id", async () => {
+    const r = withKinds(RESULTS.boss, { stacks: 'flask' });
+    const { container } = mount({ result: r, fight: r.Averaged });
+    await fireEvent.click(bar(container, 'stacks'));
+    const panel = container.querySelector<HTMLElement>('[data-cause-panel="stacks"]')!;
+    expect(panel.querySelector('[data-lever="cap-poison"]')).toBeNull();
+  });
+
+  it('writes the levers the result now carries: slack, a culling hit, a flipped start, the enemy differences', async () => {
+    const r = withKinds(
+      RESULTS.boss,
+      { stacks: 'stacks', enemy: 'enemy', 'whole-hits': 'whole-hits' },
+      {
+        SlackFraction: 0.11,
+        FlippedStart: 'warm',
+        FlippedDeadSeconds: 7,
+        FlippedSavedSeconds: 1.25,
+        EnemyDifferences: [{ Label: 'Fire resistance', ConfigOption: 'enemyFireResist', ConfigDefault: true, ConfigValue: 0, EncounterValue: 40 }]
+      }
+    );
+    const { container } = mount({ result: r, fight: r.Averaged });
+    const lever = (cause: string, id: string) => {
+      const p = container.querySelector<HTMLElement>(`[data-cause-panel="${cause}"]`)!;
+      return p.querySelector(`[data-lever="${id}"]`)?.textContent;
+    };
+    await fireEvent.click(bar(container, 'stacks'));
+    expect(lever('stacks', 'flipped')).toBe('Start warm: \u22121.25 s, dead at 7.00 s');
+    await fireEvent.click(bar(container, 'enemy'));
+    expect(lever('enemy', 'enemy-0')).toBe('Fire resistance: 40 here, 0 in Config (its default)');
+    await fireEvent.click(bar(container, 'whole-hits'));
+    expect(lever('whole-hits', 'slack')).toBe('Slack: you can lose 11% damage before the kill needs another hit');
   });
 
   it('says levers use the averaged fight when the bars show a sampled one', () => {

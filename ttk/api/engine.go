@@ -44,12 +44,21 @@ type Run interface {
 type Ranking interface {
 	Step(budget time.Duration) bool
 	Ranking() *result.Ranking
+	// Err is why a finished ranking stopped early.
+	Err() error
 }
 
 // StockCatalogue is the enemy picker's list; Waits names the tables whose absence hides a group.
 type StockCatalogue struct {
 	Enemies []enemy.StockEntry
 	Waits   []string
+	// EnemyWaits are the listed enemies a run refuses until go-pob-data publishes the tables named.
+	EnemyWaits []StockWaits
+}
+
+type StockWaits struct {
+	ID    string
+	Waits []string
 }
 
 // MonsterMod is one row of the monster-mod picker.
@@ -74,5 +83,17 @@ const WaitsMonsterMods = "the monster-mod sheet and Mods.{Id,Domain,Stats}"
 
 func stockCatalogue() StockCatalogue {
 	list, waits := enemy.StockList(enemy.Sources{})
-	return StockCatalogue{Enemies: list, Waits: waits}
+	out := StockCatalogue{Enemies: list, Waits: waits}
+	// a stock fight that waits does so before any table is read
+	var none enemy.Tables
+	for _, e := range list {
+		if e.Kind == enemy.KindMonster {
+			continue
+		}
+		r := none.ResolveEncounter(enemy.Encounter{Enemy: enemy.Enemy{Stock: e.ID}}, enemy.Sources{})
+		if w := waitsThatMatter(r.Waits); len(w) > 0 {
+			out.EnemyWaits = append(out.EnemyWaits, StockWaits{ID: e.ID, Waits: w})
+		}
+	}
+	return out
 }

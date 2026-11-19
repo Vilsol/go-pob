@@ -50,7 +50,16 @@
   const phases = $derived(shown?.Annotations?.some((a) => a.Kind === 'phase') ?? false);
 
   const plain = $derived(basis === 'dead' && !windowed && !byPhase);
-  const ghosts = $derived(new Map(plain ? (baseline?.Causes ?? []).map((c) => [c.Cause, c.Seconds] as const) : []));
+  // the baseline's rows for the view shown, keyed as the bars are: TTK or TTL by cause, or per bucket by phase
+  const ghosts = $derived.by(() => {
+    if (!baseline || windowed) return new Map<string, number>();
+    if (byPhase) {
+      const at = (label: string) => (shown?.Buckets ?? []).findIndex((b) => b.Label === label);
+      return new Map((baseline.BucketCauses ?? []).filter((c) => at(c.Bucket) >= 0).map((c) => [`${c.Cause}@${at(c.Bucket)}`, c.Seconds] as const));
+    }
+    const list = basis === 'lethal' ? baseline.LethalCauses : baseline.Causes;
+    return new Map((list ?? []).map((c) => [c.Cause, c.Seconds] as const));
+  });
   const tails = $derived.by(() => {
     const out = new Map<string, Tail>();
     if (!plain) return out;
@@ -77,8 +86,10 @@
     return { ...common, label: 'TTK', title: TTK_TITLE, lethal: shown?.LethalSeconds, ...ranged };
   });
 
-  const extra = $derived([...ghosts.entries()].map(([c, s]) => (layout?.groups.flatMap((g) => g.rows).find((b) => b.row.Cause === c)?.from ?? 0) + s));
+  const extra = $derived([...ghosts.entries()].map(([k, s]) => (layout?.groups.flatMap((g) => g.rows).find((b) => b.key === k)?.from ?? 0) + s));
   const axis = $derived(layout && axisOf(layout, scale, [...extra, ...[...tails.values()].map((t) => t.high)], !windowed && !byPhase ? timeScale : undefined));
+  // on the timeline's scale the track sits where the plot does, so the last bar ends under the TTK marker
+  const aligned = $derived(axis && !axis.zoomed && !windowed && !byPhase ? timeScale?.px : undefined);
 
   const labelOf = (row: result.CauseRowPlain) =>
     r.Pack && row.Group === 'start' ? `Pack pool / (DPS × ${r.Pack.TargetsPerAction} targets per action)` : row.Label;
@@ -207,7 +218,7 @@
     {:else if !layout || !axis || !end || !account}
       <p class="note" data-account-empty>No fight to account for yet.</p>
     {:else}
-      <div class="account-grid" data-account-grid>
+      <div class={['account-grid', aligned && 'aligned']} data-account-grid data-cause-below={!!aligned || undefined}>
         <div class="flex min-w-0 flex-col gap-1.5">
           {#if exactSentence}
             {@const reference = layout.groups.find((g) => g.id === 'start')?.rows[0]}
@@ -221,11 +232,18 @@
             </p>
             <Button size="2xs" class="self-start" onclick={() => (showBars = true)} data-show-bars>Show the bars</Button>
           {:else}
-            <div class="flex justify-between px-2 font-mono text-11 text-text-3" aria-hidden="true" data-axis-lo={axis.lo} data-axis-hi={axis.hi}>
+            <div
+              class={['flex justify-between font-mono text-11 text-text-3', aligned ? 'aligned-axis' : 'px-2']}
+              style:margin-left={aligned ? `${aligned.gutter}px` : undefined}
+              style:width={aligned ? `${aligned.width}px` : undefined}
+              aria-hidden="true"
+              data-axis-lo={axis.lo}
+              data-axis-hi={axis.hi}>
               <span class="axis-lo">{axis.zoomed ? '// ' : ''}{seconds(axis.lo)}</span><span>{seconds(axis.hi)}</span>
             </div>
             <AccountBars
               {layout}
+              align={aligned}
               {axis}
               {end}
               {ghosts}
@@ -271,6 +289,9 @@
   .axis-lo {
     margin-left: 13.5rem;
   }
+  .aligned-axis .axis-lo {
+    margin-left: 0;
+  }
   .cause-sheet {
     min-width: 0;
   }
@@ -278,6 +299,10 @@
     .account-grid {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+  /* lined up with the timeline, the bars take the plot's width and the readout's column, so the cause panel goes below */
+  .account-grid.aligned {
+    grid-template-columns: minmax(0, 1fr);
   }
   @media (width < 40rem) {
     .axis-lo {

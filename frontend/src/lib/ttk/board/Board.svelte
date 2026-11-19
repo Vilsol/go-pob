@@ -6,9 +6,9 @@
 
 <script lang="ts">
   import type { enemy } from '$lib/types';
-  import type { Baseline, BoardRow, TtkView } from '../run/store';
+  import type { Baseline, BoardRow, PreviewView, TtkView } from '../run/store';
   import { PHASE_LABELS } from '../run/store';
-  import { QUICK_PICKS } from '../run/encounters';
+  import { QUICK_PICKS, type QuickPick } from '../run/encounters';
   import Button from '$lib/design/Button.svelte';
   import Checkbox from '$lib/design/Checkbox.svelte';
   import Select from '$lib/design/Select.svelte';
@@ -30,7 +30,9 @@
     status?: TtkView['status'];
     // the build states with a settled result, for "Change against"
     choices?: TtkView['choices'];
-    quickPicks?: { label: string; encounter: enemy.Encounter }[];
+    quickPicks?: QuickPick[];
+    // "Preview on board": one ranked what-if's change on every encounter, a second change column
+    preview?: PreviewView;
     storage?: () => ViewStorage | undefined;
     onselect: (key: string) => void;
     // a cell's link; the shell selects the row and opens the target
@@ -39,6 +41,8 @@
     onmove: (from: number, to: number) => void;
     // a quick pick, or the unsaved row saved as it stands
     onadd: (encounter: enemy.Encounter) => void;
+    // the standard map quick pick
+    onaddmap?: () => void;
     onrun: (key: string) => void;
     onrunall: () => void;
     onautorun: (on: boolean) => void;
@@ -56,11 +60,13 @@
     status,
     choices = [],
     quickPicks = QUICK_PICKS,
+    preview,
     storage = browserStorage,
     onselect,
     onlink,
     onmove,
     onadd,
+    onaddmap,
     onrun,
     onrunall,
     onautorun,
@@ -69,7 +75,7 @@
     onunpin
   }: Props = $props();
 
-  type ColId = 'name' | 'ttk' | 'ttl' | 'kps' | 'range' | 'hits' | 'oneShot' | 'spread' | 'vsFlat' | 'change';
+  type ColId = 'name' | 'ttk' | 'ttl' | 'kps' | 'range' | 'hits' | 'oneShot' | 'spread' | 'vsFlat' | 'change' | 'preview';
   type Col = { id: ColId; label: string; title?: string; width: string; narrow: boolean; phone: boolean };
 
   const saved = $derived(rows.filter((r) => r.saved));
@@ -112,7 +118,19 @@
       width: 'minmax(6.5rem,auto)',
       narrow: true,
       phone: true
-    }
+    },
+    ...(preview
+      ? [
+          {
+            id: 'preview',
+            label: 'Preview',
+            title: `Change if ${preview.whatIf}`,
+            width: 'minmax(6.5rem,auto)',
+            narrow: true,
+            phone: false
+          } as Col
+        ]
+      : [])
   ] satisfies Col[]);
   const template = $derived(cols.map((c) => c.width).join(' '));
   const narrowTemplate = $derived(
@@ -125,6 +143,8 @@
   const killed = (r: BoardRow) => r.current?.Outcome === 'killed';
   const vsFlat = (r: BoardRow) => (killed(r) && r.current && r.current.FlatSeconds > 0 ? r.current.DeadSeconds / r.current.FlatSeconds : undefined);
   const isMap = (r: BoardRow) => r.summary.Kind === 'map';
+  const previewOf = (r: BoardRow) => (r.saved ? preview?.preview?.Rows?.find((p) => p.Encounter === r.encounter.Name) : undefined);
+  const addPick = (pick: QuickPick) => (pick.waits ? undefined : pick.map ? onaddmap?.() : onadd(pick.encounter));
 
   // column sorts; undefined values sort last whichever the direction
   const SORTS: Partial<Record<ColId, (r: BoardRow) => number | string | undefined>> = {
@@ -137,7 +157,8 @@
     oneShot: (r) => (r.current?.Exact ? r.current.OneShotFraction : undefined),
     spread: (r) => (r.current?.Spread === 'figure' || r.current?.Spread === 'histogram' ? r.current.StdDevSeconds : undefined),
     vsFlat,
-    change: (r) => (r.change && 'seconds' in r.change ? r.change.seconds : r.change?.form === 'hits' ? r.change.hits : undefined)
+    change: (r) => (r.change && 'seconds' in r.change ? r.change.seconds : r.change?.form === 'hits' ? r.change.hits : undefined),
+    preview: (r) => previewOf(r)?.ChangeSeconds
   };
   let sort = $state<{ col: ColId; dir: 'asc' | 'desc' }>();
   const toggleSort = (col: ColId) => {
@@ -542,6 +563,19 @@
                 <ChangeCell />
               {/if}
             </div>
+
+            {#if preview}
+              {@const p = previewOf(r)}
+              <div
+                role="cell"
+                class={['text-right font-mono', p && p.ChangeSeconds < 0 && 'text-better', p && p.ChangeSeconds > 0 && 'text-worse']}
+                data-col="preview"
+                data-phone-hide
+                data-preview-change={p?.ChangeSeconds}
+                title={p ? `${timeText(p.BaseDeadSeconds)} now, ${timeText(p.DeadSeconds)} if ${preview.whatIf}` : undefined}>
+                {#if p}{deltaText(p.ChangeSeconds)}{:else if preview.running}<span class="text-text-3">…</span>{:else}<span class="text-text-3">-</span>{/if}
+              </div>
+            {/if}
           </div>
         {/each}
       </div>
@@ -563,9 +597,16 @@
       <div class="flex flex-wrap items-center gap-1.5" data-quick-picks>
         <span class="text-text-2">Quick picks:</span>
         {#each quickPicks as pick (pick.label)}
-          <Button size="xs" onclick={() => onadd(pick.encounter)} data-quick-pick={pick.label}>{pick.label}</Button>
+          <Button size="xs" disabled={!!pick.waits} title={pick.waits} onclick={() => addPick(pick)} data-quick-pick={pick.label} data-waits={pick.waits}
+            >{pick.label}</Button>
         {/each}
       </div>
+      {#if quickPicks.some((p) => p.waits)}<p class="note-sm" data-quick-pick-waits>
+          {quickPicks
+            .filter((p) => p.waits)
+            .map((p) => p.label)
+            .join(', ')} wait for game data go-pob does not have yet.
+        </p>{/if}
     </div>
   {:else if !folded}
     <div class="flex items-center gap-1.5 text-12">
@@ -575,13 +616,15 @@
         value=""
         onchange={(e: Event) => {
           const el = e.currentTarget as HTMLSelectElement;
-          const pick = quickPicks.find((p) => p.label === el.value);
+          const pick = quickPicks.find((p) => p.label === el.value && !p.waits);
           el.value = '';
-          if (pick) onadd(pick.encounter);
+          if (pick) addPick(pick);
         }}
         data-add>
         <option value="">+ Add encounter</option>
-        {#each quickPicks as pick (pick.label)}<option value={pick.label}>{pick.label}</option>{/each}
+        {#each quickPicks as pick (pick.label)}<option value={pick.label} disabled={!!pick.waits} title={pick.waits}
+            >{pick.label}{pick.waits ? ' (waits for game data)' : ''}</option
+          >{/each}
       </Select>
     </div>
   {/if}

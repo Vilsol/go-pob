@@ -53,6 +53,10 @@ func (r *Runner) Start(b *pob.PathOfBuilding, saved enemy.Encounter, req result.
 		return err
 	}
 	r.Cancel(result.CancelRequest{Run: req.Run})
+	var list []enemy.Encounter
+	if len(saved.Map) > 0 {
+		list, _ = enemy.LoadEncounters(b, activeConfigSetID(b))
+	}
 	req.Encounter = Request(saved)
 	run, err := r.Engine.Start(b, saved, req)
 	if err != nil {
@@ -60,7 +64,7 @@ func (r *Runner) Start(b *pob.PathOfBuilding, saved enemy.Encounter, req result.
 	}
 	r.runs[req.Run] = &running{
 		run:         run,
-		fingerprint: Fingerprint(build, saved, r.Data, r.Engine.Version()),
+		fingerprint: fingerprintIn(build, saved, list, r.Data, r.Engine.Version()),
 		summary:     Summarize(saved),
 	}
 	return nil
@@ -136,6 +140,9 @@ func (r *Runner) RankStep(run string, budgetMs int) (RankStep, error) {
 	done := k.Step(time.Duration(budgetMs) * time.Millisecond)
 	if done {
 		delete(r.rankings, run)
+		if err := k.Err(); err != nil {
+			return RankStep{Ranking: k.Ranking(), Done: true}, fmt.Errorf("ranking: %w", err)
+		}
 	}
 	return RankStep{Ranking: k.Ranking(), Done: done}, nil
 }

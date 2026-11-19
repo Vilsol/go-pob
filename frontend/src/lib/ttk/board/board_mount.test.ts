@@ -7,6 +7,7 @@ import type { BoardRow } from '../run/store';
 import Board from './Board.svelte';
 import { FIXTURES, fixtureBoard, fixtureRow, type FixtureName } from './fixtures';
 import type { ViewStorage } from './view_state';
+import { quickPicks } from '../run/encounters';
 
 afterEach(cleanup);
 const pageErrors: string[] = [];
@@ -384,12 +385,62 @@ describe('the status sentence, the folded strip and the empty build', () => {
     expect(row('').dataset.saved).toBe('false');
     expect(row('').dataset.state).toBe('idle');
     const picks = [...view.container.querySelectorAll<HTMLElement>('[data-quick-pick]')].map((b) => b.dataset.quickPick);
-    expect(picks).toEqual(['Uber Elder', 'Uber Shaper', 'Tier 16 map boss', 'Tier 16 rare', 'Custom']);
+    expect(picks).toEqual(['Uber Elder', 'Uber Shaper', 'Tier 16 map boss', 'Tier 16 rare', 'Tier 16 pack', 'Standard map', 'Custom']);
     for (const f of Object.values(on)) expect(f).not.toHaveBeenCalled();
     await fireEvent.click(view.container.querySelector('[data-quick-pick="Uber Elder"]')!);
     expect(on.onadd).toHaveBeenCalledOnce();
     expect((on.onadd.mock.calls[0][0] as enemy.Encounter).Enemy.Stock).toBe('uber-elder-uber');
     await fireEvent.click(row('').querySelector('[data-save-row]')!);
     expect(on.onadd).toHaveBeenLastCalledWith(unsaved.encounter);
+  });
+
+  it('marks the quick picks that wait for game data before a click, and adds the standard map through its own event', async () => {
+    const unsaved = fixtureRow('boss', { key: '', saved: false, state: 'idle', noResult: true });
+    const onaddmap = vi.fn();
+    const { view, on } = mount([unsaved], { quickPicks: quickPicks([{ ID: 'uber-elder-uber', Waits: ['MapDeviceRecipes'] }]), onaddmap });
+    const uber = view.container.querySelector<HTMLButtonElement>('[data-quick-pick="Uber Elder"]')!;
+    expect(uber.disabled).toBe(true);
+    expect(uber.dataset.waits).toContain('MapDeviceRecipes');
+    expect(view.container.querySelector<HTMLButtonElement>('[data-quick-pick="Uber Shaper"]')!.disabled).toBe(false);
+    expect(view.container.querySelector('[data-quick-pick-waits]')!.textContent).toContain('Uber Elder');
+    await fireEvent.click(uber);
+    expect(on.onadd).not.toHaveBeenCalled();
+    await fireEvent.click(view.container.querySelector('[data-quick-pick="Standard map"]')!);
+    expect(onaddmap).toHaveBeenCalledOnce();
+    expect(on.onadd).not.toHaveBeenCalled();
+    await fireEvent.click(view.container.querySelector('[data-quick-pick="Tier 16 pack"]')!);
+    expect((on.onadd.mock.calls[0][0] as enemy.Encounter).Settings.Count).toBeGreaterThan(1);
+  });
+});
+
+describe('"Preview on board"', () => {
+  it("adds a second change column with each encounter's change under the what-if", () => {
+    const rows = fixtureBoard();
+    const [a, b] = rows.filter((r) => r.saved);
+    const preview = {
+      whatIf: 'Allocate Heart of Flame',
+      running: false,
+      preview: {
+        WhatIf: 'Allocate Heart of Flame',
+        Rows: [
+          { Encounter: a.encounter.Name, BaseDeadSeconds: 10, DeadSeconds: 9, ChangeSeconds: -1 },
+          { Encounter: b.encounter.Name, BaseDeadSeconds: 2, DeadSeconds: 2.5, ChangeSeconds: 0.5 }
+        ]
+      }
+    };
+    const { cell, view } = mount(rows, { preview });
+    expect(view.container.querySelector('[data-head="preview"]')).not.toBeNull();
+    expect(Number(cell(a.key, 'preview').dataset.previewChange)).toBe(-1);
+    expect(cell(a.key, 'preview').className).toContain('text-better');
+    expect(Number(cell(b.key, 'preview').dataset.previewChange)).toBe(0.5);
+    expect(cell(b.key, 'preview').className).toContain('text-worse');
+    const other = rows.find((r) => r.saved && r !== a && r !== b)!;
+    expect(cell(other.key, 'preview').dataset.previewChange).toBeUndefined();
+    expect(cell(other.key, 'preview').textContent!.trim()).toBe('-');
+  });
+
+  it('has no preview column without a preview', () => {
+    const { view } = mount(fixtureBoard());
+    expect(view.container.querySelector('[data-head="preview"]')).toBeNull();
   });
 });

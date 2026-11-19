@@ -66,6 +66,7 @@ func TtkExports(r bind.Registry) {
 	r.Func(TtkDeleteEncounter, bind.PlainResult())
 	r.Func(TtkMoveEncounter, bind.PlainResult())
 	r.Func(TtkCopyEncounters, bind.PlainResult())
+	r.Func(TtkAddStandardMap, bind.PlainResult())
 }
 
 func runner() *api.Runner {
@@ -175,4 +176,8 @@ func TtkMoveEncounter(line string, from, to int) (api.Edit, error) {
 
 func TtkCopyEncounters(from, to string, names []string) (api.Edit, error) {
 	return api.CopyEncounters(from, to, names) //nolint:wrapcheck
+}
+
+func TtkAddStandardMap(line string) (api.Edit, error) {
+	return api.AddStandardMap(line) //nolint:wrapcheck
 }

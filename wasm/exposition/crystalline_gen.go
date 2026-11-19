@@ -260,6 +260,7 @@ func init() {
 	crystallineNamespace("go-pob", "exposition").Set("TtkDeleteEncounter", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkDeleteEncounter)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkMoveEncounter", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkMoveEncounter)))
 	crystallineNamespace("go-pob", "exposition").Set("TtkCopyEncounters", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkCopyEncounters)))
+	crystallineNamespace("go-pob", "exposition").Set("TtkAddStandardMap", crystallineWrap(js.FuncOf(crystallineFnExpositionTtkAddStandardMap)))
 	crystallineNamespace("go-pob", "calculator").Set("SetDefaultItemAffixQuality", crystallineWrap(js.FuncOf(crystallineFnCalculatorSetDefaultItemAffixQuality)))
 	crystallineNamespace("go-pob", "pob").Set("BuildViewMode", map[string]any{
 		"ViewModeTree":   "TREE",
@@ -9477,6 +9478,32 @@ func crystallineFnExpositionTtkCopyEncounters(this js.Value, args []js.Value) (r
 	}
 
 	r0, r1 := TtkCopyEncounters(a0, a1, a2)
+
+	if r1 != nil {
+		return crystallineErr(r1)
+	}
+
+	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+		b = crystallineAppendApiEdit(b, &r0, ok)
+		return b
+	}, func() any {
+		return crystallinePlainApiEdit(&r0)
+	}))
+}
+
+func crystallineFnExpositionTtkAddStandardMap(this js.Value, args []js.Value) (result any) {
+	defer crystallineRecover(&result)
+
+	if len(args) != 1 {
+		return crystallineFail("TtkAddStandardMap: expected 1 arguments, got " + strconv.Itoa(len(args)))
+	}
+
+	a0, err := crystallineToString(args[0])
+	if err != nil {
+		return crystallineFail(err.Error())
+	}
+
+	r0, r1 := TtkAddStandardMap(a0)
 
 	if r1 != nil {
 		return crystallineErr(r1)
@@ -51255,6 +51282,47 @@ func crystallineAppendApiStockCatalogue(b []byte, v *api.StockCatalogue, ok *boo
 
 		b = append(b, ']')
 	}
+	b = append(b, ",\"EnemyWaits\":"...)
+	if items0 := v.EnemyWaits; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendApiStockWaits(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendApiStockWaits(b []byte, v *api.StockWaits, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"ID\":"...)
+	b = crystallineAppendString(b, string(v.ID))
+	b = append(b, ",\"Waits\":"...)
+	if items0 := v.Waits; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendString(b, string(items0[i0]))
+		}
+
+		b = append(b, ']')
+	}
 
 	return append(b, '}')
 }
@@ -59044,6 +59112,80 @@ func crystallinePlainApiStockCatalogue(v *api.StockCatalogue) any {
 			return out
 		}()
 	}))
+	out.Set("Waits", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Waits; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendString(b, string(items0[i0]))
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Waits
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, string(items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("EnemyWaits", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.EnemyWaits; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendApiStockWaits(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.EnemyWaits
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainApiStockWaits(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+
+	return out
+}
+
+func crystallinePlainApiStockWaits(v *api.StockWaits) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("ID", string(v.ID))
 	out.Set("Waits", crystallineJSON(func(b []byte, ok *bool) []byte {
 		if items0 := v.Waits; items0 == nil {
 			b = append(b, "null"...)

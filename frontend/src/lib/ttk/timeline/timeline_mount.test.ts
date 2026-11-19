@@ -275,6 +275,15 @@ describe('zoom, brush and hover', () => {
     const baseline = { GhostEndSeconds: 9, GhostPoolDamage: r.Averaged!.Overview.PoolMinDamage } as unknown as result.SummaryPlain;
     const { container } = mount({ result: r, baseline });
     expect(num(q(container, '[data-ghost="baseline"]'), 'end')).toBe(9);
+    expect(q(container, '[data-ghost="baseline-committed"]')).toBeNull();
+  });
+
+  it("draws the previous run's committed damage as a second ghost when the baseline kept it", async () => {
+    const r = await fixture('boss');
+    const pool = r.Averaged!.Overview.PoolMinDamage;
+    const baseline = { GhostEndSeconds: 9, GhostPoolDamage: pool, GhostCommittedDamage: pool } as unknown as result.SummaryPlain;
+    const { container } = mount({ result: r, baseline });
+    expect(num(q(container, '[data-ghost="baseline-committed"]'), 'end')).toBe(9);
   });
 
   it('folds to the 48 px strip with its two markers, and stays folded', async () => {
@@ -310,9 +319,12 @@ describe('the other forms, from their fixtures', () => {
     await fireEvent.click(q(container, '[data-tail]')!);
     expect(all(container, '[data-outcome]')).toHaveLength(outcomes.length);
     expect(all(container, '[data-breakpoint]').map((b) => num(b, 'kills'))).toEqual(r.Levers!.Breakpoints!.map((b) => b.KillsFraction));
-    const overkill = r.Averaged!.Dead.OverkillDamage;
-    expect(num(q(container, '[data-slack]'), 'slack')).toBeCloseTo(overkill / (r.Averaged!.PoolDamage + overkill), 12);
+    // the fixture predates Levers.SlackFraction: the ladder writes no slack it was not given
+    expect(q(container, '[data-slack]')).toBeNull();
     expect(num(q(container, '[data-one-shot]'), 'oneShot')).toBe(r.Hits.OneShotFraction);
+    cleanup();
+    const given = mount({ result: { ...r, Levers: { ...r.Levers!, SlackFraction: 0.36 } } });
+    expect(num(q(given.container, '[data-slack]'), 'slack')).toBe(0.36);
   });
 
   it('folds every track of a short kill into "constant", hides pace and reads out the hits as a table', async () => {

@@ -3,6 +3,7 @@
   import Button from '$lib/design/Button.svelte';
   import { TTK_TITLE } from '../run/headline';
   import { damage, seconds } from '../account/format';
+  import { notSimulated } from './simulated';
 
   type Props = {
     result: result.ResultPlain;
@@ -18,7 +19,10 @@
   const value = (v: number, unit: string) => (unit === 'damage' ? damage(v) : `${v} ${unit}`);
   const runText = (s: result.RunSummaryPlain) => (s.Killed ? seconds(s.DeadSeconds) : 'not killed');
   const simulated = $derived((r.Owned ?? []).filter((o) => o.Simulated));
-  const notYet = $derived((r.Owned ?? []).filter((o) => !o.Simulated));
+  const notYet = $derived(notSimulated(r.Owned ?? []));
+  const averaged = $derived(notYet.filter((n) => n.averaged));
+  const leftToConfig = $derived(notYet.filter((n) => !n.averaged));
+  const start = $derived(r.Encounter.Start);
 </script>
 
 <div class="flex flex-col gap-4 text-13" data-assumed-tab>
@@ -84,21 +88,45 @@
 
   <section aria-labelledby="{uid}-simulated" class="flex flex-col gap-1.5">
     <h3 id="{uid}-simulated" class="text-11 font-semibold tracking-caps text-text-3 uppercase">Simulated here, Config value ignored</h3>
-    <ul class="m-0 flex list-none flex-col p-0">
+    {#if start}
+      <p data-start={start}>
+        {#if start === 'cold'}This fight starts cold: every state simulated here starts off, or at zero stacks, and builds up as the fight goes; Config's value
+          for it is not used.
+        {:else}This fight starts warm: every state simulated here starts as Config asserts it, then follows the fight.{/if}
+      </p>
+    {/if}
+    <ul class="m-0 flex list-none flex-col p-0" data-simulated-list>
       {#each simulated as o (o.ID)}
         <li class="border-b border-surface-2 py-1" data-owned={o.ID} data-simulated="true">
           {o.Label}{#if o.ConfigOption}<span class="note-sm"> · {o.ConfigOption}</span>{/if}: Config says
-          <span class="font-mono">{o.ConfigValue}</span>; this page simulates it from the start of the fight.
+          <span class="font-mono">{o.ConfigValue}</span>; here it {start === 'cold' ? 'starts off and is built up' : 'starts as Config says'} during the fight.
         </li>
       {/each}
-      {#each notYet as o (o.ID)}
-        <li class="border-b border-surface-2 py-1 text-text-2" data-owned={o.ID} data-simulated="false">
-          {o.Label}{#if o.ConfigOption}<span class="note-sm"> · {o.ConfigOption}</span>{/if}: not simulated in this version; Config's
-          <span class="font-mono">{o.ConfigValue}</span> is used.
-        </li>
-      {/each}
-      {#if !simulated.length && !notYet.length}<li class="note">This result simulates no state of its own.</li>{/if}
+      {#if !simulated.length}<li class="note">This result simulates no state of its own.</li>{/if}
     </ul>
+    {#if averaged.length}
+      <h4 class="text-12 font-semibold">Averaged, not simulated</h4>
+      <ul class="m-0 flex list-none flex-col p-0" data-averaged-list>
+        {#each averaged as n (n.state.ID)}
+          <li class="border-b border-surface-2 py-1 text-text-2" data-owned={n.state.ID} data-simulated="false" data-averaged="true">
+            {n.state.Label}{#if n.state.ConfigOption}<span class="note-sm"> · {n.state.ConfigOption}</span>{/if}: the fight uses
+            <span class="font-mono">{n.state.ConfigValue}</span>.{#if n.why}<span class="note-sm" data-why>&#32;{n.why}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if leftToConfig.length}
+      <h4 class="text-12 font-semibold">Left at Config's value for the whole fight</h4>
+      <ul class="m-0 flex list-none flex-col p-0" data-config-list>
+        {#each leftToConfig as n (n.state.ID)}
+          <li class="border-b border-surface-2 py-1 text-text-2" data-owned={n.state.ID} data-simulated="false" data-averaged="false">
+            {n.state.Label}{#if n.state.ConfigOption}<span class="note-sm"> · {n.state.ConfigOption}</span>{/if}: Config's
+            <span class="font-mono">{n.state.ConfigValue}</span>
+            is used{start === 'cold' ? ', even though the fight starts cold' : ''}.{#if n.why}<span class="note-sm" data-why>&#32;{n.why}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
   </section>
 </div>
 

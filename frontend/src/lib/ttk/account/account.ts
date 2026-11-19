@@ -8,7 +8,8 @@ export type Grouping = 'cause' | 'phase';
 export type ScaleMode = 'shared' | 'gap';
 
 /** the timeline's seconds scale: x maps a time to a fraction (0 to 1) of the bar track's width */
-export type TimeScale = { startSeconds: number; endSeconds: number; x: (seconds: number) => number };
+// px is the timeline's own pixel layout: the bars put their track there, so they line up with the plot
+export type TimeScale = { startSeconds: number; endSeconds: number; x: (seconds: number) => number; px?: { gutter: number; width: number } };
 
 export type BarRow = {
   key: string;
@@ -155,21 +156,32 @@ export type RowKind =
   | 'luck'
   | 'other';
 
-export const kindOf = (row: result.CauseRowPlain, levers?: result.LeversPlain): RowKind => {
-  const c = row.Cause;
-  if (row.Group === 'start') return 'reference';
-  if (row.Group === 'luck') return 'luck';
-  if (row.Group === 'not-split') return 'not-split';
-  if (row.Group === 'settings') return 'settings';
-  if (row.Group === 'encounter') return 'encounter';
-  if (c === 'enemy') return 'enemy';
-  if (c === 'rotation') return 'rotation';
-  if (c === 'whole-hits') return 'whole-hits';
-  if (c.startsWith('life-band')) return 'life-bands';
-  if (c.startsWith('stacks') || levers?.StackCaps?.some((s) => s.Track === c)) return 'stacks';
-  if (c.startsWith('flask') || levers?.Flasks?.some((f) => f.Track === c)) return 'flask';
-  return 'other';
+// a row's lever kind is the engine's own CauseRow.Kind; a row without one (a result older than the field) is placed by
+// its group alone
+const KINDS: Partial<Record<result.CauseKind, RowKind>> = {
+  sidebar: 'reference',
+  enemy: 'enemy',
+  rotation: 'rotation',
+  flask: 'flask',
+  stacks: 'stacks',
+  'life-bands': 'life-bands',
+  'whole-hits': 'whole-hits',
+  immune: 'encounter',
+  recovery: 'encounter',
+  'monster-mod': 'encounter',
+  delays: 'settings',
+  several: 'not-split',
+  luck: 'luck'
 };
+const GROUP_KINDS: Partial<Record<result.CauseGroup, RowKind>> = {
+  start: 'reference',
+  luck: 'luck',
+  'not-split': 'not-split',
+  settings: 'settings',
+  encounter: 'encounter'
+};
+
+export const kindOf = (row: result.CauseRowPlain): RowKind => (row.Kind ? KINDS[row.Kind] : undefined) ?? GROUP_KINDS[row.Group] ?? 'other';
 
 // rows the engine can hold at their Config value for "if this were gone"
 export const holdable = (row: result.CauseRowPlain) => row.Group === 'yours' || row.Group === 'encounter' || row.Group === 'settings';

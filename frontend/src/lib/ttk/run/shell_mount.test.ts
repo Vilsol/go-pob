@@ -89,11 +89,19 @@ const summaryOf = (r: result.ResultPlain, f: result.FingerprintPlain) =>
     KillsPerSecond: r.Pack?.KillsPerSecond ?? 0
   }) as unknown as result.SummaryPlain;
 
-type Asked = { trace: result.TraceQuery[]; seed: result.SeedRequest[]; hold: result.HoldRequest[]; rank: result.RankRequest[] };
+type Asked = {
+  trace: result.TraceQuery[];
+  seed: result.SeedRequest[];
+  hold: result.HoldRequest[];
+  rank: result.RankRequest[];
+  preview: result.PreviewRequest[];
+};
+
+type Engine = { ranking?: result.RankingPlain; waits?: api.StockWaitsPlain[] };
 
 // a worker that answers every run with a recorded result, its windows with the fight's overview, a seed with the
 // median fight, and ranking with the engine's own refusal
-const replaying = (results: result.ResultPlain[], asked: Asked): TtkClient => {
+const replaying = (results: result.ResultPlain[], asked: Asked, engine: Engine = {}): TtkClient => {
   const byRun = new Map<string, result.ResultPlain>();
   const fightOf = (ref: result.FightRef) => {
     const r = byRun.get(ref.Run)!;
@@ -135,15 +143,23 @@ const replaying = (results: result.ResultPlain[], asked: Asked): TtkClient => {
       asked.hold.push(q);
       return Promise.resolve({ Cause: q.Cause, Killed: true, DeadSeconds: 1, LethalSeconds: 1, SavedSeconds: 0.5 });
     },
-    rank: (q) => {
+    rank: (q, onUpdate) => {
       asked.rank.push(q);
-      return Promise.reject(new Error('ranking is not in this version of the engine yet'));
+      const k = engine.ranking;
+      if (!k) return Promise.reject(new Error('ranking is not in this version of the engine yet'));
+      onUpdate?.({ Ranking: { ...k, Done: 1, Rows: k.Rows?.slice(0, 1) }, Done: false });
+      return new Promise((resolve) => setTimeout(() => resolve({ Ranking: k, Done: true }), 50));
+    },
+    preview: (q) => {
+      asked.preview.push(q);
+      return Promise.resolve(engine.ranking?.Previews?.find((p) => p.WhatIf === q.WhatIf));
     },
     cancelRank: () => Promise.resolve(),
     stockEnemies: () =>
       Promise.resolve({
         Enemies: [{ ID: 'monster', Name: 'Monster', Kind: 'monster', Varieties: [], Arena: '', Uber: false, MapBoss: false, LifeTable: false, Level: 0 }],
-        Waits: []
+        Waits: [],
+        EnemyWaits: engine.waits
       }),
     monsterMods: () =>
       Promise.resolve({ Mods: [{ ID: 'MonsterIncreasedLife1', Label: 'Increased life', Timed: false, WikiValue: false, Inert: false }], Waits: [] })
@@ -152,10 +168,9 @@ const replaying = (results: result.ResultPlain[], asked: Asked): TtkClient => {
 
 const noEdits = {} as EncounterEditor;
 
-const mount = async (...names: string[]) => {
-  const results = await Promise.all(names.map(fixture));
-  const asked: Asked = { trace: [], seed: [], hold: [], rank: [] };
-  const client = replaying(results, asked);
+const mountResults = async (results: result.ResultPlain[], engine: Engine = {}, viewport = WIDE) => {
+  const asked: Asked = { trace: [], seed: [], hold: [], rank: [], preview: [] };
+  const client = replaying(results, asked, engine);
   const store = new RunStore({
     client: () => client,
     exportBuild: () => Promise.resolve('code'),
@@ -172,11 +187,13 @@ const mount = async (...names: string[]) => {
       end: () => {}
     })
   });
-  const view = render(AppTtk, { props: { store, editor: noEdits, release: () => {}, viewport: WIDE } });
+  const view = render(AppTtk, { props: { store, editor: noEdits, release: () => {}, viewport } });
   const c = view.container;
   await vi.waitFor(() => expect(c.querySelector<HTMLElement>('section[data-headline]')?.dataset.headline).not.toBe('none'));
   return { view, c, asked, results, store };
 };
+
+const mount = async (...names: string[]) => mountResults(await Promise.all(names.map(fixture)));
 
 const q = (c: Element, sel: string) => c.querySelector<HTMLElement>(sel);
 const num = (el: HTMLElement | null, attr: string) => Number(el!.dataset[attr]);
@@ -259,6 +276,22 @@ describe('the panels are tied together (section 7.2)', () => {
     expect(num(axis, 'axisHi')).toBe(num(tl, 'viewEnd'));
   });
 
+  for (const width of [1920, 1280, 390]) {
+    it(`on the shared scale the last bar ends under the TTK marker at ${width} px`, async () => {
+      const { c } = await mountResults([await fixture('boss')], {}, { width, height: 1000 });
+      const account = q(c, '[data-account]')!;
+      if (account.dataset.scale !== 'shared') await fireEvent.click([...account.querySelectorAll('button')].find((b) => b.textContent === 'Shared scale')!);
+      await vi.waitFor(() => expect(q(c, '[data-bars]')!.dataset.aligned).toBe('true'));
+      const marker = q(c, '[data-plot] [data-marker="ttk"]');
+      const end = q(c, '[data-bar-fill="end"]')!;
+      near(num(end, 'xEnd'), num(marker, 'x'));
+      // the track sits in the timeline's label column and spans the plot's width
+      const bars = q(c, '[data-bars]')!.style;
+      const px = (v: string) => Number(v.replace('px', ''));
+      expect(px(bars.getPropertyValue('--bar-gutter')) + px(bars.getPropertyValue('--bar-plot'))).toBe(Number(q(c, '[data-plot]')!.getAttribute('width')));
+    });
+  }
+
   it('hovering a bar lights its spans on the timeline; clicking it zooms the timeline to them and asks for that window', async () => {
     const { c, asked, results } = await mount('boss');
     const fight = results[0].Median ?? results[0].Averaged!;
@@ -336,13 +369,85 @@ describe('the panels are tied together (section 7.2)', () => {
   });
 });
 
+describe('the assembled page at three widths (section 7.12)', () => {
+  const FORMS = [
+    { width: 1920, form: 'wide', readout: 'panel', presets: 'segmented', list: false, plotHeight: '200' },
+    { width: 1280, form: 'mid', readout: 'strip', presets: 'segmented', list: false, plotHeight: '200' },
+    // on a phone the readout is a bottom sheet that opens with the cursor
+    { width: 390, form: 'phone', readout: undefined, presets: 'none', list: true, plotHeight: undefined }
+  ] as const;
+  for (const f of FORMS) {
+    it(`at ${f.width} px: the board, the headline, the timeline in its ${f.form} form, the bars and the tabs`, async () => {
+      const { c } = await mountResults(await Promise.all(['boss', 'two-hit'].map(fixture)), {}, { width: f.width, height: 1000 });
+      expect(c.querySelectorAll('[data-board] [data-row]').length).toBe(2);
+      expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('boss');
+      const tl = q(c, '[data-timeline]')!;
+      expect(tl.dataset.width).toBe(f.form);
+      expect(q(tl, 'aside[data-readout]')?.dataset.form).toBe(f.readout);
+      expect(!!q(tl, 'div.presets[data-presets]')).toBe(f.presets === 'segmented');
+      expect(q(tl, '[data-tracks]')!.dataset.list === 'true').toBe(f.list);
+      if (f.plotHeight) expect(q(tl, '[data-plot]')!.getAttribute('height')).not.toBe('140');
+      else if (q(tl, '[data-plot]')) expect(Number(q(tl, '[data-plot]')!.getAttribute('height'))).toBeLessThanOrEqual(200);
+      expect(q(c, '[data-account] [data-bars]')).not.toBeNull();
+      expect(q(c, '[data-panel="tabs"] [role="tablist"]')).not.toBeNull();
+      expect(q(c, '[data-edit-encounter]')).not.toBeNull();
+    });
+  }
+});
+
+describe('packs, the map index and ranking (sections 7.9 and 7.13)', () => {
+  it('a map index: its table, and selecting a line shows that encounter below it while the map stays selected', async () => {
+    const [map, pack, boss] = await Promise.all(['map', 'pack', 'boss'].map(fixture));
+    const names: Record<string, string> = { pack: pack.Encounter.Name, ranged: boss.Encounter.Name, boss: boss.Encounter.Name };
+    const lines = map.Map!.Lines!.map((l) => (l.Encounter ? { ...l, Encounter: names[l.Encounter], Label: names[l.Encounter] } : l));
+    const indexed = { ...map, Map: { ...map.Map!, Lines: lines } };
+    const { c } = await mountResults([indexed, pack, boss]);
+    expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('map');
+    expect(q(c, '[data-plot]')).toBeNull();
+    await fireEvent.click(q(c, '[data-map-line="pack"] button')!);
+    await vi.waitFor(() => expect(q(c, '[data-map-line-shown]')!.dataset.mapLineShown).toBe(pack.Encounter.Name));
+    expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('map');
+    expect(q(c, '[data-panel="map"] [data-map-line="pack"]')!.dataset.selected).toBe('true');
+    await vi.waitFor(() => expect(q(c, '[data-panel="timeline"]')).not.toBeNull());
+    expect(q(c, '[data-row][aria-current="true"]')!.dataset.row).toBe(indexed.Encounter.Name);
+    await fireEvent.click(q(c, '[data-panel="map"] [data-map-line="pack"] button')!);
+    await vi.waitFor(() => expect(q(c, '[data-map-line-shown]')).toBeNull());
+  });
+
+  it('ranking starts on its button with progress and a stop, and "Preview on board" adds a second change column', async () => {
+    const [boss, two] = await Promise.all(['boss', 'two-hit'].map(fixture));
+    const ranking = JSON.parse(await readFile(`${FIXTURES}/ranking.json`, 'utf8')) as result.RankingPlain;
+    const names: Record<string, string> = { boss: boss.Encounter.Name, 'two-hit': two.Encounter.Name };
+    const previews = ranking.Previews!.map((p) => ({ ...p, Rows: p.Rows!.map((r) => ({ ...r, Encounter: names[r.Encounter] ?? r.Encounter })) }));
+    const { c, asked } = await mountResults([boss, two], { ranking: { ...ranking, Previews: previews } });
+    await fireEvent.click(tabNamed(c, /Ranking/));
+    await fireEvent.click(q(c, '[data-ranking-start]')!);
+    await vi.waitFor(() => expect(q(c, '[data-ranking-progress]')!.dataset.done).toBe('1'));
+    expect(q(c, '[data-ranking-stop]')).not.toBeNull();
+    await vi.waitFor(() => expect(q(c, '[data-ranking-start]')).not.toBeNull());
+    expect(asked.rank[0].Run).toMatch(/^ttk-/);
+    const whatIf = ranking.Rows![0].WhatIf;
+    await fireEvent.click(q(c, `[data-preview="${whatIf}"]`)!);
+    await vi.waitFor(() => expect(q(c, '[data-head="preview"]')).not.toBeNull());
+    expect(asked.preview[0].Encounters).toEqual([boss.Encounter.Name, two.Encounter.Name]);
+    const cells = [...c.querySelectorAll<HTMLElement>('[data-col="preview"]')].map((x) => x.dataset.previewChange);
+    expect(cells).toEqual([String(previews[0].Rows[0].ChangeSeconds), String(previews[0].Rows[1].ChangeSeconds)]);
+  });
+
+  it('the quick picks say which stock fights wait for game data before a click', async () => {
+    const { c } = await mountResults(await Promise.all(['boss', 'two-hit'].map(fixture)), { waits: [{ ID: 'uber-elder-uber', Waits: ['MapDeviceRecipes'] }] });
+    await vi.waitFor(() => expect(q(c, '[data-add] option[value="Uber Elder"]')!.hasAttribute('disabled')).toBe(true));
+    expect(q(c, '[data-add] option[value="Tier 16 rare"]')!.hasAttribute('disabled')).toBe(false);
+  });
+});
+
 describe('the run phases on screen (section 7.11)', () => {
   // a worker whose run reports phase 1 and then waits until the test lets it finish
   const phased = async () => {
     const r = await fixture('boss');
     let build = 'b';
     const fp = () => ({ ...fingerprintOf(r.Encounter.Name), Build: build });
-    const runs: { finish: () => void; cancelled: boolean; run: string }[] = [];
+    const runs: { finish: () => void; sampled: (done: number) => void; cancelled: boolean; run: string }[] = [];
     const client = {
       setBuild: () => Promise.resolve({ ...boardOf([r]), Build: build, Rows: boardOf([r]).Rows!.map((x) => ({ ...x, Fingerprint: fp() })) }),
       run: (_saved, req, onUpdate) =>
@@ -360,6 +465,13 @@ describe('the run phases on screen (section 7.11)', () => {
           const entry = {
             cancelled: false,
             run: req.Run,
+            sampled: (done: number) =>
+              onUpdate?.({
+                run: req.Run,
+                progress: { Run: req.Run, Phase: 'sampled', StatesVisited: 1, SamplesDone: done, SamplesTotal: 200 },
+                phases: 1,
+                done: false
+              }),
             finish: () =>
               resolve({
                 run: req.Run,
@@ -429,6 +541,26 @@ describe('the run phases on screen (section 7.11)', () => {
     expect(Number(q(c, 'section[data-headline]')!.dataset.ttk)).toBe(r.Averaged!.DeadSeconds);
     runs[2].finish();
     await vi.waitFor(() => expect(q(c, '[data-timeline]')!.dataset.dimmed).toBeUndefined());
+  });
+
+  it('a build edit partway through the sampled fights cancels the run there, and a late answer from it changes nothing', async () => {
+    const { c, runs, edit, r } = await phased();
+    await vi.waitFor(() => expect(runs).toHaveLength(1));
+    runs[0].sampled(80);
+    const chip = () => q(c, '[data-row], [data-chip]')!;
+    await vi.waitFor(() => expect(chip().dataset.state).toBe('running'));
+    expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('boss');
+    edit('b2');
+    await vi.waitFor(() => expect(runs).toHaveLength(2));
+    expect(runs[0].cancelled, 'the edit cancels the run in its sampled phase').toBe(true);
+    // the cancelled run's late answer is not taken: the row stays on the new run
+    runs[0].finish();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(chip().dataset.state).toBe('running');
+    expect(q(c, '[data-timeline]')!.dataset.dimmed).toBe('true');
+    runs[1].finish();
+    await vi.waitFor(() => expect(chip().dataset.state).toBe('fresh'));
+    expect(Number(q(c, 'section[data-headline]')!.dataset.ttk)).toBe(r.Averaged!.DeadSeconds);
   });
 
   it('a result goes stale, kept and dimmed, while another page is open and the build changes', async () => {

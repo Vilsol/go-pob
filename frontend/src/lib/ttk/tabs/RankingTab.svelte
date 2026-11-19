@@ -45,7 +45,7 @@
   </div>
 
   {#if ranking?.Rows?.length}
-    <p class="text-text-2" data-ranking-base={ranking.BaseDeadSeconds}>
+    <p class="text-text-2" data-ranking-base={ranking.BaseDeadSeconds} data-done={ranking.Done} data-total={ranking.Total} data-running={running}>
       Now <abbr title={TTK_TITLE} class="no-underline">TTK</abbr>
       <span class="font-mono text-text">{seconds(ranking.BaseDeadSeconds)}</span>, expected hits
       <span class="font-mono text-text">{ranking.BaseExpectedHits.toFixed(2)}</span>{!running && ranking.Done < ranking.Total
@@ -58,7 +58,7 @@
         <span role="columnheader" class={['text-right', WIDE]}>Δ EXPECTED HITS</span><span role="columnheader" class={WIDE}>NEXT BREAKPOINT</span>
         <span role="columnheader" class={WIDE}>SHRINKS</span><span role="columnheader" class={WIDE}><span class="sr-only">Action</span></span>
       </div>
-      {#each ranking.Rows as row (row.WhatIf)}
+      {#each ranking.Rows as row, i (i)}
         <div
           role="row"
           class={['data-row gap-2.5 px-3 py-1.25', GRID]}
