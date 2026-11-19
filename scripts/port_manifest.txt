@@ -725,3 +725,8 @@ ttk/enemy/rows.go                   GO-NATIVE  the game-table rows the time-to-k
 ttk/enemy/stock.go                  GO-NATIVE  the stock enemy list for time to kill; PoB's boss presets are config options, not enemies
 ttk/enemy/tables.go                 GO-NATIVE  loads the monster tables from go-pob-data for time to kill; PoB has no counterpart
 ttk/enemy/unpublished.go            GO-NATIVE  interfaces for game tables go-pob-data does not publish yet; PoB has no counterpart
+ttk/result/result.go                GO-NATIVE  the time-to-kill result type the page renders; PoB has no time-to-kill calculation, so nothing here has a Lua counterpart
+ttk/result/window.go                GO-NATIVE  a fight reduced to the plot's columns for the time-to-kill timeline; PoB has no time-to-kill calculation
+ttk/result/request.go               GO-NATIVE  encounter, run, trace and hold requests of the time-to-kill page; PoB has no time-to-kill calculation
+ttk/result/board.go                 GO-NATIVE  board rows, baseline summaries and ranking rows of the time-to-kill page; PoB has no time-to-kill calculation
+ttk/result/validate.go              GO-NATIVE  checks a time-to-kill result's own identities (ledger conservation, time account); there is no oracle and no Lua to cite

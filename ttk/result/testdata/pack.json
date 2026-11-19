@@ -1,0 +1,3862 @@
+{
+ "Schema": 1,
+ "Fingerprint": {
+  "Build": "toy-build",
+  "Encounter": "pack",
+  "Enemy": "T16 pack of six (toy)",
+  "Data": "3.30",
+  "Engine": "toy"
+ },
+ "Encounter": {
+  "Name": "T16 pack of six (toy)",
+  "Kind": "pack",
+  "AreaLevel": 83,
+  "Start": "warm",
+  "MonsterMods": 0,
+  "Tags": null,
+  "Settings": null
+ },
+ "Status": {
+  "Outcome": "killed",
+  "Reason": "",
+  "Phases": [
+   "averaged",
+   "sampled",
+   "split",
+   "ranged",
+   "holds"
+  ],
+  "CapSeconds": 600
+ },
+ "Spread": "histogram",
+ "Reference": {
+  "SidebarDPS": 80000,
+  "SidebarLabel": "Full DPS",
+  "ConfigDPS": 80000,
+  "RotationDPS": 80000,
+  "SharedActionTime": false
+ },
+ "Rotation": [
+  {
+   "Skill": "Cobra Lash",
+   "SkillGroup": 1,
+   "CooldownSeconds": 0
+  }
+ ],
+ "States": [
+  {
+   "Signature": [
+    {
+     "Owned": "targets",
+     "Value": 3
+    }
+   ],
+   "Calc": {
+    "HitDamage": 15458.937198067633,
+    "CritChanceFraction": 0.15,
+    "HitChanceFraction": 0.9,
+    "DPS": 80000
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "targets",
+     "Value": 2
+    }
+   ],
+   "Calc": {
+    "HitDamage": 15458.937198067633,
+    "CritChanceFraction": 0.15,
+    "HitChanceFraction": 0.9,
+    "DPS": 80000
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "targets",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 15458.937198067633,
+    "CritChanceFraction": 0.15,
+    "HitChanceFraction": 0.9,
+    "DPS": 80000
+   }
+  }
+ ],
+ "Owned": [
+  {
+   "ID": "life-band",
+   "Label": "Enemy on low life",
+   "Simulated": false,
+   "ConfigOption": "conditionEnemyLowLife",
+   "ConfigValue": "no",
+   "Track": ""
+  },
+  {
+   "ID": "power-charges",
+   "Label": "Power charges",
+   "Simulated": false,
+   "ConfigOption": "usePowerCharges",
+   "ConfigValue": "yes",
+   "Track": ""
+  }
+ ],
+ "Assumed": [
+  {
+   "Label": "Enemy is shocked",
+   "ConfigOption": "conditionEnemyShocked",
+   "Value": "yes"
+  },
+  {
+   "Label": "Shock effect",
+   "ConfigOption": "conditionShockEffect",
+   "Value": "15%"
+  },
+  {
+   "Label": "Onslaught",
+   "ConfigOption": "buffOnslaught",
+   "Value": "yes"
+  }
+ ],
+ "Averaged": {
+  "Kind": "averaged",
+  "Seed": 0,
+  "Pick": "",
+  "PercentileFraction": 0,
+  "Killed": true,
+  "DeadSeconds": 1.4000000000000001,
+  "LethalSeconds": 1.4000000000000001,
+  "EndSeconds": 1.4000000000000001,
+  "PoolDamage": 300000,
+  "EndPoolDamage": 0,
+  "Actions": 7,
+  "Hits": 21,
+  "Buckets": [
+   {
+    "StartSeconds": 0,
+    "EndSeconds": 0.35000000000000003,
+    "Label": "Quarter 1"
+   },
+   {
+    "StartSeconds": 0.35000000000000003,
+    "EndSeconds": 0.7000000000000001,
+    "Label": "Quarter 2"
+   },
+   {
+    "StartSeconds": 0.7000000000000001,
+    "EndSeconds": 1.05,
+    "Label": "Quarter 3"
+   },
+   {
+    "StartSeconds": 1.05,
+    "EndSeconds": 1.4000000000000001,
+    "Label": "Quarter 4"
+   }
+  ],
+  "Ledgers": [
+   {
+    "Enemy": 0,
+    "PoolDamage": 40000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 8000,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 48000,
+      "BucketDamage": [
+       16000,
+       32000,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 1,
+    "PoolDamage": 40000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 8000,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 48000,
+      "BucketDamage": [
+       16000,
+       32000,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 2,
+    "PoolDamage": 40000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 8000,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 48000,
+      "BucketDamage": [
+       16000,
+       32000,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 3,
+    "PoolDamage": 60000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 4000,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 64000,
+      "BucketDamage": [
+       0,
+       0,
+       32000,
+       32000
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 4,
+    "PoolDamage": 60000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 4000,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 64000,
+      "BucketDamage": [
+       0,
+       0,
+       32000,
+       32000
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 5,
+    "PoolDamage": 60000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 4000,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 64000,
+      "BucketDamage": [
+       0,
+       0,
+       32000,
+       32000
+      ]
+     }
+    ]
+   }
+  ],
+  "Dead": {
+   "Basis": "dead",
+   "StartSeconds": 0,
+   "EndSeconds": 1.4000000000000001,
+   "StartPoolDamage": 300000,
+   "EndPoolDamage": 0,
+   "AddedDamage": 0,
+   "CulledDamage": 0,
+   "OverkillDamage": 36000,
+   "SidebarDPS": 240000,
+   "ConfigDPS": 240000,
+   "RotationDPS": 240000,
+   "States": [
+    {
+     "State": 0,
+     "Seconds": 1.4000000000000001,
+     "Damage": 336000,
+     "ExpectedDamage": 336000
+    }
+   ],
+   "Rows": [
+    {
+     "Cause": "start",
+     "Group": "start",
+     "Label": "Pool / sidebar DPS",
+     "Seconds": 1.25,
+     "Parts": [
+      {
+       "Label": "pool / sidebar DPS",
+       "Term": "sidebar",
+       "Seconds": 1.25,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "enemy",
+     "Group": "yours",
+     "Label": "This enemy, not Config's",
+     "Seconds": 0,
+     "Parts": [
+      {
+       "Label": "against this enemy",
+       "Term": "enemy",
+       "Seconds": 0,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "whole-hits",
+     "Group": "yours",
+     "Label": "Whole hits",
+     "Seconds": 0.15000000000000005,
+     "Parts": [
+      {
+       "Label": "overkill and wind-up",
+       "Term": "overkill",
+       "Seconds": 0.15,
+       "Track": ""
+      },
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 5.551115123125783e-17,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 1.4000000000000001,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "targets",
+     "Group": "encounter",
+     "Label": "Fewer enemies than targets per action",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "delays",
+     "Group": "settings",
+     "Label": "Delays you set",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "unsplit",
+     "Group": "not-split",
+     "Label": "Several causes at once",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    }
+   ],
+   "Splits": null,
+   "SplitCalcs": 0,
+   "SplitCoveredFraction": 1
+  },
+  "Lethal": {
+   "Basis": "lethal",
+   "StartSeconds": 0,
+   "EndSeconds": 1.4000000000000001,
+   "StartPoolDamage": 300000,
+   "EndPoolDamage": 0,
+   "AddedDamage": 0,
+   "CulledDamage": 0,
+   "OverkillDamage": 36000,
+   "SidebarDPS": 240000,
+   "ConfigDPS": 240000,
+   "RotationDPS": 240000,
+   "States": [
+    {
+     "State": 0,
+     "Seconds": 1.4000000000000001,
+     "Damage": 336000,
+     "ExpectedDamage": 336000
+    }
+   ],
+   "Rows": [
+    {
+     "Cause": "start",
+     "Group": "start",
+     "Label": "Pool / sidebar DPS",
+     "Seconds": 1.25,
+     "Parts": [
+      {
+       "Label": "pool / sidebar DPS",
+       "Term": "sidebar",
+       "Seconds": 1.25,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "enemy",
+     "Group": "yours",
+     "Label": "This enemy, not Config's",
+     "Seconds": 0,
+     "Parts": [
+      {
+       "Label": "against this enemy",
+       "Term": "enemy",
+       "Seconds": 0,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "whole-hits",
+     "Group": "yours",
+     "Label": "Whole hits",
+     "Seconds": 0.15000000000000005,
+     "Parts": [
+      {
+       "Label": "overkill and wind-up",
+       "Term": "overkill",
+       "Seconds": 0.15,
+       "Track": ""
+      },
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 5.551115123125783e-17,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 1.4000000000000001,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "targets",
+     "Group": "encounter",
+     "Label": "Fewer enemies than targets per action",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "delays",
+     "Group": "settings",
+     "Label": "Delays you set",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "unsplit",
+     "Group": "not-split",
+     "Label": "Several causes at once",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    }
+   ],
+   "Splits": null,
+   "SplitCalcs": 0,
+   "SplitCoveredFraction": 1
+  },
+  "Enemy": {
+   "Added": null,
+   "CulledDamage": 0
+  },
+  "Annotations": null,
+  "Tracks": [
+   {
+    "ID": "skill:0",
+    "Group": "actions",
+    "Kind": "marks",
+    "Label": "Cobra Lash",
+    "Owned": "",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 0,
+    "RatePerSecond": 4.999999999999999
+   },
+   {
+    "ID": "alive",
+    "Group": "enemy",
+    "Kind": "steps",
+    "Label": "Alive",
+    "Owned": "",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 6,
+    "RatePerSecond": 0
+   },
+   {
+    "ID": "onslaught",
+    "Group": "constant",
+    "Kind": "intervals",
+    "Label": "Onslaught",
+    "Owned": "",
+    "Constant": true,
+    "ChanceDriven": false,
+    "UptimeFraction": 1,
+    "MaxValue": 0,
+    "RatePerSecond": 0
+   }
+  ],
+  "Overview": {
+   "StartSeconds": 0,
+   "EndSeconds": 1.4000000000000001,
+   "Columns": 60,
+   "ColumnSeconds": 0.023333333333333334,
+   "RawLimit": 48,
+   "PoolMinDamage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    0
+   ],
+   "PoolMaxDamage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000
+   ],
+   "CommittedMinDamage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    0
+   ],
+   "CommittedMaxDamage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    252000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    204000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    132000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    84000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000,
+    36000
+   ],
+   "PaceFraction": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8.571428571428571,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8.571428571428571,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8.571428571428571,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8.571428571428571,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8.571428571428571,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8.571428571428571,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8.571428571428571
+   ],
+   "DominantState": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Skills": [
+    {
+     "Skill": 0,
+     "Hits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3
+     ],
+     "Crits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "Misses": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "Tracks": [
+    {
+     "Track": "alive",
+     "CoverageFraction": null,
+     "MinValue": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      0
+     ],
+     "MaxValue": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "ElementCount": 7,
+     "Intervals": null,
+     "Steps": [
+      {
+       "TimeSeconds": 0,
+       "Value": 6
+      },
+      {
+       "TimeSeconds": 0.6000000000000001,
+       "Value": 5
+      },
+      {
+       "TimeSeconds": 0.6000000000000001,
+       "Value": 4
+      },
+      {
+       "TimeSeconds": 0.6000000000000001,
+       "Value": 3
+      },
+      {
+       "TimeSeconds": 1.4000000000000001,
+       "Value": 2
+      },
+      {
+       "TimeSeconds": 1.4000000000000001,
+       "Value": 1
+      },
+      {
+       "TimeSeconds": 1.4000000000000001,
+       "Value": 0
+      }
+     ]
+    }
+   ],
+   "HitCount": 21,
+   "HitMarks": [
+    {
+     "TimeSeconds": 0.2,
+     "Ordinal": 1,
+     "Skill": 0,
+     "Enemy": 0,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 284000
+    },
+    {
+     "TimeSeconds": 0.2,
+     "Ordinal": 1,
+     "Skill": 0,
+     "Enemy": 1,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 268000
+    },
+    {
+     "TimeSeconds": 0.2,
+     "Ordinal": 1,
+     "Skill": 0,
+     "Enemy": 2,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 252000
+    },
+    {
+     "TimeSeconds": 0.4,
+     "Ordinal": 2,
+     "Skill": 0,
+     "Enemy": 0,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 236000
+    },
+    {
+     "TimeSeconds": 0.4,
+     "Ordinal": 2,
+     "Skill": 0,
+     "Enemy": 1,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 220000
+    },
+    {
+     "TimeSeconds": 0.4,
+     "Ordinal": 2,
+     "Skill": 0,
+     "Enemy": 2,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 204000
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "Ordinal": 3,
+     "Skill": 0,
+     "Enemy": 0,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 196000
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "Ordinal": 3,
+     "Skill": 0,
+     "Enemy": 1,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 188000
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "Ordinal": 3,
+     "Skill": 0,
+     "Enemy": 2,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 180000
+    },
+    {
+     "TimeSeconds": 0.8,
+     "Ordinal": 4,
+     "Skill": 0,
+     "Enemy": 3,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 164000
+    },
+    {
+     "TimeSeconds": 0.8,
+     "Ordinal": 4,
+     "Skill": 0,
+     "Enemy": 4,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 148000
+    },
+    {
+     "TimeSeconds": 0.8,
+     "Ordinal": 4,
+     "Skill": 0,
+     "Enemy": 5,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 132000
+    },
+    {
+     "TimeSeconds": 1,
+     "Ordinal": 5,
+     "Skill": 0,
+     "Enemy": 3,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 116000
+    },
+    {
+     "TimeSeconds": 1,
+     "Ordinal": 5,
+     "Skill": 0,
+     "Enemy": 4,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 100000
+    },
+    {
+     "TimeSeconds": 1,
+     "Ordinal": 5,
+     "Skill": 0,
+     "Enemy": 5,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 84000
+    },
+    {
+     "TimeSeconds": 1.2000000000000002,
+     "Ordinal": 6,
+     "Skill": 0,
+     "Enemy": 3,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 68000
+    },
+    {
+     "TimeSeconds": 1.2000000000000002,
+     "Ordinal": 6,
+     "Skill": 0,
+     "Enemy": 4,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 52000
+    },
+    {
+     "TimeSeconds": 1.2000000000000002,
+     "Ordinal": 6,
+     "Skill": 0,
+     "Enemy": 5,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 36000
+    },
+    {
+     "TimeSeconds": 1.4000000000000001,
+     "Ordinal": 7,
+     "Skill": 0,
+     "Enemy": 3,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 24000
+    },
+    {
+     "TimeSeconds": 1.4000000000000001,
+     "Ordinal": 7,
+     "Skill": 0,
+     "Enemy": 4,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 12000
+    },
+    {
+     "TimeSeconds": 1.4000000000000001,
+     "Ordinal": 7,
+     "Skill": 0,
+     "Enemy": 5,
+     "Kind": "hit",
+     "Damage": 16000,
+     "PoolDamage": 0
+    }
+   ],
+   "PointCount": 16,
+   "Points": [
+    {
+     "TimeSeconds": 0,
+     "PoolDamage": 300000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0,
+     "PoolDamage": 300000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.2,
+     "PoolDamage": 300000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.2,
+     "PoolDamage": 252000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.4,
+     "PoolDamage": 252000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.4,
+     "PoolDamage": 204000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "PoolDamage": 204000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "PoolDamage": 180000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.8,
+     "PoolDamage": 180000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.8,
+     "PoolDamage": 132000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1,
+     "PoolDamage": 132000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1,
+     "PoolDamage": 84000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.2000000000000002,
+     "PoolDamage": 84000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.2000000000000002,
+     "PoolDamage": 36000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.4000000000000001,
+     "PoolDamage": 36000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.4000000000000001,
+     "PoolDamage": 0,
+     "PendingDamage": 0
+    }
+   ],
+   "SpanCount": 1,
+   "StateSpans": [
+    {
+     "StartSeconds": 0,
+     "EndSeconds": 1.4000000000000001,
+     "State": 0
+    }
+   ],
+   "Account": null,
+   "Ledgers": null
+  }
+ },
+ "Median": {
+  "Kind": "sampled",
+  "Seed": 952623272,
+  "Pick": "median",
+  "PercentileFraction": 0.5,
+  "Killed": true,
+  "DeadSeconds": 1.6,
+  "LethalSeconds": 1.6,
+  "EndSeconds": 1.6,
+  "PoolDamage": 300000,
+  "EndPoolDamage": 0,
+  "Actions": 8,
+  "Hits": 18,
+  "Buckets": [
+   {
+    "StartSeconds": 0,
+    "EndSeconds": 0.4,
+    "Label": "Quarter 1"
+   },
+   {
+    "StartSeconds": 0.4,
+    "EndSeconds": 0.8,
+    "Label": "Quarter 2"
+   },
+   {
+    "StartSeconds": 0.8,
+    "EndSeconds": 1.2000000000000002,
+    "Label": "Quarter 3"
+   },
+   {
+    "StartSeconds": 1.2000000000000002,
+    "EndSeconds": 1.6,
+    "Label": "Quarter 4"
+   }
+  ],
+  "Ledgers": [
+   {
+    "Enemy": 0,
+    "PoolDamage": 40000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 21835.748792270533,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 61835.74879227053,
+      "BucketDamage": [
+       61835.74879227053,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 1,
+    "PoolDamage": 40000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 6376.8115942029,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 46376.811594202896,
+      "BucketDamage": [
+       30917.874396135267,
+       15458.937198067633,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 2,
+    "PoolDamage": 40000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 6376.8115942029,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 46376.811594202896,
+      "BucketDamage": [
+       46376.811594202896,
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 3,
+    "PoolDamage": 60000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 1835.7487922705368,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 61835.74879227053,
+      "BucketDamage": [
+       0,
+       30917.874396135267,
+       30917.874396135267,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 4,
+    "PoolDamage": 60000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 1835.7487922705368,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 61835.74879227053,
+      "BucketDamage": [
+       0,
+       46376.811594202896,
+       15458.937198067633,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "Enemy": 5,
+    "PoolDamage": 60000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 1835.7487922705368,
+    "CommittedNeverDealtDamage": 0,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 61835.74879227053,
+      "BucketDamage": [
+       0,
+       15458.937198067633,
+       15458.937198067633,
+       30917.874396135267
+      ]
+     }
+    ]
+   }
+  ],
+  "Dead": {
+   "Basis": "dead",
+   "StartSeconds": 0,
+   "EndSeconds": 1.6,
+   "StartPoolDamage": 300000,
+   "EndPoolDamage": 0,
+   "AddedDamage": 0,
+   "CulledDamage": 0,
+   "OverkillDamage": 40096.61835748794,
+   "SidebarDPS": 240000,
+   "ConfigDPS": 240000,
+   "RotationDPS": 240000,
+   "States": [
+    {
+     "State": 0,
+     "Seconds": 1,
+     "Damage": 278260.8695652174,
+     "ExpectedDamage": 240000
+    },
+    {
+     "State": 1,
+     "Seconds": 0.20000000000000018,
+     "Damage": 30917.874396135267,
+     "ExpectedDamage": 32000
+    },
+    {
+     "State": 2,
+     "Seconds": 0.3999999999999999,
+     "Damage": 30917.874396135267,
+     "ExpectedDamage": 32000
+    }
+   ],
+   "Rows": [
+    {
+     "Cause": "start",
+     "Group": "start",
+     "Label": "Pool / sidebar DPS",
+     "Seconds": 1.25,
+     "Parts": [
+      {
+       "Label": "pool / sidebar DPS",
+       "Term": "sidebar",
+       "Seconds": 1.25,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "enemy",
+     "Group": "yours",
+     "Label": "This enemy, not Config's",
+     "Seconds": 0,
+     "Parts": [
+      {
+       "Label": "against this enemy",
+       "Term": "enemy",
+       "Seconds": 0,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "whole-hits",
+     "Group": "yours",
+     "Label": "Whole hits",
+     "Seconds": 0.1670692431561997,
+     "Parts": [
+      {
+       "Label": "overkill and wind-up",
+       "Term": "overkill",
+       "Seconds": 0.16706924315619975,
+       "Track": ""
+      },
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": -5.551115123125783e-17,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 1,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "targets",
+     "Group": "encounter",
+     "Label": "Fewer enemies than targets per action",
+     "Seconds": 0.3333333333333335,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.3333333333333335,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0,
+      0,
+      0.06666666666666685,
+      0.2666666666666666
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 1,
+       "EndSeconds": 1.6,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "delays",
+     "Group": "settings",
+     "Label": "Delays you set",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "unsplit",
+     "Group": "not-split",
+     "Label": "Several causes at once",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "luck",
+     "Group": "luck",
+     "Label": "Luck in this fight",
+     "Seconds": -0.15040257648953298,
+     "Parts": [
+      {
+       "Label": "dice against expected damage",
+       "Term": "luck",
+       "Seconds": -0.15040257648953298,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    }
+   ],
+   "Splits": null,
+   "SplitCalcs": 0,
+   "SplitCoveredFraction": 1
+  },
+  "Lethal": {
+   "Basis": "lethal",
+   "StartSeconds": 0,
+   "EndSeconds": 1.6,
+   "StartPoolDamage": 300000,
+   "EndPoolDamage": 0,
+   "AddedDamage": 0,
+   "CulledDamage": 0,
+   "OverkillDamage": 40096.618357487896,
+   "SidebarDPS": 240000,
+   "ConfigDPS": 240000,
+   "RotationDPS": 240000,
+   "States": [
+    {
+     "State": 0,
+     "Seconds": 1,
+     "Damage": 278260.8695652174,
+     "ExpectedDamage": 240000
+    },
+    {
+     "State": 1,
+     "Seconds": 0.20000000000000018,
+     "Damage": 30917.874396135267,
+     "ExpectedDamage": 32000
+    },
+    {
+     "State": 2,
+     "Seconds": 0.3999999999999999,
+     "Damage": 30917.874396135267,
+     "ExpectedDamage": 32000
+    }
+   ],
+   "Rows": [
+    {
+     "Cause": "start",
+     "Group": "start",
+     "Label": "Pool / sidebar DPS",
+     "Seconds": 1.25,
+     "Parts": [
+      {
+       "Label": "pool / sidebar DPS",
+       "Term": "sidebar",
+       "Seconds": 1.25,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "enemy",
+     "Group": "yours",
+     "Label": "This enemy, not Config's",
+     "Seconds": 0,
+     "Parts": [
+      {
+       "Label": "against this enemy",
+       "Term": "enemy",
+       "Seconds": 0,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "whole-hits",
+     "Group": "yours",
+     "Label": "Whole hits",
+     "Seconds": 0.1670692431561995,
+     "Parts": [
+      {
+       "Label": "overkill and wind-up",
+       "Term": "overkill",
+       "Seconds": 0.16706924315619956,
+       "Track": ""
+      },
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": -5.551115123125783e-17,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 1,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "targets",
+     "Group": "encounter",
+     "Label": "Fewer enemies than targets per action",
+     "Seconds": 0.3333333333333335,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.3333333333333335,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0,
+      0,
+      0.06666666666666685,
+      0.2666666666666666
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 1,
+       "EndSeconds": 1.6,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "delays",
+     "Group": "settings",
+     "Label": "Delays you set",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "unsplit",
+     "Group": "not-split",
+     "Label": "Several causes at once",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "luck",
+     "Group": "luck",
+     "Label": "Luck in this fight",
+     "Seconds": -0.15040257648953298,
+     "Parts": [
+      {
+       "Label": "dice against expected damage",
+       "Term": "luck",
+       "Seconds": -0.15040257648953298,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    }
+   ],
+   "Splits": null,
+   "SplitCalcs": 0,
+   "SplitCoveredFraction": 1
+  },
+  "Enemy": {
+   "Added": null,
+   "CulledDamage": 0
+  },
+  "Annotations": null,
+  "Tracks": [
+   {
+    "ID": "skill:0",
+    "Group": "actions",
+    "Kind": "marks",
+    "Label": "Cobra Lash",
+    "Owned": "",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 0,
+    "RatePerSecond": 5
+   },
+   {
+    "ID": "alive",
+    "Group": "enemy",
+    "Kind": "steps",
+    "Label": "Alive",
+    "Owned": "",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 6,
+    "RatePerSecond": 0
+   },
+   {
+    "ID": "onslaught",
+    "Group": "constant",
+    "Kind": "intervals",
+    "Label": "Onslaught",
+    "Owned": "",
+    "Constant": true,
+    "ChanceDriven": false,
+    "UptimeFraction": 1,
+    "MaxValue": 0,
+    "RatePerSecond": 0
+   }
+  ],
+  "Overview": {
+   "StartSeconds": 0,
+   "EndSeconds": 1.6,
+   "Columns": 60,
+   "ColumnSeconds": 0.02666666666666667,
+   "RawLimit": 48,
+   "PoolMinDamage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    0
+   ],
+   "PoolMaxDamage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096
+   ],
+   "CommittedMinDamage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    0
+   ],
+   "CommittedMaxDamage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    222705.31400966184,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    58164.25120772946,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    29082.12560386473,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096
+   ],
+   "PaceFraction": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    12.077294685990337,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    9.66183574879227,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    7.246376811594202,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    9.66183574879227,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4.830917874396135,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4.830917874396135,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2.4154589371980677,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2.4154589371980677
+   ],
+   "DominantState": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "Skills": [
+    {
+     "Skill": 0,
+     "Hits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+     ],
+     "Crits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "Misses": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "Tracks": [
+    {
+     "Track": "alive",
+     "CoverageFraction": null,
+     "MinValue": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0
+     ],
+     "MaxValue": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "ElementCount": 7,
+     "Intervals": null,
+     "Steps": [
+      {
+       "TimeSeconds": 0,
+       "Value": 6
+      },
+      {
+       "TimeSeconds": 0.4,
+       "Value": 5
+      },
+      {
+       "TimeSeconds": 0.4,
+       "Value": 4
+      },
+      {
+       "TimeSeconds": 0.6000000000000001,
+       "Value": 3
+      },
+      {
+       "TimeSeconds": 1,
+       "Value": 2
+      },
+      {
+       "TimeSeconds": 1.2000000000000002,
+       "Value": 1
+      },
+      {
+       "TimeSeconds": 1.6,
+       "Value": 0
+      }
+     ]
+    }
+   ],
+   "HitCount": 19,
+   "HitMarks": [
+    {
+     "TimeSeconds": 0.2,
+     "Ordinal": 1,
+     "Skill": 0,
+     "Enemy": 0,
+     "Kind": "crit",
+     "Damage": 30917.874396135267,
+     "PoolDamage": 269082.1256038647
+    },
+    {
+     "TimeSeconds": 0.2,
+     "Ordinal": 1,
+     "Skill": 0,
+     "Enemy": 1,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 253623.18840579712
+    },
+    {
+     "TimeSeconds": 0.2,
+     "Ordinal": 1,
+     "Skill": 0,
+     "Enemy": 2,
+     "Kind": "crit",
+     "Damage": 30917.874396135267,
+     "PoolDamage": 222705.31400966184
+    },
+    {
+     "TimeSeconds": 0.4,
+     "Ordinal": 2,
+     "Skill": 0,
+     "Enemy": 0,
+     "Kind": "crit",
+     "Damage": 30917.874396135267,
+     "PoolDamage": 213623.18840579712
+    },
+    {
+     "TimeSeconds": 0.4,
+     "Ordinal": 2,
+     "Skill": 0,
+     "Enemy": 1,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 198164.25120772945
+    },
+    {
+     "TimeSeconds": 0.4,
+     "Ordinal": 2,
+     "Skill": 0,
+     "Enemy": 2,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 189082.12560386473
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "Ordinal": 3,
+     "Skill": 0,
+     "Enemy": 1,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 180000
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "Ordinal": 3,
+     "Skill": 0,
+     "Enemy": 3,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 164541.06280193236
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "Ordinal": 3,
+     "Skill": 0,
+     "Enemy": 4,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 149082.12560386473
+    },
+    {
+     "TimeSeconds": 0.8,
+     "Ordinal": 4,
+     "Skill": 0,
+     "Enemy": 3,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 133623.1884057971
+    },
+    {
+     "TimeSeconds": 0.8,
+     "Ordinal": 4,
+     "Skill": 0,
+     "Enemy": 4,
+     "Kind": "crit",
+     "Damage": 30917.874396135267,
+     "PoolDamage": 102705.31400966183
+    },
+    {
+     "TimeSeconds": 0.8,
+     "Ordinal": 4,
+     "Skill": 0,
+     "Enemy": 5,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 87246.3768115942
+    },
+    {
+     "TimeSeconds": 1,
+     "Ordinal": 5,
+     "Skill": 0,
+     "Enemy": 3,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 71787.43961352656
+    },
+    {
+     "TimeSeconds": 1,
+     "Ordinal": 5,
+     "Skill": 0,
+     "Enemy": 4,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 58164.25120772946
+    },
+    {
+     "TimeSeconds": 1,
+     "Ordinal": 5,
+     "Skill": 0,
+     "Enemy": 5,
+     "Kind": "miss",
+     "Damage": 0,
+     "PoolDamage": 58164.25120772946
+    },
+    {
+     "TimeSeconds": 1.2000000000000002,
+     "Ordinal": 6,
+     "Skill": 0,
+     "Enemy": 3,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 44541.06280193236
+    },
+    {
+     "TimeSeconds": 1.2000000000000002,
+     "Ordinal": 6,
+     "Skill": 0,
+     "Enemy": 5,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 29082.12560386473
+    },
+    {
+     "TimeSeconds": 1.4000000000000001,
+     "Ordinal": 7,
+     "Skill": 0,
+     "Enemy": 5,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 13623.188405797096
+    },
+    {
+     "TimeSeconds": 1.6,
+     "Ordinal": 8,
+     "Skill": 0,
+     "Enemy": 5,
+     "Kind": "hit",
+     "Damage": 15458.937198067633,
+     "PoolDamage": 0
+    }
+   ],
+   "PointCount": 18,
+   "Points": [
+    {
+     "TimeSeconds": 0,
+     "PoolDamage": 300000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0,
+     "PoolDamage": 300000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.2,
+     "PoolDamage": 300000,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.2,
+     "PoolDamage": 222705.31400966184,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.4,
+     "PoolDamage": 222705.31400966184,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.4,
+     "PoolDamage": 189082.12560386473,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "PoolDamage": 189082.12560386473,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.6000000000000001,
+     "PoolDamage": 149082.12560386473,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.8,
+     "PoolDamage": 149082.12560386473,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 0.8,
+     "PoolDamage": 87246.3768115942,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1,
+     "PoolDamage": 87246.3768115942,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1,
+     "PoolDamage": 58164.25120772946,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.2000000000000002,
+     "PoolDamage": 58164.25120772946,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.2000000000000002,
+     "PoolDamage": 29082.12560386473,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.4000000000000001,
+     "PoolDamage": 29082.12560386473,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.4000000000000001,
+     "PoolDamage": 13623.188405797096,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.6,
+     "PoolDamage": 13623.188405797096,
+     "PendingDamage": 0
+    },
+    {
+     "TimeSeconds": 1.6,
+     "PoolDamage": 0,
+     "PendingDamage": 0
+    }
+   ],
+   "SpanCount": 3,
+   "StateSpans": [
+    {
+     "StartSeconds": 0,
+     "EndSeconds": 1,
+     "State": 0
+    },
+    {
+     "StartSeconds": 1,
+     "EndSeconds": 1.2000000000000002,
+     "State": 1
+    },
+    {
+     "StartSeconds": 1.2000000000000002,
+     "EndSeconds": 1.6,
+     "State": 2
+    }
+   ],
+   "Account": null,
+   "Ledgers": null
+  }
+ },
+ "Sampled": {
+  "Runs": 201,
+  "KilledRuns": 201,
+  "MeanSeconds": 1.5681592039800993,
+  "StdDevSeconds": 0.18868778214740006,
+  "SamplingErrorSeconds": 0.013309009990375091,
+  "Percentiles": {
+   "P5Seconds": 1.4000000000000001,
+   "P25Seconds": 1.4000000000000001,
+   "P50Seconds": 1.6,
+   "P75Seconds": 1.6,
+   "P95Seconds": 1.8
+  },
+  "MedianSeed": 952623272,
+  "FastSeed": 656770222,
+  "SlowSeed": 4120681026,
+  "Bins": [
+   {
+    "StartSeconds": 1,
+    "EndSeconds": 1.1,
+    "Runs": 1,
+    "Seed": 839617956
+   },
+   {
+    "StartSeconds": 1.1,
+    "EndSeconds": 1.2,
+    "Runs": 0,
+    "Seed": 0
+   },
+   {
+    "StartSeconds": 1.2,
+    "EndSeconds": 1.3,
+    "Runs": 6,
+    "Seed": 247911856
+   },
+   {
+    "StartSeconds": 1.3,
+    "EndSeconds": 1.4000000000000001,
+    "Runs": 0,
+    "Seed": 0
+   },
+   {
+    "StartSeconds": 1.4000000000000001,
+    "EndSeconds": 1.5,
+    "Runs": 70,
+    "Seed": 99985331
+   },
+   {
+    "StartSeconds": 1.5,
+    "EndSeconds": 1.6,
+    "Runs": 0,
+    "Seed": 0
+   },
+   {
+    "StartSeconds": 1.6,
+    "EndSeconds": 1.7000000000000002,
+    "Runs": 83,
+    "Seed": 8561464
+   },
+   {
+    "StartSeconds": 1.7000000000000002,
+    "EndSeconds": 1.8000000000000003,
+    "Runs": 31,
+    "Seed": 212990647
+   },
+   {
+    "StartSeconds": 1.8000000000000003,
+    "EndSeconds": 1.9000000000000001,
+    "Runs": 0,
+    "Seed": 0
+   },
+   {
+    "StartSeconds": 1.9000000000000001,
+    "EndSeconds": 2,
+    "Runs": 8,
+    "Seed": 304414514
+   },
+   {
+    "StartSeconds": 2,
+    "EndSeconds": 2.1000000000000005,
+    "Runs": 0,
+    "Seed": 0
+   },
+   {
+    "StartSeconds": 2.1000000000000005,
+    "EndSeconds": 2.2,
+    "Runs": 2,
+    "Seed": 1979867258
+   }
+  ],
+  "Band": {
+   "StartSeconds": 0,
+   "EndSeconds": 2.2,
+   "Columns": 60,
+   "ColumnSeconds": 0.03666666666666667,
+   "P5Damage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    238164.25120772945,
+    238164.25120772945,
+    238164.25120772945,
+    238164.25120772945,
+    238164.25120772945,
+    238164.25120772945,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    42705.31400966183,
+    42705.31400966183,
+    42705.31400966183,
+    42705.31400966183,
+    42705.31400966183,
+    42705.31400966183,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "P25Damage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    238164.25120772945,
+    238164.25120772945,
+    238164.25120772945,
+    238164.25120772945,
+    238164.25120772945,
+    238164.25120772945,
+    198164.25120772945,
+    198164.25120772945,
+    198164.25120772945,
+    198164.25120772945,
+    198164.25120772945,
+    164541.06280193236,
+    164541.06280193236,
+    164541.06280193236,
+    164541.06280193236,
+    164541.06280193236,
+    164541.06280193236,
+    118164.25120772945,
+    118164.25120772945,
+    118164.25120772945,
+    118164.25120772945,
+    118164.25120772945,
+    71787.43961352656,
+    71787.43961352656,
+    71787.43961352656,
+    71787.43961352656,
+    71787.43961352656,
+    71787.43961352656,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "P50Damage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    253623.18840579712,
+    253623.18840579712,
+    253623.18840579712,
+    253623.18840579712,
+    253623.18840579712,
+    253623.18840579712,
+    207246.3768115942,
+    207246.3768115942,
+    207246.3768115942,
+    207246.3768115942,
+    207246.3768115942,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    180000,
+    133623.1884057971,
+    133623.1884057971,
+    133623.1884057971,
+    133623.1884057971,
+    133623.1884057971,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    42705.31400966183,
+    42705.31400966183,
+    42705.31400966183,
+    42705.31400966183,
+    42705.31400966183,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    13623.188405797096,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "P75Damage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    253623.18840579712,
+    253623.18840579712,
+    253623.18840579712,
+    253623.18840579712,
+    253623.18840579712,
+    253623.18840579712,
+    213623.18840579712,
+    213623.18840579712,
+    213623.18840579712,
+    213623.18840579712,
+    213623.18840579712,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    189082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    149082.12560386473,
+    102705.31400966182,
+    102705.31400966182,
+    102705.31400966182,
+    102705.31400966182,
+    102705.31400966182,
+    102705.31400966182,
+    56328.50241545893,
+    56328.50241545893,
+    56328.50241545893,
+    56328.50241545893,
+    56328.50241545893,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "P95Damage": [
+    300000,
+    300000,
+    300000,
+    300000,
+    300000,
+    269082.1256038647,
+    269082.1256038647,
+    269082.1256038647,
+    269082.1256038647,
+    269082.1256038647,
+    269082.1256038647,
+    229082.12560386473,
+    229082.12560386473,
+    229082.12560386473,
+    229082.12560386473,
+    229082.12560386473,
+    198164.25120772945,
+    198164.25120772945,
+    198164.25120772945,
+    198164.25120772945,
+    198164.25120772945,
+    198164.25120772945,
+    164541.06280193236,
+    164541.06280193236,
+    164541.06280193236,
+    164541.06280193236,
+    164541.06280193236,
+    118164.25120772947,
+    118164.25120772947,
+    118164.25120772947,
+    118164.25120772947,
+    118164.25120772947,
+    118164.25120772947,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    87246.3768115942,
+    44541.06280193236,
+    44541.06280193236,
+    44541.06280193236,
+    44541.06280193236,
+    44541.06280193236,
+    44541.06280193236,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    27246.376811594193,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "Hits": {
+  "Exact": false,
+  "ExpectedHits": 6.25,
+  "OneShotFraction": 0,
+  "Outcomes": null
+ },
+ "Levers": {
+  "CumulativeDamage": [
+   144000,
+   192000,
+   240000,
+   288000,
+   336000
+  ],
+  "FirstHit": 3,
+  "CullSeconds": 0,
+  "CullFraction": 0,
+  "StackCaps": null,
+  "Flasks": null,
+  "OnePercentSeconds": 0,
+  "Breakpoints": null
+ },
+ "Ranged": null,
+ "Holds": null,
+ "Pack": {
+  "Count": 6,
+  "TargetsPerAction": 3,
+  "KillsPerSecond": 4.285714285714286,
+  "Kinds": [
+   {
+    "Label": "Goatman",
+    "Count": 3,
+    "PoolDamage": 40000,
+    "Hits": {
+     "Exact": true,
+     "ExpectedHits": 3.0249999999991912,
+     "OneShotFraction": 0,
+     "Outcomes": [
+      {
+       "Hits": 2,
+       "Seconds": 0.4,
+       "ProbabilityFraction": 0.224775,
+       "Condition": "most likely: crit, hit"
+      },
+      {
+       "Hits": 3,
+       "Seconds": 0.6000000000000001,
+       "ProbabilityFraction": 0.5716575,
+       "Condition": "most likely: hit, hit, hit"
+      },
+      {
+       "Hits": 4,
+       "Seconds": 0.8,
+       "ProbabilityFraction": 0.16475399999999998,
+       "Condition": "most likely: miss, hit, hit, hit"
+      },
+      {
+       "Hits": 5,
+       "Seconds": 1,
+       "ProbabilityFraction": 0.03250124999999999,
+       "Condition": "most likely: miss, hit, miss, hit, hit"
+      },
+      {
+       "Hits": 6,
+       "Seconds": 1.2000000000000002,
+       "ProbabilityFraction": 0.005379412499999996,
+       "Condition": "most likely: miss, miss, miss, hit, hit, hit"
+      },
+      {
+       "Hits": 7,
+       "Seconds": 1.4000000000000001,
+       "ProbabilityFraction": 0.0008035402499999994,
+       "Condition": "most likely: miss, miss, miss, miss, hit, hit, hit"
+      },
+      {
+       "Hits": 8,
+       "Seconds": 1.6,
+       "ProbabilityFraction": 0.00011218094999999989,
+       "Condition": "most likely: miss, miss, miss, miss, hit, hit, miss, hit"
+      },
+      {
+       "Hits": 9,
+       "Seconds": 1.8,
+       "ProbabilityFraction": 0.000014927489999999985,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, hit, hit, hit"
+      },
+      {
+       "Hits": 10,
+       "Seconds": 2,
+       "ProbabilityFraction": 0.0000019163587499999975,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, hit, hit"
+      },
+      {
+       "Hits": 11,
+       "Seconds": 2.2,
+       "ProbabilityFraction": 2.392638749999996e-7,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, hit, hit"
+      },
+      {
+       "Hits": 12,
+       "Seconds": 2.4000000000000004,
+       "ProbabilityFraction": 2.9215889999999937e-8,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, hit, hit"
+      },
+      {
+       "Hits": 13,
+       "Seconds": 2.6,
+       "ProbabilityFraction": 3.503209499999992e-9,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, hit, miss, hit"
+      },
+      {
+       "Hits": 14,
+       "Seconds": 2.8000000000000003,
+       "ProbabilityFraction": 4.1375002499999897e-10,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, miss, miss, hit, hit"
+      },
+      {
+       "Hits": 15,
+       "Seconds": 3,
+       "ProbabilityFraction": 4.824461249999986e-11,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, miss, miss, hit, miss, hit"
+      },
+      {
+       "Hits": 16,
+       "Seconds": 3.2,
+       "ProbabilityFraction": 6.280862499999982e-12,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, miss, miss, miss, miss, hit, hit, or more misses"
+      }
+     ]
+    }
+   },
+   {
+    "Label": "Goatman Shaman",
+    "Count": 3,
+    "PoolDamage": 60000,
+    "Hits": {
+     "Exact": true,
+     "ExpectedHits": 3.9906944444440158,
+     "OneShotFraction": 0,
+     "Outcomes": [
+      {
+       "Hits": 2,
+       "Seconds": 0.4,
+       "ProbabilityFraction": 0.018225,
+       "Condition": "most likely: crit, crit"
+      },
+      {
+       "Hits": 3,
+       "Seconds": 0.6000000000000001,
+       "ProbabilityFraction": 0.26854537500000003,
+       "Condition": "most likely: crit, hit, hit"
+      },
+      {
+       "Hits": 4,
+       "Seconds": 0.8,
+       "ProbabilityFraction": 0.482944275,
+       "Condition": "most likely: hit, hit, hit, hit"
+      },
+      {
+       "Hits": 5,
+       "Seconds": 1,
+       "ProbabilityFraction": 0.17713788749999998,
+       "Condition": "most likely: miss, hit, hit, hit, hit"
+      },
+      {
+       "Hits": 6,
+       "Seconds": 1.2000000000000002,
+       "ProbabilityFraction": 0.042950857499999995,
+       "Condition": "most likely: miss, hit, miss, hit, hit, hit"
+      },
+      {
+       "Hits": 7,
+       "Seconds": 1.4000000000000001,
+       "ProbabilityFraction": 0.008456992312499996,
+       "Condition": "most likely: miss, miss, miss, hit, hit, hit, hit"
+      },
+      {
+       "Hits": 8,
+       "Seconds": 1.6,
+       "ProbabilityFraction": 0.001466002597499999,
+       "Condition": "most likely: miss, miss, miss, hit, hit, hit, miss, hit"
+      },
+      {
+       "Hits": 9,
+       "Seconds": 1.8,
+       "ProbabilityFraction": 0.0002330711414999998,
+       "Condition": "most likely: miss, miss, miss, hit, hit, hit, miss, miss, hit"
+      },
+      {
+       "Hits": 10,
+       "Seconds": 2,
+       "ProbabilityFraction": 0.00003480118424999996,
+       "Condition": "most likely: miss, miss, miss, hit, hit, hit, miss, miss, miss, hit"
+      },
+      {
+       "Hits": 11,
+       "Seconds": 2.2,
+       "ProbabilityFraction": 0.000004954516368749993,
+       "Condition": "most likely: miss, miss, miss, hit, hit, hit, miss, miss, miss, miss, hit"
+      },
+      {
+       "Hits": 12,
+       "Seconds": 2.4000000000000004,
+       "ProbabilityFraction": 6.794197987499987e-7,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, hit, hit, hit"
+      },
+      {
+       "Hits": 13,
+       "Seconds": 2.6,
+       "ProbabilityFraction": 9.039456022499983e-8,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, hit, hit, hit"
+      },
+      {
+       "Hits": 14,
+       "Seconds": 2.8000000000000003,
+       "ProbabilityFraction": 1.1730583214999975e-8,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, hit, miss, hit, hit"
+      },
+      {
+       "Hits": 15,
+       "Seconds": 3,
+       "ProbabilityFraction": 1.4907872306249966e-9,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, miss, miss, hit, hit, hit"
+      },
+      {
+       "Hits": 16,
+       "Seconds": 3.2,
+       "ProbabilityFraction": 1.8611616037499952e-10,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, miss, miss, hit, miss, hit, hit"
+      },
+      {
+       "Hits": 17,
+       "Seconds": 3.4000000000000004,
+       "ProbabilityFraction": 2.2882107149999935e-11,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, miss, miss, hit, miss, hit, miss, hit"
+      },
+      {
+       "Hits": 18,
+       "Seconds": 3.6,
+       "ProbabilityFraction": 3.1535618499999903e-12,
+       "Condition": "most likely: miss, miss, miss, miss, miss, miss, miss, hit, miss, miss, miss, miss, hit, miss, hit, miss, miss, hit, or more misses"
+      }
+     ]
+    }
+   }
+  ],
+  "Enemies": [
+   {
+    "Kind": 0,
+    "LethalSeconds": 0.6000000000000001,
+    "DeadSeconds": 0.6000000000000001
+   },
+   {
+    "Kind": 0,
+    "LethalSeconds": 0.6000000000000001,
+    "DeadSeconds": 0.6000000000000001
+   },
+   {
+    "Kind": 0,
+    "LethalSeconds": 0.6000000000000001,
+    "DeadSeconds": 0.6000000000000001
+   },
+   {
+    "Kind": 1,
+    "LethalSeconds": 1.4000000000000001,
+    "DeadSeconds": 1.4000000000000001
+   },
+   {
+    "Kind": 1,
+    "LethalSeconds": 1.4000000000000001,
+    "DeadSeconds": 1.4000000000000001
+   },
+   {
+    "Kind": 1,
+    "LethalSeconds": 1.4000000000000001,
+    "DeadSeconds": 1.4000000000000001
+   }
+  ],
+  "Alive": [
+   {
+    "TimeSeconds": 0,
+    "Value": 6
+   },
+   {
+    "TimeSeconds": 0.6000000000000001,
+    "Value": 5
+   },
+   {
+    "TimeSeconds": 0.6000000000000001,
+    "Value": 4
+   },
+   {
+    "TimeSeconds": 0.6000000000000001,
+    "Value": 3
+   },
+   {
+    "TimeSeconds": 1.4000000000000001,
+    "Value": 2
+   },
+   {
+    "TimeSeconds": 1.4000000000000001,
+    "Value": 1
+   },
+   {
+    "TimeSeconds": 1.4000000000000001,
+    "Value": 0
+   }
+  ]
+ },
+ "Map": null
+}

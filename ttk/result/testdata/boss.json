@@ -1,0 +1,7150 @@
+{
+ "Schema": 1,
+ "Fingerprint": {
+  "Build": "toy-build",
+  "Encounter": "boss",
+  "Enemy": "Uber Elder (toy)",
+  "Data": "3.30",
+  "Engine": "toy"
+ },
+ "Encounter": {
+  "Name": "Uber Elder (toy)",
+  "Kind": "boss",
+  "AreaLevel": 85,
+  "Start": "cold",
+  "MonsterMods": 1,
+  "Tags": [
+   "70% less taken"
+  ],
+  "Settings": null
+ },
+ "Status": {
+  "Outcome": "killed",
+  "Reason": "",
+  "Phases": [
+   "averaged",
+   "sampled",
+   "split",
+   "ranged",
+   "holds"
+  ],
+  "CapSeconds": 600
+ },
+ "Spread": "histogram",
+ "Reference": {
+  "SidebarDPS": 1100000,
+  "SidebarLabel": "Full DPS",
+  "ConfigDPS": 1000000,
+  "RotationDPS": 1000000,
+  "SharedActionTime": false
+ },
+ "Rotation": [
+  {
+   "Skill": "Cobra Lash",
+   "SkillGroup": 1,
+   "CooldownSeconds": 0
+  }
+ ],
+ "States": [
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 0
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 666666.6666666667
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 1
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 703703.7037037038
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 2
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 740740.7407407408
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 3
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 777777.7777777779
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 4
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 814814.814814815
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 5
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 851851.8518518518
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 6
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 888888.8888888888
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 7
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 925925.9259259258
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 8
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 962962.9629629629
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 9
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 1000000
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 9
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 8
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 7
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 1
+    },
+    {
+     "Owned": "poison",
+     "Value": 6
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 80971.65991902835,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 5
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 4
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 3
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 2
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 1
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 0
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 500000
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 1
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 527777.7777777779
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 2
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 555555.5555555556
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 3
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 583333.3333333334
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 4
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 611111.1111111111
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 5
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 638888.8888888889
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 6
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 666666.6666666667
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 7
+    },
+    {
+     "Owned": "immune",
+     "Value": 0
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 694444.4444444444
+   }
+  },
+  {
+   "Signature": [
+    {
+     "Owned": "flask",
+     "Value": 0
+    },
+    {
+     "Owned": "poison",
+     "Value": 0
+    },
+    {
+     "Owned": "immune",
+     "Value": 1
+    }
+   ],
+   "Calc": {
+    "HitDamage": 60728.74493927126,
+    "CritChanceFraction": 0.3,
+    "HitChanceFraction": 0.95,
+    "DPS": 0
+   }
+  }
+ ],
+ "Owned": [
+  {
+   "ID": "flask",
+   "Label": "Flask uptime",
+   "Simulated": true,
+   "ConfigOption": "conditionUsingFlask",
+   "ConfigValue": "yes",
+   "Track": "flask"
+  },
+  {
+   "ID": "poison",
+   "Label": "Poison stacks",
+   "Simulated": true,
+   "ConfigOption": "multiplierPoisonOnEnemy",
+   "ConfigValue": "9",
+   "Track": "poison"
+  },
+  {
+   "ID": "life-band",
+   "Label": "Enemy on low life",
+   "Simulated": false,
+   "ConfigOption": "conditionEnemyLowLife",
+   "ConfigValue": "no",
+   "Track": ""
+  },
+  {
+   "ID": "power-charges",
+   "Label": "Power charges",
+   "Simulated": false,
+   "ConfigOption": "usePowerCharges",
+   "ConfigValue": "yes",
+   "Track": ""
+  }
+ ],
+ "Assumed": [
+  {
+   "Label": "Enemy is shocked",
+   "ConfigOption": "conditionEnemyShocked",
+   "Value": "yes"
+  },
+  {
+   "Label": "Shock effect",
+   "ConfigOption": "conditionShockEffect",
+   "Value": "15%"
+  },
+  {
+   "Label": "Onslaught",
+   "ConfigOption": "buffOnslaught",
+   "Value": "yes"
+  }
+ ],
+ "Averaged": {
+  "Kind": "averaged",
+  "Seed": 0,
+  "Pick": "",
+  "PercentileFraction": 0,
+  "Killed": true,
+  "DeadSeconds": 8.25,
+  "LethalSeconds": 7.949999999999999,
+  "EndSeconds": 8.25,
+  "PoolDamage": 6000000,
+  "EndPoolDamage": 0,
+  "Actions": 55,
+  "Hits": 55,
+  "Buckets": [
+   {
+    "StartSeconds": 0,
+    "EndSeconds": 3.3,
+    "Label": "Phase 1"
+   },
+   {
+    "StartSeconds": 3.3,
+    "EndSeconds": 8.25,
+    "Label": "Phase 2"
+   }
+  ],
+  "Ledgers": [
+   {
+    "Enemy": 0,
+    "PoolDamage": 6000000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 49999.999999999476,
+    "CommittedNeverDealtDamage": 549999.9999999999,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 4400000,
+      "BucketDamage": [
+       2200000,
+       2200000
+      ]
+     },
+     {
+      "Source": "Poison",
+      "Damage": 1650000,
+      "BucketDamage": [
+       825000.0000000002,
+       825000
+      ]
+     }
+    ]
+   }
+  ],
+  "Dead": {
+   "Basis": "dead",
+   "StartSeconds": 0,
+   "EndSeconds": 8.25,
+   "StartPoolDamage": 6000000,
+   "EndPoolDamage": 0,
+   "AddedDamage": 0,
+   "CulledDamage": 0,
+   "OverkillDamage": 49999.999999999476,
+   "SidebarDPS": 1100000,
+   "ConfigDPS": 1000000,
+   "RotationDPS": 1000000,
+   "States": [
+    {
+     "State": 0,
+     "Seconds": 0.15,
+     "Damage": 100000,
+     "ExpectedDamage": 100000
+    },
+    {
+     "State": 1,
+     "Seconds": 0.15,
+     "Damage": 105000,
+     "ExpectedDamage": 105000
+    },
+    {
+     "State": 2,
+     "Seconds": 0.14999999999999997,
+     "Damage": 110000,
+     "ExpectedDamage": 110000
+    },
+    {
+     "State": 3,
+     "Seconds": 0.15000000000000002,
+     "Damage": 115000,
+     "ExpectedDamage": 115000
+    },
+    {
+     "State": 4,
+     "Seconds": 0.15000000000000002,
+     "Damage": 120000,
+     "ExpectedDamage": 120000
+    },
+    {
+     "State": 5,
+     "Seconds": 0.1499999999999999,
+     "Damage": 124999.99999999999,
+     "ExpectedDamage": 124999.99999999999
+    },
+    {
+     "State": 6,
+     "Seconds": 0.15000000000000013,
+     "Damage": 130000.00000000003,
+     "ExpectedDamage": 130000.00000000003
+    },
+    {
+     "State": 7,
+     "Seconds": 0.1499999999999999,
+     "Damage": 135000,
+     "ExpectedDamage": 135000
+    },
+    {
+     "State": 8,
+     "Seconds": 0.30000000000000027,
+     "Damage": 270000.00000000006,
+     "ExpectedDamage": 270000.00000000006
+    },
+    {
+     "State": 9,
+     "Seconds": 4.2,
+     "Damage": 4135000,
+     "ExpectedDamage": 4135000
+    },
+    {
+     "State": 10,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 11,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 12,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 13,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 14,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 15,
+     "Seconds": 0.14999999999999947,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 16,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 17,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 18,
+     "Seconds": 0.14999999999999947,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 19,
+     "Seconds": 0.15000000000000036,
+     "Damage": 75000,
+     "ExpectedDamage": 75000
+    },
+    {
+     "State": 20,
+     "Seconds": 0.15000000000000036,
+     "Damage": 78750.00000000001,
+     "ExpectedDamage": 78750.00000000001
+    },
+    {
+     "State": 21,
+     "Seconds": 0.14999999999999947,
+     "Damage": 82499.99999999997,
+     "ExpectedDamage": 82499.99999999997
+    },
+    {
+     "State": 22,
+     "Seconds": 0.15000000000000036,
+     "Damage": 86250.00000000003,
+     "ExpectedDamage": 86250.00000000003
+    },
+    {
+     "State": 23,
+     "Seconds": 0.14999999999999947,
+     "Damage": 89999.99999999994,
+     "ExpectedDamage": 89999.99999999994
+    },
+    {
+     "State": 24,
+     "Seconds": 0.15000000000000036,
+     "Damage": 93750.00000000004,
+     "ExpectedDamage": 93750.00000000004
+    },
+    {
+     "State": 25,
+     "Seconds": 0.15000000000000036,
+     "Damage": 97500.00000000006,
+     "ExpectedDamage": 97500.00000000006
+    },
+    {
+     "State": 26,
+     "Seconds": 0.14999999999999947,
+     "Damage": 101249.99999999991,
+     "ExpectedDamage": 101249.99999999991
+    }
+   ],
+   "Rows": [
+    {
+     "Cause": "start",
+     "Group": "start",
+     "Label": "Pool / sidebar DPS",
+     "Seconds": 5.454545454545454,
+     "Parts": [
+      {
+       "Label": "pool / sidebar DPS",
+       "Term": "sidebar",
+       "Seconds": 5.454545454545454,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "enemy",
+     "Group": "yours",
+     "Label": "This enemy, not Config's",
+     "Seconds": 0.5454545454545459,
+     "Parts": [
+      {
+       "Label": "against this enemy",
+       "Term": "enemy",
+       "Seconds": 0.5454545454545459,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "stacks",
+     "Group": "yours",
+     "Label": "Stacks build up",
+     "Seconds": 0.5078582851356471,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.5078582851356471,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0.2699999999999999,
+      0.23785828513564725
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 1.3499999999999999,
+       "Reason": "not-built-yet"
+      },
+      {
+       "StartSeconds": 4.6499999999999995,
+       "EndSeconds": 6,
+       "Reason": "reset-by-phase"
+      }
+     ],
+     "Repeats": 2
+    },
+    {
+     "Cause": "flask",
+     "Group": "yours",
+     "Label": "Flask and buff downtime",
+     "Seconds": 0.27714171486435324,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.27714171486435324,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0,
+      0.27714171486435324
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 4.6499999999999995,
+       "EndSeconds": 5.85,
+       "Reason": "expired"
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "whole-hits",
+     "Group": "yours",
+     "Label": "Whole hits",
+     "Seconds": 0.1149999999999995,
+     "Parts": [
+      {
+       "Label": "overkill and wind-up",
+       "Term": "overkill",
+       "Seconds": 0.049999999999999475,
+       "Track": ""
+      },
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.06500000000000003,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": [
+      {
+       "StartSeconds": 1.3499999999999999,
+       "EndSeconds": 3.3,
+       "Reason": ""
+      },
+      {
+       "StartSeconds": 6,
+       "EndSeconds": 8.25,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 2
+    },
+    {
+     "Cause": "immune",
+     "Group": "encounter",
+     "Label": "Immune and guarded windows",
+     "Seconds": 1.3499999999999996,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 1.3499999999999996,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0,
+      1.3499999999999996
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 3.3,
+       "EndSeconds": 4.6499999999999995,
+       "Reason": "immune"
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "delays",
+     "Group": "settings",
+     "Label": "Delays you set",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "unsplit",
+     "Group": "not-split",
+     "Label": "Several causes at once",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    }
+   ],
+   "Splits": [
+    {
+     "State": 19,
+     "DeficitSeconds": 0.07500000000000036,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.4150374992788438
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.5,
+       "ShareFraction": 0.5849625007211562
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 20,
+     "DeficitSeconds": 0.07125000000000034,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.45015035797951863
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.4210526315789473,
+       "ShareFraction": 0.5498496420204815
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 21,
+     "DeficitSeconds": 0.06749999999999949,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.4894327987173495
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.3499999999999999,
+       "ShareFraction": 0.5105672012826505
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 22,
+     "DeficitSeconds": 0.06375000000000032,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.5337364381043647
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.2857142857142856,
+       "ShareFraction": 0.4662635618956353
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 23,
+     "DeficitSeconds": 0.059999999999999526,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.5841539264451463
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.227272727272727,
+       "ShareFraction": 0.41584607355485376
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 24,
+     "DeficitSeconds": 0.056250000000000314,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.6421120487038956
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.173913043478261,
+       "ShareFraction": 0.3578879512961044
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 25,
+     "DeficitSeconds": 0.052500000000000296,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.7095112913514547
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.125,
+       "ShareFraction": 0.2904887086485452
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 26,
+     "DeficitSeconds": 0.04874999999999956,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.7889414655911927
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.08,
+       "ShareFraction": 0.21105853440880734
+      }
+     ],
+     "Unstable": false
+    }
+   ],
+   "SplitCalcs": 16,
+   "SplitCoveredFraction": 1
+  },
+  "Lethal": {
+   "Basis": "lethal",
+   "StartSeconds": 0,
+   "EndSeconds": 7.949999999999999,
+   "StartPoolDamage": 6000000,
+   "EndPoolDamage": 0,
+   "AddedDamage": 0,
+   "CulledDamage": 0,
+   "OverkillDamage": 300000,
+   "SidebarDPS": 1100000,
+   "ConfigDPS": 1000000,
+   "RotationDPS": 1000000,
+   "States": [
+    {
+     "State": 0,
+     "Seconds": 0.15,
+     "Damage": 150000,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 1,
+     "Seconds": 0.15,
+     "Damage": 150000,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 2,
+     "Seconds": 0.14999999999999997,
+     "Damage": 150000,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 3,
+     "Seconds": 0.15000000000000002,
+     "Damage": 150000,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 4,
+     "Seconds": 0.15000000000000002,
+     "Damage": 150000,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 5,
+     "Seconds": 0.1499999999999999,
+     "Damage": 150000,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 6,
+     "Seconds": 0.15000000000000013,
+     "Damage": 150000,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 7,
+     "Seconds": 0.1499999999999999,
+     "Damage": 150000,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 8,
+     "Seconds": 0.30000000000000027,
+     "Damage": 300000,
+     "ExpectedDamage": 300000
+    },
+    {
+     "State": 9,
+     "Seconds": 3.8999999999999995,
+     "Damage": 3900000,
+     "ExpectedDamage": 3900000
+    },
+    {
+     "State": 10,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 11,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 12,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 13,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 14,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 15,
+     "Seconds": 0.14999999999999947,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 16,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 17,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 18,
+     "Seconds": 0.14999999999999947,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 19,
+     "Seconds": 0.15000000000000036,
+     "Damage": 112500,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 20,
+     "Seconds": 0.15000000000000036,
+     "Damage": 112500,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 21,
+     "Seconds": 0.14999999999999947,
+     "Damage": 112500,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 22,
+     "Seconds": 0.15000000000000036,
+     "Damage": 112500,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 23,
+     "Seconds": 0.14999999999999947,
+     "Damage": 112500,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 24,
+     "Seconds": 0.15000000000000036,
+     "Damage": 112500,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 25,
+     "Seconds": 0.15000000000000036,
+     "Damage": 112500,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 26,
+     "Seconds": 0.14999999999999947,
+     "Damage": 112500,
+     "ExpectedDamage": 112500
+    }
+   ],
+   "Rows": [
+    {
+     "Cause": "start",
+     "Group": "start",
+     "Label": "Pool / sidebar DPS",
+     "Seconds": 5.454545454545454,
+     "Parts": [
+      {
+       "Label": "pool / sidebar DPS",
+       "Term": "sidebar",
+       "Seconds": 5.454545454545454,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "enemy",
+     "Group": "yours",
+     "Label": "This enemy, not Config's",
+     "Seconds": 0.5454545454545459,
+     "Parts": [
+      {
+       "Label": "against this enemy",
+       "Term": "enemy",
+       "Seconds": 0.5454545454545459,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "stacks",
+     "Group": "yours",
+     "Label": "Stacks build up",
+     "Seconds": 0.12700965651855925,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.12700965651855925,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      -8.326672684688674e-17,
+      0.12700965651855933
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 1.3499999999999999,
+       "Reason": "not-built-yet"
+      },
+      {
+       "StartSeconds": 4.6499999999999995,
+       "EndSeconds": 6,
+       "Reason": "reset-by-phase"
+      }
+     ],
+     "Repeats": 2
+    },
+    {
+     "Cause": "flask",
+     "Group": "yours",
+     "Label": "Flask and buff downtime",
+     "Seconds": 0.17299034348144118,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.17299034348144118,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0,
+      0.17299034348144118
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 4.6499999999999995,
+       "EndSeconds": 5.85,
+       "Reason": "expired"
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "whole-hits",
+     "Group": "yours",
+     "Label": "Whole hits",
+     "Seconds": 0.2999999999999994,
+     "Parts": [
+      {
+       "Label": "overkill and wind-up",
+       "Term": "overkill",
+       "Seconds": 0.3,
+       "Track": ""
+      },
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": -6.106226635438361e-16,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": [
+      {
+       "StartSeconds": 1.3499999999999999,
+       "EndSeconds": 3.3,
+       "Reason": ""
+      },
+      {
+       "StartSeconds": 6,
+       "EndSeconds": 7.949999999999999,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 2
+    },
+    {
+     "Cause": "immune",
+     "Group": "encounter",
+     "Label": "Immune and guarded windows",
+     "Seconds": 1.3499999999999996,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 1.3499999999999996,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0,
+      1.3499999999999996
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 3.3,
+       "EndSeconds": 4.6499999999999995,
+       "Reason": "immune"
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "delays",
+     "Group": "settings",
+     "Label": "Delays you set",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "unsplit",
+     "Group": "not-split",
+     "Label": "Several causes at once",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    }
+   ],
+   "Splits": [
+    {
+     "State": 19,
+     "DeficitSeconds": 0.03750000000000035,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.4150374992788438
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.5,
+       "ShareFraction": 0.5849625007211562
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 20,
+     "DeficitSeconds": 0.03750000000000035,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.45015035797951863
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.4210526315789473,
+       "ShareFraction": 0.5498496420204815
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 21,
+     "DeficitSeconds": 0.037499999999999464,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.4894327987173495
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.3499999999999999,
+       "ShareFraction": 0.5105672012826505
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 22,
+     "DeficitSeconds": 0.03750000000000035,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.5337364381043647
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.2857142857142856,
+       "ShareFraction": 0.4662635618956353
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 23,
+     "DeficitSeconds": 0.037499999999999464,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.5841539264451463
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.227272727272727,
+       "ShareFraction": 0.41584607355485376
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 24,
+     "DeficitSeconds": 0.03750000000000035,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.6421120487038956
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.173913043478261,
+       "ShareFraction": 0.3578879512961044
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 25,
+     "DeficitSeconds": 0.03750000000000035,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.7095112913514547
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.125,
+       "ShareFraction": 0.2904887086485452
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 26,
+     "DeficitSeconds": 0.037499999999999464,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.7889414655911927
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.08,
+       "ShareFraction": 0.21105853440880734
+      }
+     ],
+     "Unstable": false
+    }
+   ],
+   "SplitCalcs": 16,
+   "SplitCoveredFraction": 1
+  },
+  "Enemy": {
+   "Added": null,
+   "CulledDamage": 0
+  },
+  "Annotations": [
+   {
+    "Kind": "phase",
+    "Label": "Phase 1",
+    "StartSeconds": 0,
+    "EndSeconds": 3.3,
+    "LevelFraction": 0,
+    "Source": "boss sheet: phase 2 at 50% life"
+   },
+   {
+    "Kind": "immune",
+    "Label": "Immune",
+    "StartSeconds": 3.3,
+    "EndSeconds": 4.8,
+    "LevelFraction": 0,
+    "Source": "boss sheet: immune during the phase change"
+   },
+   {
+    "Kind": "phase",
+    "Label": "Phase 2",
+    "StartSeconds": 3.3,
+    "EndSeconds": 8.25,
+    "LevelFraction": 0,
+    "Source": "boss sheet"
+   }
+  ],
+  "Tracks": [
+   {
+    "ID": "skill:0",
+    "Group": "actions",
+    "Kind": "marks",
+    "Label": "Cobra Lash",
+    "Owned": "",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 0,
+    "RatePerSecond": 6.666666666666667
+   },
+   {
+    "ID": "flask",
+    "Group": "buffs",
+    "Kind": "intervals",
+    "Label": "Bottled Faith",
+    "Owned": "flask",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0.7575757575757576,
+    "MaxValue": 0,
+    "RatePerSecond": 0
+   },
+   {
+    "ID": "poison",
+    "Group": "stacks",
+    "Kind": "steps",
+    "Label": "Poison",
+    "Owned": "poison",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 10,
+    "RatePerSecond": 0
+   },
+   {
+    "ID": "phase",
+    "Group": "enemy",
+    "Kind": "intervals",
+    "Label": "Phase",
+    "Owned": "",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 0,
+    "RatePerSecond": 0
+   },
+   {
+    "ID": "onslaught",
+    "Group": "constant",
+    "Kind": "intervals",
+    "Label": "Onslaught",
+    "Owned": "",
+    "Constant": true,
+    "ChanceDriven": false,
+    "UptimeFraction": 1,
+    "MaxValue": 0,
+    "RatePerSecond": 0
+   }
+  ],
+  "Overview": {
+   "StartSeconds": 0,
+   "EndSeconds": 8.25,
+   "Columns": 120,
+   "ColumnSeconds": 0.06875,
+   "RawLimit": 48,
+   "PoolMinDamage": [
+    6000000,
+    6000000,
+    5898125,
+    5895833.333333333,
+    5792083.333333333,
+    5787500,
+    5681875,
+    5675000,
+    5567500,
+    5558333.333333333,
+    5448958.333333333,
+    5437500,
+    5426041.666666667,
+    5312500,
+    5298750,
+    5183333.333333333,
+    5167291.666666667,
+    5050000,
+    5031666.666666667,
+    4912500,
+    4891875,
+    4770833.333333333,
+    4747916.666666667,
+    4625000,
+    4602083.333333333,
+    4579166.666666667,
+    4456250,
+    4433333.333333333,
+    4310416.666666667,
+    4287500,
+    4164583.3333333335,
+    4141666.6666666665,
+    4018750,
+    3995833.333333333,
+    3872916.6666666665,
+    3850000,
+    3827083.333333333,
+    3704166.6666666665,
+    3681250,
+    3558333.333333333,
+    3535416.6666666665,
+    3412500,
+    3389583.333333333,
+    3266666.6666666665,
+    3243750,
+    3120833.3333333335,
+    3097916.6666666665,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2899687.5,
+    2897968.75,
+    2821250,
+    2817812.5,
+    2814375,
+    2734531.25,
+    2729375,
+    2648125,
+    2641250,
+    2558593.75,
+    2550000,
+    2465937.5,
+    2455625,
+    2370156.25,
+    2358125,
+    2346093.75,
+    2257500,
+    2243750,
+    2128333.333333333,
+    2112291.6666666665,
+    1994999.9999999995,
+    1976666.6666666665,
+    1858125,
+    1839218.7499999998,
+    1720208.3333333333,
+    1700729.1666666665,
+    1581250,
+    1561197.9166666667,
+    1541145.8333333333,
+    1420625.0000000002,
+    1400000,
+    1279010.4166666667,
+    1257812.5000000002,
+    1136354.166666667,
+    1114583.3333333337,
+    992656.2500000002,
+    970312.5000000003,
+    847916.6666666671,
+    825000.0000000002,
+    802083.3333333337,
+    679166.6666666669,
+    656250.0000000003,
+    533333.3333333335,
+    510416.666666667,
+    387500.0000000004,
+    364583.33333333355,
+    241666.666666667,
+    218750.00000000017,
+    95833.33333333362,
+    72916.66666666706,
+    0
+   ],
+   "PoolMaxDamage": [
+    6000000,
+    6000000,
+    6000000,
+    5898125,
+    5895833.333333333,
+    5792083.333333333,
+    5787500,
+    5681875,
+    5675000,
+    5567500,
+    5558333.333333333,
+    5448958.333333333,
+    5437500,
+    5426041.666666667,
+    5312500,
+    5298750,
+    5183333.333333333,
+    5167291.666666667,
+    5050000,
+    5031666.666666667,
+    4912500,
+    4891875,
+    4770833.333333333,
+    4747916.666666667,
+    4625000,
+    4602083.333333333,
+    4579166.666666667,
+    4456250,
+    4433333.333333333,
+    4310416.666666667,
+    4287500,
+    4164583.3333333335,
+    4141666.6666666665,
+    4018750,
+    3995833.333333333,
+    3872916.6666666665,
+    3850000,
+    3827083.333333333,
+    3704166.6666666665,
+    3681250,
+    3558333.333333333,
+    3535416.6666666665,
+    3412500,
+    3389583.333333333,
+    3266666.6666666665,
+    3243750,
+    3120833.3333333335,
+    3097916.6666666665,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2975000,
+    2899687.5,
+    2897968.75,
+    2896250,
+    2817812.5,
+    2814375,
+    2734531.25,
+    2729375,
+    2648125,
+    2641250,
+    2558593.75,
+    2550000,
+    2465937.5,
+    2455625,
+    2370156.25,
+    2358125,
+    2346093.75,
+    2257500,
+    2243750,
+    2128333.333333333,
+    2112291.6666666665,
+    1994999.9999999995,
+    1976666.6666666665,
+    1858125,
+    1839218.7499999998,
+    1720208.3333333333,
+    1700729.1666666665,
+    1581250,
+    1561197.9166666667,
+    1541145.8333333333,
+    1420625.0000000002,
+    1400000,
+    1279010.4166666667,
+    1257812.5000000002,
+    1136354.166666667,
+    1114583.3333333337,
+    992656.2500000002,
+    970312.5000000003,
+    847916.6666666671,
+    825000.0000000002,
+    802083.3333333337,
+    679166.6666666669,
+    656250.0000000003,
+    533333.3333333335,
+    510416.666666667,
+    387500.0000000004,
+    364583.33333333355,
+    241666.666666667,
+    218750.00000000017,
+    95833.33333333362,
+    72916.66666666706
+   ],
+   "CommittedMinDamage": [
+    6000000,
+    6000000,
+    5850000,
+    5850000,
+    5700000,
+    5700000,
+    5550000,
+    5550000,
+    5400000,
+    5400000,
+    5250000,
+    5250000,
+    5250000,
+    5100000,
+    5100000,
+    4950000,
+    4950000,
+    4800000,
+    4800000,
+    4650000,
+    4650000,
+    4500000,
+    4500000,
+    4350000,
+    4350000,
+    4350000,
+    4200000,
+    4200000,
+    4050000,
+    4050000,
+    3900000,
+    3900000,
+    3750000,
+    3750000,
+    3600000,
+    3600000,
+    3600000,
+    3450000,
+    3450000,
+    3300000,
+    3300000,
+    3150000,
+    3150000,
+    3000000,
+    3000000,
+    2850000,
+    2850000,
+    2700000,
+    2700000,
+    2722916.666666667,
+    2745833.3333333335,
+    2766875,
+    2787500,
+    2806666.666666667,
+    2825000,
+    2842291.666666667,
+    2858333.3333333335,
+    2873750,
+    2887500,
+    2901041.666666667,
+    2912500,
+    2923958.3333333335,
+    2933333.3333333335,
+    2942500,
+    2950000,
+    2956875,
+    2962500,
+    2967083.3333333335,
+    2970833.3333333335,
+    2862500,
+    2862500,
+    2750000,
+    2750000,
+    2750000,
+    2637500,
+    2637500,
+    2525000,
+    2525000,
+    2412500,
+    2412500,
+    2300000,
+    2300000,
+    2187500,
+    2187500,
+    2187500,
+    2075000,
+    2075000,
+    1925000,
+    1925000,
+    1775000,
+    1775000,
+    1625000,
+    1625000,
+    1475000,
+    1475000,
+    1325000.0000000002,
+    1325000.0000000002,
+    1325000.0000000002,
+    1175000.0000000002,
+    1175000.0000000002,
+    1025000.0000000003,
+    1025000.0000000003,
+    875000.0000000005,
+    875000.0000000005,
+    725000.0000000006,
+    725000.0000000006,
+    575000.0000000006,
+    575000.0000000006,
+    575000.0000000006,
+    425000.0000000006,
+    425000.0000000006,
+    275000.00000000064,
+    275000.0000000006,
+    125000.00000000058,
+    125000.0000000006,
+    -24999.99999999936,
+    -24999.99999999936,
+    -174999.99999999936,
+    -174999.9999999994,
+    -174999.9999999994
+   ],
+   "CommittedMaxDamage": [
+    6000000,
+    6000000,
+    6000000,
+    5850000,
+    5850000,
+    5700000,
+    5700000,
+    5550000,
+    5550000,
+    5400000,
+    5400000,
+    5250000,
+    5250000,
+    5250000,
+    5100000,
+    5100000,
+    4950000,
+    4950000,
+    4800000,
+    4800000,
+    4650000,
+    4650000,
+    4500000,
+    4500000,
+    4350000,
+    4350000,
+    4350000,
+    4200000,
+    4200000,
+    4050000,
+    4050000,
+    3900000,
+    3900000,
+    3750000,
+    3750000,
+    3600000,
+    3600000,
+    3600000,
+    3450000,
+    3450000,
+    3300000,
+    3300000,
+    3150000,
+    3150000,
+    3000000,
+    3000000,
+    2850000,
+    2850000,
+    2722916.666666667,
+    2745833.3333333335,
+    2766875,
+    2787500,
+    2806666.666666667,
+    2825000,
+    2842291.666666667,
+    2858333.3333333335,
+    2873750,
+    2887500,
+    2901041.666666667,
+    2912500,
+    2923958.3333333335,
+    2933333.3333333335,
+    2942500,
+    2950000,
+    2956875,
+    2962500,
+    2967083.3333333335,
+    2970833.3333333335,
+    2973125,
+    2975000,
+    2862500,
+    2862500,
+    2862500,
+    2750000,
+    2750000,
+    2637500,
+    2637500,
+    2525000,
+    2525000,
+    2412500,
+    2412500,
+    2300000,
+    2300000,
+    2187500,
+    2187500,
+    2187500,
+    2075000,
+    2075000,
+    1925000,
+    1925000,
+    1775000,
+    1775000,
+    1625000,
+    1625000,
+    1475000.0000000002,
+    1475000.0000000002,
+    1325000.0000000002,
+    1325000.0000000002,
+    1325000.0000000002,
+    1175000.0000000005,
+    1175000.0000000005,
+    1025000.0000000005,
+    1025000.0000000005,
+    875000.0000000006,
+    875000.0000000006,
+    725000.0000000006,
+    725000.0000000006,
+    575000.0000000006,
+    575000.0000000006,
+    575000.0000000006,
+    425000.0000000006,
+    425000.0000000006,
+    275000.00000000064,
+    275000.0000000006,
+    125000.0000000006,
+    125000.00000000061,
+    -24999.99999999936,
+    -24999.99999999936,
+    -174999.99999999936,
+    0
+   ],
+   "PaceFraction": [
+    0,
+    0,
+    1.481818181818182,
+    0.03333333333333334,
+    1.509090909090909,
+    0.06666666666666671,
+    1.5363636363636366,
+    0.09999999999999996,
+    1.5636363636363637,
+    0.1333333333333333,
+    1.590909090909091,
+    0.16666666666666663,
+    0.16666666666666663,
+    1.6515151515151518,
+    0.19999999999999965,
+    1.6787878787878792,
+    0.2333333333333337,
+    1.7060606060606056,
+    0.266666666666667,
+    1.733333333333333,
+    0.3000000000000004,
+    1.7606060606060612,
+    0.3333333333333327,
+    1.7878787878787883,
+    0.33333333333333376,
+    0.3333333333333327,
+    1.7878787878787883,
+    0.3333333333333337,
+    1.7878787878787874,
+    0.33333333333333265,
+    1.7878787878787883,
+    0.33333333333333376,
+    1.787878787878788,
+    0.33333333333333376,
+    1.787878787878786,
+    0.33333333333333376,
+    0.33333333333333376,
+    1.787878787878788,
+    0.33333333333333376,
+    1.7878787878787863,
+    0.33333333333333376,
+    1.787878787878788,
+    0.3333333333333337,
+    1.787878787878788,
+    0.33333333333333376,
+    1.7878787878787863,
+    0.33333333333333376,
+    1.7878787878787863,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1.0954545454545455,
+    0.025000000000000196,
+    1.1159090909090907,
+    0.05000000000000039,
+    0.049999999999999746,
+    1.1613636363636364,
+    0.07500000000000058,
+    1.1818181818181814,
+    0.10000000000000078,
+    1.2022727272727274,
+    0.12499999999999933,
+    1.2227272727272738,
+    0.14999999999999925,
+    1.2431818181818195,
+    0.17499999999999907,
+    0.17500000000000135,
+    1.288636363636363,
+    0.19999999999999898,
+    1.6787878787878807,
+    0.23333333333333214,
+    1.7060606060606085,
+    0.2666666666666653,
+    1.724242424242423,
+    0.27500000000000213,
+    1.7310606060606046,
+    0.28333333333333555,
+    1.7378787878787867,
+    0.2916666666666652,
+    0.29166666666666896,
+    1.7530303030303014,
+    0.3000000000000023,
+    1.7598484848484834,
+    0.30833333333333174,
+    1.7666666666666693,
+    0.31666666666666504,
+    1.773484848484851,
+    0.32499999999999835,
+    1.7803030303030287,
+    0.33333333333333587,
+    0.3333333333333316,
+    1.7878787878787905,
+    0.33333333333333154,
+    1.7878787878787905,
+    0.3333333333333316,
+    1.787878787878786,
+    0.33333333333333587,
+    1.7878787878787863,
+    0.33333333333333587,
+    1.787878787878786,
+    0.3333333333333316,
+    1.787878787878786
+   ],
+   "DominantState": [
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    6,
+    7,
+    7,
+    8,
+    8,
+    8,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    10,
+    10,
+    11,
+    11,
+    12,
+    12,
+    12,
+    13,
+    13,
+    14,
+    14,
+    15,
+    15,
+    16,
+    16,
+    17,
+    17,
+    18,
+    18,
+    18,
+    19,
+    19,
+    20,
+    20,
+    21,
+    21,
+    22,
+    22,
+    23,
+    23,
+    23,
+    24,
+    24,
+    25,
+    25,
+    26,
+    26,
+    8,
+    8,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "Skills": [
+    {
+     "Skill": 0,
+     "Hits": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ],
+     "Crits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "Misses": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "Tracks": [
+    {
+     "Track": "flask",
+     "CoverageFraction": [
+      1,
+      1,
+      1,
+      1,
+      0.9999999999999996,
+      1.0000000000000004,
+      1.0000000000000004,
+      0.9999999999999996,
+      0.9999999999999996,
+      0.9999999999999996,
+      1.000000000000001,
+      0.9999999999999996,
+      0.9999999999999996,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      0.999999999999998,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      0.18181818181817794,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.7272727272727375,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      0.9999999999999948
+     ],
+     "MinValue": null,
+     "MaxValue": null,
+     "ElementCount": 2,
+     "Intervals": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 4,
+       "ProbabilityFraction": 1,
+       "Label": "up",
+       "Reason": ""
+      },
+      {
+       "StartSeconds": 6,
+       "EndSeconds": 8.25,
+       "ProbabilityFraction": 1,
+       "Label": "up",
+       "Reason": ""
+      }
+     ],
+     "Steps": null
+    },
+    {
+     "Track": "phase",
+     "CoverageFraction": null,
+     "MinValue": null,
+     "MaxValue": null,
+     "ElementCount": 3,
+     "Intervals": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 3.3,
+       "ProbabilityFraction": 1,
+       "Label": "Phase 1",
+       "Reason": ""
+      },
+      {
+       "StartSeconds": 3.3,
+       "EndSeconds": 4.8,
+       "ProbabilityFraction": 1,
+       "Label": "Immune",
+       "Reason": "immune"
+      },
+      {
+       "StartSeconds": 4.8,
+       "EndSeconds": 8.25,
+       "ProbabilityFraction": 1,
+       "Label": "Phase 2",
+       "Reason": ""
+      }
+     ],
+     "Steps": null
+    },
+    {
+     "Track": "poison",
+     "CoverageFraction": null,
+     "MinValue": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      9,
+      10,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      10,
+      9,
+      9,
+      8,
+      8,
+      7,
+      7,
+      6,
+      6,
+      5,
+      5,
+      5,
+      4,
+      4,
+      3,
+      3,
+      2,
+      2,
+      1,
+      1,
+      0,
+      1,
+      1,
+      2,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      0
+     ],
+     "MaxValue": [
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      9,
+      9,
+      8,
+      8,
+      7,
+      7,
+      6,
+      6,
+      5,
+      5,
+      5,
+      4,
+      4,
+      3,
+      3,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+     ],
+     "ElementCount": 83,
+     "Intervals": null,
+     "Steps": null
+    }
+   ],
+   "HitCount": 55,
+   "HitMarks": null,
+   "PointCount": 112,
+   "Points": null,
+   "SpanCount": 29,
+   "StateSpans": [
+    {
+     "StartSeconds": 0,
+     "EndSeconds": 0.15,
+     "State": 0
+    },
+    {
+     "StartSeconds": 0.15,
+     "EndSeconds": 0.3,
+     "State": 1
+    },
+    {
+     "StartSeconds": 0.3,
+     "EndSeconds": 0.44999999999999996,
+     "State": 2
+    },
+    {
+     "StartSeconds": 0.44999999999999996,
+     "EndSeconds": 0.6,
+     "State": 3
+    },
+    {
+     "StartSeconds": 0.6,
+     "EndSeconds": 0.75,
+     "State": 4
+    },
+    {
+     "StartSeconds": 0.75,
+     "EndSeconds": 0.8999999999999999,
+     "State": 5
+    },
+    {
+     "StartSeconds": 0.8999999999999999,
+     "EndSeconds": 1.05,
+     "State": 6
+    },
+    {
+     "StartSeconds": 1.05,
+     "EndSeconds": 1.2,
+     "State": 7
+    },
+    {
+     "StartSeconds": 1.2,
+     "EndSeconds": 1.3499999999999999,
+     "State": 8
+    },
+    {
+     "StartSeconds": 1.3499999999999999,
+     "EndSeconds": 3.3,
+     "State": 9
+    },
+    {
+     "StartSeconds": 3.3,
+     "EndSeconds": 3.4499999999999997,
+     "State": 10
+    },
+    {
+     "StartSeconds": 3.4499999999999997,
+     "EndSeconds": 3.5999999999999996,
+     "State": 11
+    },
+    {
+     "StartSeconds": 3.5999999999999996,
+     "EndSeconds": 3.75,
+     "State": 12
+    },
+    {
+     "StartSeconds": 3.75,
+     "EndSeconds": 3.9,
+     "State": 13
+    },
+    {
+     "StartSeconds": 3.9,
+     "EndSeconds": 4.05,
+     "State": 14
+    },
+    {
+     "StartSeconds": 4.05,
+     "EndSeconds": 4.199999999999999,
+     "State": 15
+    },
+    {
+     "StartSeconds": 4.199999999999999,
+     "EndSeconds": 4.35,
+     "State": 16
+    },
+    {
+     "StartSeconds": 4.35,
+     "EndSeconds": 4.5,
+     "State": 17
+    },
+    {
+     "StartSeconds": 4.5,
+     "EndSeconds": 4.6499999999999995,
+     "State": 18
+    },
+    {
+     "StartSeconds": 4.6499999999999995,
+     "EndSeconds": 4.8,
+     "State": 19
+    },
+    {
+     "StartSeconds": 4.8,
+     "EndSeconds": 4.95,
+     "State": 20
+    },
+    {
+     "StartSeconds": 4.95,
+     "EndSeconds": 5.1,
+     "State": 21
+    },
+    {
+     "StartSeconds": 5.1,
+     "EndSeconds": 5.25,
+     "State": 22
+    },
+    {
+     "StartSeconds": 5.25,
+     "EndSeconds": 5.3999999999999995,
+     "State": 23
+    },
+    {
+     "StartSeconds": 5.3999999999999995,
+     "EndSeconds": 5.55,
+     "State": 24
+    },
+    {
+     "StartSeconds": 5.55,
+     "EndSeconds": 5.7,
+     "State": 25
+    },
+    {
+     "StartSeconds": 5.7,
+     "EndSeconds": 5.85,
+     "State": 26
+    },
+    {
+     "StartSeconds": 5.85,
+     "EndSeconds": 6,
+     "State": 8
+    },
+    {
+     "StartSeconds": 6,
+     "EndSeconds": 8.25,
+     "State": 9
+    }
+   ],
+   "Account": null,
+   "Ledgers": null
+  }
+ },
+ "Median": {
+  "Kind": "sampled",
+  "Seed": 3902912079,
+  "Pick": "median",
+  "PercentileFraction": 0.5,
+  "Killed": true,
+  "DeadSeconds": 8.25,
+  "LethalSeconds": 8.1,
+  "EndSeconds": 8.25,
+  "PoolDamage": 6000000,
+  "EndPoolDamage": 0,
+  "Actions": 55,
+  "Hits": 54,
+  "Buckets": [
+   {
+    "StartSeconds": 0,
+    "EndSeconds": 3.380769230769238,
+    "Label": "Phase 1"
+   },
+   {
+    "StartSeconds": 3.380769230769238,
+    "EndSeconds": 8.25,
+    "Label": "Phase 2"
+   }
+  ],
+  "Ledgers": [
+   {
+    "Enemy": 0,
+    "PoolDamage": 6000000,
+    "EndPoolDamage": 0,
+    "AddedDamage": 0,
+    "CulledDamage": 0,
+    "OverkillDamage": 56680.16194332052,
+    "CommittedNeverDealtDamage": 562753.0364372444,
+    "Sources": [
+     {
+      "Source": "Cobra Lash hit",
+      "Damage": 4412955.465587045,
+      "BucketDamage": [
+       2186234.8178137657,
+       2226720.6477732793
+      ]
+     },
+     {
+      "Source": "Poison",
+      "Damage": 1643724.6963562781,
+      "BucketDamage": [
+       813765.1821862375,
+       829959.5141700406
+      ]
+     }
+    ]
+   }
+  ],
+  "Dead": {
+   "Basis": "dead",
+   "StartSeconds": 0,
+   "EndSeconds": 8.25,
+   "StartPoolDamage": 6000000,
+   "EndPoolDamage": 0,
+   "AddedDamage": 0,
+   "CulledDamage": 0,
+   "OverkillDamage": 56680.16194332052,
+   "SidebarDPS": 1100000,
+   "ConfigDPS": 1000000,
+   "RotationDPS": 1000000,
+   "States": [
+    {
+     "State": 0,
+     "Seconds": 0.15,
+     "Damage": 80971.65991902835,
+     "ExpectedDamage": 100000
+    },
+    {
+     "State": 1,
+     "Seconds": 0.15,
+     "Damage": 85020.24291497977,
+     "ExpectedDamage": 105000
+    },
+    {
+     "State": 2,
+     "Seconds": 0.14999999999999997,
+     "Damage": 89068.82591093118,
+     "ExpectedDamage": 110000
+    },
+    {
+     "State": 3,
+     "Seconds": 0.15000000000000002,
+     "Damage": 174089.06882591094,
+     "ExpectedDamage": 115000
+    },
+    {
+     "State": 4,
+     "Seconds": 0.15000000000000002,
+     "Damage": 182186.2348178138,
+     "ExpectedDamage": 120000
+    },
+    {
+     "State": 5,
+     "Seconds": 0.1499999999999999,
+     "Damage": 109311.74089068825,
+     "ExpectedDamage": 124999.99999999999
+    },
+    {
+     "State": 6,
+     "Seconds": 0.15000000000000013,
+     "Damage": 113360.32388663972,
+     "ExpectedDamage": 130000.00000000003
+    },
+    {
+     "State": 7,
+     "Seconds": 0.30000000000000027,
+     "Damage": 228744.93927125513,
+     "ExpectedDamage": 261250.00000000006
+    },
+    {
+     "State": 8,
+     "Seconds": 1.35,
+     "Damage": 1469635.6275303643,
+     "ExpectedDamage": 1285000
+    },
+    {
+     "State": 9,
+     "Seconds": 3,
+     "Damage": 2803643.7246963563,
+     "ExpectedDamage": 2947500
+    },
+    {
+     "State": 10,
+     "Seconds": 0.1499999999999999,
+     "Damage": 28340.080971662464,
+     "ExpectedDamage": 26923.07692307934
+    },
+    {
+     "State": 11,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 12,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 13,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 14,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 15,
+     "Seconds": 0.14999999999999947,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 16,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 17,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 18,
+     "Seconds": 0.14999999999999947,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 27,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 19,
+     "Seconds": 0.15000000000000036,
+     "Damage": 60728.74493927126,
+     "ExpectedDamage": 75000
+    },
+    {
+     "State": 20,
+     "Seconds": 0.14999999999999947,
+     "Damage": 63765.18218623481,
+     "ExpectedDamage": 78749.99999999999
+    },
+    {
+     "State": 21,
+     "Seconds": 0.15000000000000036,
+     "Damage": 127530.36437246966,
+     "ExpectedDamage": 82500.00000000001
+    },
+    {
+     "State": 22,
+     "Seconds": 0.14999999999999947,
+     "Damage": 133603.2388663967,
+     "ExpectedDamage": 86249.99999999996
+    },
+    {
+     "State": 23,
+     "Seconds": 0.15000000000000036,
+     "Damage": 78947.36842105268,
+     "ExpectedDamage": 90000.00000000003
+    },
+    {
+     "State": 24,
+     "Seconds": 0.15000000000000036,
+     "Damage": 81983.80566801626,
+     "ExpectedDamage": 93750.00000000004
+    },
+    {
+     "State": 25,
+     "Seconds": 0.14999999999999947,
+     "Damage": 145748.98785425094,
+     "ExpectedDamage": 97499.99999999991
+    }
+   ],
+   "Rows": [
+    {
+     "Cause": "start",
+     "Group": "start",
+     "Label": "Pool / sidebar DPS",
+     "Seconds": 5.454545454545454,
+     "Parts": [
+      {
+       "Label": "pool / sidebar DPS",
+       "Term": "sidebar",
+       "Seconds": 5.454545454545454,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "enemy",
+     "Group": "yours",
+     "Label": "This enemy, not Config's",
+     "Seconds": 0.5454545454545459,
+     "Parts": [
+      {
+       "Label": "against this enemy",
+       "Term": "enemy",
+       "Seconds": 0.5454545454545459,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "stacks",
+     "Group": "yours",
+     "Label": "Stacks build up",
+     "Seconds": 0.5563191815832176,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.5563191815832176,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0.2699999999999999,
+      0.2863191815832178
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 1.3499999999999999,
+       "Reason": "not-built-yet"
+      },
+      {
+       "StartSeconds": 4.8,
+       "EndSeconds": 6.1499999999999995,
+       "Reason": "reset-by-phase"
+      },
+      {
+       "StartSeconds": 7.199999999999999,
+       "EndSeconds": 8.25,
+       "Reason": "reset-by-phase"
+      }
+     ],
+     "Repeats": 3
+    },
+    {
+     "Cause": "flask",
+     "Group": "yours",
+     "Label": "Flask and buff downtime",
+     "Seconds": 0.23868081841678251,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.23868081841678251,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0,
+      0.23868081841678251
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 4.8,
+       "EndSeconds": 5.85,
+       "Reason": "expired"
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "whole-hits",
+     "Group": "yours",
+     "Label": "Whole hits",
+     "Seconds": 0.10918016194332042,
+     "Parts": [
+      {
+       "Label": "overkill and wind-up",
+       "Term": "overkill",
+       "Seconds": 0.05668016194332052,
+       "Track": ""
+      },
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.05249999999999991,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": [
+      {
+       "StartSeconds": 1.3499999999999999,
+       "EndSeconds": 3.3,
+       "Reason": ""
+      },
+      {
+       "StartSeconds": 6.1499999999999995,
+       "EndSeconds": 7.199999999999999,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 2
+    },
+    {
+     "Cause": "immune",
+     "Group": "encounter",
+     "Label": "Immune and guarded windows",
+     "Seconds": 1.4730769230769207,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 1.4730769230769207,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0.06627218934911706,
+      1.4068047337278036
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 3.3,
+       "EndSeconds": 4.8,
+       "Reason": "immune"
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "delays",
+     "Group": "settings",
+     "Label": "Delays you set",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "unsplit",
+     "Group": "not-split",
+     "Label": "Several causes at once",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "luck",
+     "Group": "luck",
+     "Label": "Luck in this fight",
+     "Seconds": -0.12725708502024344,
+     "Parts": [
+      {
+       "Label": "dice against expected damage",
+       "Term": "luck",
+       "Seconds": -0.12725708502024344,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    }
+   ],
+   "Splits": [
+    {
+     "State": 19,
+     "DeficitSeconds": 0.07500000000000036,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.4150374992788438
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.5,
+       "ShareFraction": 0.5849625007211562
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 20,
+     "DeficitSeconds": 0.07124999999999948,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.45015035797951863
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.4210526315789473,
+       "ShareFraction": 0.5498496420204815
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 21,
+     "DeficitSeconds": 0.06750000000000034,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.4894327987173495
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.3499999999999999,
+       "ShareFraction": 0.5105672012826505
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 22,
+     "DeficitSeconds": 0.06374999999999952,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.5337364381043647
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.2857142857142856,
+       "ShareFraction": 0.4662635618956353
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 23,
+     "DeficitSeconds": 0.06000000000000033,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.5841539264451463
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.227272727272727,
+       "ShareFraction": 0.41584607355485376
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 24,
+     "DeficitSeconds": 0.056250000000000314,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.6421120487038956
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.173913043478261,
+       "ShareFraction": 0.3578879512961044
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 25,
+     "DeficitSeconds": 0.05249999999999956,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.7095112913514547
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.125,
+       "ShareFraction": 0.2904887086485452
+      }
+     ],
+     "Unstable": false
+    }
+   ],
+   "SplitCalcs": 14,
+   "SplitCoveredFraction": 1
+  },
+  "Lethal": {
+   "Basis": "lethal",
+   "StartSeconds": 0,
+   "EndSeconds": 8.1,
+   "StartPoolDamage": 6000000,
+   "EndPoolDamage": 0,
+   "AddedDamage": 0,
+   "CulledDamage": 0,
+   "OverkillDamage": 497975.70850202907,
+   "SidebarDPS": 1100000,
+   "ConfigDPS": 1000000,
+   "RotationDPS": 1000000,
+   "States": [
+    {
+     "State": 0,
+     "Seconds": 0.15,
+     "Damage": 121457.48987854252,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 1,
+     "Seconds": 0.15,
+     "Damage": 121457.48987854252,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 2,
+     "Seconds": 0.14999999999999997,
+     "Damage": 121457.48987854252,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 3,
+     "Seconds": 0.15000000000000002,
+     "Damage": 242914.97975708504,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 4,
+     "Seconds": 0.15000000000000002,
+     "Damage": 242914.97975708504,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 5,
+     "Seconds": 0.1499999999999999,
+     "Damage": 121457.48987854252,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 6,
+     "Seconds": 0.15000000000000013,
+     "Damage": 121457.48987854252,
+     "ExpectedDamage": 150000
+    },
+    {
+     "State": 7,
+     "Seconds": 0.30000000000000027,
+     "Damage": 242914.97975708504,
+     "ExpectedDamage": 300000
+    },
+    {
+     "State": 8,
+     "Seconds": 1.1999999999999997,
+     "Damage": 1457489.87854251,
+     "ExpectedDamage": 1200000
+    },
+    {
+     "State": 9,
+     "Seconds": 3,
+     "Damage": 2793522.2672064784,
+     "ExpectedDamage": 3000000
+    },
+    {
+     "State": 10,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 11,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 12,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 13,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 14,
+     "Seconds": 0.1499999999999999,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 15,
+     "Seconds": 0.14999999999999947,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 16,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 17,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 18,
+     "Seconds": 0.14999999999999947,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 27,
+     "Seconds": 0.15000000000000036,
+     "Damage": 0,
+     "ExpectedDamage": 0
+    },
+    {
+     "State": 19,
+     "Seconds": 0.15000000000000036,
+     "Damage": 91093.1174089069,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 20,
+     "Seconds": 0.14999999999999947,
+     "Damage": 91093.1174089069,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 21,
+     "Seconds": 0.15000000000000036,
+     "Damage": 182186.2348178138,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 22,
+     "Seconds": 0.14999999999999947,
+     "Damage": 182186.2348178138,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 23,
+     "Seconds": 0.15000000000000036,
+     "Damage": 91093.1174089069,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 24,
+     "Seconds": 0.15000000000000036,
+     "Damage": 91093.1174089069,
+     "ExpectedDamage": 112500
+    },
+    {
+     "State": 25,
+     "Seconds": 0.14999999999999947,
+     "Damage": 182186.2348178138,
+     "ExpectedDamage": 112500
+    }
+   ],
+   "Rows": [
+    {
+     "Cause": "start",
+     "Group": "start",
+     "Label": "Pool / sidebar DPS",
+     "Seconds": 5.454545454545454,
+     "Parts": [
+      {
+       "Label": "pool / sidebar DPS",
+       "Term": "sidebar",
+       "Seconds": 5.454545454545454,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "enemy",
+     "Group": "yours",
+     "Label": "This enemy, not Config's",
+     "Seconds": 0.5454545454545459,
+     "Parts": [
+      {
+       "Label": "against this enemy",
+       "Term": "enemy",
+       "Seconds": 0.5454545454545459,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "stacks",
+     "Group": "yours",
+     "Label": "Stacks build up",
+     "Seconds": 0.11909496147822861,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.11909496147822861,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      -8.326672684688674e-17,
+      0.11909496147822869
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 1.3499999999999999,
+       "Reason": "not-built-yet"
+      },
+      {
+       "StartSeconds": 4.8,
+       "EndSeconds": 6.1499999999999995,
+       "Reason": "reset-by-phase"
+      },
+      {
+       "StartSeconds": 7.199999999999999,
+       "EndSeconds": 8.1,
+       "Reason": "reset-by-phase"
+      }
+     ],
+     "Repeats": 3
+    },
+    {
+     "Cause": "flask",
+     "Group": "yours",
+     "Label": "Flask and buff downtime",
+     "Seconds": 0.14340503852177133,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 0.14340503852177133,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0,
+      0.14340503852177133
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 4.8,
+       "EndSeconds": 5.85,
+       "Reason": "expired"
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "whole-hits",
+     "Group": "yours",
+     "Label": "Whole hits",
+     "Seconds": 0.49797570850202894,
+     "Parts": [
+      {
+       "Label": "overkill and wind-up",
+       "Term": "overkill",
+       "Seconds": 0.49797570850202905,
+       "Track": ""
+      },
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": -1.1102230246251565e-16,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": [
+      {
+       "StartSeconds": 1.3499999999999999,
+       "EndSeconds": 3.3,
+       "Reason": ""
+      },
+      {
+       "StartSeconds": 6.1499999999999995,
+       "EndSeconds": 7.199999999999999,
+       "Reason": ""
+      }
+     ],
+     "Repeats": 2
+    },
+    {
+     "Cause": "immune",
+     "Group": "encounter",
+     "Label": "Immune and guarded windows",
+     "Seconds": 1.5,
+     "Parts": [
+      {
+       "Label": "time lost",
+       "Term": "deficit",
+       "Seconds": 1.5,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": [
+      0.08076923076923803,
+      1.419230769230762
+     ],
+     "Spans": [
+      {
+       "StartSeconds": 3.3,
+       "EndSeconds": 4.8,
+       "Reason": "immune"
+      }
+     ],
+     "Repeats": 1
+    },
+    {
+     "Cause": "delays",
+     "Group": "settings",
+     "Label": "Delays you set",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "unsplit",
+     "Group": "not-split",
+     "Label": "Several causes at once",
+     "Seconds": 0,
+     "Parts": null,
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    },
+    {
+     "Cause": "luck",
+     "Group": "luck",
+     "Label": "Luck in this fight",
+     "Seconds": -0.16047570850202475,
+     "Parts": [
+      {
+       "Label": "dice against expected damage",
+       "Term": "luck",
+       "Seconds": -0.16047570850202475,
+       "Track": ""
+      }
+     ],
+     "BucketSeconds": null,
+     "Spans": null,
+     "Repeats": 0
+    }
+   ],
+   "Splits": [
+    {
+     "State": 19,
+     "DeficitSeconds": 0.03750000000000035,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.4150374992788438
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.5,
+       "ShareFraction": 0.5849625007211562
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 20,
+     "DeficitSeconds": 0.037499999999999464,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.45015035797951863
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.4210526315789473,
+       "ShareFraction": 0.5498496420204815
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 21,
+     "DeficitSeconds": 0.03750000000000035,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.4894327987173495
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.3499999999999999,
+       "ShareFraction": 0.5105672012826505
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 22,
+     "DeficitSeconds": 0.037499999999999464,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.5337364381043647
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.2857142857142856,
+       "ShareFraction": 0.4662635618956353
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 23,
+     "DeficitSeconds": 0.03750000000000035,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.5841539264451463
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.227272727272727,
+       "ShareFraction": 0.41584607355485376
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 24,
+     "DeficitSeconds": 0.03750000000000035,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.6421120487038956
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.173913043478261,
+       "ShareFraction": 0.3578879512961044
+      }
+     ],
+     "Unstable": false
+    },
+    {
+     "State": 25,
+     "DeficitSeconds": 0.037499999999999464,
+     "Shares": [
+      {
+       "Cause": "flask",
+       "RestoredRatio": 1.3333333333333333,
+       "ShareFraction": 0.7095112913514547
+      },
+      {
+       "Cause": "stacks",
+       "RestoredRatio": 1.125,
+       "ShareFraction": 0.2904887086485452
+      }
+     ],
+     "Unstable": false
+    }
+   ],
+   "SplitCalcs": 14,
+   "SplitCoveredFraction": 1
+  },
+  "Enemy": {
+   "Added": null,
+   "CulledDamage": 0
+  },
+  "Annotations": [
+   {
+    "Kind": "phase",
+    "Label": "Phase 1",
+    "StartSeconds": 0,
+    "EndSeconds": 3.380769230769238,
+    "LevelFraction": 0,
+    "Source": "boss sheet: phase 2 at 50% life"
+   },
+   {
+    "Kind": "immune",
+    "Label": "Immune",
+    "StartSeconds": 3.380769230769238,
+    "EndSeconds": 4.880769230769237,
+    "LevelFraction": 0,
+    "Source": "boss sheet: immune during the phase change"
+   },
+   {
+    "Kind": "phase",
+    "Label": "Phase 2",
+    "StartSeconds": 3.380769230769238,
+    "EndSeconds": 8.25,
+    "LevelFraction": 0,
+    "Source": "boss sheet"
+   }
+  ],
+  "Tracks": [
+   {
+    "ID": "skill:0",
+    "Group": "actions",
+    "Kind": "marks",
+    "Label": "Cobra Lash",
+    "Owned": "",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 0,
+    "RatePerSecond": 6.666666666666667
+   },
+   {
+    "ID": "flask",
+    "Group": "buffs",
+    "Kind": "intervals",
+    "Label": "Bottled Faith",
+    "Owned": "flask",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0.7575757575757576,
+    "MaxValue": 0,
+    "RatePerSecond": 0
+   },
+   {
+    "ID": "poison",
+    "Group": "stacks",
+    "Kind": "steps",
+    "Label": "Poison",
+    "Owned": "poison",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 10,
+    "RatePerSecond": 0
+   },
+   {
+    "ID": "phase",
+    "Group": "enemy",
+    "Kind": "intervals",
+    "Label": "Phase",
+    "Owned": "",
+    "Constant": false,
+    "ChanceDriven": false,
+    "UptimeFraction": 0,
+    "MaxValue": 0,
+    "RatePerSecond": 0
+   },
+   {
+    "ID": "onslaught",
+    "Group": "constant",
+    "Kind": "intervals",
+    "Label": "Onslaught",
+    "Owned": "",
+    "Constant": true,
+    "ChanceDriven": false,
+    "UptimeFraction": 1,
+    "MaxValue": 0,
+    "RatePerSecond": 0
+   }
+  ],
+  "Overview": {
+   "StartSeconds": 0,
+   "EndSeconds": 8.25,
+   "Columns": 120,
+   "ColumnSeconds": 0.06875,
+   "RawLimit": 48,
+   "PoolMinDamage": [
+    6000000,
+    6000000,
+    5917510.12145749,
+    5915654.520917679,
+    5831646.423751688,
+    5827935.222672065,
+    5742408.906882592,
+    5736842.105263158,
+    5568319.838056681,
+    5559041.835357625,
+    5387483.130904185,
+    5374493.927125507,
+    5361504.723346829,
+    5265856.950067477,
+    5251012.145748989,
+    5153846.153846155,
+    5137145.748987855,
+    5038461.53846154,
+    5019905.533063429,
+    4919703.103913631,
+    4899291.49797571,
+    4797570.850202431,
+    4775303.643724698,
+    4672064.777327937,
+    4649797.570850205,
+    4627530.364372471,
+    4524291.497975711,
+    4502024.291497977,
+    4398785.425101217,
+    4376518.2186234845,
+    4274122.807017546,
+    4253711.201079625,
+    4152834.0080971685,
+    4134278.002699058,
+    3953609.986504726,
+    3933198.380566804,
+    3912786.7746288823,
+    3811403.508771932,
+    3790991.9028340103,
+    3689608.6369770607,
+    3669197.031039139,
+    3567813.7651821887,
+    3547402.1592442673,
+    3364372.46963563,
+    3342105.263157897,
+    3157557.354925778,
+    3133434.5479082344,
+    3028340.0809716624,
+    3004217.2739541186,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    2939271.2550607286,
+    2937879.5546558704,
+    2936487.854251012,
+    2873228.7449392714,
+    2870445.3441295545,
+    2744433.1983805667,
+    2738866.3967611333,
+    2610576.9230769225,
+    2602226.7206477732,
+    2532768.218623481,
+    2523026.3157894732,
+    2452429.1497975704,
+    2441295.5465587038,
+    2430161.9433198376,
+    2295040.4858299587,
+    2281123.4817813756,
+    2184885.2901484473,
+    2169112.685560053,
+    1989372.4696356268,
+    1969888.6639676106,
+    1868758.4345479077,
+    1847419.0283400803,
+    1745023.6167341424,
+    1723220.3103913623,
+    1539473.6842105256,
+    1515350.8771929818,
+    1491228.0701754377,
+    1386892.7125506066,
+    1363697.705802968,
+    1260121.4574898777,
+    1237854.251012145,
+    1134404.5209176778,
+    1111673.4143049924,
+    1089321.862348177,
+    1067982.45614035,
+    884615.3846153838,
+    862348.178137651,
+    840080.9716599182,
+    654183.5357624821,
+    630060.7287449384,
+    526315.7894736832,
+    504048.5829959506,
+    400809.71659918956,
+    378542.5101214566,
+    275303.64372469555,
+    253036.43724696257,
+    68825.91093117319,
+    46558.7044534405,
+    0
+   ],
+   "PoolMaxDamage": [
+    6000000,
+    6000000,
+    6000000,
+    5917510.12145749,
+    5915654.520917679,
+    5831646.423751688,
+    5827935.222672065,
+    5742408.906882592,
+    5736842.105263158,
+    5568319.838056681,
+    5559041.835357625,
+    5387483.130904185,
+    5374493.927125507,
+    5361504.723346829,
+    5265856.950067477,
+    5251012.145748989,
+    5153846.153846155,
+    5137145.748987855,
+    5038461.53846154,
+    5019905.533063429,
+    4919703.103913631,
+    4899291.49797571,
+    4797570.850202431,
+    4775303.643724698,
+    4672064.777327937,
+    4649797.570850205,
+    4627530.364372471,
+    4524291.497975711,
+    4502024.291497977,
+    4398785.425101217,
+    4376518.2186234845,
+    4274122.807017546,
+    4253711.201079625,
+    4152834.0080971685,
+    4134278.002699058,
+    3953609.986504726,
+    3933198.380566804,
+    3912786.7746288823,
+    3811403.508771932,
+    3790991.9028340103,
+    3689608.6369770607,
+    3669197.031039139,
+    3567813.7651821887,
+    3547402.1592442673,
+    3364372.46963563,
+    3342105.263157897,
+    3157557.354925778,
+    3133434.5479082344,
+    3028340.0809716624,
+    3004217.2739541186,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    2937879.5546558704,
+    2936487.854251012,
+    2873228.7449392714,
+    2870445.3441295545,
+    2744433.1983805667,
+    2738866.3967611333,
+    2610576.9230769225,
+    2602226.7206477732,
+    2532768.218623481,
+    2523026.3157894732,
+    2452429.1497975704,
+    2441295.5465587038,
+    2430161.9433198376,
+    2295040.4858299587,
+    2281123.4817813756,
+    2184885.2901484473,
+    2169112.685560053,
+    1989372.4696356268,
+    1969888.6639676106,
+    1868758.4345479077,
+    1847419.0283400803,
+    1745023.6167341424,
+    1723220.3103913623,
+    1539473.6842105256,
+    1515350.8771929818,
+    1491228.0701754377,
+    1386892.7125506066,
+    1363697.705802968,
+    1260121.4574898777,
+    1237854.251012145,
+    1134404.5209176778,
+    1111673.4143049924,
+    1089321.862348177,
+    1067982.45614035,
+    884615.3846153838,
+    862348.178137651,
+    840080.9716599182,
+    654183.5357624821,
+    630060.7287449384,
+    526315.7894736832,
+    504048.5829959506,
+    400809.71659918956,
+    378542.5101214566,
+    275303.64372469555,
+    253036.43724696257,
+    68825.91093117319,
+    46558.7044534405
+   ],
+   "CommittedMinDamage": [
+    6000000,
+    6000000,
+    5878542.510121457,
+    5878542.510121457,
+    5757085.0202429155,
+    5757085.0202429155,
+    5635627.530364373,
+    5635627.530364373,
+    5392712.550607288,
+    5392712.550607288,
+    5149797.570850204,
+    5149797.570850203,
+    5149797.570850203,
+    5028340.080971661,
+    5028340.080971661,
+    4906882.591093118,
+    4906882.591093118,
+    4785425.1012145765,
+    4785425.1012145765,
+    4663967.611336034,
+    4663967.611336034,
+    4542510.121457491,
+    4542510.121457491,
+    4421052.631578949,
+    4421052.631578949,
+    4421052.631578949,
+    4299595.141700407,
+    4299595.141700407,
+    4178137.651821865,
+    4178137.651821865,
+    4056680.1619433225,
+    4056680.1619433225,
+    3935222.67206478,
+    3935222.67206478,
+    3692307.692307695,
+    3692307.692307695,
+    3692307.692307695,
+    3570850.2024291526,
+    3570850.202429152,
+    3449392.71255061,
+    3449392.71255061,
+    3327935.2226720676,
+    3327935.2226720676,
+    3085020.242914982,
+    3085020.242914982,
+    2842105.263157897,
+    2842105.263157897,
+    2720647.773279355,
+    2720647.773279355,
+    2720647.773279355,
+    2740553.30634278,
+    2763157.8947368423,
+    2785425.1012145746,
+    2806511.470985155,
+    2826923.076923077,
+    2846491.2280701753,
+    2865047.233468286,
+    2882591.093117409,
+    2897435.8974358975,
+    2912112.0107962214,
+    2925101.214574899,
+    2938090.418353576,
+    2949392.7125506075,
+    2960526.3157894737,
+    2970310.391363023,
+    2979588.394062078,
+    2986842.1052631577,
+    2992408.906882591,
+    2996626.180836707,
+    2998481.7813765183,
+    3000000,
+    2908906.882591093,
+    2908906.882591093,
+    2908906.882591093,
+    2817813.7651821864,
+    2817813.765182186,
+    2635627.5303643723,
+    2635627.5303643723,
+    2453441.295546558,
+    2453441.295546558,
+    2362348.1781376516,
+    2362348.1781376516,
+    2271255.0607287446,
+    2271255.0607287446,
+    2271255.0607287446,
+    2089068.8259109305,
+    2089068.8259109305,
+    1967611.3360323883,
+    1967611.3360323883,
+    1724696.356275303,
+    1724696.356275303,
+    1603238.8663967606,
+    1603238.8663967606,
+    1481781.376518218,
+    1481781.376518218,
+    1238866.396761133,
+    1238866.396761133,
+    1238866.396761133,
+    1117408.9068825906,
+    1117408.9068825906,
+    995951.4170040479,
+    995951.4170040479,
+    874493.9271255054,
+    874493.9271255054,
+    874493.9271255054,
+    874493.9271255054,
+    631578.9473684204,
+    631578.9473684204,
+    631578.9473684204,
+    388663.96761133533,
+    388663.96761133533,
+    267206.47773279296,
+    267206.47773279296,
+    145748.98785425042,
+    145748.98785425042,
+    24291.497975707927,
+    24291.497975707927,
+    -218623.4817813771,
+    -218623.4817813771,
+    -218623.4817813771
+   ],
+   "CommittedMaxDamage": [
+    6000000,
+    6000000,
+    6000000,
+    5878542.510121458,
+    5878542.510121458,
+    5757085.0202429155,
+    5757085.0202429155,
+    5635627.530364373,
+    5635627.530364373,
+    5392712.550607288,
+    5392712.550607288,
+    5149797.570850204,
+    5149797.570850203,
+    5149797.570850203,
+    5028340.080971661,
+    5028340.080971661,
+    4906882.591093119,
+    4906882.591093119,
+    4785425.1012145765,
+    4785425.1012145765,
+    4663967.611336034,
+    4663967.611336034,
+    4542510.121457491,
+    4542510.121457491,
+    4421052.631578949,
+    4421052.631578949,
+    4421052.631578949,
+    4299595.1417004075,
+    4299595.1417004075,
+    4178137.651821865,
+    4178137.651821865,
+    4056680.1619433225,
+    4056680.1619433225,
+    3935222.6720647803,
+    3935222.6720647803,
+    3692307.692307695,
+    3692307.692307695,
+    3692307.692307695,
+    3570850.2024291526,
+    3570850.202429152,
+    3449392.71255061,
+    3449392.71255061,
+    3327935.2226720676,
+    3327935.2226720676,
+    3085020.242914982,
+    3085020.242914982,
+    2842105.263157897,
+    2842105.263157897,
+    2720647.773279355,
+    2740553.30634278,
+    2763157.8947368423,
+    2785425.1012145746,
+    2806511.470985155,
+    2826923.076923077,
+    2846491.2280701753,
+    2865047.233468286,
+    2882591.093117409,
+    2897435.8974358975,
+    2912112.0107962214,
+    2925101.214574899,
+    2938090.418353576,
+    2949392.7125506075,
+    2960526.3157894737,
+    2970310.391363023,
+    2979588.394062078,
+    2986842.1052631577,
+    2992408.906882591,
+    2996626.180836707,
+    2998481.7813765183,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    2908906.882591093,
+    2908906.882591093,
+    2817813.7651821864,
+    2817813.765182186,
+    2635627.5303643723,
+    2635627.5303643723,
+    2453441.2955465587,
+    2453441.2955465587,
+    2362348.1781376516,
+    2362348.1781376516,
+    2271255.0607287446,
+    2271255.0607287446,
+    2271255.0607287446,
+    2089068.8259109305,
+    2089068.8259109305,
+    1967611.3360323883,
+    1967611.3360323883,
+    1724696.356275303,
+    1724696.356275303,
+    1603238.8663967606,
+    1603238.8663967606,
+    1481781.3765182183,
+    1481781.3765182183,
+    1238866.396761133,
+    1238866.396761133,
+    1238866.396761133,
+    1117408.9068825906,
+    1117408.9068825906,
+    995951.4170040479,
+    995951.4170040479,
+    874493.9271255054,
+    874493.9271255054,
+    874493.9271255054,
+    874493.9271255054,
+    631578.9473684204,
+    631578.9473684204,
+    631578.9473684204,
+    388663.9676113354,
+    388663.9676113354,
+    267206.47773279296,
+    267206.47773279296,
+    145748.98785425044,
+    145748.98785425044,
+    24291.497975707927,
+    24291.497975707927,
+    -218623.4817813771,
+    0
+   ],
+   "PaceFraction": [
+    0,
+    0,
+    1.1998527788001472,
+    0.026990553306342785,
+    1.2219359587780643,
+    0.05398110661268559,
+    1.244019138755981,
+    0.08097165991902831,
+    2.451232977548767,
+    0.13495276653171387,
+    2.495399337504601,
+    0.18893387314439944,
+    0.18893387314439944,
+    1.3912403386087602,
+    0.21592442645074186,
+    1.4133235185866768,
+    0.24291497975708537,
+    1.4354066985645928,
+    0.2699055330634282,
+    1.4574898785425099,
+    0.296896086369771,
+    1.4795730585204276,
+    0.32388663967611286,
+    1.5016562384983445,
+    0.3238866396761138,
+    0.32388663967611275,
+    1.5016562384983445,
+    0.3238866396761138,
+    1.5016562384983432,
+    0.32388663967611275,
+    1.4893878051772793,
+    0.29689608636977094,
+    1.4673046251993624,
+    0.2699055330634282,
+    2.6278984173721005,
+    0.29689608636977094,
+    0.29689608636977094,
+    1.4746656851920013,
+    0.29689608636977094,
+    1.4746656851919995,
+    0.296896086369771,
+    1.4746656851920015,
+    0.296896086369771,
+    2.662250030671084,
+    0.3238866396761138,
+    2.6843332106489983,
+    0.3508771929824566,
+    1.528646791804687,
+    0.35087719298245656,
+    0.061342166605358836,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.8833271991166729,
+    0.020242914979757245,
+    0.020242914979756985,
+    0.9201324990798676,
+    0.04048582995951448,
+    1.8329039381670962,
+    0.08097165991902898,
+    1.8660287081339717,
+    0.12145748987854188,
+    1.0103054839896957,
+    0.14170040485829885,
+    1.0268678689731334,
+    0.16194331983805588,
+    0.16194331983805796,
+    1.9654030180345967,
+    0.20242914979756982,
+    1.3998282419335069,
+    0.22941970310391244,
+    2.6144031407189336,
+    0.2834008097165977,
+    1.4709851551956803,
+    0.3103913630229444,
+    1.4893878051772773,
+    0.31713900134953016,
+    2.6726781989939874,
+    0.3508771929824544,
+    0.3508771929824589,
+    1.5176052018157264,
+    0.3373819163292873,
+    1.506563611826768,
+    0.3238866396761117,
+    1.5047233468286128,
+    0.33063427800269746,
+    0.325113483008222,
+    0.3103913630229404,
+    2.6671574039995076,
+    0.32388663967611586,
+    0.3238866396761117,
+    2.703962703962707,
+    0.35087719298245434,
+    1.5090172984909849,
+    0.3238866396761117,
+    1.5016562384983423,
+    0.323886639676116,
+    1.5016562384983423,
+    0.3238866396761159,
+    2.6794258373205726,
+    0.3238866396761117,
+    1.501656238498342
+   ],
+   "DominantState": [
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    6,
+    7,
+    7,
+    8,
+    8,
+    8,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    10,
+    10,
+    11,
+    11,
+    12,
+    12,
+    12,
+    13,
+    13,
+    14,
+    14,
+    15,
+    15,
+    16,
+    16,
+    17,
+    17,
+    18,
+    18,
+    18,
+    27,
+    27,
+    19,
+    19,
+    20,
+    20,
+    21,
+    21,
+    22,
+    22,
+    22,
+    23,
+    23,
+    24,
+    24,
+    25,
+    25,
+    7,
+    7,
+    8,
+    8,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "Skills": [
+    {
+     "Skill": 0,
+     "Hits": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "Crits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+     ],
+     "Misses": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "Tracks": [
+    {
+     "Track": "flask",
+     "CoverageFraction": [
+      1,
+      1,
+      1,
+      1,
+      0.9999999999999996,
+      1.0000000000000004,
+      1.0000000000000004,
+      0.9999999999999996,
+      0.9999999999999996,
+      0.9999999999999996,
+      1.000000000000001,
+      0.9999999999999996,
+      0.9999999999999996,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      0.999999999999998,
+      0.999999999999998,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      1.000000000000001,
+      0.9999999999999948,
+      1.000000000000001,
+      0.18181818181817794,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.7272727272727375,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      1.0000000000000078,
+      0.9999999999999948,
+      0.9999999999999948,
+      0.9999999999999948
+     ],
+     "MinValue": null,
+     "MaxValue": null,
+     "ElementCount": 2,
+     "Intervals": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 4,
+       "ProbabilityFraction": 1,
+       "Label": "up",
+       "Reason": ""
+      },
+      {
+       "StartSeconds": 6,
+       "EndSeconds": 8.25,
+       "ProbabilityFraction": 1,
+       "Label": "up",
+       "Reason": ""
+      }
+     ],
+     "Steps": null
+    },
+    {
+     "Track": "phase",
+     "CoverageFraction": null,
+     "MinValue": null,
+     "MaxValue": null,
+     "ElementCount": 3,
+     "Intervals": [
+      {
+       "StartSeconds": 0,
+       "EndSeconds": 3.380769230769238,
+       "ProbabilityFraction": 1,
+       "Label": "Phase 1",
+       "Reason": ""
+      },
+      {
+       "StartSeconds": 3.380769230769238,
+       "EndSeconds": 4.880769230769237,
+       "ProbabilityFraction": 1,
+       "Label": "Immune",
+       "Reason": "immune"
+      },
+      {
+       "StartSeconds": 4.880769230769237,
+       "EndSeconds": 8.25,
+       "ProbabilityFraction": 1,
+       "Label": "Phase 2",
+       "Reason": ""
+      }
+     ],
+     "Steps": null
+    },
+    {
+     "Track": "poison",
+     "CoverageFraction": null,
+     "MinValue": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      9,
+      10,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      10,
+      9,
+      9,
+      8,
+      8,
+      7,
+      7,
+      6,
+      6,
+      5,
+      5,
+      5,
+      4,
+      4,
+      3,
+      3,
+      2,
+      2,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      10,
+      9,
+      9,
+      8,
+      9,
+      9,
+      8,
+      9,
+      8,
+      9,
+      8,
+      9,
+      8,
+      9,
+      8,
+      9,
+      0
+     ],
+     "MaxValue": [
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      9,
+      9,
+      8,
+      8,
+      7,
+      7,
+      6,
+      6,
+      5,
+      5,
+      5,
+      4,
+      4,
+      3,
+      3,
+      2,
+      2,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9
+     ],
+     "ElementCount": 80,
+     "Intervals": null,
+     "Steps": null
+    }
+   ],
+   "HitCount": 55,
+   "HitMarks": null,
+   "PointCount": 116,
+   "Points": null,
+   "SpanCount": 31,
+   "StateSpans": [
+    {
+     "StartSeconds": 0,
+     "EndSeconds": 0.15,
+     "State": 0
+    },
+    {
+     "StartSeconds": 0.15,
+     "EndSeconds": 0.3,
+     "State": 1
+    },
+    {
+     "StartSeconds": 0.3,
+     "EndSeconds": 0.44999999999999996,
+     "State": 2
+    },
+    {
+     "StartSeconds": 0.44999999999999996,
+     "EndSeconds": 0.6,
+     "State": 3
+    },
+    {
+     "StartSeconds": 0.6,
+     "EndSeconds": 0.75,
+     "State": 4
+    },
+    {
+     "StartSeconds": 0.75,
+     "EndSeconds": 0.8999999999999999,
+     "State": 5
+    },
+    {
+     "StartSeconds": 0.8999999999999999,
+     "EndSeconds": 1.05,
+     "State": 6
+    },
+    {
+     "StartSeconds": 1.05,
+     "EndSeconds": 1.2,
+     "State": 7
+    },
+    {
+     "StartSeconds": 1.2,
+     "EndSeconds": 1.3499999999999999,
+     "State": 8
+    },
+    {
+     "StartSeconds": 1.3499999999999999,
+     "EndSeconds": 3.3,
+     "State": 9
+    },
+    {
+     "StartSeconds": 3.3,
+     "EndSeconds": 3.4499999999999997,
+     "State": 10
+    },
+    {
+     "StartSeconds": 3.4499999999999997,
+     "EndSeconds": 3.5999999999999996,
+     "State": 11
+    },
+    {
+     "StartSeconds": 3.5999999999999996,
+     "EndSeconds": 3.75,
+     "State": 12
+    },
+    {
+     "StartSeconds": 3.75,
+     "EndSeconds": 3.9,
+     "State": 13
+    },
+    {
+     "StartSeconds": 3.9,
+     "EndSeconds": 4.05,
+     "State": 14
+    },
+    {
+     "StartSeconds": 4.05,
+     "EndSeconds": 4.199999999999999,
+     "State": 15
+    },
+    {
+     "StartSeconds": 4.199999999999999,
+     "EndSeconds": 4.35,
+     "State": 16
+    },
+    {
+     "StartSeconds": 4.35,
+     "EndSeconds": 4.5,
+     "State": 17
+    },
+    {
+     "StartSeconds": 4.5,
+     "EndSeconds": 4.6499999999999995,
+     "State": 18
+    },
+    {
+     "StartSeconds": 4.6499999999999995,
+     "EndSeconds": 4.8,
+     "State": 27
+    },
+    {
+     "StartSeconds": 4.8,
+     "EndSeconds": 4.95,
+     "State": 19
+    },
+    {
+     "StartSeconds": 4.95,
+     "EndSeconds": 5.1,
+     "State": 20
+    },
+    {
+     "StartSeconds": 5.1,
+     "EndSeconds": 5.25,
+     "State": 21
+    },
+    {
+     "StartSeconds": 5.25,
+     "EndSeconds": 5.3999999999999995,
+     "State": 22
+    },
+    {
+     "StartSeconds": 5.3999999999999995,
+     "EndSeconds": 5.55,
+     "State": 23
+    },
+    {
+     "StartSeconds": 5.55,
+     "EndSeconds": 5.7,
+     "State": 24
+    },
+    {
+     "StartSeconds": 5.7,
+     "EndSeconds": 5.85,
+     "State": 25
+    },
+    {
+     "StartSeconds": 5.85,
+     "EndSeconds": 6,
+     "State": 7
+    },
+    {
+     "StartSeconds": 6,
+     "EndSeconds": 6.1499999999999995,
+     "State": 8
+    },
+    {
+     "StartSeconds": 6.1499999999999995,
+     "EndSeconds": 7.199999999999999,
+     "State": 9
+    },
+    {
+     "StartSeconds": 7.199999999999999,
+     "EndSeconds": 8.25,
+     "State": 8
+    }
+   ],
+   "Account": null,
+   "Ledgers": null
+  }
+ },
+ "Sampled": {
+  "Runs": 201,
+  "KilledRuns": 201,
+  "MeanSeconds": 8.305483132642646,
+  "StdDevSeconds": 0.34932692294192824,
+  "SamplingErrorSeconds": 0.024639621359846348,
+  "Percentiles": {
+   "P5Seconds": 7.8,
+   "P25Seconds": 8.1,
+   "P50Seconds": 8.25,
+   "P75Seconds": 8.549999999999999,
+   "P95Seconds": 8.85
+  },
+  "MedianSeed": 3902912079,
+  "FastSeed": 1670674444,
+  "SlowSeed": 3071855587,
+  "Bins": [
+   {
+    "StartSeconds": 7.5,
+    "EndSeconds": 7.65,
+    "Runs": 4,
+    "Seed": 1396402843
+   },
+   {
+    "StartSeconds": 7.65,
+    "EndSeconds": 7.8,
+    "Runs": 4,
+    "Seed": 8561460
+   },
+   {
+    "StartSeconds": 7.8,
+    "EndSeconds": 7.949999999999999,
+    "Runs": 37,
+    "Seed": 1022465686
+   },
+   {
+    "StartSeconds": 7.949999999999999,
+    "EndSeconds": 8.1,
+    "Runs": 3,
+    "Seed": 530425142
+   },
+   {
+    "StartSeconds": 8.1,
+    "EndSeconds": 8.25,
+    "Runs": 34,
+    "Seed": 99985327
+   },
+   {
+    "StartSeconds": 8.25,
+    "EndSeconds": 8.399999999999999,
+    "Runs": 51,
+    "Seed": 121566776
+   },
+   {
+    "StartSeconds": 8.399999999999999,
+    "EndSeconds": 8.549999999999999,
+    "Runs": 26,
+    "Seed": 2958850271
+   },
+   {
+    "StartSeconds": 8.549999999999999,
+    "EndSeconds": 8.7,
+    "Runs": 6,
+    "Seed": 2628076012
+   },
+   {
+    "StartSeconds": 8.7,
+    "EndSeconds": 8.85,
+    "Runs": 18,
+    "Seed": 86645567
+   },
+   {
+    "StartSeconds": 8.85,
+    "EndSeconds": 9,
+    "Runs": 13,
+    "Seed": 65064118
+   },
+   {
+    "StartSeconds": 9,
+    "EndSeconds": 9.149999999999999,
+    "Runs": 2,
+    "Seed": 3494053713
+   },
+   {
+    "StartSeconds": 9.149999999999999,
+    "EndSeconds": 9.299999999999999,
+    "Runs": 3,
+    "Seed": 3528974922
+   }
+  ],
+  "Band": {
+   "StartSeconds": 0,
+   "EndSeconds": 9.299999999999999,
+   "Columns": 120,
+   "ColumnSeconds": 0.07749999999999999,
+   "P5Damage": [
+    6000000,
+    6000000,
+    5835695.006747639,
+    5831511.470985156,
+    5662753.036437247,
+    5654385.964912281,
+    5563596.491228071,
+    5553137.651821863,
+    5381612.685560055,
+    5366970.310391364,
+    5269635.627530365,
+    5252901.484480433,
+    5149291.49797571,
+    5130465.587044536,
+    4953812.415654522,
+    4833603.238866398,
+    4808502.0242914995,
+    4645411.605937924,
+    4616126.855600542,
+    4505566.801619435,
+    4474190.283400811,
+    4325843.454790825,
+    4296558.704453443,
+    4137145.748987856,
+    4105769.2307692324,
+    3966497.9757085037,
+    3939304.993252363,
+    3795546.558704456,
+    3770445.3441295573,
+    3638124.1565452125,
+    3608839.4062078306,
+    3494534.412955467,
+    3465249.6626180853,
+    3335998.650472338,
+    3308805.6680161976,
+    3146626.18083671,
+    3117341.4304993283,
+    3003036.4372469666,
+    3000000,
+    2931174.089068828,
+    2931174.089068828,
+    2923076.9230769263,
+    2923076.9230769263,
+    2898785.4251012164,
+    2898785.4251012164,
+    2886639.676113364,
+    2882591.093117412,
+    2882591.093117412,
+    2882591.093117412,
+    2882591.093117412,
+    2878542.5101214615,
+    2878542.5101214615,
+    2878542.5101214615,
+    2878542.5101214615,
+    2878542.5101214615,
+    2878542.5101214615,
+    2866396.761133606,
+    2866396.761133606,
+    2837373.4817813784,
+    2835804.6558704474,
+    2733476.720647774,
+    2728770.2429149807,
+    2661437.246963565,
+    2655161.94331984,
+    2587171.0526315803,
+    2579326.9230769244,
+    2450885.6275303666,
+    2439903.8461538483,
+    2367004.048582998,
+    2354453.4412955483,
+    2274822.874493927,
+    2260703.4412955465,
+    2181427.1255060746,
+    2165738.866396763,
+    2052935.2226720655,
+    1973329.9595141693,
+    1951366.3967611329,
+    1802252.0242914998,
+    1784994.9392712568,
+    1657287.4493927152,
+    1632186.2348178164,
+    1498895.0742240243,
+    1474316.801619436,
+    1355465.587044535,
+    1330634.2780027,
+    1190409.9190283387,
+    1166877.5303643711,
+    1026357.9622132265,
+    998911.9433198412,
+    885366.0593792162,
+    854512.4831309029,
+    699443.3198380569,
+    669112.6855600544,
+    546676.7881241592,
+    517940.2834008132,
+    401585.6950067513,
+    366025.6410256444,
+    201417.00404858243,
+    172132.25371120064,
+    38495.27665317053,
+    15485.829959513401,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "P25Damage": [
+    6000000,
+    6000000,
+    5835695.006747639,
+    5831511.470985156,
+    5745040.48582996,
+    5738765.182186235,
+    5650067.476383266,
+    5641700.4048582995,
+    5476315.7894736845,
+    5463765.182186236,
+    5368522.267206478,
+    5353879.8920377875,
+    5248313.090418355,
+    5231578.9473684225,
+    5073211.875843456,
+    4955094.466936574,
+    4932085.020242916,
+    4823886.639676115,
+    4798785.425101216,
+    4684311.740890689,
+    4657118.758434549,
+    4499932.523616737,
+    4470647.773279355,
+    4336673.414304995,
+    4309480.431848855,
+    4193218.6234817845,
+    4166025.641025644,
+    4005229.419703107,
+    3976214.574898787,
+    3853677.4628879917,
+    3826484.4804318515,
+    3700303.6437246986,
+    3674932.523616737,
+    3531882.5910931192,
+    3508603.238866399,
+    3382827.260458843,
+    3355634.278002702,
+    3241902.8340081004,
+    3212618.0836707186,
+    3087078.2726045926,
+    3064068.825910935,
+    3000000,
+    3000000,
+    2959514.170040488,
+    2959514.170040488,
+    2951417.004048585,
+    2943319.8380566826,
+    2943319.8380566826,
+    2939271.255060731,
+    2939271.255060731,
+    2939271.255060729,
+    2939271.255060729,
+    2939271.255060729,
+    2939271.255060729,
+    2935222.6720647817,
+    2935222.6720647817,
+    2935222.67206478,
+    2935222.67206478,
+    2923076.9230769267,
+    2923076.9230769267,
+    2876973.6842105263,
+    2873836.032388664,
+    2808071.8623481803,
+    2803795.5465587066,
+    2728846.1538461535,
+    2724114.3724696385,
+    2612980.769230772,
+    2605136.6396761155,
+    2525253.036437249,
+    2515840.080971662,
+    2431983.8056680174,
+    2419433.198380568,
+    2338056.680161947,
+    2325506.0728744976,
+    2230490.8906882624,
+    2146457.4898785413,
+    2128795.5465587075,
+    2002446.0188933879,
+    1982810.391363022,
+    1849038.4615384638,
+    1828643.724696358,
+    1702091.7678812444,
+    1680035.4251012183,
+    1569593.454790824,
+    1545259.7840755768,
+    1417661.943319839,
+    1395082.6585695003,
+    1266700.4048583012,
+    1246153.8461538455,
+    1128669.0283400847,
+    1105937.9217273954,
+    962980.769230769,
+    935433.5357624843,
+    827201.4170040475,
+    800531.3765182177,
+    658130.9041835394,
+    630060.7287449394,
+    480769.2307692298,
+    451484.48043184803,
+    336808.3670715263,
+    309615.3846153861,
+    171086.36977057977,
+    143893.3873144392,
+    37651.82186234751,
+    6578.9473684198165,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "P50Damage": [
+    6000000,
+    6000000,
+    5917847.503373819,
+    5915755.735492578,
+    5831376.5182186235,
+    5827192.98245614,
+    5658164.642375169,
+    5649797.570850203,
+    5558873.144399461,
+    5548414.304993253,
+    5451214.574898787,
+    5438663.967611337,
+    5339237.516869096,
+    5324595.141700405,
+    5164271.2550607305,
+    5056342.780026992,
+    5035425.101214576,
+    4929318.488529016,
+    4906309.041835359,
+    4789878.542510124,
+    4764777.327935225,
+    4617780.026990555,
+    4590587.044534415,
+    4466228.070175441,
+    4439035.087719301,
+    4318724.696356278,
+    4291531.713900139,
+    4158232.118758437,
+    4133704.4534412976,
+    3990350.8771929857,
+    3963157.8947368427,
+    3840890.688259113,
+    3815789.4736842145,
+    3696322.5371120144,
+    3669129.554655874,
+    3539439.9460188965,
+    3516430.4993252396,
+    3360829.9595141727,
+    3333636.9770580325,
+    3217375.1686909623,
+    3190182.1862348216,
+    3071659.9190283455,
+    3043016.1943319845,
+    3000000,
+    3000000,
+    3000000,
+    2995951.41700405,
+    2995951.41700405,
+    2983805.6680161967,
+    2983805.6680161967,
+    2979757.085020247,
+    2979757.085020247,
+    2979757.085020247,
+    2979757.085020247,
+    2979757.085020247,
+    2979757.085020247,
+    2979757.0850202464,
+    2979757.0850202464,
+    2971659.9190283446,
+    2971659.9190283446,
+    2939271.255060732,
+    2939271.255060732,
+    2901948.380566807,
+    2900379.554655876,
+    2828997.975708507,
+    2825860.3238866446,
+    2740587.0445344127,
+    2736589.0688259136,
+    2655996.9635627544,
+    2648152.8340080986,
+    2571482.7935222695,
+    2563638.6639676136,
+    2484185.222672068,
+    2473203.4412955497,
+    2363031.3765182225,
+    2287221.659919032,
+    2273102.226720651,
+    2158485.1551956832,
+    2140705.1282051303,
+    1996811.740890688,
+    1974848.1781376516,
+    1871474.3589743585,
+    1847419.0283400808,
+    1730971.6599190277,
+    1706140.3508771919,
+    1595546.5587044563,
+    1576096.4912280694,
+    1459387.651821865,
+    1435146.7611336058,
+    1317661.9433198369,
+    1295107.9622132266,
+    1151265.1821862378,
+    1129301.6194332014,
+    1008611.673414304,
+    982540.4858299622,
+    867375.1686909597,
+    843488.529014844,
+    715587.0445344127,
+    691059.3792172763,
+    554689.6086369765,
+    526518.2186234831,
+    405431.84885290306,
+    380566.80161943455,
+    260323.88663967597,
+    235222.672064777,
+    106882.5910931169,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "P75Damage": [
+    6000000,
+    6000000,
+    5917847.503373819,
+    5915755.735492578,
+    5831376.5182186235,
+    5827192.98245614,
+    5740587.044534413,
+    5734311.740890688,
+    5645479.0823211875,
+    5637112.010796222,
+    5546052.631578948,
+    5535593.79217274,
+    5371626.180836708,
+    5356983.805668017,
+    5251282.051282052,
+    5153542.510121458,
+    5134716.5991902845,
+    5026653.171390015,
+    5005735.492577598,
+    4903542.510121458,
+    4880533.063427801,
+    4760796.221322538,
+    4739878.542510122,
+    4584210.5263157915,
+    4559109.311740893,
+    4432793.5222672075,
+    4407692.307692309,
+    4294365.721997304,
+    4271356.275303646,
+    4148110.661268559,
+    4127192.982456143,
+    4020141.70040486,
+    3997132.253711203,
+    3851417.004048586,
+    3826315.7894736873,
+    3706713.900134956,
+    3679520.9176788153,
+    3560728.7449392746,
+    3535627.530364376,
+    3406916.329284754,
+    3383906.8825910967,
+    3238124.1565452106,
+    3208839.406207829,
+    3104554.6558704483,
+    3077361.673414308,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    2995951.4170040516,
+    2995951.4170040516,
+    2963562.7530364394,
+    2963562.7530364394,
+    2938284.4129554657,
+    2936715.5870445343,
+    2872317.813765182,
+    2870192.3076923075,
+    2778820.850202432,
+    2774114.3724696385,
+    2680060.72874494,
+    2673785.425101215,
+    2602985.8299595136,
+    2596457.489878544,
+    2521938.2591093113,
+    2435020.24291498,
+    2422469.63562753,
+    2325742.240215924,
+    2311099.8650472336,
+    2207085.0202429187,
+    2190350.8771929867,
+    2089170.040485834,
+    2072115.3846153875,
+    1936276.9905533097,
+    1917974.021592446,
+    1783577.9352226728,
+    1763183.1983805676,
+    1648616.7341430516,
+    1625607.2874493944,
+    1521626.1808367088,
+    1498616.7341430513,
+    1354807.6923076941,
+    1334935.8974358994,
+    1223186.57219973,
+    1198608.2995951416,
+    1078542.51012146,
+    1054318.488529014,
+    938765.182186237,
+    913731.4439946045,
+    791531.7139001343,
+    768522.2672064772,
+    650607.2874493942,
+    625506.0728744953,
+    464979.75708502246,
+    439676.1133603263,
+    345681.511470988,
+    251720.6477732833,
+    224527.66531714276,
+    96120.10796221605,
+    72469.63562753184,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "P95Damage": [
+    6000000,
+    6000000,
+    6000000,
+    6000000,
+    5917712.550607287,
+    5915620.782726047,
+    5827058.029689609,
+    5822874.493927126,
+    5732085.020242915,
+    5725809.71659919,
+    5636842.105263158,
+    5628475.033738191,
+    5529183.535762484,
+    5518724.696356276,
+    5354487.17948718,
+    5254790.823211877,
+    5238056.680161944,
+    5144230.76923077,
+    5125404.858299596,
+    5021255.0607287465,
+    5000337.38191633,
+    4890350.877192983,
+    4869433.198380567,
+    4763495.276653172,
+    4742577.597840756,
+    4632591.09311741,
+    4611673.414304994,
+    4517037.78677463,
+    4494028.340080972,
+    4359615.384615384,
+    4340789.47368421,
+    4236943.319838059,
+    4218117.408906885,
+    4126417.004048585,
+    4107591.093117411,
+    3948346.8286099876,
+    3925337.3819163307,
+    3813259.1093117413,
+    3790249.6626180843,
+    3686268.5560053987,
+    3663259.1093117413,
+    3555229.4197031036,
+    3532219.9730094466,
+    3401821.8623481807,
+    3380904.183535765,
+    3234547.9082321217,
+    3116194.331983809,
+    3091093.1174089103,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    3000000,
+    2979757.085020246,
+    2979757.085020246,
+    2938081.983805668,
+    2936513.157894737,
+    2860779.352226724,
+    2857641.700404862,
+    2792383.60323887,
+    2787677.1255060765,
+    2688360.3238866427,
+    2650683.198380566,
+    2642839.0688259103,
+    2536648.110661271,
+    2526712.213225374,
+    2423355.2631578986,
+    2411327.5978407594,
+    2312828.947368423,
+    2298709.5141700422,
+    2175716.9365722043,
+    2159505.735492582,
+    2027327.935222675,
+    2006410.2564102595,
+    1890350.877192985,
+    1869433.1983805695,
+    1780490.8906882622,
+    1756958.5020242943,
+    1662221.6599190286,
+    1641826.9230769232,
+    1538200.067476389,
+    1515713.5627530422,
+    1345748.9878542516,
+    1320647.7732793528,
+    1179655.8704453472,
+    1156646.4237516902,
+    1046963.5627530415,
+    1023582.9959514199,
+    921390.0134952796,
+    900472.3346828638,
+    788663.9676113402,
+    763562.7530364412,
+    631174.0890688288,
+    498886.63967611635,
+    475877.1929824589,
+    371896.0863697737,
+    348886.63967611635,
+    244905.53306343063,
+    221896.08636977375,
+    130566.80161943303,
+    109649.12280701722,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "Hits": {
+  "Exact": false,
+  "ExpectedHits": 54.50000000000001,
+  "OneShotFraction": 0,
+  "Outcomes": null
+ },
+ "Levers": {
+  "CumulativeDamage": [
+   5450000,
+   5600000,
+   5750000,
+   5900000,
+   6050000
+  ],
+  "FirstHit": 51,
+  "CullSeconds": 0,
+  "CullFraction": 0,
+  "StackCaps": [
+   {
+    "Track": "poison",
+    "CapSeconds": 1.5,
+    "MaxValue": 10
+   }
+  ],
+  "Flasks": [
+   {
+    "Track": "flask",
+    "DurationSeconds": 4,
+    "ExpirySeconds": [
+     4
+    ],
+    "RefillSeconds": [
+     6
+    ],
+    "CoverSeconds": 6
+   }
+  ],
+  "OnePercentSeconds": -0.028217821782176244,
+  "Breakpoints": null
+ },
+ "Ranged": null,
+ "Holds": [
+  {
+   "Cause": "immune",
+   "Killed": true,
+   "DeadSeconds": 6.750000000000002,
+   "LethalSeconds": 6.6,
+   "SavedSeconds": 1.4999999999999982
+  },
+  {
+   "Cause": "stacks",
+   "Killed": true,
+   "DeadSeconds": 8.137500000000001,
+   "LethalSeconds": 7.949999999999999,
+   "SavedSeconds": 0.11249999999999893
+  },
+  {
+   "Cause": "flask",
+   "Killed": true,
+   "DeadSeconds": 7.949999999999999,
+   "LethalSeconds": 7.6499999999999995,
+   "SavedSeconds": 0.3000000000000007
+  }
+ ],
+ "Pack": null,
+ "Map": null
+}
