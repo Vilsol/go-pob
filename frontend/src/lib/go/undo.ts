@@ -293,6 +293,7 @@ export const STEP_LABELS: Record<string, StepLabel> = {
   ClearParty: { action: 'Cleared the party', page: 'Party', kind: 'party' },
   DisablePartyEffects: { action: 'Disabled party effects', page: 'Party', kind: 'party' },
   RebuildParty: { action: 'Rebuilt the party', page: 'Party', kind: 'party' },
+  TtkEncounters: { action: 'Edited the encounters', page: 'TTK / TTL', kind: 'config' },
   ToggleStatDifferences: { action: 'Toggled stat differences', page: 'Items', kind: 'item' },
   AddSharedItem: { action: 'Added a shared item', page: 'Items', kind: 'item' },
   MoveItem: { action: 'Reordered the items', page: 'Items', kind: 'item' },

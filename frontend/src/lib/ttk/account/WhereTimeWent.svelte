@@ -244,12 +244,11 @@
               The bars account for {seconds(account.StartSeconds)} to {seconds(account.EndSeconds)} of {fightName}, on their own scale.
             {:else}
               The bars account for {fightName}{shown?.Kind === 'sampled' ? ', luck included' : ''}; removing one cause changes the others.
-            {/if}
-            {#if axis.zoomed && !exactSentence}
-              <span data-zoom-caption>The axis starts at {seconds(axis.lo)}{windowed ? '' : ', so the bars no longer line up with the timeline'}.</span>
-            {/if}
-            {#if ghosts.size}<span>Dashed outlines are the baseline run.</span>{/if}
-            {#if tails.size}<span>Hatched parts are ranged inputs.</span>{/if}
+            {/if}{#if axis.zoomed && !exactSentence}<span data-zoom-caption
+                >&#32;The axis starts at {seconds(axis.lo)}{windowed ? '' : ', so the bars no longer line up with the timeline'}.</span
+              >{/if}{#if ghosts.size}<span>&#32;Dashed outlines are the baseline run.</span>{/if}{#if tails.size}<span
+                >&#32;Hatched parts are ranged inputs.</span
+              >{/if}
           </p>
         </div>
         <Dock active title={focus ? focus.label : 'Largest levers'} controls="{uid}-cause" bind:folded={sheetFolded}>

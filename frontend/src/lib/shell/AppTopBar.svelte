@@ -47,7 +47,7 @@
   // the open build's game has a page on each of these
   const tabs = Object.entries(GAME_PAGES)
     .filter(([path]) => path !== 'import' && hasPage(engine.game, path))
-    .map(([path, p], i) => ({ label: p.label, href: `${base}/${path}`, key: String(i + 1) }));
+    .map(([path, p], i) => ({ label: p.label, title: p.title, href: `${base}/${path}`, key: String(i + 1) }));
   const phoneTab = (t: MobileTab) => {
     const route = PHONE_PAGES[t.label]?.route;
     return route ? hasPage(engine.game, route) : engine.game === 'poe1';

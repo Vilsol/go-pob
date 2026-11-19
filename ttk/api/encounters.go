@@ -142,6 +142,9 @@ func ConfigEnemy() enemy.Encounter {
 }
 
 func kindOf(e enemy.Encounter) result.EncounterKind {
+	if len(e.Map) > 0 {
+		return result.KindMap
+	}
 	if e.Settings.Count > 1 {
 		return result.KindPack
 	}
@@ -196,7 +199,9 @@ func enemyRef(e enemy.Enemy) result.EnemyRef {
 	return ref
 }
 
-// Request is a saved encounter as a run request names it.
+// Request is a saved encounter as a run request names it. The saved encounter is the source of truth: a
+// request is always derived from it, and the engine resolves the enemy from the saved form, which carries
+// what an EnemyRef cannot (variety, rarity, map boss, a fractional target count).
 func Request(e enemy.Encounter) result.Encounter {
 	out := result.Encounter{
 		Name:               e.Name,
@@ -211,6 +216,14 @@ func Request(e enemy.Encounter) result.Encounter {
 		out.Pack = &result.PackSetup{
 			Members:          []result.PackMember{{Enemy: out.Enemy, Count: e.Settings.Count}},
 			TargetsPerAction: targetsOf(e),
+		}
+	}
+	if out.Kind == result.KindMap {
+		out.Map = &result.MapSetup{}
+		for _, l := range e.Map {
+			out.Map.Lines = append(out.Map.Lines, result.MapLineSetup{
+				Kind: result.MapLineKind(l.Kind), Encounter: l.Encounter, Count: l.Count, BaseTravelSeconds: l.Travel,
+			})
 		}
 	}
 	return out

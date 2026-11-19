@@ -8,7 +8,7 @@ export type MobileTab = { label: string; href: string };
 const tab = (label: string, href = `#${label.toLowerCase()}`): MobileTab => ({ label, href });
 
 export const primaryTabs: MobileTab[] = ['Tree', 'Skills', 'Items', 'Calcs', 'Config'].map((l) => tab(l));
-export const moreTabs: MobileTab[] = [tab('Notes'), tab('Party'), tab('Compare'), tab('Import/Export', '#import'), tab('Timeless')];
+export const moreTabs: MobileTab[] = [tab('Notes'), tab('Party'), tab('Compare'), tab('TTK / TTL', '#ttk'), tab('Import/Export', '#import'), tab('Timeless')];
 
 // each tab's page: its route segment (Timeless is a dialog, not a route), main landmark name and phone <main> classes
 export const PHONE_PAGES: Record<string, { route?: string; label: string; main: string }> = {
@@ -20,6 +20,7 @@ export const PHONE_PAGES: Record<string, { route?: string; label: string; main: 
   Notes: { route: 'notes', label: 'Notes', main: 'gap-2.5 p-3' },
   Party: { route: 'party', label: 'Party', main: 'gap-4 p-3' },
   Compare: { route: 'compare', label: 'Compare', main: 'gap-2.5 overflow-hidden p-3' },
+  'TTK / TTL': { route: 'ttk', label: 'TTK / TTL', main: 'gap-2.5 overflow-auto p-3' },
   'Import/Export': { route: 'import', label: 'Import / Export', main: 'gap-4 p-3' },
   Timeless: { label: 'Timeless search', main: 'gap-2.5 bg-tree-ground p-3' }
 };

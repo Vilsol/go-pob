@@ -76,6 +76,8 @@ const LIST = 'Build list';
 const FIELDS = 'Lists, menus and fields';
 const D = 'frontend/src/lib/design/';
 const SH = 'frontend/src/lib/shell/';
+const TTK = 'frontend/src/lib/ttk/';
+const TIMELINE = 'TTK / TTL timeline (with the plot focused)';
 
 const INVENTORY: Row[] = [
   { file: `${SH}AppTopBar.svelte`, keys: ['F1'], help: [`${ALL}: F1`] },
@@ -164,6 +166,14 @@ const INVENTORY: Row[] = [
   { file: `${D}StatPicker.svelte`, keys: ['ArrowDown', 'ArrowUp', 'Enter', 'Escape'], why: GENERIC },
   { file: `${D}BuildPicker.svelte`, keys: ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'], why: GENERIC },
   { file: `${D}BuildPicker.svelte`, keys: ['Backspace'], why: 'goes up a folder in the Compare build picker; minor' },
+  { file: `${TTK}board/Board.svelte`, keys: ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft', 'Escape'], why: GENERIC },
+  { file: `${TTK}account/AccountBars.svelte`, keys: ['Escape'], why: GENERIC },
+  { file: `${TTK}setup/Setup.svelte`, keys: ['Escape'], help: [`${ALL}: Esc`] },
+  { file: `${TTK}timeline/Timeline.svelte`, keys: ['ArrowLeft', 'ArrowRight'], help: [`${TIMELINE}: Left / Right`] },
+  { file: `${TTK}timeline/Timeline.svelte`, keys: ['Home', 'End'], help: [`${TIMELINE}: Home / End`] },
+  { file: `${TTK}timeline/Timeline.svelte`, keys: ['[', ']'], help: [`${TIMELINE}: [ / ]`] },
+  { file: `${TTK}timeline/Timeline.svelte`, keys: ['+', '=', '-', '0'], help: [`${TIMELINE}: + / - / 0`] },
+  { file: `${TTK}timeline/Timeline.svelte`, keys: ['Escape'], help: [`${TIMELINE}: Esc`] },
   { file: `${D}TimelessPage.svelte`, keys: ['Enter', 'ArrowDown', 'ArrowUp'], why: GENERIC },
   { file: `${D}PowerReport.svelte`, keys: ['Enter', ' '], why: GENERIC },
   { file: `${D}Sidebar.svelte`, keys: ['ArrowLeft', 'ArrowRight'], why: A11Y },

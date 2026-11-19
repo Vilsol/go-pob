@@ -512,4 +512,79 @@ describe('the run store', () => {
     expect(t.fake.cancelled).toEqual([run]);
     expect(t.fake.calls.length).toBe(1);
   });
+
+  it("asks a row's own run for its windows, seeds and holds, and none once the row has no run", async () => {
+    const t = setup();
+    const asked: unknown[] = [];
+    Object.assign(t.fake.client, {
+      trace: (q: result.TraceQuery) => (asked.push(['trace', q]), Promise.resolve(undefined)),
+      seed: (q: result.SeedRequest) => (asked.push(['seed', q]), Promise.resolve(undefined)),
+      hold: (q: result.HoldRequest) => (asked.push(['hold', q]), Promise.resolve(undefined))
+    });
+    t.fake.boards.set('b1', board('b1', ['A', 'B']));
+    t.store.setActive(true);
+    await flush();
+    expect(await t.store.trace('A', { Kind: 'averaged', Seed: 0, Ranged: '', Bound: '' }, { StartSeconds: 0, EndSeconds: 1, Columns: 9 })).toBeUndefined();
+    expect(asked).toEqual([]);
+    const run = t.fake.last().req.Run;
+    t.fake.finish(t.fake.last(), fp('b1', 'A'));
+    await flush();
+    expect(t.rows()[0].run).toBe(run);
+    await t.store.trace('A', { Kind: 'sampled', Seed: 3, Ranged: '', Bound: '' }, { StartSeconds: 1, EndSeconds: 2, Columns: 9 });
+    await t.store.seed('A', 5, 100);
+    await t.store.hold('A', 'flask:1');
+    expect(asked).toEqual([
+      ['trace', { Fight: { Run: run, Kind: 'sampled', Seed: 3, Ranged: '', Bound: '' }, StartSeconds: 1, EndSeconds: 2, Columns: 9 }],
+      ['seed', { Run: run, Seed: 5, Columns: 100 }],
+      ['hold', { Run: run, Cause: 'flask:1' }]
+    ]);
+  });
+
+  it("ranks the selected row's run with progress, stops it, and reports an engine that cannot rank", async () => {
+    const t = setup();
+    let step: ((s: api.RankStepPlain) => void) | undefined;
+    let end: ((s: api.RankStepPlain) => void) | undefined;
+    const cancelled: string[] = [];
+    Object.assign(t.fake.client, {
+      rank: (_q: result.RankRequest, on: (s: api.RankStepPlain) => void) => ((step = on), new Promise((r) => (end = r))),
+      cancelRank: (run: string) => (cancelled.push(run), Promise.resolve())
+    });
+    t.fake.boards.set('b1', board('b1', ['A']));
+    t.store.setActive(true);
+    await flush();
+    t.fake.finish(t.fake.last(), fp('b1', 'A'));
+    await flush();
+    t.store.rank('A');
+    await flush();
+    expect(t.view().ranking).toEqual({ key: 'A', running: true });
+    const partial = { Rows: [] } as unknown as result.RankingPlain;
+    step!({ Done: false, Ranking: partial });
+    expect(t.view().ranking?.ranking).toBe(partial);
+    t.store.stopRank();
+    await flush();
+    expect(cancelled).toEqual([t.rows()[0].run]);
+    end!({ Done: true });
+    await flush();
+    expect(t.view().ranking).toEqual({ key: 'A', running: false, ranking: partial });
+
+    Object.assign(t.fake.client, { rank: () => Promise.reject(new Error('ranking is not in this version of the engine yet')) });
+    t.store.rank('A');
+    await flush();
+    expect(t.view().ranking).toEqual({ key: 'A', running: false, error: 'ranking is not in this version of the engine yet' });
+  });
+
+  it('keeps a run the worker refused as a failed result of its fingerprint, through the next build sync', async () => {
+    const t = setup();
+    t.fake.boards.set('b1', board('b1', ['A']));
+    t.store.setActive(true);
+    await flush();
+    t.fake.last().reject(new Error('no fixture'));
+    await flush();
+    expect(t.rows()[0].state).toBe('failed');
+    t.fake.boards.set('b1', board('b1', ['A', 'B']));
+    t.store.buildChanged();
+    await flush();
+    expect(t.rows().map((r) => r.key)).toEqual(['A', 'B']);
+    expect(t.rows()[0]).toMatchObject({ state: 'failed', reason: 'no fixture', dimmed: false });
+  });
 });

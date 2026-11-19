@@ -18,6 +18,16 @@ type Encounter struct {
 	Enemy    Enemy    `json:"enemy"`
 	Mods     []string `json:"mods,omitempty"` // Mods.Id of each monster mod
 	Settings Settings `json:"settings"`
+	// Map makes the encounter a map index over other encounters of the same list.
+	Map []MapLine `json:"map,omitempty"`
+}
+
+// MapLine is one line of a map index.
+type MapLine struct {
+	Kind      string  `json:"kind"`                // "pack", "rare", "boss" or "travel"
+	Encounter string  `json:"encounter,omitempty"` // the name of another encounter of the same list
+	Count     int     `json:"count,omitempty"`
+	Travel    float64 `json:"travel,omitempty"` // seconds of travel before the line
 }
 
 // Enemy is a stock enemy, optionally forked with custom values, or a fully custom one.

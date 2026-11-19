@@ -8917,28 +8917,30 @@ func crystallineFnExpositionTtkStep(this js.Value, args []js.Value) (result any)
 		return crystallineFail("TtkStep: expected 2 arguments, got " + strconv.Itoa(len(args)))
 	}
 
-	a0, err := crystallineToString(args[0])
-	if err != nil {
-		return crystallineFail(err.Error())
-	}
+	return crystallinePromise(func() any {
+		a0, err := crystallineToString(args[0])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
 
-	a1, err := crystallineToInt(args[1])
-	if err != nil {
-		return crystallineFail(err.Error())
-	}
+		a1, err := crystallineToInt(args[1])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
 
-	r0, r1 := TtkStep(a0, a1)
+		r0, r1 := TtkStep(a0, a1)
 
-	if r1 != nil {
-		return crystallineErr(r1)
-	}
+		if r1 != nil {
+			return crystallineErr(r1)
+		}
 
-	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
-		b = crystallineAppendApiStep(b, &r0, ok)
-		return b
-	}, func() any {
-		return crystallinePlainApiStep(&r0)
-	}))
+		return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+			b = crystallineAppendApiStep(b, &r0, ok)
+			return b
+		}, func() any {
+			return crystallinePlainApiStep(&r0)
+		}))
+	})
 }
 
 func crystallineFnExpositionTtkResult(this js.Value, args []js.Value) (result any) {
@@ -8991,23 +8993,25 @@ func crystallineFnExpositionTtkTrace(this js.Value, args []js.Value) (result any
 		return crystallineFail("TtkTrace: expected 1 arguments, got " + strconv.Itoa(len(args)))
 	}
 
-	a0, err := crystallineToResultTraceQuery(args[0])
-	if err != nil {
-		return crystallineFail(err.Error())
-	}
+	return crystallinePromise(func() any {
+		a0, err := crystallineToResultTraceQuery(args[0])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
 
-	r0, r1 := TtkTrace(a0)
+		r0, r1 := TtkTrace(a0)
 
-	if r1 != nil {
-		return crystallineErr(r1)
-	}
+		if r1 != nil {
+			return crystallineErr(r1)
+		}
 
-	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
-		b = crystallineAppendResultWindow(b, r0, ok)
-		return b
-	}, func() any {
-		return crystallinePlainResultWindow(r0)
-	}))
+		return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+			b = crystallineAppendResultWindow(b, r0, ok)
+			return b
+		}, func() any {
+			return crystallinePlainResultWindow(r0)
+		}))
+	})
 }
 
 func crystallineFnExpositionTtkSeed(this js.Value, args []js.Value) (result any) {
@@ -9017,23 +9021,25 @@ func crystallineFnExpositionTtkSeed(this js.Value, args []js.Value) (result any)
 		return crystallineFail("TtkSeed: expected 1 arguments, got " + strconv.Itoa(len(args)))
 	}
 
-	a0, err := crystallineToResultSeedRequest(args[0])
-	if err != nil {
-		return crystallineFail(err.Error())
-	}
+	return crystallinePromise(func() any {
+		a0, err := crystallineToResultSeedRequest(args[0])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
 
-	r0, r1 := TtkSeed(a0)
+		r0, r1 := TtkSeed(a0)
 
-	if r1 != nil {
-		return crystallineErr(r1)
-	}
+		if r1 != nil {
+			return crystallineErr(r1)
+		}
 
-	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
-		b = crystallineAppendResultFight(b, r0, ok)
-		return b
-	}, func() any {
-		return crystallinePlainResultFight(r0)
-	}))
+		return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+			b = crystallineAppendResultFight(b, r0, ok)
+			return b
+		}, func() any {
+			return crystallinePlainResultFight(r0)
+		}))
+	})
 }
 
 func crystallineFnExpositionTtkHold(this js.Value, args []js.Value) (result any) {
@@ -9043,23 +9049,25 @@ func crystallineFnExpositionTtkHold(this js.Value, args []js.Value) (result any)
 		return crystallineFail("TtkHold: expected 1 arguments, got " + strconv.Itoa(len(args)))
 	}
 
-	a0, err := crystallineToResultHoldRequest(args[0])
-	if err != nil {
-		return crystallineFail(err.Error())
-	}
+	return crystallinePromise(func() any {
+		a0, err := crystallineToResultHoldRequest(args[0])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
 
-	r0, r1 := TtkHold(a0)
+		r0, r1 := TtkHold(a0)
 
-	if r1 != nil {
-		return crystallineErr(r1)
-	}
+		if r1 != nil {
+			return crystallineErr(r1)
+		}
 
-	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
-		b = crystallineAppendResultHold(b, r0, ok)
-		return b
-	}, func() any {
-		return crystallinePlainResultHold(r0)
-	}))
+		return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+			b = crystallineAppendResultHold(b, r0, ok)
+			return b
+		}, func() any {
+			return crystallinePlainResultHold(r0)
+		}))
+	})
 }
 
 func crystallineFnExpositionTtkRank(this js.Value, args []js.Value) (result any) {
@@ -9095,28 +9103,30 @@ func crystallineFnExpositionTtkRankStep(this js.Value, args []js.Value) (result 
 		return crystallineFail("TtkRankStep: expected 2 arguments, got " + strconv.Itoa(len(args)))
 	}
 
-	a0, err := crystallineToString(args[0])
-	if err != nil {
-		return crystallineFail(err.Error())
-	}
+	return crystallinePromise(func() any {
+		a0, err := crystallineToString(args[0])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
 
-	a1, err := crystallineToInt(args[1])
-	if err != nil {
-		return crystallineFail(err.Error())
-	}
+		a1, err := crystallineToInt(args[1])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
 
-	r0, r1 := TtkRankStep(a0, a1)
+		r0, r1 := TtkRankStep(a0, a1)
 
-	if r1 != nil {
-		return crystallineErr(r1)
-	}
+		if r1 != nil {
+			return crystallineErr(r1)
+		}
 
-	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
-		b = crystallineAppendApiRankStep(b, &r0, ok)
-		return b
-	}, func() any {
-		return crystallinePlainApiRankStep(&r0)
-	}))
+		return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+			b = crystallineAppendApiRankStep(b, &r0, ok)
+			return b
+		}, func() any {
+			return crystallinePlainApiRankStep(&r0)
+		}))
+	})
 }
 
 func crystallineFnExpositionTtkCancelRank(this js.Value, args []js.Value) (result any) {
@@ -9143,28 +9153,30 @@ func crystallineFnExpositionTtkPreview(this js.Value, args []js.Value) (result a
 		return crystallineFail("TtkPreview: expected 2 arguments, got " + strconv.Itoa(len(args)))
 	}
 
-	a0, err := crystallineToPtrPobPathOfBuilding(args[0])
-	if err != nil {
-		return crystallineFail(err.Error())
-	}
+	return crystallinePromise(func() any {
+		a0, err := crystallineToPtrPobPathOfBuilding(args[0])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
 
-	a1, err := crystallineToResultPreviewRequest(args[1])
-	if err != nil {
-		return crystallineFail(err.Error())
-	}
+		a1, err := crystallineToResultPreviewRequest(args[1])
+		if err != nil {
+			return crystallineFail(err.Error())
+		}
 
-	r0, r1 := TtkPreview(a0, a1)
+		r0, r1 := TtkPreview(a0, a1)
 
-	if r1 != nil {
-		return crystallineErr(r1)
-	}
+		if r1 != nil {
+			return crystallineErr(r1)
+		}
 
-	return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
-		b = crystallineAppendResultBoardPreview(b, r0, ok)
-		return b
-	}, func() any {
-		return crystallinePlainResultBoardPreview(r0)
-	}))
+		return crystallineOk(crystallineJSON(func(b []byte, ok *bool) []byte {
+			b = crystallineAppendResultBoardPreview(b, r0, ok)
+			return b
+		}, func() any {
+			return crystallinePlainResultBoardPreview(r0)
+		}))
+	})
 }
 
 func crystallineFnExpositionTtkStockEnemies(this js.Value, args []js.Value) (result any) {
@@ -9191,13 +9203,15 @@ func crystallineFnExpositionTtkMonsterMods(this js.Value, args []js.Value) (resu
 		return crystallineFail("TtkMonsterMods: expected 0 arguments, got " + strconv.Itoa(len(args)))
 	}
 
-	r0 := TtkMonsterMods()
+	return crystallinePromise(func() any {
+		r0 := TtkMonsterMods()
 
-	return crystallineJSON(func(b []byte, ok *bool) []byte {
-		b = crystallineAppendApiModCatalogue(b, &r0, ok)
-		return b
-	}, func() any {
-		return crystallinePlainApiModCatalogue(&r0)
+		return crystallineJSON(func(b []byte, ok *bool) []byte {
+			b = crystallineAppendApiModCatalogue(b, &r0, ok)
+			return b
+		}, func() any {
+			return crystallinePlainApiModCatalogue(&r0)
+		})
 	})
 }
 
@@ -32517,6 +32531,37 @@ func crystallineMarshalEnemyEncounter(v *enemy.Encounter) any {
 	}, func() any {
 		return crystallineMarshalEnemySettings(&v.Settings)
 	}))
+	out.Set("Map", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Map; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendEnemyMapLine(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Map
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallineMarshalEnemyMapLine(&items[i]))
+			}
+
+			return out
+		}()
+	}))
 
 	return out
 }
@@ -32545,6 +32590,21 @@ func crystallineMarshalEnemyEnemy(v *enemy.Enemy) any {
 	}, func() any {
 		return crystallineMarshalEnemyCustom(v.Custom)
 	}))
+
+	return out
+}
+
+func crystallineMarshalEnemyMapLine(v *enemy.MapLine) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Kind", string(v.Kind))
+	out.Set("Encounter", string(v.Encounter))
+	out.Set("Count", float64(v.Count))
+	out.Set("Travel", float64(v.Travel))
 
 	return out
 }
@@ -53981,6 +54041,21 @@ func crystallineAppendEnemyEncounter(b []byte, v *enemy.Encounter, ok *bool) []b
 	}
 	b = append(b, ",\"Settings\":"...)
 	b = crystallineAppendEnemySettings(b, &v.Settings, ok)
+	b = append(b, ",\"Map\":"...)
+	if items0 := v.Map; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendEnemyMapLine(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
 
 	return append(b, '}')
 }
@@ -54006,6 +54081,23 @@ func crystallineAppendEnemyEnemy(b []byte, v *enemy.Enemy, ok *bool) []byte {
 	}
 	b = append(b, ",\"Custom\":"...)
 	b = crystallineAppendEnemyCustom(b, v.Custom, ok)
+
+	return append(b, '}')
+}
+
+func crystallineAppendEnemyMapLine(b []byte, v *enemy.MapLine, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"Encounter\":"...)
+	b = crystallineAppendString(b, string(v.Encounter))
+	b = append(b, ",\"Count\":"...)
+	b = crystallineAppendNumber(b, float64(v.Count), ok)
+	b = append(b, ",\"Travel\":"...)
+	b = crystallineAppendNumber(b, float64(v.Travel), ok)
 
 	return append(b, '}')
 }
@@ -69697,7 +69789,7 @@ func crystallineToEnemyCustom(value js.Value) (enemy.Custom, error) {
 	return out, nil
 }
 
-var crystallineKnownEnemyEncounter = map[string]bool{"Name": true, "Enemy": true, "Mods": true, "Settings": true}
+var crystallineKnownEnemyEncounter = map[string]bool{"Name": true, "Enemy": true, "Mods": true, "Settings": true, "Map": true}
 
 func crystallineToEnemyEncounter(value js.Value) (enemy.Encounter, error) {
 	var out enemy.Encounter
@@ -69762,6 +69854,15 @@ func crystallineToEnemyEncounter(value js.Value) (enemy.Encounter, error) {
 		}
 
 		out.Settings = converted
+	}
+
+	if property := value.Get("Map"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToSliceOfEnemyMapLine(property)
+		if err != nil {
+			return out, errors.New("enemy.Encounter.Map: " + err.Error())
+		}
+
+		out.Map = converted
 	}
 
 	return out, nil
@@ -69850,6 +69951,76 @@ func crystallineToEnemyEnemy(value js.Value) (enemy.Enemy, error) {
 		}
 
 		out.Custom = converted
+	}
+
+	return out, nil
+}
+
+var crystallineKnownEnemyMapLine = map[string]bool{"Kind": true, "Encounter": true, "Count": true, "Travel": true}
+
+func crystallineToEnemyMapLine(value js.Value) (enemy.MapLine, error) {
+	var out enemy.MapLine
+
+	if value.IsUndefined() || value.IsNull() {
+		return out, errors.New("enemy.MapLine: expected an object, got null")
+	}
+
+	if handle, ok := crystallineHandleOf(value); ok {
+		resolved, found := crystallineResolve(handle)
+		if !found {
+			return out, errors.New("enemy.MapLine: the value behind this handle has been released")
+		}
+
+		typed, ok := resolved.(*enemy.MapLine)
+		if !ok {
+			return out, errors.New("enemy.MapLine: handle refers to a different type")
+		}
+
+		return *typed, nil
+	}
+
+	if value.Type() != js.TypeObject {
+		return out, errors.New("enemy.MapLine: expected an object")
+	}
+
+	if err := crystallineUnknownProperty(value, "enemy.MapLine", crystallineKnownEnemyMapLine); err != nil {
+		return out, err
+	}
+
+	if property := value.Get("Kind"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("enemy.MapLine.Kind: " + err.Error())
+		}
+
+		out.Kind = converted
+	}
+
+	if property := value.Get("Encounter"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToString(property)
+		if err != nil {
+			return out, errors.New("enemy.MapLine.Encounter: " + err.Error())
+		}
+
+		out.Encounter = converted
+	}
+
+	if property := value.Get("Count"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToInt(property)
+		if err != nil {
+			return out, errors.New("enemy.MapLine.Count: " + err.Error())
+		}
+
+		out.Count = converted
+	}
+
+	if property := value.Get("Travel"); !property.IsUndefined() && !property.IsNull() {
+		converted, err := crystallineToFloat64(property)
+		if err != nil {
+			return out, errors.New("enemy.MapLine.Travel: " + err.Error())
+		}
+
+		out.Travel = converted
 	}
 
 	return out, nil
@@ -79051,6 +79222,29 @@ func crystallineToSliceOfDebugBuildSetting(value js.Value) ([]debug.BuildSetting
 
 	for i := 0; i < value.Length(); i++ {
 		item, err := crystallineToDebugBuildSetting(value.Index(i))
+		if err != nil {
+			return nil, errors.New("[" + strconv.Itoa(i) + "]: " + err.Error())
+		}
+
+		out = append(out, item)
+	}
+
+	return out, nil
+}
+
+func crystallineToSliceOfEnemyMapLine(value js.Value) ([]enemy.MapLine, error) {
+	if value.IsUndefined() || value.IsNull() {
+		return nil, nil
+	}
+
+	if !js.Global().Get("Array").Call("isArray", value).Bool() {
+		return nil, errors.New("expected an array")
+	}
+
+	out := make([]enemy.MapLine, 0, value.Length())
+
+	for i := 0; i < value.Length(); i++ {
+		item, err := crystallineToEnemyMapLine(value.Index(i))
 		if err != nil {
 			return nil, errors.New("[" + strconv.Itoa(i) + "]: " + err.Error())
 		}

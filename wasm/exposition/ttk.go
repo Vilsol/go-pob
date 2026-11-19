@@ -11,8 +11,11 @@ import (
 )
 
 // ttk is the time-to-kill worker's runner; NewRunner's engine is the one the page runs.
-var ttk = api.NewRunner(api.Unavailable{}, "")
+var ttk = api.NewRunner(api.NewSim(api.GameTables(raw.GameDataVersion)), "")
 
+// The calls that calculate are promises: a calculation may read game data from storage, which a
+// synchronous call cannot wait for.
+//
 //crystalline:exports
 func TtkExports(r bind.Registry) {
 	r.Type(result.Encounter{}, bind.Plain())
@@ -37,23 +40,24 @@ func TtkExports(r bind.Registry) {
 	r.Type(enemy.Custom{}, bind.Plain())
 	r.Type(enemy.Resistances{}, bind.Plain())
 	r.Type(enemy.Settings{}, bind.Plain())
+	r.Type(enemy.MapLine{}, bind.Plain())
 
 	r.Func(TtkEngine)
 	r.Func(TtkUseFixtures)
 	r.Func(TtkBoard, bind.PlainResult())
 	r.Func(TtkStart)
-	r.Func(TtkStep, bind.PlainResult())
+	r.Func(TtkStep, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkResult, bind.PlainResult())
 	r.Func(TtkCancel)
-	r.Func(TtkTrace, bind.PlainResult())
-	r.Func(TtkSeed, bind.PlainResult())
-	r.Func(TtkHold, bind.PlainResult())
+	r.Func(TtkTrace, bind.PlainResult(), bind.AsPromise())
+	r.Func(TtkSeed, bind.PlainResult(), bind.AsPromise())
+	r.Func(TtkHold, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkRank)
-	r.Func(TtkRankStep, bind.PlainResult())
+	r.Func(TtkRankStep, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkCancelRank)
-	r.Func(TtkPreview, bind.PlainResult())
+	r.Func(TtkPreview, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkStockEnemies, bind.PlainResult())
-	r.Func(TtkMonsterMods, bind.PlainResult())
+	r.Func(TtkMonsterMods, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkSummary, bind.PlainResult())
 
 	r.Func(TtkEncounters, bind.PlainResult())

@@ -2145,6 +2145,7 @@ export declare namespace enemy {
     readonly Enemy: enemy.Enemy;
     readonly Mods?: Array<string>;
     readonly Settings: enemy.Settings;
+    readonly Map?: Array<enemy.MapLine>;
   }
   interface Enemy {
     readonly Stock: string;
@@ -2161,6 +2162,12 @@ export declare namespace enemy {
     readonly KindPinnacle: "pinnacle";
     readonly KindUber: "uber";
   };
+  interface MapLine {
+    readonly Kind: string;
+    readonly Encounter: string;
+    readonly Count: number;
+    readonly Travel: number;
+  }
   interface Resistances {
     readonly Fire: number;
     readonly Cold: number;
@@ -2654,19 +2661,19 @@ export declare namespace exposition {
   function TtkDeleteEncounter(line: string, index: number): Result<api.EditPlain>;
   function TtkEncounters(line: string): Result<(Array<enemy.Encounter> | undefined)>;
   function TtkEngine(): string;
-  function TtkHold(req: result.HoldRequest): Result<(result.HoldPlain | undefined)>;
-  function TtkMonsterMods(): api.ModCataloguePlain;
+  function TtkHold(req: result.HoldRequest): Promise<Result<(result.HoldPlain | undefined)>>;
+  function TtkMonsterMods(): Promise<api.ModCataloguePlain>;
   function TtkMoveEncounter(line: string, from: number, to: number): Result<api.EditPlain>;
-  function TtkPreview(build: pob.PathOfBuilding | undefined, req: result.PreviewRequest): Result<(result.BoardPreviewPlain | undefined)>;
+  function TtkPreview(build: pob.PathOfBuilding | undefined, req: result.PreviewRequest): Promise<Result<(result.BoardPreviewPlain | undefined)>>;
   function TtkRank(build: pob.PathOfBuilding | undefined, req: result.RankRequest): Result<void>;
-  function TtkRankStep(run: string, budgetMs: number): Result<api.RankStepPlain>;
+  function TtkRankStep(run: string, budgetMs: number): Promise<Result<api.RankStepPlain>>;
   function TtkResult(run: string): Result<(result.ResultPlain | undefined)>;
-  function TtkSeed(req: result.SeedRequest): Result<(result.FightPlain | undefined)>;
+  function TtkSeed(req: result.SeedRequest): Promise<Result<(result.FightPlain | undefined)>>;
   function TtkStart(build: pob.PathOfBuilding | undefined, saved: enemy.Encounter, req: result.RunRequest): Result<void>;
-  function TtkStep(run: string, budgetMs: number): Result<api.StepPlain>;
+  function TtkStep(run: string, budgetMs: number): Promise<Result<api.StepPlain>>;
   function TtkStockEnemies(): api.StockCataloguePlain;
   function TtkSummary(run: string): Result<result.SummaryPlain>;
-  function TtkTrace(q: result.TraceQuery): Result<(result.WindowPlain | undefined)>;
+  function TtkTrace(q: result.TraceQuery): Promise<Result<(result.WindowPlain | undefined)>>;
   function TtkUpdateEncounter(line: string, index: number, e: enemy.Encounter): Result<api.EditPlain>;
   function TtkUseFixtures(files: Array<api.FixtureFile> | undefined): Result<void>;
 }

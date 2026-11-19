@@ -18,5 +18,3 @@ export const headlineForm = (r: result.ResultPlain): HeadlineForm => {
 
 export const TTK_TITLE = 'Time to kill: until the enemy is dead';
 export const TTL_TITLE = 'Time to lethal: until enough damage is committed that the enemy will die';
-
-export const secondsText = (s: number | undefined) => (s === undefined ? '-' : s >= 100 ? `${(s / 60).toFixed(1)} min` : `${s.toFixed(2)} s`);

@@ -22,7 +22,7 @@
   import { STEP_ICONS, STEP_KINDS, deltaText } from './step_kinds';
   import type { StepDelta as Delta, StepKind } from '$lib/go/step_labels';
 
-  type Tab = { label: string; href: string; key?: string };
+  type Tab = { label: string; href: string; key?: string; title?: string };
   type HistoryEntry = { action: string; page: string; when: string; kind?: StepKind; delta?: Delta[] };
   type LogLine = { time: string; level: 'info' | 'warn' | 'error'; src: string; msg: string };
   type Panel = 'issues' | 'logs';

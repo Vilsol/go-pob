@@ -112,6 +112,32 @@ func TestEncountersSurviveSaveAndLoad(t *testing.T) {
 	assertLists(t, loaded)
 }
 
+func TestMapIndexSurvivesSaveAndLoad(t *testing.T) {
+	b := twoSetBuild(t)
+	list := append(sampleEncounters(), Encounter{
+		Name: "Map run",
+		Map:  []MapLine{{Kind: "pack", Encounter: hostileName, Count: 12, Travel: 4.5}, {Kind: "boss", Encounter: "Uber Elder", Count: 1}, {Kind: "travel", Travel: 30}},
+	})
+	if err := SaveEncounters(b, 2, list); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := builds.SerializeBuild(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := builds.ParseBuild(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadEncounters(loaded, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, list) {
+		t.Errorf("a map index changed through save and load:\n got %+v\nwant %+v", got, list)
+	}
+}
+
 func TestEmptyListRemovesTheInput(t *testing.T) {
 	b := twoSetBuild(t)
 	if err := SaveEncounters(b, 2, nil); err != nil {

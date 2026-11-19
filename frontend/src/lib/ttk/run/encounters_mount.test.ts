@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { cleanup, fireEvent, render } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 
 vi.mock('$lib/go/worker', async () => {
@@ -19,6 +19,16 @@ const { localClient } = await import('./client');
 const { encounterEditor } = await import('./encounters');
 const { pageEncounters } = await import('./page');
 const AppTtk = (await import('../AppTtk.svelte')).default;
+
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+}
 
 afterEach(cleanup);
 const pageErrors: string[] = [];
@@ -43,9 +53,12 @@ beforeAll(async () => {
 const build = () => workerInstance.currentBuild!;
 const names = (configSet = 0) => (types.exposition.TtkEncounters(build().EncounterList(configSet)).unwrap() ?? []).map((e) => e.Name);
 
-// the page's own encounter writes against the real build; the time-to-kill worker runs in this process
+// the page's own encounter writes against the real build; the time-to-kill worker runs in this process with a stand-in
+// engine that fails every run at once, since what is under test is the writes, not the runs
 const mount = () => {
-  const client = localClient(new TtkCore());
+  const core = new TtkCore();
+  core.useFixtures([]);
+  const client = localClient(core);
   const store = new RunStore({
     client: () => client,
     exportBuild: () => Promise.resolve(workerInstance.ExportCode()),
@@ -63,7 +76,11 @@ const mount = () => {
   return { view, store };
 };
 
-const rowKeys = (view: { container: HTMLElement }) => [...view.container.querySelectorAll<HTMLElement>('[data-row]')].map((r) => r.dataset.row);
+// the board's rows, or its chips once it folds to a strip
+const rowKeys = (view: { container: HTMLElement }) =>
+  [...view.container.querySelectorAll<HTMLElement>('[data-row], [data-chip]')].map((r) => r.dataset.row ?? r.dataset.chip);
+
+const manager = () => within(screen.getByRole('dialog', { name: 'Manage Encounters' }));
 
 describe('the time-to-kill page writes encounters through the build', () => {
   it('writes nothing on opening, then adds, edits, reorders, deletes and copies through Edit', async () => {
@@ -73,32 +90,43 @@ describe('the time-to-kill page writes encounters through the build', () => {
     await vi.waitFor(() => expect(rowKeys(view)).toEqual(['']));
     await vi.waitFor(() => expect(view.container.querySelector('[data-row]')?.getAttribute('data-state')).toBe('failed'));
     expect(edit, 'opening the page issues no write').not.toHaveBeenCalled();
-    expect(types.builds.SerializeBuild(build()).unwrap(), 'opening the page changes nothing in the build').toEqual(before);
+    // the serialised build is a 2.9 MB byte array: toEqual walks it element by element for seconds, so compare bytes
+    const after = types.builds.SerializeBuild(build()).unwrap();
+    expect(Buffer.from(after!).equals(Buffer.from(before!)), 'opening the page changes nothing in the build').toBe(true);
 
-    await fireEvent.click(view.getByText('Uber Elder', { selector: 'button' }));
+    await fireEvent.click(view.container.querySelector('[data-quick-pick="Uber Elder"]')!);
     await vi.waitFor(() => expect(names()).toEqual(['Uber Elder']));
     expect(edit).toHaveBeenCalledTimes(1);
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added encounter Uber Elder');
     await vi.waitFor(() => expect(rowKeys(view)).toEqual(['Uber Elder']));
 
-    await fireEvent.click(view.container.querySelector('[data-row="Uber Elder"] [data-toggle-start]')!);
+    await fireEvent.click(view.container.querySelector('[data-edit-encounter]')!);
+    const start = view.container.querySelector<HTMLElement>('[data-drawer] [data-start]')!;
+    await fireEvent.click(within(start).getByText('Warm'));
     await vi.waitFor(() => expect(types.exposition.TtkEncounters(build().EncounterList(0)).unwrap()?.[0].Settings.Start).toBe('warm'));
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Edited encounter Uber Elder');
 
-    await vi.waitFor(() => expect(view.getByText('Uber Shaper', { selector: 'button' })).toBeTruthy());
-    await fireEvent.click(view.getByText('Uber Shaper', { selector: 'button' }));
-    await vi.waitFor(() => expect(rowKeys(view)).toEqual(['Uber Elder', 'Uber Shaper']));
-    await fireEvent.click(view.container.querySelector('[data-row="Uber Shaper"] [data-move-up]')!);
+    await fireEvent.click(view.container.querySelector('[data-manage-encounters]')!);
+    await fireEvent.click(manager().getByText('Copy'));
+    const title = manager().getByRole('textbox');
+    await fireEvent.input(title, { target: { value: 'Uber Shaper' } });
+    await fireEvent.click(manager().getByText('Save'));
+    await vi.waitFor(() => expect(names()).toEqual(['Uber Elder', 'Uber Shaper']));
+    expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added encounter Uber Shaper');
+
+    await vi.waitFor(() => expect(manager().getByText('Move up')).toHaveProperty('disabled', false));
+    await fireEvent.click(manager().getByText('Move up'));
     await vi.waitFor(() => expect(names()).toEqual(['Uber Shaper', 'Uber Elder']));
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Moved encounter Uber Shaper');
 
     await vi.waitFor(() => expect(rowKeys(view)).toEqual(['Uber Shaper', 'Uber Elder']));
-    await fireEvent.click(view.container.querySelector('[data-row="Uber Shaper"] [data-delete]')!);
+    await fireEvent.click(manager().getByText('Uber Shaper'));
+    await fireEvent.click(manager().getByText('Delete'));
+    await fireEvent.click(manager().getByRole('button', { name: 'Delete' }));
     await vi.waitFor(() => expect(names()).toEqual(['Uber Elder']));
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Deleted encounter Uber Shaper');
     expect(edit).toHaveBeenCalledTimes(5);
   });
-
   it('copies another config set’s encounters into the active one', async () => {
     const b = build();
     const second = b.NewConfigSet('Mapping');
@@ -113,8 +141,12 @@ describe('the time-to-kill page writes encounters through the build', () => {
     const calls = edit.mock.calls.length;
 
     const { view } = mount();
+    await vi.waitFor(() => expect(view.container.querySelector('[data-edit-encounter]')).not.toBeNull());
+    await fireEvent.click(view.container.querySelector('[data-edit-encounter]')!);
     await vi.waitFor(() => expect(view.container.querySelector(`[data-copy-set="${second}"]`)).not.toBeNull());
-    await fireEvent.click(view.container.querySelector(`[data-copy-set="${second}"]`)!);
+    const set = within(view.container.querySelector<HTMLElement>(`[data-copy-set="${second}"]`)!);
+    await fireEvent.click(set.getByText('All'));
+    await fireEvent.click(set.getByRole('button'));
     await vi.waitFor(() => expect(names()).toEqual(['Uber Elder', 'T16 rares']));
     expect(edit.mock.calls.length).toBe(calls + 1);
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Copied encounter T16 rares');

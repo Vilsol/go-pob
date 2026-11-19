@@ -39,7 +39,6 @@ export class TtkCore {
   private build?: pob.PathOfBuilding;
   private cancelled = new Set<string>();
   private active = new Set<string>();
-
   setBuild(code: string): api.BoardPlain {
     const xml = pob.DecodeDecompress(code).unwrap();
     const next = builds.ParseBuildStr(xml).unwrap();
@@ -81,7 +80,7 @@ export class TtkCore {
           cancelled: true
         };
       }
-      const step = exposition.TtkStep(req.Run, STEP_MS).unwrap();
+      const step = (await exposition.TtkStep(req.Run, STEP_MS)).unwrap();
       const u: RunUpdate = { run: req.Run, progress: step.Progress, phases: step.Phases, done: step.Done };
       if (step.Phases > phases || step.Done) {
         phases = step.Phases;
@@ -100,16 +99,16 @@ export class TtkCore {
     exposition.TtkCancel({ Run: run });
   }
 
-  trace(q: result.TraceQuery) {
-    return exposition.TtkTrace(q).unwrap();
+  async trace(q: result.TraceQuery) {
+    return (await exposition.TtkTrace(q)).unwrap();
   }
 
-  seed(req: result.SeedRequest) {
-    return exposition.TtkSeed(req).unwrap();
+  async seed(req: result.SeedRequest) {
+    return (await exposition.TtkSeed(req)).unwrap();
   }
 
-  hold(req: result.HoldRequest) {
-    return exposition.TtkHold(req).unwrap();
+  async hold(req: result.HoldRequest) {
+    return (await exposition.TtkHold(req)).unwrap();
   }
 
   async rank(req: result.RankRequest, onUpdate?: (s: api.RankStepPlain) => void): Promise<api.RankStepPlain> {
@@ -131,7 +130,7 @@ export class TtkCore {
         exposition.TtkCancelRank({ Run: req.Run });
         return { Done: true };
       }
-      const step = exposition.TtkRankStep(req.Run, STEP_MS).unwrap();
+      const step = (await exposition.TtkRankStep(req.Run, STEP_MS)).unwrap();
       if (step.Done) return step;
       onUpdate?.(step);
       await yieldToQueue();
@@ -143,9 +142,9 @@ export class TtkCore {
     exposition.TtkCancelRank({ Run: run });
   }
 
-  preview(req: result.PreviewRequest) {
+  async preview(req: result.PreviewRequest) {
     if (!this.build) throw new Error('the time-to-kill worker has no build yet');
-    return exposition.TtkPreview(this.build, req).unwrap();
+    return (await exposition.TtkPreview(this.build, req)).unwrap();
   }
 
   stockEnemies() {

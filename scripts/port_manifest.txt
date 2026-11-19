@@ -766,3 +766,5 @@ ttk/sim/ailment.go                  GO-NATIVE  damaging ailments as instances on
 ttk/sim/converge.go                 GO-NATIVE  the long-run rate of a held time-to-kill state, the convergence check against the calc's DPS; PoB has no time-to-kill calculation
 ttk/sim/phase.go                    GO-NATIVE  boss phases and immune windows on the time-to-kill timeline, from the hand-written boss sheet; PoB has no time-to-kill calculation
 ttk/sim/timed.go                    GO-NATIVE  monster mods' timed states (cycles, guards) on the time-to-kill timeline; PoB has no time-to-kill calculation
+ttk/api/sim.go                      GO-NATIVE  the simulation engine behind the time-to-kill page's boundary; PoB has no time-to-kill calculation
+ttk/api/resolve.go                  GO-NATIVE  resolves a saved encounter to the enemy a time-to-kill run fights; PoB has no time-to-kill calculation

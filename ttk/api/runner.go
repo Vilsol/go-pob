@@ -45,13 +45,15 @@ func NewRunner(e Engine, data string) *Runner {
 	return &Runner{Engine: e, Data: data, runs: map[string]*running{}, rankings: map[string]Ranking{}}
 }
 
-// Start begins req.Run, replacing a run of the same id.
+// Start begins req.Run, replacing a run of the same id. req.Encounter is derived from saved, whatever the
+// page sent.
 func (r *Runner) Start(b *pob.PathOfBuilding, saved enemy.Encounter, req result.RunRequest) error {
 	build, err := BuildFingerprint(b)
 	if err != nil {
 		return err
 	}
 	r.Cancel(result.CancelRequest{Run: req.Run})
+	req.Encounter = Request(saved)
 	run, err := r.Engine.Start(b, saved, req)
 	if err != nil {
 		return fmt.Errorf("starting %s: %w", saved.Name, err)

@@ -18,6 +18,7 @@
 @source "../../shell";
 @source "../../components";
 @source "../../display";
+@source "../../ttk";
 @source "../../../routes";
 
 @custom-variant hover (&:hover);

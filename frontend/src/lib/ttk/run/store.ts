@@ -43,7 +43,14 @@ export type BoardRow = {
   reason?: string;
   baseline?: result.SummaryPlain;
   change?: Change;
+  // the run behind the result shown; its traces, seeds and holds are asked of it
+  run?: string;
 };
+
+// a ranking for one board row, started and stopped from the Ranking tab
+export type RankingView = { key: string; running: boolean; ranking?: result.RankingPlain; error?: string };
+// one ranked what-if run against every saved encounter ("Preview on board")
+export type PreviewView = { whatIf: string; running: boolean; preview?: result.BoardPreviewPlain; error?: string };
 
 export type Baseline = { build: string; label: string; pinned: boolean };
 
@@ -62,7 +69,11 @@ export type TtkView = {
   // the build states with a settled result, newest first, for picking a baseline
   choices: { build: string; label: string }[];
   error?: string;
+  ranking?: RankingView;
+  preview?: PreviewView;
 };
+
+export type WindowAsk = { StartSeconds: number; EndSeconds: number; Columns: number };
 
 export type KeyValue = { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void };
 
@@ -81,7 +92,7 @@ export type StoreDeps = {
   columns?: number;
 };
 
-type Cached = { result: result.ResultPlain; summary?: result.SummaryPlain; full: boolean };
+type Cached = { result: result.ResultPlain; summary?: result.SummaryPlain; full: boolean; run?: string };
 type Settled = { build: string; position?: UndoPosition; seq: number; summaries: Map<string, result.SummaryPlain> };
 type Pinned = { build: string; label: string; summaries: Record<string, result.SummaryPlain> };
 type Running = { key: string; run: string; fingerprint: string; job: JobHandle; full: boolean; phase?: result.Phase };
@@ -124,6 +135,9 @@ export class RunStore {
   private again = false;
   private dirty = true;
   private arriving = false;
+  private ranking?: RankingView;
+  private rankSeq = 0;
+  private previewing?: PreviewView;
 
   constructor(private readonly deps: StoreDeps) {
     this.autoRun = this.read(AUTO_RUN_KEY) !== 'false';
@@ -240,6 +254,92 @@ export class RunStore {
     return this.rows.find((r) => r.key === key)?.result;
   }
 
+  private runOf(key: string) {
+    return this.rows.find((r) => r.key === key)?.run;
+  }
+
+  // a window of one fight of a row's run, at the plot's width; undefined when the run is gone
+  async trace(key: string, fight: Omit<result.FightRef, 'Run'>, w: WindowAsk): Promise<result.WindowPlain | undefined> {
+    const run = this.runOf(key);
+    if (!run) return undefined;
+    return (await this.deps.client()).trace({ Fight: { ...fight, Run: run }, ...w });
+  }
+
+  // one sampled fight of a row's run, re-run from its seed
+  async seed(key: string, seed: number, columns: number): Promise<result.FightPlain | undefined> {
+    const run = this.runOf(key);
+    if (!run) return undefined;
+    return (await this.deps.client()).seed({ Run: run, Seed: seed, Columns: columns });
+  }
+
+  // "if this were gone": a re-run of a row's averaged fight with one cause held at its Config value
+  async hold(key: string, cause: string): Promise<result.HoldPlain | undefined> {
+    const run = this.runOf(key);
+    if (!run) return undefined;
+    return (await this.deps.client()).hold({ Run: run, Cause: cause });
+  }
+
+  // the setup's pickers: the stock enemies and the monster mods the engine knows
+  async catalogues(): Promise<{ stock: api.StockCataloguePlain; mods: api.ModCataloguePlain }> {
+    const c = await this.deps.client();
+    const [stock, mods] = await Promise.all([c.stockEnemies(), c.monsterMods()]);
+    return { stock, mods };
+  }
+
+  // the Ranking tab's start: one ranking at a time, for the selected row's run
+  rank(key: string) {
+    const run = this.runOf(key);
+    if (!run || this.ranking?.running) return;
+    const token = ++this.rankSeq;
+    const set = (patch: Partial<RankingView>) => {
+      if (token !== this.rankSeq || !this.ranking) return;
+      this.ranking = { ...this.ranking, ...patch };
+      this.emit();
+    };
+    this.ranking = { key, running: true };
+    this.emit();
+    Promise.resolve(this.deps.client())
+      .then((c) => c.rank({ Run: run, Categories: [] }, (step) => step.Ranking && set({ ranking: step.Ranking })))
+      .then(
+        (step) => set({ running: false, ...(step.Ranking ? { ranking: step.Ranking } : {}) }),
+        (e: unknown) => set({ running: false, error: e instanceof Error ? e.message : String(e) })
+      );
+  }
+
+  stopRank() {
+    const r = this.ranking;
+    if (!r?.running) return;
+    const run = this.runOf(r.key);
+    this.rankSeq++;
+    this.ranking = { ...r, running: false };
+    if (run)
+      void Promise.resolve(this.deps.client()).then(
+        (c) => c.cancelRank(run),
+        () => {}
+      );
+    this.emit();
+  }
+
+  // "Preview on board": one ranked what-if against every saved encounter
+  preview(whatIf: string) {
+    const p: PreviewView = { whatIf, running: true };
+    this.previewing = p;
+    this.emit();
+    const names = this.rows.filter((r) => r.saved).map((r) => r.encounter.Name);
+    Promise.resolve(this.deps.client())
+      .then((c) => c.preview({ WhatIf: whatIf, Encounters: names }))
+      .then(
+        (preview) => this.previewDone(p, { preview }),
+        (e: unknown) => this.previewDone(p, { error: e instanceof Error ? e.message : String(e) })
+      );
+  }
+
+  private previewDone(p: PreviewView, patch: Partial<PreviewView>) {
+    if (this.previewing !== p) return;
+    this.previewing = { ...p, ...patch, running: false };
+    this.emit();
+  }
+
   private loadPin(): Pinned | undefined {
     const id = this.deps.buildId();
     const text = id ? this.read(pinKey(id)) : null;
@@ -320,6 +420,7 @@ export class RunStore {
         state: 'idle',
         result: cached?.result ?? prev?.result,
         current: cached ? cached.summary : prev?.current,
+        run: cached ? cached.run : prev?.run,
         dimmed: false
       };
     });
@@ -449,6 +550,7 @@ export class RunStore {
     if (u.result) {
       row.result = u.result;
       row.current = u.summary;
+      row.run = u.run;
     }
     this.emit();
   }
@@ -464,7 +566,7 @@ export class RunStore {
       return;
     }
     const outcome = u.result.Status.Outcome;
-    this.remember(run.fingerprint, { result: u.result, summary: u.summary, full: run.full });
+    this.remember(run.fingerprint, { result: u.result, summary: u.summary, full: run.full, run: run.run });
     if (u.summary && outcome !== 'failed' && outcome !== 'cancelled') this.settle(u.result.Fingerprint, u.summary);
     const previous = this.lastRun.get(run.key);
     this.lastRun.set(run.key, run.run);
@@ -474,6 +576,7 @@ export class RunStore {
     if (row) {
       row.result = u.result;
       row.current = u.summary;
+      row.run = run.run;
     }
     this.emit();
     this.pump();
@@ -484,7 +587,8 @@ export class RunStore {
     if (!run || run.run !== runId) return;
     this.running = undefined;
     const reason = e instanceof Error ? e.message : String(e);
-    const failed = { Schema: 0, Status: { Outcome: 'failed', Reason: reason, CapSeconds: 0 } } as unknown as result.ResultPlain;
+    const fingerprint = this.rows.find((r) => r.key === run.key && fingerprintKey(r.fingerprint) === run.fingerprint)?.fingerprint;
+    const failed = { Schema: 0, Fingerprint: fingerprint, Status: { Outcome: 'failed', Reason: reason, CapSeconds: 0 } } as unknown as result.ResultPlain;
     this.remember(run.fingerprint, { result: failed, full: true });
     run.job.end('error', reason);
     this.emit();
@@ -567,7 +671,9 @@ export class RunStore {
         .filter((s) => s.build !== this.buildFp)
         .sort((a, c) => c.seq - a.seq)
         .map((s) => ({ build: s.build, label: this.label(s.build) })),
-      error: this.error ?? (b?.Error || undefined)
+      error: this.error ?? (b?.Error || undefined),
+      ranking: this.ranking,
+      preview: this.previewing
     });
   }
 }

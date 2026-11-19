@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { isTypingTarget, rovingIndex } from './keys';
-  type Tab = { label: string; href: string; key?: string };
+  type Tab = { label: string; href: string; key?: string; title?: string };
   type Props = {
     tabs: Tab[];
     current: string;
@@ -51,6 +51,7 @@
   {#each tabs as t (t.href)}
     <a
       href={t.href}
+      title={t.title}
       class={variant === 'bar'
         ? ['flex h-14 min-w-0 flex-1 items-center justify-center text-12 no-underline', t.href === current ? 'font-semibold text-accent' : 'text-text-2']
         : ['tab', tabClass]}
