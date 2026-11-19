@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/Vilsol/go-pob/data/raw"
 	"github.com/Vilsol/go-pob/ttk/result"
 )
 
@@ -181,7 +182,7 @@ func TestConvergenceCorpusCensus(t *testing.T) {
 		t.Skip("set TTK_CONVERGENCE=<builds> to run the corpus census")
 	}
 
-	dir := filepath.Join("..", "..", "testdata", "corpus-3.30")
+	dir := filepath.Join("..", "..", "testdata", "corpus-"+raw.LatestVersion)
 
 	files, err := filepath.Glob(filepath.Join(dir, "*.xml"))
 	if err != nil || len(files) == 0 {
