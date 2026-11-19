@@ -113,7 +113,95 @@ func engineFixtures(t *testing.T) map[string]*result.Result {
 		},
 	})
 
+	pack, err := PreparePack(loadBuild(t, committedBuild(fixtureBuild)), Setup{
+		Encounter: result.Encounter{Name: "Custom pack of nine", Enemy: result.EnemyRef{ID: "custom", AreaLevel: 83}}, Run: "pack", Mode: result.ModeFull, Seed: 1,
+	}, []PackMember{
+		{Label: "Brute", Enemy: fixtureEnemy(2.5 * action), Count: 6},
+		{Label: "Shaman", Enemy: fixtureEnemy(4 * action), Count: 3},
+	}, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ps, err := SimulatePack(pack, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out["pack"] = ps.Result()
+	out["map"] = fixtureMap(t, pack, action, rate)
+
 	return out
+}
+
+// fixtureMap is the standard map over the fixture's pack, a rare and a boss.
+func fixtureMap(t *testing.T, pack *PackRequest, action, rate float64) *result.Result {
+	t.Helper()
+
+	b := loadBuild(t, committedBuild(fixtureBuild))
+	encounters := map[string]Encounter{"pack": {Name: "Custom pack of nine", Pack: pack}}
+
+	for _, e := range []struct {
+		id, name string
+		life     float64
+	}{{"rare", "Custom rare", 12 * action}, {"boss", "Custom boss", 20 * rate}} {
+		req, err := Prepare(b, Setup{Encounter: result.Encounter{Name: e.name}, Enemy: fixtureEnemy(e.life)})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		encounters[e.id] = Encounter{Name: e.name, Request: req}
+	}
+
+	r, err := MapIndex("Standard map", StandardMap("pack", "rare", "boss"), encounters, MovementSpeed(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return r
+}
+
+// engineRanking ranks the tree's nearest what-ifs on a boss and previews the best on the boss and a pack.
+func engineRanking(t *testing.T) *result.Ranking {
+	t.Helper()
+
+	b := loadBuild(t, committedBuild(fixtureBuild))
+	rate, action := configRate(t)
+
+	boss, err := Prepare(b, Setup{Encounter: result.Encounter{Name: "Custom boss"}, Enemy: fixtureEnemy(20 * rate)})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	whatIfs := TreeWhatIfs(b, 1)
+	if len(whatIfs) > 16 {
+		whatIfs = whatIfs[:16]
+	}
+
+	rk, err := Rank(boss, whatIfs, RankOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pack, err := PreparePack(b, Setup{Encounter: result.Encounter{Name: "Custom pack"}}, []PackMember{{Label: "Brute", Enemy: fixtureEnemy(2.5 * action), Count: 6}}, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, w := range whatIfs {
+		if w.Label != rk.Rows[0].WhatIf {
+			continue
+		}
+
+		pv, err := Preview(w, []Encounter{{Name: "Custom boss", Request: boss}, {Name: "Custom pack", Pack: pack}})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		rk.Previews = append(rk.Previews, pv)
+	}
+
+	return rk
 }
 
 func encodeFixture(v any) ([]byte, error) {
@@ -143,9 +231,25 @@ func TestEngineFixtures(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+
+		rk := engineRanking(t)
+		if err := result.ValidateRanking(rk); err != nil {
+			t.Fatalf("ranking fails the validator:\n%v", err)
+		}
+
+		data, err := encodeFixture(rk)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(fixturePath("ranking"), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	for _, name := range []string{"two-hit", "four-minute", "ranged", "not-killed", "boss"} {
+	checkRankingFixture(t)
+
+	for _, name := range []string{"two-hit", "four-minute", "ranged", "not-killed", "boss", "pack", "map"} {
 		data, err := os.ReadFile(fixturePath(name))
 		if err != nil {
 			t.Fatal(err)
@@ -159,13 +263,51 @@ func TestEngineFixtures(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 
+		if name == "map" {
+			if r.Map == nil || len(r.Map.Lines) == 0 {
+				t.Errorf("map is not an engine map index: %+v", r.Map)
+			}
+
+			if err := result.Validate(&r); err != nil {
+				t.Errorf("%s fails the validator:\n%v", name, err)
+			}
+
+			continue
+		}
+
 		skill := map[bool]string{false: "Frost Blades", true: "Poisonous Concoction"}[name == "boss"]
-		if r.Fingerprint.Engine != EngineVersion || len(r.Rotation) != 1 || r.Rotation[0].Skill != skill {
+		if r.Fingerprint.Engine != EngineVersion || len(r.Rotation) != 1 || r.Rotation[0].Skill != skill || (name == "pack") != (r.Pack != nil) {
 			t.Errorf("%s is not an engine result on the committed build: %+v %+v", name, r.Fingerprint, r.Rotation)
 		}
 
 		if err := result.Validate(&r); err != nil {
 			t.Errorf("%s fails the validator:\n%v", name, err)
 		}
+	}
+}
+
+// checkRankingFixture checks the recorded ranking is the engine's and validates.
+func checkRankingFixture(t *testing.T) {
+	t.Helper()
+
+	data, err := os.ReadFile(fixturePath("ranking"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+
+	var rk result.Ranking
+	if err := dec.Decode(&rk); err != nil {
+		t.Fatalf("ranking: %v", err)
+	}
+
+	if rk.Solver != result.SolverTimeline || len(rk.Rows) == 0 || len(rk.Previews) != 1 {
+		t.Errorf("ranking is not an engine ranking: solver %q, %d rows, %d previews", rk.Solver, len(rk.Rows), len(rk.Previews))
+	}
+
+	if err := result.ValidateRanking(&rk); err != nil {
+		t.Errorf("ranking fails the validator:\n%v", err)
 	}
 }

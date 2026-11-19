@@ -148,6 +148,11 @@ func Simulate(req *Request, opt Options) (*Session, error) {
 	}
 
 	s.averaged = tr
+
+	if err := s.measureReaction(tr); err != nil {
+		return fail(err)
+	}
+
 	avg := s.b.fight(tr, result.FightAveraged)
 	res.Averaged = &avg
 	res.Status.Outcome = result.OutcomeNotKilled
@@ -197,6 +202,29 @@ func Simulate(req *Request, opt Options) (*Session, error) {
 	s.finish()
 
 	return s, nil
+}
+
+// measureReaction re-runs the averaged fight with cooldown skills pressed the moment a use is back: the difference
+// is what the reaction time before them costs.
+func (s *Session) measureReaction(tr *Trace) error {
+	if len(tr.waits) == 0 {
+		return nil
+	}
+
+	sc := s.req.Scenario
+	sc.noCooldownReaction = true
+
+	quick, err := Run(&sc, s.req.Lookup, Expected, 0)
+	if err != nil {
+		return err
+	}
+
+	if tr.Killed && quick.Killed {
+		s.b.reactionDead = tr.EndSeconds - quick.EndSeconds
+		s.b.reactionLethal = tr.LethalSeconds - quick.LethalSeconds
+	}
+
+	return nil
 }
 
 func (req *Request) rotation() []result.RotationEntry {

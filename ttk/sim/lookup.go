@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"strconv"
 	"sync"
 
@@ -125,10 +126,14 @@ type CalcLookup struct {
 	stacks []StackRamp
 	// timed add their enemy mods while on, their inactive ones while off.
 	timed []Timed
-	// recent replace Config's recently conditions.
+	// recent replace Config's recently conditions; folded assert their effects fully on or off.
 	recent []Recent
-	cache  *Cache
-	calcs  int
+	folded []Folded
+	// whatIf is made in every state's calc; whatIfKey names it in the cache key.
+	whatIf    *calculator.CalcOverride
+	whatIfKey string
+	cache     *Cache
+	calcs     int
 }
 
 var ErrShowAverage = errors.New("the main skill reports damage per use, not a rate")
@@ -174,6 +179,13 @@ func (l *CalcLookup) OwnRecent(rs []Recent) *CalcLookup {
 	return l
 }
 
+// OwnFolded makes each state's folded effects on or off, or Config's average.
+func (l *CalcLookup) OwnFolded(fs []Folded) *CalcLookup {
+	l.folded = fs
+
+	return l
+}
+
 // OwnStacks makes each state's stack counts replace Config's.
 func (l *CalcLookup) OwnStacks(stacks []StackRamp) *CalcLookup {
 	l.stacks = stacks
@@ -189,7 +201,7 @@ func (l *CalcLookup) OwnLifeBands() *CalcLookup {
 }
 
 func (l *CalcLookup) key(s State) string {
-	return l.build + "#" + l.enemy.Key() + "#" + s.key() + "/" + strconv.Itoa(len(l.slots)) + "/" + strconv.FormatBool(l.bands) + fmt.Sprint(l.steady) + "/" + strconv.Itoa(len(l.stacks)) + timedKey(l.timed) + "/" + strconv.Itoa(len(l.recent))
+	return l.build + "#" + l.enemy.Key() + "#" + s.key() + "/" + strconv.Itoa(len(l.slots)) + "/" + strconv.FormatBool(l.bands) + fmt.Sprint(l.steady) + "/" + strconv.Itoa(len(l.stacks)) + timedKey(l.timed) + "/" + strconv.Itoa(len(l.recent)) + "/" + strconv.Itoa(len(l.folded)) + "/" + l.whatIfKey
 }
 
 func (l *CalcLookup) Outputs(s State) (*Outputs, error) {
@@ -232,6 +244,14 @@ func (l *CalcLookup) calc(k string, s State) *Outputs {
 // override is the calc override of state s.
 func (l *CalcLookup) override(s State) calculator.CalcOverride {
 	ov := l.enemy.override()
+	if w := l.whatIf; w != nil {
+		ov.Conditions, ov.AddNodes, ov.RemoveNodes = w.Conditions, w.AddNodes, w.RemoveNodes
+		ov.RepSlotName, ov.RepItem, ov.SocketNodeID, ov.SocketItem = w.RepSlotName, w.RepItem, w.SocketNodeID, w.SocketItem
+		ov.AddMods, ov.GemStages, ov.Uptimes, ov.GemSkillParts = w.AddMods, w.GemStages, w.Uptimes, w.GemSkillParts
+		ov.ConfigInputs = append(append([]pob.Input(nil), w.ConfigInputs...), ov.ConfigInputs...)
+		ov.EnemyMods = append(append([]mod.Mod(nil), ov.EnemyMods...), w.EnemyMods...)
+	}
+
 	if len(l.slots) > 0 {
 		ov.SlotActive = make(map[string]bool, len(l.slots))
 		for i, slot := range l.slots {
@@ -257,6 +277,18 @@ func (l *CalcLookup) override(s State) calculator.CalcOverride {
 
 	for k, r := range l.recent {
 		ov.ConfigInputs = append(ov.ConfigInputs, pob.Input{Name: r.Option, Boolean: utils.Ptr(s.Recent(k))})
+	}
+
+	for k, f := range l.folded {
+		if v := s.Folded(k); v != FoldedAveraged {
+			if ov.Uptimes == nil {
+				ov.Uptimes = map[string]float64{}
+			} else {
+				ov.Uptimes = maps.Clone(ov.Uptimes)
+			}
+
+			ov.Uptimes[f.Key] = 100 * float64(v)
+		}
 	}
 
 	for k, tm := range l.timed {

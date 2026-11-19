@@ -1,0 +1,94 @@
+{
+ "Schema": 1,
+ "Fingerprint": {
+  "Build": "",
+  "Encounter": "",
+  "Enemy": "",
+  "Data": "",
+  "Engine": ""
+ },
+ "Encounter": {
+  "Name": "Standard map",
+  "Kind": "map",
+  "AreaLevel": 0,
+  "Start": "",
+  "MonsterMods": 0,
+  "Tags": null,
+  "Settings": null
+ },
+ "Status": {
+  "Outcome": "killed",
+  "Reason": "",
+  "Phases": [
+   "averaged"
+  ],
+  "CapSeconds": 0
+ },
+ "Spread": "figure",
+ "Reference": {
+  "SidebarDPS": 0,
+  "SidebarLabel": "",
+  "ConfigDPS": 0,
+  "RotationDPS": 0,
+  "SharedActionTime": false
+ },
+ "Rotation": null,
+ "States": null,
+ "Owned": null,
+ "Assumed": null,
+ "Averaged": null,
+ "Median": null,
+ "Sampled": null,
+ "Hits": {
+  "Exact": false,
+  "ExpectedHits": 0,
+  "OneShotFraction": 0,
+  "Outcomes": null
+ },
+ "Levers": null,
+ "Ranged": null,
+ "Holds": null,
+ "Pack": null,
+ "Map": {
+  "Label": "Standard map (index, not a prediction)",
+  "Lines": [
+   {
+    "Kind": "pack",
+    "Label": "Custom pack of nine",
+    "Encounter": "pack",
+    "Count": 40,
+    "EachSeconds": 1.1289739884393064,
+    "TravelSeconds": 0,
+    "TotalSeconds": 45.15895953757226
+   },
+   {
+    "Kind": "rare",
+    "Label": "Custom rare",
+    "Encounter": "rare",
+    "Count": 4,
+    "EachSeconds": 1.2418713872832372,
+    "TravelSeconds": 0,
+    "TotalSeconds": 4.967485549132949
+   },
+   {
+    "Kind": "travel",
+    "Label": "Travel at 270% movement speed",
+    "Encounter": "",
+    "Count": 1,
+    "EachSeconds": 0,
+    "TravelSeconds": 33.33333333333333,
+    "TotalSeconds": 33.33333333333333
+   },
+   {
+    "Kind": "boss",
+    "Label": "Custom boss",
+    "Encounter": "boss",
+    "Count": 1,
+    "EachSeconds": 23.495059589158874,
+    "TravelSeconds": 0,
+    "TotalSeconds": 23.495059589158874
+   }
+  ],
+  "TotalSeconds": 106.9548380091974
+ }
+}

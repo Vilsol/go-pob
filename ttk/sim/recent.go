@@ -12,7 +12,7 @@ import (
 const (
 	recentShift = timedShift + MaxTimed
 	// MaxRecent is how many "recently" conditions one state can carry.
-	MaxRecent = 8
+	MaxRecent = 4
 	// recentSeconds is the game's "recently": the past four seconds.
 	recentSeconds = 4
 )
@@ -23,14 +23,17 @@ type Recent struct {
 	// Option is the Config option it replaces; Config is what Config asserts.
 	Option string
 	Config bool
-	// OnCrit: a crit turns it on, not any landed hit.
+	// OnCrit: a crit turns it on, not any landed hit. OnKill: a kill does, which only a pack's fight has before
+	// its end.
 	OnCrit bool
+	OnKill bool
 }
 
 // recentConditions are the conditions a fight can own, with what turns each on.
 var recentConditions = []Recent{
 	{ID: "recent:hit", Label: "Hit recently", Option: "conditionHitRecently"},
 	{ID: "recent:crit", Label: "Crit recently", Option: "conditionCritRecently", OnCrit: true},
+	{ID: "recent:kill", Label: "Killed recently", Option: "conditionKilledRecently", OnKill: true},
 }
 
 // Recent reports whether recently condition k is on.
@@ -158,12 +161,27 @@ func (e *engine) closeRecent(k int) {
 func (e *engine) recentHit(landed, crit float64) {
 	for k, r := range e.sc.Recent {
 		p := landed
-		if r.OnCrit {
+
+		switch {
+		case r.OnKill:
+			p = 0
+		case r.OnCrit:
 			p = crit
 		}
 
 		if p > 0 {
 			e.recent[k].events = append(e.recent[k].events, recentEvent{e.t, math.Min(1, p)})
+		}
+	}
+
+	e.noteRecent()
+}
+
+// recentKill turns on the conditions a kill turns on.
+func (e *engine) recentKill() {
+	for k, r := range e.sc.Recent {
+		if r.OnKill {
+			e.recent[k].events = append(e.recent[k].events, recentEvent{e.t, 1})
 		}
 	}
 

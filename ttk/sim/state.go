@@ -55,18 +55,6 @@ func (b Band) String() string {
 	}
 }
 
-// progress orders the bands as a falling pool passes them.
-func (b Band) progress() int {
-	switch b {
-	case BandFull:
-		return 0
-	case BandLow:
-		return 2
-	default:
-		return 1
-	}
-}
-
 func (s State) Band() Band { return Band(s >> bandShift & (1<<bandBits - 1)) }
 
 func (s State) WithBand(b Band) State {
@@ -111,6 +99,10 @@ type dim struct {
 	held   func(mask State) bool
 	// stack is the stack ramp's index, timed the timed state's, recent the recently condition's; -1 otherwise.
 	stack, timed, recent int
+	// slots marks a pack's target slots left empty: a state of its own that deals nothing. folded is the folded
+	// effect's index, -1 otherwise.
+	slots  bool
+	folded int
 }
 
 func boolInt(b bool) int {
@@ -173,6 +165,22 @@ func (sc *Scenario) dims() []dim {
 		})
 	}
 
+	for k := range sc.Folded {
+		f := &sc.Folded[k]
+		out = append(out, dim{
+			cause: f.ID, group: result.GroupYours, label: f.Label, track: f.ID, config: FoldedAveraged,
+			get:  func(s State) int { return s.Folded(k) },
+			set:  func(s State, v int) State { return s.WithFolded(k, v) },
+			held: func(m State) bool { return m.Folded(k) != 0 }, stack: -1, timed: -1, recent: -1, folded: k,
+		})
+	}
+
+	for i := range out {
+		if i < len(out)-len(sc.Folded) {
+			out[i].folded = -1
+		}
+	}
+
 	return out
 }
 
@@ -194,6 +202,10 @@ func (sc *Scenario) HoldEverything() State {
 
 	for k := range sc.Recent {
 		m = m.WithRecent(k, true)
+	}
+
+	for k := range sc.Folded {
+		m = m.WithFolded(k, 1)
 	}
 
 	return m

@@ -116,6 +116,13 @@ type builder struct {
 	// names are the rotation's skills, the main one first.
 	names  []string
 	splits int
+	// reactionDead and reactionLethal are what the reaction time before cooldown skills costs the averaged fight's
+	// dead and lethal times: the "Delays you set" row takes them from "Whole hits".
+	reactionDead, reactionLethal float64
+	// noSplit sends every state where several owned values differ to "Several causes at once", paying no calc.
+	noSplit bool
+	// emptySpans are a pack's times with fewer enemies alive than targets per action.
+	emptySpans []result.Span
 }
 
 func newBuilder(sc *Scenario, lookup Lookup, ref Reference, columns int, skill string, others []SkillUse) *builder {
@@ -386,6 +393,10 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 
 	for _, d := range b.dims {
 		switch {
+		case d.slots:
+			row(d.cause, d.group, d.label)
+		case d.folded >= 0:
+			row(d.cause, d.group, d.label+" between uses")
 		case d.stack >= 0:
 			row(d.cause, d.group, d.label+" build up")
 		case d.timed >= 0:
@@ -501,6 +512,28 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 		}
 	}
 
+	if cost := b.reactionCost(tr, a, c, basis); cost != 0 {
+		moved := waitShares(tr.waits, a, c, edges)
+		for k := range nb {
+			wholeB[k] -= cost * moved[k]
+		}
+
+		wholeSec -= cost
+		reaction := make([]float64, nb)
+
+		for k := range nb {
+			reaction[k] = cost * moved[k]
+		}
+
+		delays.add("Waiting out the reaction time before a cooldown skill", result.TermDeficit, cost, reaction, "")
+
+		for _, sp := range tr.waits {
+			if lo, hi := math.Max(sp.StartSeconds, a), math.Min(sp.EndSeconds, c); hi > lo {
+				delays.row.Spans = append(delays.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi, Reason: sp.Reason})
+			}
+		}
+	}
+
 	whole.add("Damage that has not started yet", result.TermDeficit, wholeSec, wholeB, "")
 	immune.add("The enemy could not be damaged", result.TermDeficit, immSec, immB, TrackImmune)
 
@@ -513,6 +546,7 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 	immune.row.Repeats = len(immune.row.Spans)
 	ailments.add("Instances short of the calc's steady count", result.TermDeficit, ailSec, ailB, "")
 	delays.add("Waiting out the action delay", result.TermDeficit, delaySec, delayB, "")
+	delays.row.Repeats = len(delays.row.Spans)
 
 	sort.Slice(multis, func(i, j int) bool { return math.Abs(multis[i].deficit) > math.Abs(multis[j].deficit) })
 
@@ -528,7 +562,7 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 
 	for _, m := range multis {
 		spent := b.lookup.Calcs() - calcs0
-		if (total > 0 && covered >= splitCoverFraction*total) || spent >= splitCalcs {
+		if (total > 0 && covered >= splitCoverFraction*total) || spent >= splitCalcs || b.noSplit {
 			severalSec += m.deficit
 			for k := range nb {
 				severalB[k] += m.bucket[k]
@@ -601,6 +635,34 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 
 	for i, d := range b.dims {
 		rr := rows[d.cause]
+
+		if d.slots {
+			rr.add("Fewer enemies alive than the action hits", result.TermDeficit, toggleDef[i], toggleB[i], d.track)
+
+			for _, sp := range b.emptySpans {
+				if lo, hi := math.Max(sp.StartSeconds, a), math.Min(sp.EndSeconds, c); hi > lo {
+					rr.row.Spans = append(rr.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi})
+				}
+			}
+
+			rr.row.Repeats = len(rr.row.Spans)
+
+			continue
+		}
+
+		if d.folded >= 0 {
+			rr.add(d.label+" on or off against the calc's average", result.TermDeficit, toggleDef[i], toggleB[i], d.track)
+
+			for _, iv := range tr.Folded[d.folded] {
+				if lo, hi := math.Max(iv.StartSeconds, a), math.Min(iv.EndSeconds, c); iv.OnFraction == 0 && hi > lo {
+					rr.row.Spans = append(rr.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi, Reason: result.ReasonExpired})
+				}
+			}
+
+			rr.row.Repeats = len(rr.row.Spans)
+
+			continue
+		}
 
 		if d.cause == CauseBands {
 			rr.add("On full or low life where Config asserts otherwise", result.TermDeficit, toggleDef[i], toggleB[i], d.track)
@@ -738,6 +800,8 @@ func (b *builder) kindOf(cause string) result.CauseKind {
 		}
 
 		switch {
+		case d.slots:
+			return result.CauseKindTargets
 		case d.stack >= 0:
 			return result.CauseKindStacks
 		case d.timed >= 0:
@@ -758,6 +822,63 @@ func finite(v float64) float64 {
 	}
 
 	return v
+}
+
+// reactionCost is the part of [a, c] the reaction time before cooldown skills cost: the averaged fight's cost on
+// the dead and lethal bases, and a window's share of it by the waits inside the window.
+func (b *builder) reactionCost(tr *Trace, a, c float64, basis result.Basis) float64 {
+	if len(tr.waits) == 0 {
+		return 0
+	}
+
+	switch basis {
+	case result.BasisDead:
+		return b.reactionDead
+	case result.BasisLethal:
+		return b.reactionLethal
+	default:
+		all, in := 0.0, 0.0
+
+		for _, sp := range tr.waits {
+			all += math.Max(0, math.Min(sp.EndSeconds, tr.EndSeconds)-sp.StartSeconds)
+			in += math.Max(0, math.Min(sp.EndSeconds, c)-math.Max(sp.StartSeconds, a))
+		}
+
+		if all <= 0 {
+			return 0
+		}
+
+		return b.reactionDead * in / all
+	}
+}
+
+// waitShares splits the waits inside [a, c] by bucket, as shares summing to one.
+func waitShares(waits []result.Span, a, c float64, edges []float64) []float64 {
+	nb := len(edges) - 1
+	out := make([]float64, nb)
+	total := 0.0
+
+	for _, sp := range waits {
+		for k := range nb {
+			lo, hi := math.Max(math.Max(sp.StartSeconds, a), edges[k]), math.Min(math.Min(sp.EndSeconds, c), edges[k+1])
+			if hi > lo {
+				out[k] += hi - lo
+				total += hi - lo
+			}
+		}
+	}
+
+	if total <= 0 {
+		out[nb-1] = 1
+
+		return out
+	}
+
+	for k := range out {
+		out[k] /= total
+	}
+
+	return out
 }
 
 // ledger is damage by source over the fight's buckets.
@@ -1057,6 +1178,19 @@ func (b *builder) tracks(tr *Trace) []result.Track {
 		out = append(out, result.Track{
 			ID: r.ID, Group: result.TrackBuffs, Kind: result.TrackIntervals, Label: r.Label, Owned: r.ID,
 			Constant: up >= 1-1e-12 || up <= 1e-12, ChanceDriven: chance, UptimeFraction: math.Min(1, up),
+		})
+	}
+
+	for k, f := range b.sc.Folded {
+		on := 0.0
+		for _, iv := range tr.Folded[k] {
+			on += iv.OnFraction * (iv.EndSeconds - iv.StartSeconds)
+		}
+
+		up := on / math.Max(tr.EndSeconds, eps)
+		out = append(out, result.Track{
+			ID: f.ID, Group: result.TrackBuffs, Kind: result.TrackIntervals, Label: f.Label, Owned: f.ID,
+			Constant: up >= 1-1e-12 || up <= 1e-12, UptimeFraction: math.Min(1, up),
 		})
 	}
 
@@ -1391,6 +1525,17 @@ func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account
 		}
 
 		w.Tracks = append(w.Tracks, intervalWindow(r.ID, ivs, a, c, n, w.ColumnSeconds, w.RawLimit))
+	}
+
+	for k, f := range b.sc.Folded {
+		ivs := make([]result.Interval, 0, len(tr.Folded[k]))
+		for _, iv := range tr.Folded[k] {
+			if iv.OnFraction > 0 {
+				ivs = append(ivs, result.Interval{StartSeconds: iv.StartSeconds, EndSeconds: iv.EndSeconds, ProbabilityFraction: 1, Label: f.Label})
+			}
+		}
+
+		w.Tracks = append(w.Tracks, intervalWindow(f.ID, ivs, a, c, n, w.ColumnSeconds, w.RawLimit))
 	}
 
 	for k, tm := range b.sc.Timed {

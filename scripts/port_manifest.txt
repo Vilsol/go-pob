@@ -770,3 +770,9 @@ ttk/api/sim.go                      GO-NATIVE  the simulation engine behind the 
 ttk/api/resolve.go                  GO-NATIVE  resolves a saved encounter to the enemy a time-to-kill run fights; PoB has no time-to-kill calculation
 ttk/sim/rotation.go                 GO-NATIVE  the priority rotation of the Full DPS skills on the time-to-kill timeline; PoB sums every skill as if used all the time
 ttk/sim/recent.go                   GO-NATIVE  "recently" conditions on the time-to-kill timeline, turned on by landed hits and crits; PoB reads them from Config
+ttk/sim/pack.go                     GO-NATIVE  a pack of enemies on the time-to-kill timeline: each action hits the first living ones up to the targets per action; PoB has no time-to-kill calculation
+ttk/sim/pack_result.go              GO-NATIVE  prepares a time-to-kill pack from a build and fills its result: kills per second, a ledger per enemy, the empty target slots; PoB has no time-to-kill calculation
+ttk/simref/pack.go                  GO-NATIVE  the fixed-step reference simulator's packs, checked against the time-to-kill timeline; PoB has no time-to-kill calculation
+ttk/sim/ranking.go                  GO-NATIVE  ranks what-ifs (the power report's tree nodes) by the time each saves on a time-to-kill encounter, and previews one on every encounter; PoB has no time-to-kill calculation
+ttk/sim/mapindex.go                 GO-NATIVE  the map index: a standard map's encounters, each run once averaged, times their counts plus travel at the build's movement speed; PoB has no time-to-kill calculation
+ttk/sim/folded.go                   GO-NATIVE  effects the calc averages over their uptime (exerts, Fist of War, pacts) scheduled on the time-to-kill timeline from their cooldowns; PoB has no time-to-kill calculation

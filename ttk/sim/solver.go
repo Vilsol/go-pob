@@ -127,18 +127,11 @@ func ConstantRate(sc *Scenario, lookup Lookup) (float64, error) {
 			rate = r
 		}
 
-		// Guards: the first is part of the pool, and one comes back each time it breaks and returns. Their pool
-		// is taken in each life band for that band's share of the fight.
+		// Guards: the first is part of the pool, and one comes back each time it breaks and returns. Each is
+		// taken in each life band for that band's share of the fight.
 		for _, tm := range sc.Timed {
-			if !tm.Guard || poolSeconds <= 0 {
-				continue
-			}
-
-			broken := tm.GuardDamage / (sc.PoolDamage / poolSeconds)
-			guard := tm.GuardDamage * (1 + math.Max(0, (seconds-broken)/(broken+tm.ReturnSeconds)))
-
-			for i, p := range parts {
-				next += guard * (p.amount / (rates[i] - regen) / poolSeconds) / (rates[i] - regen)
+			if tm.Guard && poolSeconds > 0 {
+				next += guardSeconds(tm, parts, rates, regen, poolSeconds)
 			}
 		}
 
@@ -166,6 +159,35 @@ func ConstantRate(sc *Scenario, lookup Lookup) (float64, error) {
 	}
 
 	return seconds, nil
+}
+
+// guardSeconds is what a returning guard adds to a fight whose life takes drain seconds with no guard up. Life can
+// only fall while the guard is down, and the guard is down for ReturnSeconds each time it breaks, so the guards
+// taken are a whole count: one, and one more for every down window the fight outlasts. While a guard holds, the
+// enemy recovers, and that life too is drained once it breaks.
+func guardSeconds(tm Timed, parts []struct {
+	band   Band
+	amount float64
+}, rates []float64, regen, drain float64,
+) float64 {
+	per, up := 0.0, 0.0
+
+	for i, p := range parts {
+		w := p.amount / (rates[i] - regen) / drain
+		per += tm.GuardDamage * w / (rates[i] - regen)
+		up += tm.GuardDamage * w / rates[i]
+	}
+
+	if tm.ReturnSeconds <= 0 {
+		return math.Inf(1)
+	}
+
+	guards := 1.0
+	for drain+guards*(per-up) > guards*tm.ReturnSeconds {
+		guards++
+	}
+
+	return guards * per
 }
 
 // rampSeconds is the time cold stack ramps lose against Config's counts: at each count below Config's, the
@@ -253,9 +275,17 @@ func mixedRateAt(sc *Scenario, lookup Lookup, up []float64, band Band, k, n int)
 			s = s.WithTimed(j, t.On(nt+j))
 		}
 
-		// A recently condition is on in the long run while hits land.
-		for j := range sc.Recent {
-			s = s.WithRecent(j, !sc.HoldMask.Recent(j) || sc.HoldValue.Recent(j))
+		// A recently condition is on in the long run while hits land; a kill, which ends the fight, never turns one on.
+		for j, r := range sc.Recent {
+			s = s.WithRecent(j, (!sc.HoldMask.Recent(j) && !r.OnKill) || (sc.HoldMask.Recent(j) && sc.HoldValue.Recent(j)))
+		}
+
+		// A folded effect averages over its uptime in the long run, as the calc does.
+		for j := range sc.Folded {
+			s = s.WithFolded(j, FoldedAveraged)
+			if sc.HoldMask.Folded(j) != 0 {
+				s = s.WithFolded(j, sc.HoldValue.Folded(j))
+			}
 		}
 
 		for j, r := range sc.Stacks {

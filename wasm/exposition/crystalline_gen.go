@@ -856,6 +856,7 @@ func init() {
 		"CauseKindDelays":     "delays",
 		"CauseKindSeveral":    "several",
 		"CauseKindLuck":       "luck",
+		"CauseKindTargets":    "targets",
 	})
 	crystallineNamespace("go-pob", "result").Set("AnnotationKind", map[string]any{
 		"AnnotationPhase":    "phase",
@@ -883,6 +884,10 @@ func init() {
 		"HitNormal": "hit",
 		"HitCrit":   "crit",
 		"HitMiss":   "miss",
+	})
+	crystallineNamespace("go-pob", "result").Set("RankSolver", map[string]any{
+		"SolverTimeline":     "timeline",
+		"SolverConstantRate": "constant-rate",
 	})
 	crystallineNamespace("go-pob", "enemy").Set("Kind", map[string]any{
 		"KindMonster":  "monster",
@@ -57666,6 +57671,10 @@ func crystallineAppendResultRanking(b []byte, v *result.Ranking, ok *bool) []byt
 
 		b = append(b, ']')
 	}
+	b = append(b, ",\"Solver\":"...)
+	b = crystallineAppendString(b, string(v.Solver))
+	b = append(b, ",\"Calcs\":"...)
+	b = crystallineAppendNumber(b, float64(v.Calcs), ok)
 
 	return append(b, '}')
 }
@@ -61473,6 +61482,8 @@ func crystallinePlainResultRanking(v *result.Ranking) any {
 			return out
 		}()
 	}))
+	out.Set("Solver", string(v.Solver))
+	out.Set("Calcs", float64(v.Calcs))
 
 	return out
 }

@@ -132,7 +132,9 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 	unscaled := enemy
 	regen := mm.apply(&enemy)
 
-	toggles, skipped := Toggles(b, misc.Calc(&calculator.CalcOverride{PerHitOutputs: true}))
+	figures := misc.Calc(&calculator.CalcOverride{PerHitOutputs: true})
+	toggles, skipped := Toggles(b, figures)
+	folded, foldedSkipped := readFolded(misc, figures.Player.Output)
 	slots := make([]string, len(toggles))
 
 	for i, t := range toggles {
@@ -159,9 +161,20 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		RegenPerSecond:     regen,
 		Timed:              mm.timedLow,
 		Recent:             recentRuns(b, misc, base.Player.Output["CombinedDPS"]),
+		Folded:             folded,
 	}
 
-	lookup := NewCalcLookup(misc, key, enemy, slots, st.Cache).OwnLifeBands().OwnStacks(sc.Stacks).OwnTimed(sc.Timed).OwnRecent(sc.Recent)
+	mk := func(fs []Folded) *CalcLookup {
+		return NewCalcLookup(misc, key, enemy, slots, st.Cache).OwnLifeBands().OwnStacks(sc.Stacks).OwnTimed(sc.Timed).OwnRecent(sc.Recent).OwnFolded(fs)
+	}
+
+	folded, lookup, foldedNotes, err := checkFolded(&sc, mk)
+	if err != nil {
+		return nil, err
+	}
+
+	sc.Folded = folded
+	foldedSkipped = append(foldedSkipped, foldedNotes...)
 
 	checks, err := checkAilments(&sc, lookup)
 	if err != nil {
@@ -232,7 +245,7 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		Seed:        st.Seed,
 		Samples:     st.Samples,
 		Columns:     st.Columns,
-		Owned:       append(append(append(append(owned(b, toggles, skipped, sc.Stacks, sc.Recent), recentOwned(sc.Recent)...), ailmentsOwned(checks)...), modsOwned(mm, sc.Timed)...), cullOwned...),
+		Owned:       append(append(append(append(owned(b, toggles, skipped, sc.Stacks, sc.Recent), recentOwned(sc.Recent)...), ailmentsOwned(checks)...), modsOwned(mm, sc.Timed)...), append(foldedOwned(folded, foldedSkipped), cullOwned...)...),
 		Ailments:    checks,
 		Assumed:     assumed(b),
 		EnemyDiffs:  enemyDifferences(b, st.Enemy),
@@ -281,7 +294,7 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 			}
 		}
 
-		l := NewCalcLookup(misc, key, e, slots, st.Cache).OwnLifeBands().OwnStacks(s.Stacks).OwnTimed(s.Timed).OwnRecent(s.Recent)
+		l := NewCalcLookup(misc, key, e, slots, st.Cache).OwnLifeBands().OwnStacks(s.Stacks).OwnTimed(s.Timed).OwnRecent(s.Recent).OwnFolded(s.Folded)
 		l.steady = lookup.steady
 
 		return &s, l, nil
@@ -350,7 +363,7 @@ var notSimulated = []struct {
 	{"charges", "Charges", []string{"usePowerCharges", "useFrenzyCharges", "useEnduranceCharges"}},
 	{"stages", "Skill stages", nil},
 	{"buffs", "Buffs with a duration", nil},
-	{"averaged", "Exerted attacks, warcry buffs, Fist of War, pacts, repeats and pulses: averaged over their uptime as the calc folds them", nil},
+	{"averaged", "Warcry buffs, repeats and pulses, and folded effects a build has not scheduled: averaged over their uptime as the calc folds them", nil},
 }
 
 func inputValue(in pob.Input) string {

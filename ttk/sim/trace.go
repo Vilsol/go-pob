@@ -168,9 +168,7 @@ func (tr *Trace) cells(a, b float64, edges []float64, committed bool) [][]cell {
 		}
 	}
 
-	last := len(tr.hits) - 1
-
-	for i, h := range tr.hits {
+	for _, h := range tr.hits {
 		if h.t <= a && !(a == 0 && h.t == 0) || h.t > b {
 			continue
 		}
@@ -202,10 +200,7 @@ func (tr *Trace) cells(a, b float64, edges []float64, committed bool) [][]cell {
 			}
 
 			c.overkill += h.overkill * part
-
-			if i == last && tr.Killed {
-				c.culled += tr.Culled * part
-			}
+			c.culled += h.culled * part
 		}
 	}
 

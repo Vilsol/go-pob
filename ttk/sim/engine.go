@@ -31,15 +31,20 @@ type Scenario struct {
 	Timed []Timed
 	// Recent are the "recently" conditions the fight owns: off at a cold start, Config's at a warm one.
 	Recent []Recent
+	// Folded are the effects the calc averages over their uptime that the fight schedules instead.
+	Folded []Folded
 	// Rotation schedules the Full DPS skills besides the main one by priority; without it only the main skill acts.
 	Rotation bool
-	// Bands: the enemy's life band is owned, full life until its life is first damaged and low life
-	// from LowLifeFraction; ConfigBand is the band Config asserts.
+	// Bands: the enemy's life band is owned, full life while its life is full and low life at or below
+	// LowLifeFraction, as it falls and as it recovers; ConfigBand is the band Config asserts.
 	Bands      bool
 	ConfigBand Band
 	// HoldMask's owned values are held at HoldValue's for the whole fight instead of being simulated.
 	HoldMask  State
 	HoldValue State
+	// noCooldownReaction presses cooldown skills the moment a use is back: the run the reaction time's cost is
+	// measured against.
+	noCooldownReaction bool
 }
 
 // ConfigState is the state Config asserts: every toggle on, the life band and the stack counts Config sets.
@@ -51,6 +56,10 @@ func (s *Scenario) ConfigState() State {
 
 	for k, r := range s.Recent {
 		st = st.WithRecent(k, r.Config)
+	}
+
+	for k := range s.Folded {
+		st = st.WithFolded(k, FoldedAveraged)
 	}
 
 	return st
@@ -128,8 +137,9 @@ type hitRec struct {
 	pool     float64
 	// commit is the damage the ailments this hit applied will deal; pending what is committed after it.
 	commit float64
-	// overkill is what the hit dealt past the pool or a phase's end.
+	// overkill is what the hit dealt past the pool or a phase's end; culled the pool its cull removed.
 	overkill float64
+	culled   float64
 	pending  float64
 	action   int
 	// skill is the rotation entry that dealt the hit: 0 the main skill.
@@ -198,7 +208,11 @@ type Trace struct {
 	// condition's, by its chance of being on.
 	Timed  [][]Interval
 	Recent [][]Interval
+	// Folded partitions [0, EndSeconds] into each folded effect's on and off stretches.
+	Folded [][]Interval
 	adds   []addRec
+	// waits are the reaction times before a cooldown skill whose use is back is pressed.
+	waits []result.Span
 }
 
 // BandSpan is a time the enemy spent in one life band.
@@ -262,26 +276,24 @@ func (tg *toggleRun) likeliest() int {
 	return best
 }
 
-type engine struct {
+// foe is one enemy's side of a fight: its pool, its life band, what is on it, and its trace. A fight against one
+// enemy has one; a pack runs one per enemy against the same player.
+type foe struct {
 	sc     *Scenario
 	lookup Lookup
-	mode   Mode
-	rng    *rand.Rand
-	light  bool
-
-	// noPending skips committed damage: a run read only for its pool line.
-	noPending bool
-
-	tr    *Trace
-	index map[State]int
-	tg    []toggleRun
-	t     float64
-	pool  float64
-	dotOn bool
-	hand  int
+	tr     *Trace
+	index  map[State]int
+	pool   float64
+	dotOn  bool
 
 	band      Band
 	bandSince float64
+	// bandMoved is when the band last changed and bandMoves how often it changed then: where the rates on either
+	// side of a threshold point at it, the band changes at most twice at one instant and then holds.
+	bandMoved float64
+	bandMoves int
+	// slideLife, when above 0, is the threshold life rests at: the lower band's recovery stops there.
+	slideLife float64
 	stacks    []float64
 
 	phase       int
@@ -289,12 +301,28 @@ type engine struct {
 	timed       []timedRun
 
 	ail [ailmentKinds]ailmentRun
+}
+
+type engine struct {
+	foe
+
+	mode  Mode
+	rng   *rand.Rand
+	light bool
+
+	// noPending skips committed damage: a run read only for its pool line.
+	noPending bool
+
+	tg   []toggleRun
+	t    float64
+	hand int
 
 	// skills are the rotation's other skills as the fight's first state reports them; others their runs.
 	skills []SkillUse
 	others []otherRun
 
 	recent []recentRun
+	folded []foldRun
 }
 
 const eps = 1e-12
@@ -315,13 +343,11 @@ func run(sc *Scenario, lookup Lookup, mode Mode, seed uint32, light bool) (*Trac
 
 func runWith(sc *Scenario, lookup Lookup, mode Mode, seed uint32, light, noPending bool) (*Trace, error) {
 	e := &engine{
-		sc: sc, lookup: lookup, mode: mode, light: light, noPending: noPending,
-		tr:    &Trace{Mode: mode, Seed: seed, PoolDamage: sc.PoolDamage},
-		index: map[State]int{},
-		pool:  sc.PoolDamage,
+		foe:  newFoe(sc, lookup, mode, seed),
+		mode: mode, light: light, noPending: noPending,
 	}
 	if mode == Sampled {
-		e.rng = rand.New(rand.NewPCG(uint64(seed), uint64(seed)^0x9e3779b97f4a7c15)) //nolint:gosec // a seeded simulation must replay
+		e.rng = newRNG(seed)
 	}
 
 	if err := e.loop(); err != nil {
@@ -329,6 +355,14 @@ func runWith(sc *Scenario, lookup Lookup, mode Mode, seed uint32, light, noPendi
 	}
 
 	return e.tr, nil
+}
+
+func newRNG(seed uint32) *rand.Rand {
+	return rand.New(rand.NewPCG(uint64(seed), uint64(seed)^0x9e3779b97f4a7c15)) //nolint:gosec // a seeded simulation must replay
+}
+
+func newFoe(sc *Scenario, lookup Lookup, mode Mode, seed uint32) foe {
+	return foe{sc: sc, lookup: lookup, tr: &Trace{Mode: mode, Seed: seed, PoolDamage: sc.PoolDamage}, index: map[State]int{}, pool: sc.PoolDamage}
 }
 
 func (e *engine) outputs(s State) (int, *Outputs, error) {
@@ -377,6 +411,10 @@ func (e *engine) moment() (*moment, error) {
 	base := State(0).WithBand(e.band)
 	for k := range e.timed {
 		base = base.WithTimed(k, e.timed[k].active)
+	}
+
+	for k := range e.folded {
+		base = base.WithFolded(k, e.foldedValue(k))
 	}
 
 	for i := range e.tg {
@@ -520,19 +558,26 @@ func (e *engine) press(i int, b *branch) *branch {
 }
 
 func (e *engine) start() {
+	e.startFoe()
+	e.startPlayer()
+}
+
+// startFoe readies the enemy's side: its phases, timed states, life band and stacks.
+func (e *engine) startFoe() {
+	if len(e.sc.Phases) > 0 {
+		e.tr.Phases = []PhaseSpan{{Name: e.sc.Phases[0].Name}}
+	}
+
+	e.startTimed()
+
+	e.bandMoved = -1
+
 	if e.sc.Bands {
 		e.band = e.bandOf(e.pool)
 		if !e.bandsMove() {
 			e.band = e.sc.HoldValue.Band()
 		}
 	}
-
-	if len(e.sc.Phases) > 0 {
-		e.tr.Phases = []PhaseSpan{{Name: e.sc.Phases[0].Name}}
-	}
-
-	e.startTimed()
-	e.startRecent()
 
 	e.stacks = make([]float64, len(e.sc.Stacks))
 	e.tr.Stacks = make([][]result.Step, len(e.sc.Stacks))
@@ -550,6 +595,12 @@ func (e *engine) start() {
 			e.tr.Stacks[k] = []result.Step{{TimeSeconds: 0, Value: e.stacks[k]}}
 		}
 	}
+}
+
+// startPlayer readies the player's side: the recently conditions and the toggles, pressed at the start.
+func (e *engine) startPlayer() {
+	e.startRecent()
+	e.startFolded()
 
 	n := len(e.sc.Toggles)
 	e.tg = make([]toggleRun, n)
@@ -917,12 +968,15 @@ func (e *engine) apply(o *Outputs, hi int, crit bool, pos, w float64) {
 	}
 }
 
-// bandOf is the life band at a pool, with the pool above maximum life being energy shield.
+// bandOf is the life band at a pool, with the pool above maximum life being energy shield and an active guard
+// not being life.
 func (e *engine) bandOf(pool float64) Band {
+	life := pool - e.guardLeft()
+
 	switch {
-	case pool <= e.sc.LowLifeFraction*e.sc.LifeDamage:
+	case life <= e.sc.LowLifeFraction*e.sc.LifeDamage:
 		return BandLow
-	case pool >= e.sc.LifeDamage:
+	case life >= e.sc.LifeDamage:
 		return BandFull
 	default:
 		return BandNormal
@@ -931,14 +985,22 @@ func (e *engine) bandOf(pool float64) Band {
 
 func (e *engine) bandsMove() bool { return e.sc.Bands && e.sc.HoldMask.Band() == 0 }
 
-// moveBand moves the life band on as the pool falls; a band once left is not entered again.
+// moveBand moves the life band as the enemy's life falls or recovers.
 func (e *engine) moveBand(to Band) {
-	if !e.bandsMove() || to.progress() <= e.band.progress() {
+	if !e.bandsMove() || to == e.band {
 		return
 	}
 
 	e.closeBand()
 	e.band = to
+	e.slideLife = 0
+
+	if e.bandMoved < e.t-eps {
+		e.bandMoves = 0
+	}
+
+	e.bandMoved = e.t
+	e.bandMoves++
 }
 
 func (e *engine) closeBand() {
@@ -953,20 +1015,67 @@ func (e *engine) closeBand() {
 	e.bandSince = e.t
 }
 
-// nextBand is when damage over time at rate takes the pool into the next band, and that band.
-func (e *engine) nextBand(rate float64) (float64, Band) {
-	if !e.bandsMove() || rate <= 0 {
+// nextBand is when the enemy's life, changing at vel per second, enters the next band, and that band.
+func (e *engine) nextBand(vel float64) (float64, Band) {
+	if !e.bandsMove() || vel == 0 {
 		return math.Inf(1), e.band
 	}
 
-	switch e.band {
-	case BandFull:
-		return e.t + math.Max(0, e.pool-e.sc.LifeDamage)/rate, BandNormal
-	case BandNormal:
-		return e.t + math.Max(0, e.pool-e.sc.LowLifeFraction*e.sc.LifeDamage)/rate, BandLow
+	life := e.pool - e.guardLeft()
+	low := e.sc.LowLifeFraction * e.sc.LifeDamage
+
+	var (
+		gap, threshold float64
+		to, lower      Band
+	)
+
+	switch {
+	case vel < 0 && e.band == BandFull:
+		gap, to, lower, threshold = life-e.sc.LifeDamage, BandNormal, BandNormal, e.sc.LifeDamage
+	case vel < 0 && e.band == BandNormal:
+		gap, to, lower, threshold = life-low, BandLow, BandLow, low
+	case vel > 0 && e.band == BandLow:
+		gap, to, lower, threshold = low-life, BandNormal, BandLow, low
+	case vel > 0 && e.band == BandNormal:
+		if e.slideLife > 0 {
+			return math.Inf(1), e.band
+		}
+
+		gap, to, lower, threshold = e.sc.LifeDamage-life, BandFull, BandNormal, e.sc.LifeDamage
 	default:
 		return math.Inf(1), e.band
 	}
+
+	at := e.t + math.Max(0, gap)/math.Abs(vel)
+
+	// The rates on both sides point at the threshold: life rests on it in the lower band.
+	if at <= e.t+eps && e.bandMoved >= e.t-eps && e.bandMoves >= 2 {
+		if e.band != lower {
+			e.closeBand()
+			e.band = lower
+		}
+
+		e.slideLife = threshold
+
+		return math.Inf(1), e.band
+	}
+
+	return at, to
+}
+
+// lifeVelocity is how fast the enemy's life changes now: damage over time comes off an active guard first,
+// recovery adds to life.
+func (e *engine) lifeVelocity(m *moment) float64 {
+	dot := e.dotRate(m)
+	if e.immune() {
+		dot = e.ailmentRate()
+	}
+
+	if e.guardLeft() > 0 {
+		dot = 0
+	}
+
+	return e.sc.RegenPerSecond + e.timedRegen() - dot
 }
 
 // advance moves the clock to t, dealing damage over time; it reports a death on the way.
@@ -996,7 +1105,14 @@ func (e *engine) advance(t float64, m *moment, delay bool) bool {
 
 	span := end - e.t
 	dmg := rate * span
-	added := math.Max(0, math.Min(regen*span, e.sc.PoolDamage+e.guardLeft()-e.pool+dmg))
+	// Recovery stops at full life; damage an active guard takes does not lower life.
+	guard := e.guardLeft()
+	top := e.sc.PoolDamage
+	if e.slideLife > 0 {
+		top = e.slideLife
+	}
+
+	added := math.Max(0, math.Min(regen*span, top-(e.pool-guard)+math.Max(0, dmg-guard)))
 	scale := 1.0
 
 	if died {
@@ -1039,7 +1155,6 @@ func (e *engine) advance(t float64, m *moment, delay bool) bool {
 		})
 	}
 
-	e.gain(end - e.t)
 	e.pool += added - dmg
 	e.tr.Added += added
 	e.t = end
@@ -1178,11 +1293,23 @@ func (e *engine) swing(o *Outputs, hi int, hits []oneHit) []oneHit {
 // hit lands one action; it reports a death.
 func (e *engine) hit(m *moment, action int) bool {
 	turn := e.hand
+	e.hand++
+	e.tr.Actions++
+
+	dead, landed, crit := e.strike(m, turn, action)
+	if !dead && (landed > 0 || crit > 0) {
+		e.recentHit(landed, crit)
+	}
+
+	return dead
+}
+
+// strike lands the action at turn on the enemy; it reports a death and, when a recently condition is owned, the
+// chances the action landed a hit and a crit on it.
+func (e *engine) strike(m *moment, turn, action int) (bool, float64, float64) {
 	o := m.first()
 	hands := o.actionHands(turn)
 	expected := m.sum(func(o *Outputs) float64 { return o.ExpectedTurnDamage(turn) })
-	e.hand++
-	e.tr.Actions++
 
 	var hits []oneHit
 
@@ -1238,9 +1365,9 @@ func (e *engine) hit(m *moment, action int) bool {
 
 	dead := e.land(m, hits, expected, commit, func(o *Outputs) float64 { return o.ExpectedTurnDamage(turn) }, action, 0)
 
-	if !dead && !immune && len(e.recent) > 0 {
-		var landed, crit float64
+	var landed, crit float64
 
+	if !dead && !immune && len(e.recent) > 0 {
 		if e.mode == Expected {
 			for i, sh := range m.mix {
 				l, c := actionChances(m.outs[i], turn)
@@ -1253,11 +1380,9 @@ func (e *engine) hit(m *moment, action int) bool {
 				crit = math.Max(crit, boolFrac(h.kind == result.HitCrit))
 			}
 		}
-
-		e.recentHit(landed, crit)
 	}
 
-	return dead
+	return dead, landed, crit
 }
 
 // land takes one action's hits off the pool in order; part is a state's expected damage of the action, skill
@@ -1292,7 +1417,7 @@ func (e *engine) land(m *moment, hits []oneHit, expected, commit float64, part f
 			one.dmg = 0
 		}
 
-		over := 0.0
+		over, culled := 0.0, 0.0
 		e.pool -= one.dmg
 		e.spendGuard(one.dmg)
 
@@ -1300,6 +1425,7 @@ func (e *engine) land(m *moment, hits []oneHit, expected, commit float64, part f
 			over = floor - e.pool
 			e.pool = floor
 			e.endPhase()
+			e.moveBand(e.bandOf(e.pool))
 		} else if e.pool <= 0 {
 			over = -e.pool
 			e.tr.Overkill = over
@@ -1308,9 +1434,10 @@ func (e *engine) land(m *moment, hits []oneHit, expected, commit float64, part f
 		} else if c := e.cullOf(m, one.kind, cull); c > 0 && e.pool <= c*e.sc.LifeDamage {
 			e.tr.Culled = e.pool
 			e.tr.CullSeconds = e.t
+			culled = e.pool
 			e.pool = 0
 			dead = true
-		} else {
+		} else if one.dmg > 0 {
 			e.moveBand(e.bandOf(e.pool))
 		}
 
@@ -1328,7 +1455,7 @@ func (e *engine) land(m *moment, hits []oneHit, expected, commit float64, part f
 				}
 			}
 
-			e.tr.hits = append(e.tr.hits, hitRec{t: e.t, hand: one.hand, kind: one.kind, damage: one.dmg, expected: exp, pool: e.pool, commit: c, overkill: over, pending: e.pending(), action: action, skill: skill, mix: mix})
+			e.tr.hits = append(e.tr.hits, hitRec{t: e.t, hand: one.hand, kind: one.kind, damage: one.dmg, expected: exp, pool: e.pool, commit: c, overkill: over, culled: culled, pending: e.pending(), action: action, skill: skill, mix: mix})
 		}
 
 		if e.floor() == 0 {
@@ -1386,6 +1513,7 @@ func (e *engine) loop() error {
 		if acting >= 0 {
 			nextHit = e.t + e.skills[acting].ActionSeconds
 		} else {
+			e.empower()
 			nextHit = e.t + e.actionSeconds(m)
 		}
 	}
@@ -1411,7 +1539,15 @@ func (e *engine) loop() error {
 			next = math.Min(next, nextHit)
 		}
 
-		bandAt, bandTo := e.nextBand(e.dotRate(m) - e.sc.RegenPerSecond - e.timedRegen())
+		was := e.band
+		bandAt, bandTo := e.nextBand(e.lifeVelocity(m))
+
+		// Life came to rest on a threshold in the lower band.
+		if e.band != was {
+			if m, err = e.moment(); err != nil {
+				return err
+			}
+		}
 		next = math.Min(next, math.Min(bandAt, e.nextExpiry()))
 		next = math.Min(next, math.Min(e.nextTimed(), e.guardAt(e.dotRate(m))))
 		next = math.Min(next, math.Min(e.nextOther(), e.nextRecent()))
@@ -1420,7 +1556,11 @@ func (e *engine) loop() error {
 			next = math.Min(next, e.immuneUntil)
 		}
 
-		if e.advance(next, m, inDelay) {
+		t0 := e.t
+		died := e.advance(next, m, inDelay)
+		e.gain(e.t - t0)
+
+		if died {
 			e.tr.Killed = true
 
 			break
@@ -1512,6 +1652,13 @@ func (e *engine) loop() error {
 }
 
 func (e *engine) finish(firstDot float64) {
+	e.finishFoe()
+	e.tr.FirstDotSeconds = math.Max(0, firstDot)
+	e.finishPlayer()
+}
+
+// finishFoe closes the enemy's side at the clock: its end, its pool, its committed damage and its spans.
+func (e *engine) finishFoe() {
 	tr := e.tr
 	tr.EndSeconds = e.t
 	tr.EndPool = e.pool
@@ -1529,16 +1676,21 @@ func (e *engine) finish(firstDot float64) {
 		e.t = tr.EndSeconds
 	}
 
-	tr.FirstDotSeconds = math.Max(0, firstDot)
+	e.closeBand()
+	e.closeTimed()
+}
 
+// finishPlayer closes the toggles' and recently conditions' intervals at the clock.
+func (e *engine) finishPlayer() {
 	for i := range e.tg {
 		e.closeInterval(i)
 	}
 
-	e.closeBand()
-	e.closeTimed()
-
 	for k := range e.recent {
 		e.closeRecent(k)
+	}
+
+	for k := range e.folded {
+		e.closeFolded(k)
 	}
 }

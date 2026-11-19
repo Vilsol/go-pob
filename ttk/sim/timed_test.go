@@ -155,3 +155,26 @@ func TestMonsterModsInAFight(t *testing.T) {
 
 	t.Logf("dead %.3f s with mods, owned %d", r.Averaged.DeadSeconds, len(r.Owned))
 }
+
+// The constant-rate solver's guard is a whole count: life falls only while the guard is down, so with damage over
+// time alone (no hit to round) the fight is exact. 95 000 pool at 1000 a second drains in 95 s of down time: nine
+// full 10-s windows and a tenth partial one, so ten guards of 5 s each, 145 s, on the timeline as in the solver.
+func TestConstantRateCountsWholeGuards(t *testing.T) {
+	sc := Scenario{PoolDamage: 95000, LifeDamage: 95000, CapSeconds: 1000, Timed: []Timed{{ID: "mod:guard", Label: "Guard", Guard: true, GuardDamage: 5000, ReturnSeconds: 10}}}
+	lk := bandLookup(1000, map[Band]float64{BandNormal: 1})
+	lk.Default = lk.States[0]
+
+	tr, err := Run(&sc, lk, Expected, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cr, err := ConstantRate(&sc, lk)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !near(tr.EndSeconds, 145, 1e-9) || !near(cr, 145, 1e-9) {
+		t.Fatalf("timeline %v s, constant rate %v s, want 145 s", tr.EndSeconds, cr)
+	}
+}

@@ -325,6 +325,8 @@ const (
 	CauseKindDelays     CauseKind = "delays"
 	CauseKindSeveral    CauseKind = "several"
 	CauseKindLuck       CauseKind = "luck"
+	// CauseKindTargets is a pack's target slots left empty when fewer enemies are alive than one action hits.
+	CauseKindTargets CauseKind = "targets"
 )
 
 type Part struct {

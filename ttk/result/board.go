@@ -127,7 +127,18 @@ type Ranking struct {
 	// Rows sorted by SavedSeconds, largest first.
 	Rows     []RankRow
 	Previews []BoardPreview
+	// Solver is what ran each what-if: the timeline, or the constant-rate solver when the timeline was too slow;
+	// empty in older results. Calcs is how many calcs the ranking paid for.
+	Solver RankSolver
+	Calcs  int
 }
+
+type RankSolver string
+
+const (
+	SolverTimeline     RankSolver = "timeline"
+	SolverConstantRate RankSolver = "constant-rate"
+)
 
 type RankRow struct {
 	WhatIf            string

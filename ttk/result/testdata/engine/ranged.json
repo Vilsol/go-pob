@@ -707,7 +707,7 @@
   },
   {
    "ID": "averaged",
-   "Label": "Exerted attacks, warcry buffs, Fist of War, pacts, repeats and pulses: averaged over their uptime as the calc folds them",
+   "Label": "Warcry buffs, repeats and pulses, and folded effects a build has not scheduled: averaged over their uptime as the calc folds them",
    "Simulated": false,
    "ConfigOption": "",
    "ConfigValue": "as Config asserts",

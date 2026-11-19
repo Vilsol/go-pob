@@ -629,6 +629,7 @@ var causeKinds = map[CauseKind]bool{
 	CauseKindSidebar: true, CauseKindEnemy: true, CauseKindRotation: true, CauseKindFlask: true, CauseKindStacks: true,
 	CauseKindLifeBands: true, CauseKindAilments: true, CauseKindWholeHits: true, CauseKindImmune: true,
 	CauseKindRecovery: true, CauseKindMonsterMod: true, CauseKindRecently: true, CauseKindDelays: true, CauseKindSeveral: true, CauseKindLuck: true,
+	CauseKindTargets: true,
 }
 
 func (c *checker) raw(path string, got, count, limit int) {

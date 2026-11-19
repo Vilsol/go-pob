@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Vilsol/go-pob/ttk/result"
+	"github.com/Vilsol/go-pob/ttk/simref"
 )
 
 // bandLookup deals damage over time only, at rate times the band's factor.
@@ -162,5 +163,81 @@ func TestLifeBandsConvergeOnACommittedBuild(t *testing.T) {
 
 	if dps[BandFull] <= dps[BandNormal]*1.01 {
 		t.Fatalf("the calc does not see the full-life band: %v against %v", dps[BandFull], dps[BandNormal])
+	}
+}
+
+// An enemy that recovers between hits climbs back out of low life, and its next hit lands on neither band: the
+// band follows life up as well as down, as the reference has it. A band held once entered kills sooner here, since
+// hits on low life deal half again as much.
+func TestRecoveryLeavesLowLife(t *testing.T) {
+	base := synth(1000, 1, 1, 0)
+	sc := Scenario{PoolDamage: 10000, LifeDamage: 10000, CapSeconds: 600, Bands: true, LowLifeFraction: 0.5, RegenPerSecond: 770}
+	states := map[State]*Outputs{
+		State(0).WithBand(BandFull): base, State(0).WithBand(BandNormal): base, State(0).WithBand(BandLow): scaledOut(base, 1.5),
+	}
+
+	tr, err := Run(&sc, &StaticLookup{States: states}, Expected, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	back := false
+	for i := 1; i < len(tr.Bands); i++ {
+		back = back || (tr.Bands[i-1].Band == BandLow && tr.Bands[i].Band == BandNormal)
+	}
+
+	if !back {
+		t.Fatalf("the enemy never left low life: %+v", tr.Bands)
+	}
+
+	ref := simref.Expected(new(reference(&sc, states)), refStep)
+	if ref.Killed != tr.Killed || math.Abs(ref.Seconds-tr.EndSeconds) > 2*refStep || ref.Actions != tr.Actions {
+		t.Fatalf("averaged fight %v (%d actions) against the reference's %v (%d actions)", tr.EndSeconds, tr.Actions, ref.Seconds, ref.Actions)
+	}
+}
+
+// Recovery under a guard: the guard takes the damage over time while life recovers, up to full life and no
+// further. These reference seeds have a guard, recovery and an ailment; they disagreed while recovery could lift life
+// past its maximum by the damage the guard absorbed.
+func TestRecoveryStopsAtFullLifeUnderAGuard(t *testing.T) {
+	for _, seed := range []uint64{112, 266, 286} {
+		g := generate(seed, seed%4 == 0, seed%3 == 0)
+
+		tr, err := Run(&g.sc, g.lookup, Expected, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ref := simref.Expected(&g.ref, refStep)
+		if ref.Killed != tr.Killed || math.Abs(ref.Seconds-tr.EndSeconds) > 2*refStep || ref.Actions != tr.Actions {
+			t.Errorf("seed %d: averaged fight %v (%d actions) against the reference's %v (%d actions)", seed, tr.EndSeconds, tr.Actions, ref.Seconds, ref.Actions)
+		}
+	}
+}
+
+// Damage over time that beats recovery on full life and loses to it below: life rests at its maximum, the two rates
+// pointing at the threshold from either side. The band settles instead of switching at one instant for ever.
+func TestBandSettlesWhereRatesMeet(t *testing.T) {
+	sc := Scenario{PoolDamage: 1e4, LifeDamage: 1e4, CapSeconds: 30, Bands: true, LowLifeFraction: 0.5, RegenPerSecond: 2000}
+
+	tr, err := Run(&sc, bandLookup(1000, map[Band]float64{BandFull: 3, BandNormal: 1, BandLow: 1}), Expected, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if tr.Killed || tr.EndSeconds != 30 || tr.EndPool < 1e4-1e-6 {
+		t.Fatalf("killed %v at %v with %v left; life should rest at its maximum", tr.Killed, tr.EndSeconds, tr.EndPool)
+	}
+
+	// The same at the low-life threshold: life rests at it on low life.
+	sc = Scenario{PoolDamage: 9500, LifeDamage: 1e4, CapSeconds: 30, Bands: true, LowLifeFraction: 0.9, RegenPerSecond: 1500}
+
+	tr, err = Run(&sc, bandLookup(1000, map[Band]float64{BandFull: 3, BandNormal: 3, BandLow: 1}), Expected, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if tr.Killed || !near(tr.EndPool, 9000, 1e-9) || tr.Bands[len(tr.Bands)-1].Band != BandLow {
+		t.Fatalf("killed %v at %v with %v left in %v; life should rest at the low-life threshold", tr.Killed, tr.EndSeconds, tr.EndPool, tr.Bands)
 	}
 }

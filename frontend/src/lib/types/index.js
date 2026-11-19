@@ -330,6 +330,7 @@ export const initializeCrystalline = () => {
     Outcome: globalThis['go']['go-pob']['result']['Outcome'],
     Phase: globalThis['go']['go-pob']['result']['Phase'],
     Pick: globalThis['go']['go-pob']['result']['Pick'],
+    RankSolver: globalThis['go']['go-pob']['result']['RankSolver'],
     Reason: globalThis['go']['go-pob']['result']['Reason'],
     RunMode: globalThis['go']['go-pob']['result']['RunMode'],
     SkillRole: globalThis['go']['go-pob']['result']['SkillRole'],

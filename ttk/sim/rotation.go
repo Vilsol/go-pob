@@ -183,8 +183,12 @@ func (e *engine) recharge() {
 		}
 
 		for r.recharge <= e.t+eps {
-			if r.uses < 1 {
+			if r.uses < 1 && !e.sc.noCooldownReaction {
 				r.readyAt = r.recharge + e.sc.ReactionSeconds
+
+				if e.sc.ReactionSeconds > 0 && !e.light {
+					e.tr.waits = append(e.tr.waits, result.Span{StartSeconds: r.recharge, EndSeconds: r.readyAt, Reason: result.ReasonReaction})
+				}
 			}
 
 			r.uses++
@@ -234,11 +238,21 @@ func otherDamage(m *moment, k int) float64 {
 
 // useOther lands one use of Full DPS skill k at its expected damage; it reports a death.
 func (e *engine) useOther(m *moment, k int) bool {
+	e.usedOther(k)
+
+	return e.otherOn(m, k)
+}
+
+// usedOther counts a use of skill k and schedules an independent skill's next.
+func (e *engine) usedOther(k int) {
 	e.others[k].count++
 	if e.skills[k].Role == RoleIndependent {
 		e.others[k].next = e.t + 1/e.skills[k].UsesPerSecond
 	}
+}
 
+// otherOn lands one use of skill k on the enemy; it reports a death.
+func (e *engine) otherOn(m *moment, k int) bool {
 	d := otherDamage(m, k)
 	part := func(o *Outputs) float64 {
 		if k < len(o.Skills) {

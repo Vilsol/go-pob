@@ -91,11 +91,20 @@ type Now struct {
 	// Timed says which timed enemy states are on; Recent which recently conditions.
 	Timed  []bool
 	Recent []bool
+	// Folded says which folded effects empower the action under way.
+	Folded []bool
 }
 
-// Recently is a condition on for four seconds after a landed hit, or after a crit; a warm start has it on.
+// Folded is an effect the calc averages over its uptime: from time 0, a use every Cycle seconds empowers the main
+// skill's next Count actions, replacing what the last use left.
+type Folded struct {
+	Count, Cycle float64
+}
+
+// Recently is a condition on for four seconds after a landed hit, after a crit, or after a kill; a warm start has
+// it on.
 type Recently struct {
-	OnCrit, Warm bool
+	OnCrit, OnKill, Warm bool
 }
 
 // Timed is an enemy state on a cycle (on from every multiple of Period for Active seconds), or a guard of
@@ -128,6 +137,7 @@ type Fight struct {
 	// Others are the rotation's skills besides the main one.
 	Others []Other
 	Recent []Recently
+	Folded []Folded
 	State  func(now Now) State
 }
 
@@ -162,7 +172,6 @@ type sim struct {
 	turn    int
 	actions int
 	band    int
-	hurt    bool
 	live    []live
 	stacks  []float64
 	clock   float64
@@ -183,6 +192,10 @@ type sim struct {
 	// lastOn is when each recently condition was last turned on; critLast whether the last action crit.
 	lastOn           []float64
 	landed, critLast bool
+	// foldNext is each folded effect's next use, foldLeft the actions it still empowers, foldOn whether it
+	// empowers the action under way.
+	foldNext, foldLeft []float64
+	foldOn             []bool
 }
 
 // choose is the skill an action starting at at uses: the first other skill with a use back, else -1.
@@ -278,7 +291,7 @@ func (s *sim) now() Now {
 		recent[k] = s.clockNow < t+4-1e-9
 	}
 
-	return Now{Up: out, Band: s.band, Stacks: append([]float64(nil), s.stacks...), Timed: append([]bool(nil), s.on...), Recent: recent}
+	return Now{Up: out, Band: s.band, Stacks: append([]float64(nil), s.stacks...), Timed: append([]bool(nil), s.on...), Recent: recent, Folded: append([]bool(nil), s.foldOn...)}
 }
 
 // tickTimed switches cycles at now and brings broken guards back.
@@ -351,7 +364,7 @@ func (s *sim) build(landed float64) {
 	}
 }
 
-// lifeBand follows the pool down: full until life is first lost, low from the threshold on.
+// lifeBand follows life down and back up: full while it is full, low at or below the threshold.
 func (s *sim) lifeBand() {
 	if !s.f.Bands {
 		return
@@ -364,14 +377,10 @@ func (s *sim) lifeBand() {
 		}
 	}
 
-	if life < s.f.Life {
-		s.hurt = true
-	}
-
 	switch {
 	case life <= s.f.LowLife*s.f.Life:
 		s.band = LowLife
-	case s.hurt:
+	case life < s.f.Life:
 		s.band = Normal
 	default:
 		s.band = FullLife
@@ -794,11 +803,26 @@ func (s *sim) run() Outcome {
 		}
 	}
 
+	s.foldNext, s.foldLeft, s.foldOn = make([]float64, len(f.Folded)), make([]float64, len(f.Folded)), make([]bool, len(f.Folded))
+
 	begin := func(at float64) {
 		acting = s.choose(at)
 		if acting >= 0 {
 			hitAt = at + f.Others[acting].Action
 		} else {
+			for k, fo := range f.Folded {
+				for s.foldNext[k] <= at+1e-12 {
+					s.foldLeft[k] = fo.Count
+					s.foldNext[k] += fo.Cycle
+				}
+
+				s.foldOn[k] = s.foldLeft[k] >= 1-1e-9
+				if s.foldOn[k] {
+					s.foldLeft[k]--
+				}
+			}
+
+			st = f.State(s.now())
 			hitAt = at + s.actionTime(&st)
 		}
 	}
@@ -838,6 +862,7 @@ func (s *sim) run() Outcome {
 		}
 
 		s.pool = math.Max(s.pool, math.Min(f.Pool+guarded, s.pool+s.regen()*s.step))
+		s.lifeBand()
 
 		if dot > 0 {
 			s.guard(dot*s.step, now)
@@ -943,7 +968,7 @@ func (s *sim) run() Outcome {
 // remember turns the recently conditions on after an action at at that landed a hit or a crit.
 func (s *sim) remember(at float64) {
 	for k, r := range s.f.Recent {
-		if (r.OnCrit && s.critLast) || (!r.OnCrit && s.landed) {
+		if (r.OnCrit && s.critLast) || (!r.OnCrit && !r.OnKill && s.landed) {
 			s.lastOn[k] = at
 		}
 	}

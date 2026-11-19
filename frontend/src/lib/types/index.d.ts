@@ -4336,7 +4336,7 @@ export declare namespace result {
     readonly GroupNotSplit: "not-split";
     readonly GroupLuck: "luck";
   };
-  type CauseKind = "sidebar" | "enemy" | "rotation" | "flask" | "stacks" | "life-bands" | "ailments" | "whole-hits" | "immune" | "recovery" | "monster-mod" | "recently" | "delays" | "several" | "luck";
+  type CauseKind = "sidebar" | "enemy" | "rotation" | "flask" | "stacks" | "life-bands" | "ailments" | "whole-hits" | "immune" | "recovery" | "monster-mod" | "recently" | "delays" | "several" | "luck" | "targets";
   const CauseKind: {
     readonly CauseKindSidebar: "sidebar";
     readonly CauseKindEnemy: "enemy";
@@ -4353,6 +4353,7 @@ export declare namespace result {
     readonly CauseKindDelays: "delays";
     readonly CauseKindSeveral: "several";
     readonly CauseKindLuck: "luck";
+    readonly CauseKindTargets: "targets";
   };
   interface Encounter {
     readonly Name: string;
@@ -4457,6 +4458,11 @@ export declare namespace result {
     readonly Run: string;
     readonly Categories?: Array<string>;
   }
+  type RankSolver = "timeline" | "constant-rate";
+  const RankSolver: {
+    readonly SolverTimeline: "timeline";
+    readonly SolverConstantRate: "constant-rate";
+  };
   type Reason = "" | "not-built-yet" | "expired" | "reset-by-phase" | "waiting-on-reaction" | "immune" | "guarded" | "action-delay";
   const Reason: {
     readonly ReasonNone: "";
@@ -4869,6 +4875,8 @@ export declare namespace result {
     readonly Total: number;
     readonly Rows?: Array<result.RankRowPlain>;
     readonly Previews?: Array<result.BoardPreviewPlain>;
+    readonly Solver: result.RankSolver;
+    readonly Calcs: number;
   }
   interface ReferenceRatesPlain {
     readonly SidebarDPS: number;

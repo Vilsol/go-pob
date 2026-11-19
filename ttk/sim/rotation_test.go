@@ -205,3 +205,47 @@ func TestRotationConstantRate(t *testing.T) {
 		t.Fatalf("constant rate %v s, timeline %v s", cr, tr.EndSeconds)
 	}
 }
+
+// The reaction time before a cooldown skill is a delay you set: "Delays you set" holds what it costs the fight,
+// the dead time against the same fight with every use pressed the moment it is back, and its waits as spans.
+func TestCooldownReactionIsADelayYouSet(t *testing.T) {
+	sc := Scenario{PoolDamage: 3e5, LifeDamage: 3e5, CapSeconds: 600, Rotation: true, ReactionSeconds: 0.1}
+	lk := &StaticLookup{Default: rotationOutputs()}
+	req := request(sc, lk)
+	cfg := rotationOutputs()
+
+	entries, err := scheduleRotation(&req.Scenario, lk, cfg, &req.Reference, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req.Rotation, req.Skills = entries, cfg.Skills
+	f := mustSimulate(t, req).Result().Averaged
+
+	quick := req.Scenario
+	quick.ReactionSeconds = 0
+
+	tr, err := Run(&quick, lk, Expected, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cost := f.DeadSeconds - tr.EndSeconds
+	if cost <= 0.1 {
+		t.Fatalf("the reaction time costs %v s; the case needs a cost", cost)
+	}
+
+	for _, row := range f.Dead.Rows {
+		if row.Cause != CauseDelays {
+			continue
+		}
+
+		if !near(row.Seconds, cost, 1e-9) || len(row.Spans) == 0 || row.Spans[0].Reason != result.ReasonReaction {
+			t.Fatalf("delays you set %v s with spans %+v, want the reaction time's %v s", row.Seconds, row.Spans, cost)
+		}
+
+		return
+	}
+
+	t.Fatal("no delays row")
+}

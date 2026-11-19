@@ -167,7 +167,11 @@ func reference(sc *Scenario, states map[State]*Outputs) simref.Fight {
 	f.Regen = sc.RegenPerSecond
 
 	for _, r := range sc.Recent {
-		f.Recent = append(f.Recent, simref.Recently{OnCrit: r.OnCrit, Warm: r.Config})
+		f.Recent = append(f.Recent, simref.Recently{OnCrit: r.OnCrit, OnKill: r.OnKill, Warm: r.Config})
+	}
+
+	for _, fo := range sc.Folded {
+		f.Folded = append(f.Folded, simref.Folded{Count: fo.Count * fo.Uses, Cycle: fo.CycleSeconds})
 	}
 
 	for _, tm := range sc.Timed {
@@ -211,6 +215,10 @@ func reference(sc *Scenario, states map[State]*Outputs) simref.Fight {
 
 		for k, on := range now.Recent {
 			s = s.WithRecent(k, on)
+		}
+
+		for k, on := range now.Folded {
+			s = s.WithFolded(k, boolInt(on))
 		}
 
 		// A fractional count blends the two whole counts' damage over time; nothing else differs between them.
@@ -359,8 +367,9 @@ func TestConstantRateAgreesOnLongFights(t *testing.T) {
 	for seed := uint64(100); seed < 164; seed++ {
 		g := generate(seed, true, false)
 
-		// The solver counts a returning guard's comebacks over the fight as a fraction; with a cull ending the
-		// fight it is off by several guards on some scenarios, so guards are checked by gate 4 only.
+		// A guard breaks on a whole hit, at a point in the action fixed by its return time modulo the action time,
+		// so each of its cycles is up to an action longer or shorter than the solver's continuous one and the
+		// difference accumulates over every return: guards are checked by gate 4 and by the solver's exact case.
 		if slices.ContainsFunc(g.sc.Timed, func(tm Timed) bool { return tm.Guard }) {
 			continue
 		}
