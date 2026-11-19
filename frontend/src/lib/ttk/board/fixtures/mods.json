@@ -1,0 +1,44 @@
+[
+  {
+    "ID": "MonsterLifeRegeneration",
+    "Label": "Regenerates 3% of Life per second (sample)",
+    "Timed": false,
+    "WikiValue": false,
+    "Inert": false
+  },
+  {
+    "ID": "MonsterDamageTakenReduction",
+    "Label": "Takes 20% less damage (sample)",
+    "Timed": false,
+    "WikiValue": false,
+    "Inert": false
+  },
+  {
+    "ID": "MonsterEnergyShieldReturns",
+    "Label": "Energy shield returns every 8 seconds (sample)",
+    "Timed": true,
+    "WikiValue": false,
+    "Inert": false
+  },
+  {
+    "ID": "MonsterImmunePeriod",
+    "Label": "Becomes immune for 2 seconds every 10 seconds (sample)",
+    "Timed": true,
+    "WikiValue": true,
+    "Inert": false
+  },
+  {
+    "ID": "MonsterMovementSpeed",
+    "Label": "20% increased movement speed (sample)",
+    "Timed": false,
+    "WikiValue": false,
+    "Inert": true
+  },
+  {
+    "ID": "MonsterSpeedAndDamageFixedReward1",
+    "Label": "Deals 30% more damage (sample)",
+    "Timed": false,
+    "WikiValue": false,
+    "Inert": true
+  }
+]

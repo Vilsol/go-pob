@@ -1,0 +1,433 @@
+{
+  "Summary": {
+    "Fingerprint": { "Build": "886e7e62e330e37e", "Encounter": "cfb3d2e76b80bc61", "Enemy": "50df484cd0d10a4e", "Data": "3.30", "Engine": "1" },
+    "Encounter": { "Name": "Custom enemy beyond the cap", "Kind": "boss", "AreaLevel": 84, "Start": "cold", "MonsterMods": 0, "Tags": null, "Settings": null },
+    "Outcome": "not-killed",
+    "DeadSeconds": 0,
+    "LethalSeconds": 0,
+    "FlatSeconds": 249.98078454803021,
+    "RangeLowSeconds": 0,
+    "RangeHighSeconds": 0,
+    "RangedInputs": 0,
+    "KillsPerSecond": 0,
+    "Exact": false,
+    "ExpectedHits": 4545,
+    "OneShotFraction": 0,
+    "Outcomes": null,
+    "Spread": "figure",
+    "StdDevSeconds": 0,
+    "SamplingErrorSeconds": 0,
+    "Bins": null,
+    "Causes": [
+      { "Cause": "sidebar", "Seconds": 249.98078454803021 },
+      { "Cause": "enemy", "Seconds": 123.63123757595099 },
+      { "Cause": "flask:Flask 1", "Seconds": 12.91386529599297 },
+      { "Cause": "flask:Flask 2", "Seconds": 52.12906469231682 },
+      { "Cause": "flask:Flask 3", "Seconds": 69.3720358730025 },
+      { "Cause": "flask:Flask 4", "Seconds": 37.21062820623833 },
+      { "Cause": "flask:Flask 5", "Seconds": 12.83833758069002 },
+      { "Cause": "life-bands", "Seconds": 41.51164485321215 },
+      { "Cause": "whole-hits", "Seconds": 0.014938102140026333 },
+      { "Cause": "delays", "Seconds": 0 },
+      { "Cause": "several", "Seconds": 0.39746327185088093 }
+    ],
+    "GhostEndSeconds": 600
+  },
+  "Result": {
+    "Schema": 1,
+    "Fingerprint": { "Build": "886e7e62e330e37e", "Encounter": "cfb3d2e76b80bc61", "Enemy": "50df484cd0d10a4e", "Data": "3.30", "Engine": "1" },
+    "Encounter": { "Name": "Custom enemy beyond the cap", "Kind": "boss", "AreaLevel": 84, "Start": "cold", "MonsterMods": 0, "Tags": null, "Settings": null },
+    "Status": { "Outcome": "not-killed", "Reason": "", "Phases": ["averaged", "sampled", "split", "holds"], "CapSeconds": 600 },
+    "Spread": "figure",
+    "Reference": {
+      "SidebarDPS": 4281561.085030599,
+      "SidebarLabel": "Combined DPS",
+      "ConfigDPS": 2864757.919302416,
+      "RotationDPS": 2578287.108802849,
+      "SharedActionTime": false
+    },
+    "Rotation": [{ "Skill": "Frost Blades", "SkillGroup": 5, "CooldownSeconds": 0 }],
+    "States": null,
+    "Owned": [
+      {
+        "ID": "flask:Flask 1",
+        "Label": "Eternal Life Flask",
+        "Simulated": true,
+        "ConfigOption": "Flask 1",
+        "ConfigValue": "always on",
+        "Track": "flask:Flask 1"
+      },
+      { "ID": "flask:Flask 2", "Label": "Diamond Flask", "Simulated": true, "ConfigOption": "Flask 2", "ConfigValue": "always on", "Track": "flask:Flask 2" },
+      { "ID": "flask:Flask 3", "Label": "Silver Flask", "Simulated": true, "ConfigOption": "Flask 3", "ConfigValue": "always on", "Track": "flask:Flask 3" },
+      { "ID": "flask:Flask 4", "Label": "Sulphur Flask", "Simulated": true, "ConfigOption": "Flask 4", "ConfigValue": "always on", "Track": "flask:Flask 4" },
+      {
+        "ID": "flask:Flask 5",
+        "Label": "Quicksilver Flask",
+        "Simulated": true,
+        "ConfigOption": "Flask 5",
+        "ConfigValue": "always on",
+        "Track": "flask:Flask 5"
+      },
+      {
+        "ID": "life-bands:conditionEnemyFullLife",
+        "Label": "Enemy on full life, low life and at the cull threshold",
+        "Simulated": false,
+        "ConfigOption": "conditionEnemyFullLife",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      {
+        "ID": "life-bands:conditionEnemyLowLife",
+        "Label": "Enemy on full life, low life and at the cull threshold",
+        "Simulated": false,
+        "ConfigOption": "conditionEnemyLowLife",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      {
+        "ID": "ailments:multiplierPoisonOnEnemy",
+        "Label": "Damaging ailment stacks",
+        "Simulated": false,
+        "ConfigOption": "multiplierPoisonOnEnemy",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      {
+        "ID": "ailments:multiplierBleedsOnEnemy",
+        "Label": "Damaging ailment stacks",
+        "Simulated": false,
+        "ConfigOption": "multiplierBleedsOnEnemy",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      {
+        "ID": "ailments:overrideBleedStackPotential",
+        "Label": "Damaging ailment stacks",
+        "Simulated": false,
+        "ConfigOption": "overrideBleedStackPotential",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      {
+        "ID": "stacks:multiplierWitheredStackCount",
+        "Label": "Wither, impale and rage stacks",
+        "Simulated": false,
+        "ConfigOption": "multiplierWitheredStackCount",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      {
+        "ID": "stacks:multiplierImpalesOnEnemy",
+        "Label": "Wither, impale and rage stacks",
+        "Simulated": false,
+        "ConfigOption": "multiplierImpalesOnEnemy",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      {
+        "ID": "stacks:multiplierRage",
+        "Label": "Wither, impale and rage stacks",
+        "Simulated": false,
+        "ConfigOption": "multiplierRage",
+        "ConfigValue": "50",
+        "Track": ""
+      },
+      {
+        "ID": "recently:conditionHitRecently",
+        "Label": "\"Recently\" conditions",
+        "Simulated": false,
+        "ConfigOption": "conditionHitRecently",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      {
+        "ID": "recently:conditionCritRecently",
+        "Label": "\"Recently\" conditions",
+        "Simulated": false,
+        "ConfigOption": "conditionCritRecently",
+        "ConfigValue": "true",
+        "Track": ""
+      },
+      {
+        "ID": "recently:conditionKilledRecently",
+        "Label": "\"Recently\" conditions",
+        "Simulated": false,
+        "ConfigOption": "conditionKilledRecently",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      {
+        "ID": "recently:conditionUsedSkillRecently",
+        "Label": "\"Recently\" conditions",
+        "Simulated": false,
+        "ConfigOption": "conditionUsedSkillRecently",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      { "ID": "charges:usePowerCharges", "Label": "Charges", "Simulated": false, "ConfigOption": "usePowerCharges", "ConfigValue": "default", "Track": "" },
+      { "ID": "charges:useFrenzyCharges", "Label": "Charges", "Simulated": false, "ConfigOption": "useFrenzyCharges", "ConfigValue": "default", "Track": "" },
+      {
+        "ID": "charges:useEnduranceCharges",
+        "Label": "Charges",
+        "Simulated": false,
+        "ConfigOption": "useEnduranceCharges",
+        "ConfigValue": "default",
+        "Track": ""
+      },
+      { "ID": "stages", "Label": "Skill stages", "Simulated": false, "ConfigOption": "", "ConfigValue": "as Config asserts", "Track": "" },
+      { "ID": "buffs", "Label": "Buffs with a duration", "Simulated": false, "ConfigOption": "", "ConfigValue": "as Config asserts", "Track": "" }
+    ],
+    "Assumed": [
+      { "Label": "bandit", "ConfigOption": "bandit", "Value": "None" },
+      { "Label": "pantheonMajorGod", "ConfigOption": "pantheonMajorGod", "Value": "None" },
+      { "Label": "pantheonMinorGod", "ConfigOption": "pantheonMinorGod", "Value": "None" },
+      { "Label": "conditionEnemyChilled", "ConfigOption": "conditionEnemyChilled", "Value": "true" },
+      { "Label": "enemyIsBoss", "ConfigOption": "enemyIsBoss", "Value": "Pinnacle" },
+      { "Label": "conditionAtCloseRange", "ConfigOption": "conditionAtCloseRange", "Value": "true" },
+      { "Label": "useBlitzCharges", "ConfigOption": "useBlitzCharges", "Value": "true" },
+      { "Label": "buffElusive", "ConfigOption": "buffElusive", "Value": "true" }
+    ],
+    "Averaged": {
+      "Kind": "averaged",
+      "Seed": 0,
+      "Pick": "",
+      "PercentileFraction": 0,
+      "Killed": false,
+      "DeadSeconds": 0,
+      "LethalSeconds": 0,
+      "EndSeconds": 600,
+      "PoolDamage": 5156574217.605698,
+      "EndPoolDamage": 4086266218.479433,
+      "Actions": 4545,
+      "Hits": 4545,
+      "Buckets": [
+        { "StartSeconds": 0, "EndSeconds": 150, "Label": "First quarter" },
+        { "StartSeconds": 150, "EndSeconds": 300, "Label": "Second quarter" },
+        { "StartSeconds": 300, "EndSeconds": 450, "Label": "Third quarter" },
+        { "StartSeconds": 450, "EndSeconds": 600, "Label": "Last quarter" }
+      ],
+      "Ledgers": null,
+      "Dead": {
+        "Basis": "dead",
+        "StartSeconds": 0,
+        "EndSeconds": 600,
+        "StartPoolDamage": 5156574217.605698,
+        "EndPoolDamage": 4086266218.479433,
+        "AddedDamage": 0,
+        "CulledDamage": 0,
+        "OverkillDamage": 0,
+        "SidebarDPS": 4281561.085030599,
+        "ConfigDPS": 2864757.919302416,
+        "RotationDPS": 2578287.108802849,
+        "States": null,
+        "Rows": null,
+        "Splits": null,
+        "SplitCalcs": 4,
+        "SplitCoveredFraction": 0.9978490602237974
+      },
+      "Lethal": null,
+      "Enemy": { "Added": null, "CulledDamage": 0 },
+      "Annotations": [
+        {
+          "Kind": "low-life",
+          "Label": "Low life",
+          "StartSeconds": 0,
+          "EndSeconds": 600,
+          "LevelFraction": 0.5,
+          "Source": "the enemy's life band, drawn only: Config still asserts it"
+        },
+        { "Kind": "cull", "Label": "Cull", "StartSeconds": 0, "EndSeconds": 600, "LevelFraction": 0.09999826113381494, "Source": "the calc's cull percent" }
+      ],
+      "Tracks": null,
+      "Overview": {
+        "StartSeconds": 0,
+        "EndSeconds": 600,
+        "Columns": 240,
+        "ColumnSeconds": 2.5,
+        "RawLimit": 200,
+        "PoolMinDamage": null,
+        "PoolMaxDamage": null,
+        "CommittedMinDamage": null,
+        "CommittedMaxDamage": null,
+        "PaceFraction": null,
+        "DominantState": null,
+        "Skills": null,
+        "Tracks": null,
+        "HitCount": 4545,
+        "HitMarks": null,
+        "PointCount": 9096,
+        "Points": null,
+        "SpanCount": 5,
+        "StateSpans": null,
+        "Account": null,
+        "Ledgers": null
+      }
+    },
+    "Median": {
+      "Kind": "sampled",
+      "Seed": 604140051,
+      "Pick": "median",
+      "PercentileFraction": 0.5025125628140703,
+      "Killed": false,
+      "DeadSeconds": 0,
+      "LethalSeconds": 0,
+      "EndSeconds": 600,
+      "PoolDamage": 5156574217.605698,
+      "EndPoolDamage": 4088799930.9880586,
+      "Actions": 4545,
+      "Hits": 3635,
+      "Buckets": [
+        { "StartSeconds": 0, "EndSeconds": 150, "Label": "First quarter" },
+        { "StartSeconds": 150, "EndSeconds": 300, "Label": "Second quarter" },
+        { "StartSeconds": 300, "EndSeconds": 450, "Label": "Third quarter" },
+        { "StartSeconds": 450, "EndSeconds": 600, "Label": "Last quarter" }
+      ],
+      "Ledgers": null,
+      "Dead": {
+        "Basis": "dead",
+        "StartSeconds": 0,
+        "EndSeconds": 600,
+        "StartPoolDamage": 5156574217.605698,
+        "EndPoolDamage": 4088799930.9880586,
+        "AddedDamage": 0,
+        "CulledDamage": 0,
+        "OverkillDamage": 0,
+        "SidebarDPS": 4281561.085030599,
+        "ConfigDPS": 2864757.919302416,
+        "RotationDPS": 2578287.108802849,
+        "States": null,
+        "Rows": null,
+        "Splits": null,
+        "SplitCalcs": 0,
+        "SplitCoveredFraction": 0.9978490602237974
+      },
+      "Lethal": null,
+      "Enemy": { "Added": null, "CulledDamage": 0 },
+      "Annotations": [
+        {
+          "Kind": "low-life",
+          "Label": "Low life",
+          "StartSeconds": 0,
+          "EndSeconds": 600,
+          "LevelFraction": 0.5,
+          "Source": "the enemy's life band, drawn only: Config still asserts it"
+        },
+        { "Kind": "cull", "Label": "Cull", "StartSeconds": 0, "EndSeconds": 600, "LevelFraction": 0.09999826113381494, "Source": "the calc's cull percent" }
+      ],
+      "Tracks": null,
+      "Overview": {
+        "StartSeconds": 0,
+        "EndSeconds": 600,
+        "Columns": 240,
+        "ColumnSeconds": 2.5,
+        "RawLimit": 200,
+        "PoolMinDamage": null,
+        "PoolMaxDamage": null,
+        "CommittedMinDamage": null,
+        "CommittedMaxDamage": null,
+        "PaceFraction": null,
+        "DominantState": null,
+        "Skills": null,
+        "Tracks": null,
+        "HitCount": 4545,
+        "HitMarks": null,
+        "PointCount": 8186,
+        "Points": null,
+        "SpanCount": 5,
+        "StateSpans": null,
+        "Account": null,
+        "Ledgers": null
+      }
+    },
+    "Sampled": {
+      "Runs": 200,
+      "KilledRuns": 0,
+      "MeanSeconds": 0,
+      "StdDevSeconds": 0,
+      "SamplingErrorSeconds": 0,
+      "Percentiles": { "P5Seconds": 0, "P25Seconds": 0, "P50Seconds": 0, "P75Seconds": 0, "P95Seconds": 0 },
+      "MedianSeed": 604140051,
+      "FastSeed": 2423754206,
+      "SlowSeed": 2822429648,
+      "Bins": null,
+      "Band": {
+        "StartSeconds": 0,
+        "EndSeconds": 600,
+        "Columns": 120,
+        "ColumnSeconds": 5,
+        "P5Damage": null,
+        "P25Damage": null,
+        "P50Damage": null,
+        "P75Damage": null,
+        "P95Damage": null
+      }
+    },
+    "Hits": { "Exact": false, "ExpectedHits": 4545, "OneShotFraction": 0, "Outcomes": null },
+    "Levers": {
+      "CumulativeDamage": [1069368220.5167823, 1069603160.8041954, 1069838101.0916085, 1070073041.3790216, 1070307981.6664348],
+      "FirstHit": 4541,
+      "CullSeconds": 0,
+      "CullFraction": 0.09999826113381494,
+      "StackCaps": null,
+      "Flasks": [
+        {
+          "Track": "flask:Flask 1",
+          "DurationSeconds": 0.6923076923076923,
+          "ExpirySeconds": [0.6923076923076923],
+          "RefillSeconds": null,
+          "CoverSeconds": 600,
+          "GainPerSecond": 0,
+          "CoverGainPerSecond": 21.666666666666668
+        },
+        {
+          "Track": "flask:Flask 2",
+          "DurationSeconds": 6,
+          "ExpirySeconds": [6],
+          "RefillSeconds": null,
+          "CoverSeconds": 600,
+          "GainPerSecond": 0,
+          "CoverGainPerSecond": 2.6666666666666665
+        },
+        {
+          "Track": "flask:Flask 3",
+          "DurationSeconds": 7.2,
+          "ExpirySeconds": [7.2],
+          "RefillSeconds": null,
+          "CoverSeconds": 600,
+          "GainPerSecond": 0,
+          "CoverGainPerSecond": 4.722222222222222
+        },
+        {
+          "Track": "flask:Flask 4",
+          "DurationSeconds": 2.8,
+          "ExpirySeconds": [2.8],
+          "RefillSeconds": null,
+          "CoverSeconds": 600,
+          "GainPerSecond": 0,
+          "CoverGainPerSecond": 14.285714285714288
+        },
+        {
+          "Track": "flask:Flask 5",
+          "DurationSeconds": 6,
+          "ExpirySeconds": [6],
+          "RefillSeconds": null,
+          "CoverSeconds": 600,
+          "GainPerSecond": 0,
+          "CoverGainPerSecond": 4.166666666666667
+        }
+      ],
+      "OnePercentSeconds": 0,
+      "Breakpoints": null,
+      "FlippedStart": "warm",
+      "FlippedDeadSeconds": 0
+    },
+    "Ranged": null,
+    "Holds": [
+      { "Cause": "flask:Flask 3", "Killed": false, "DeadSeconds": 0, "LethalSeconds": 0, "SavedSeconds": 0 },
+      { "Cause": "flask:Flask 2", "Killed": false, "DeadSeconds": 0, "LethalSeconds": 0, "SavedSeconds": 0 },
+      { "Cause": "flask:Flask 4", "Killed": false, "DeadSeconds": 0, "LethalSeconds": 0, "SavedSeconds": 0 }
+    ],
+    "Pack": null,
+    "Map": null
+  }
+}

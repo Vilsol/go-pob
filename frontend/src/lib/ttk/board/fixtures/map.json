@@ -1,0 +1,70 @@
+{
+  "Summary": {
+    "Fingerprint": { "Build": "toy-build", "Encounter": "map", "Enemy": "map", "Data": "3.30", "Engine": "toy" },
+    "Encounter": { "Name": "Standard map (toy)", "Kind": "map", "AreaLevel": 83, "Start": "warm", "MonsterMods": 0, "Tags": null, "Settings": null },
+    "Outcome": "killed",
+    "DeadSeconds": 90.65,
+    "LethalSeconds": 90.65,
+    "FlatSeconds": 0,
+    "RangeLowSeconds": 90.65,
+    "RangeHighSeconds": 90.65,
+    "RangedInputs": 0,
+    "KillsPerSecond": 0,
+    "Exact": false,
+    "ExpectedHits": 0,
+    "OneShotFraction": 0,
+    "Outcomes": null,
+    "Spread": "figure",
+    "StdDevSeconds": 0,
+    "SamplingErrorSeconds": 0,
+    "Bins": null,
+    "Causes": null,
+    "GhostEndSeconds": 0
+  },
+  "Result": {
+    "Schema": 1,
+    "Fingerprint": { "Build": "toy-build", "Encounter": "map", "Enemy": "map", "Data": "3.30", "Engine": "toy" },
+    "Encounter": { "Name": "Standard map (toy)", "Kind": "map", "AreaLevel": 83, "Start": "warm", "MonsterMods": 0, "Tags": null, "Settings": null },
+    "Status": { "Outcome": "killed", "Reason": "", "Phases": ["averaged"], "CapSeconds": 600 },
+    "Spread": "figure",
+    "Reference": { "SidebarDPS": 0, "SidebarLabel": "", "ConfigDPS": 0, "RotationDPS": 0, "SharedActionTime": false },
+    "Rotation": null,
+    "States": null,
+    "Owned": null,
+    "Assumed": null,
+    "Averaged": null,
+    "Median": null,
+    "Sampled": null,
+    "Hits": { "Exact": false, "ExpectedHits": 0, "OneShotFraction": 0, "Outcomes": null },
+    "Levers": null,
+    "Ranged": null,
+    "Holds": null,
+    "Pack": null,
+    "Map": {
+      "Label": "Standard map (index, not a prediction)",
+      "Lines": [
+        {
+          "Kind": "pack",
+          "Label": "T16 pack of six (toy)",
+          "Encounter": "pack",
+          "Count": 12,
+          "EachSeconds": 1.4000000000000001,
+          "TravelSeconds": 0,
+          "TotalSeconds": 16.8
+        },
+        {
+          "Kind": "rare",
+          "Label": "T16 rare, Magma Barrier (toy)",
+          "Encounter": "ranged",
+          "Count": 4,
+          "EachSeconds": 1.4000000000000001,
+          "TravelSeconds": 0,
+          "TotalSeconds": 5.6000000000000005
+        },
+        { "Kind": "travel", "Label": "Travel at your movement speed", "Encounter": "", "Count": 1, "EachSeconds": 0, "TravelSeconds": 60, "TotalSeconds": 60 },
+        { "Kind": "boss", "Label": "Uber Elder (toy)", "Encounter": "boss", "Count": 1, "EachSeconds": 8.25, "TravelSeconds": 0, "TotalSeconds": 8.25 }
+      ],
+      "TotalSeconds": 90.65
+    }
+  }
+}
