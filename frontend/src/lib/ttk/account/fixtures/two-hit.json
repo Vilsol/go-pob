@@ -1,0 +1,1111 @@
+{
+  "Schema": 1,
+  "Fingerprint": { "Build": "886e7e62e330e37e", "Encounter": "7c568562c5ed3251", "Enemy": "0b9d17e28c788d4b", "Data": "3.30", "Engine": "1" },
+  "Encounter": { "Name": "Custom monster, two hits", "Kind": "boss", "AreaLevel": 84, "Start": "cold", "MonsterMods": 0, "Tags": null, "Settings": null },
+  "Status": { "Outcome": "killed", "Reason": "", "Phases": ["averaged", "sampled", "split", "holds"], "CapSeconds": 600 },
+  "Spread": "hits",
+  "Reference": {
+    "SidebarDPS": 4281561.085030599,
+    "SidebarLabel": "Combined DPS",
+    "ConfigDPS": 2864757.919302416,
+    "RotationDPS": 2578287.108802849,
+    "SharedActionTime": false
+  },
+  "Rotation": [{ "Skill": "Frost Blades", "SkillGroup": 5, "CooldownSeconds": 0 }],
+  "Owned": [
+    {
+      "ID": "flask:Flask 1",
+      "Label": "Eternal Life Flask",
+      "Simulated": true,
+      "ConfigOption": "Flask 1",
+      "ConfigValue": "always on",
+      "Track": "flask:Flask 1"
+    },
+    { "ID": "flask:Flask 2", "Label": "Diamond Flask", "Simulated": true, "ConfigOption": "Flask 2", "ConfigValue": "always on", "Track": "flask:Flask 2" },
+    { "ID": "flask:Flask 3", "Label": "Silver Flask", "Simulated": true, "ConfigOption": "Flask 3", "ConfigValue": "always on", "Track": "flask:Flask 3" },
+    { "ID": "flask:Flask 4", "Label": "Sulphur Flask", "Simulated": true, "ConfigOption": "Flask 4", "ConfigValue": "always on", "Track": "flask:Flask 4" },
+    { "ID": "flask:Flask 5", "Label": "Quicksilver Flask", "Simulated": true, "ConfigOption": "Flask 5", "ConfigValue": "always on", "Track": "flask:Flask 5" },
+    {
+      "ID": "life-bands:conditionEnemyFullLife",
+      "Label": "Enemy on full life, low life and at the cull threshold",
+      "Simulated": false,
+      "ConfigOption": "conditionEnemyFullLife",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    {
+      "ID": "life-bands:conditionEnemyLowLife",
+      "Label": "Enemy on full life, low life and at the cull threshold",
+      "Simulated": false,
+      "ConfigOption": "conditionEnemyLowLife",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    {
+      "ID": "ailments:multiplierPoisonOnEnemy",
+      "Label": "Damaging ailment stacks",
+      "Simulated": false,
+      "ConfigOption": "multiplierPoisonOnEnemy",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    {
+      "ID": "ailments:multiplierBleedsOnEnemy",
+      "Label": "Damaging ailment stacks",
+      "Simulated": false,
+      "ConfigOption": "multiplierBleedsOnEnemy",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    {
+      "ID": "ailments:overrideBleedStackPotential",
+      "Label": "Damaging ailment stacks",
+      "Simulated": false,
+      "ConfigOption": "overrideBleedStackPotential",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    {
+      "ID": "stacks:multiplierWitheredStackCount",
+      "Label": "Wither, impale and rage stacks",
+      "Simulated": false,
+      "ConfigOption": "multiplierWitheredStackCount",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    {
+      "ID": "stacks:multiplierImpalesOnEnemy",
+      "Label": "Wither, impale and rage stacks",
+      "Simulated": false,
+      "ConfigOption": "multiplierImpalesOnEnemy",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    {
+      "ID": "stacks:multiplierRage",
+      "Label": "Wither, impale and rage stacks",
+      "Simulated": false,
+      "ConfigOption": "multiplierRage",
+      "ConfigValue": "50",
+      "Track": ""
+    },
+    {
+      "ID": "recently:conditionHitRecently",
+      "Label": "\"Recently\" conditions",
+      "Simulated": false,
+      "ConfigOption": "conditionHitRecently",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    {
+      "ID": "recently:conditionCritRecently",
+      "Label": "\"Recently\" conditions",
+      "Simulated": false,
+      "ConfigOption": "conditionCritRecently",
+      "ConfigValue": "true",
+      "Track": ""
+    },
+    {
+      "ID": "recently:conditionKilledRecently",
+      "Label": "\"Recently\" conditions",
+      "Simulated": false,
+      "ConfigOption": "conditionKilledRecently",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    {
+      "ID": "recently:conditionUsedSkillRecently",
+      "Label": "\"Recently\" conditions",
+      "Simulated": false,
+      "ConfigOption": "conditionUsedSkillRecently",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    { "ID": "charges:usePowerCharges", "Label": "Charges", "Simulated": false, "ConfigOption": "usePowerCharges", "ConfigValue": "default", "Track": "" },
+    { "ID": "charges:useFrenzyCharges", "Label": "Charges", "Simulated": false, "ConfigOption": "useFrenzyCharges", "ConfigValue": "default", "Track": "" },
+    {
+      "ID": "charges:useEnduranceCharges",
+      "Label": "Charges",
+      "Simulated": false,
+      "ConfigOption": "useEnduranceCharges",
+      "ConfigValue": "default",
+      "Track": ""
+    },
+    { "ID": "stages", "Label": "Skill stages", "Simulated": false, "ConfigOption": "", "ConfigValue": "as Config asserts", "Track": "" },
+    { "ID": "buffs", "Label": "Buffs with a duration", "Simulated": false, "ConfigOption": "", "ConfigValue": "as Config asserts", "Track": "" }
+  ],
+  "Assumed": [
+    { "Label": "bandit", "ConfigOption": "bandit", "Value": "None" },
+    { "Label": "pantheonMajorGod", "ConfigOption": "pantheonMajorGod", "Value": "None" },
+    { "Label": "pantheonMinorGod", "ConfigOption": "pantheonMinorGod", "Value": "None" },
+    { "Label": "conditionEnemyChilled", "ConfigOption": "conditionEnemyChilled", "Value": "true" },
+    { "Label": "enemyIsBoss", "ConfigOption": "enemyIsBoss", "Value": "Pinnacle" },
+    { "Label": "conditionAtCloseRange", "ConfigOption": "conditionAtCloseRange", "Value": "true" },
+    { "Label": "useBlitzCharges", "ConfigOption": "useBlitzCharges", "Value": "true" },
+    { "Label": "buffElusive", "ConfigOption": "buffElusive", "Value": "true" }
+  ],
+  "Averaged": {
+    "Kind": "averaged",
+    "Seed": 0,
+    "Pick": "",
+    "PercentileFraction": 0,
+    "Killed": true,
+    "DeadSeconds": 0.2257947976878613,
+    "LethalSeconds": 0.2257947976878613,
+    "EndSeconds": 0.2257947976878613,
+    "PoolDamage": 465660.68563720194,
+    "EndPoolDamage": 0,
+    "Actions": 2,
+    "Hits": 2,
+    "Buckets": [
+      { "StartSeconds": 0, "EndSeconds": 0.05644869942196532, "Label": "First quarter" },
+      { "StartSeconds": 0.05644869942196532, "EndSeconds": 0.11289739884393064, "Label": "Second quarter" },
+      { "StartSeconds": 0.11289739884393064, "EndSeconds": 0.16934609826589597, "Label": "Third quarter" },
+      { "StartSeconds": 0.16934609826589597, "EndSeconds": 0.2257947976878613, "Label": "Last quarter" }
+    ],
+    "Ledgers": [
+      {
+        "Enemy": 0,
+        "PoolDamage": 465660.68563720194,
+        "EndPoolDamage": 0,
+        "AddedDamage": 0,
+        "CulledDamage": 0,
+        "OverkillDamage": 116459.15094272926,
+        "CommittedNeverDealtDamage": 0,
+        "Sources": [
+          { "Source": "Frost Blades hits", "Damage": 582075.8570465024, "BucketDamage": [0, 291037.9285232512, 0, 291037.9285232512] },
+          { "Source": "Damage over time", "Damage": 43.97953342880369, "BucketDamage": [0, 0, 21.98976671440185, 21.989766714401842] }
+        ]
+      }
+    ],
+    "Dead": {
+      "Basis": "dead",
+      "StartSeconds": 0,
+      "EndSeconds": 0.2257947976878613,
+      "StartPoolDamage": 465660.68563720194,
+      "EndPoolDamage": 0,
+      "AddedDamage": 0,
+      "CulledDamage": 0,
+      "OverkillDamage": 116459.15094272926,
+      "SidebarDPS": 4281561.085030599,
+      "ConfigDPS": 2864757.919302416,
+      "RotationDPS": 2578287.108802849,
+      "Rows": [
+        {
+          "Cause": "sidebar",
+          "Group": "start",
+          "Label": "Pool / sidebar DPS",
+          "Seconds": 0.10875955671058096,
+          "Parts": [{ "Label": "Pool over the sidebar's DPS", "Term": "sidebar", "Seconds": 0.10875955671058096, "Track": "" }],
+          "BucketSeconds": [0, 0.0679747229441131, 0.000005135922687471058, 0.04077969784378039],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "enemy",
+          "Group": "yours",
+          "Label": "This enemy, not Config's",
+          "Seconds": 0.05378844865477039,
+          "Parts": [{ "Label": "The calc against this enemy", "Term": "enemy", "Seconds": 0.05378844865477039, "Track": "" }],
+          "BucketSeconds": [0, 0.03361778040923151, 0.000002540037143632742, 0.020168128208395274],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 1",
+          "Group": "yours",
+          "Label": "Eternal Life Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Eternal Life Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 1" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 2",
+          "Group": "yours",
+          "Label": "Diamond Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Diamond Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 2" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 3",
+          "Group": "yours",
+          "Label": "Silver Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Silver Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 3" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 4",
+          "Group": "yours",
+          "Label": "Sulphur Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Sulphur Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 4" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 5",
+          "Group": "yours",
+          "Label": "Quicksilver Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Quicksilver Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 5" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "life-bands",
+          "Group": "yours",
+          "Label": "Enemy life bands",
+          "Seconds": 0.018060540536046582,
+          "Parts": [
+            { "Label": "Cull is counted on the pool, not as a rate", "Term": "rotation", "Seconds": 0.018060540536046582, "Track": "" },
+            { "Label": "Config's DPS and the main skill's differ", "Term": "rotation", "Seconds": 0, "Track": "" },
+            { "Label": "Culled", "Term": "culled", "Seconds": 0, "Track": "" }
+          ],
+          "BucketSeconds": [0, 0.01128783783502911, 8.528679473557308e-7, 0.006771849833070109],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "whole-hits",
+          "Group": "yours",
+          "Label": "Whole hits",
+          "Seconds": 0.04518625178646334,
+          "Parts": [
+            { "Label": "Overkill and the first action's wind-up", "Term": "overkill", "Seconds": 0.04516919413090639, "Track": "" },
+            { "Label": "Damage that has not started yet", "Term": "deficit", "Seconds": 0.00001705765555694988, "Track": "" }
+          ],
+          "BucketSeconds": [0.05644869942196532, -0.05643164176640839, 0.05644017059418687, -0.011270976463280458],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "delays",
+          "Group": "settings",
+          "Label": "Delays you set",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Waiting out the action delay", "Term": "deficit", "Seconds": 0, "Track": "" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "several",
+          "Group": "not-split",
+          "Label": "Several causes at once",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Deficit no one cause could take", "Term": "deficit", "Seconds": 0, "Track": "" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        }
+      ],
+      "Splits": null,
+      "SplitCalcs": 0,
+      "SplitCoveredFraction": 1
+    },
+    "Lethal": {
+      "Basis": "lethal",
+      "StartSeconds": 0,
+      "EndSeconds": 0.2257947976878613,
+      "StartPoolDamage": 465660.68563720194,
+      "EndPoolDamage": 0,
+      "AddedDamage": 0,
+      "CulledDamage": 0,
+      "OverkillDamage": 116459.15094272926,
+      "SidebarDPS": 4281561.085030599,
+      "ConfigDPS": 2864757.919302416,
+      "RotationDPS": 2578287.108802849,
+      "Rows": [
+        {
+          "Cause": "sidebar",
+          "Group": "start",
+          "Label": "Pool / sidebar DPS",
+          "Seconds": 0.10875955671058096,
+          "Parts": [{ "Label": "Pool over the sidebar's DPS", "Term": "sidebar", "Seconds": 0.10875955671058096, "Track": "" }],
+          "BucketSeconds": [0, 0.0679747229441131, 0.000005135922687471058, 0.04077969784378039],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "enemy",
+          "Group": "yours",
+          "Label": "This enemy, not Config's",
+          "Seconds": 0.05378844865477039,
+          "Parts": [{ "Label": "The calc against this enemy", "Term": "enemy", "Seconds": 0.05378844865477039, "Track": "" }],
+          "BucketSeconds": [0, 0.03361778040923151, 0.000002540037143632742, 0.020168128208395274],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 1",
+          "Group": "yours",
+          "Label": "Eternal Life Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Eternal Life Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 1" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 2",
+          "Group": "yours",
+          "Label": "Diamond Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Diamond Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 2" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 3",
+          "Group": "yours",
+          "Label": "Silver Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Silver Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 3" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 4",
+          "Group": "yours",
+          "Label": "Sulphur Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Sulphur Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 4" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 5",
+          "Group": "yours",
+          "Label": "Quicksilver Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Quicksilver Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 5" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "life-bands",
+          "Group": "yours",
+          "Label": "Enemy life bands",
+          "Seconds": 0.018060540536046582,
+          "Parts": [
+            { "Label": "Cull is counted on the pool, not as a rate", "Term": "rotation", "Seconds": 0.018060540536046582, "Track": "" },
+            { "Label": "Config's DPS and the main skill's differ", "Term": "rotation", "Seconds": 0, "Track": "" },
+            { "Label": "Culled", "Term": "culled", "Seconds": 0, "Track": "" }
+          ],
+          "BucketSeconds": [0, 0.01128783783502911, 8.528679473557308e-7, 0.006771849833070109],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "whole-hits",
+          "Group": "yours",
+          "Label": "Whole hits",
+          "Seconds": 0.04518625178646334,
+          "Parts": [
+            { "Label": "Overkill and the first action's wind-up", "Term": "overkill", "Seconds": 0.04516919413090639, "Track": "" },
+            { "Label": "Damage that has not started yet", "Term": "deficit", "Seconds": 0.00001705765555694988, "Track": "" }
+          ],
+          "BucketSeconds": [0.05644869942196532, -0.05643164176640839, 0.05644017059418687, -0.011270976463280458],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "delays",
+          "Group": "settings",
+          "Label": "Delays you set",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Waiting out the action delay", "Term": "deficit", "Seconds": 0, "Track": "" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "several",
+          "Group": "not-split",
+          "Label": "Several causes at once",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Deficit no one cause could take", "Term": "deficit", "Seconds": 0, "Track": "" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        }
+      ],
+      "Splits": null,
+      "SplitCalcs": 0,
+      "SplitCoveredFraction": 1
+    },
+    "Enemy": { "Added": null, "CulledDamage": 0 },
+    "Annotations": [
+      {
+        "Kind": "low-life",
+        "Label": "Low life",
+        "StartSeconds": 0,
+        "EndSeconds": 0.2257947976878613,
+        "LevelFraction": 0.5,
+        "Source": "the enemy's life band, drawn only: Config still asserts it"
+      },
+      {
+        "Kind": "cull",
+        "Label": "Cull",
+        "StartSeconds": 0,
+        "EndSeconds": 0.2257947976878613,
+        "LevelFraction": 0.09999826113381495,
+        "Source": "the calc's cull percent"
+      }
+    ],
+    "Tracks": [
+      {
+        "ID": "skill:0",
+        "Group": "actions",
+        "Kind": "marks",
+        "Label": "Frost Blades",
+        "Owned": "",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0,
+        "MaxValue": 0,
+        "RatePerSecond": 8.8576
+      },
+      {
+        "ID": "flask:Flask 1",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Eternal Life Flask",
+        "Owned": "flask:Flask 1",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "flask:Flask 2",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Diamond Flask",
+        "Owned": "flask:Flask 2",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "flask:Flask 3",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Silver Flask",
+        "Owned": "flask:Flask 3",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "flask:Flask 4",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Sulphur Flask",
+        "Owned": "flask:Flask 4",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "flask:Flask 5",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Quicksilver Flask",
+        "Owned": "flask:Flask 5",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      }
+    ]
+  },
+  "Median": {
+    "Kind": "sampled",
+    "Seed": 988471036,
+    "Pick": "median",
+    "PercentileFraction": 0.5025125628140703,
+    "Killed": true,
+    "DeadSeconds": 0.2257947976878613,
+    "LethalSeconds": 0.2257947976878613,
+    "EndSeconds": 0.2257947976878613,
+    "PoolDamage": 465660.68563720194,
+    "EndPoolDamage": 0,
+    "Actions": 2,
+    "Hits": 2,
+    "Buckets": [
+      { "StartSeconds": 0, "EndSeconds": 0.05644869942196532, "Label": "First quarter" },
+      { "StartSeconds": 0.05644869942196532, "EndSeconds": 0.11289739884393064, "Label": "Second quarter" },
+      { "StartSeconds": 0.11289739884393064, "EndSeconds": 0.16934609826589597, "Label": "Third quarter" },
+      { "StartSeconds": 0.16934609826589597, "EndSeconds": 0.2257947976878613, "Label": "Last quarter" }
+    ],
+    "Ledgers": [
+      {
+        "Enemy": 0,
+        "PoolDamage": 465660.68563720194,
+        "EndPoolDamage": 0,
+        "AddedDamage": 0,
+        "CulledDamage": 0,
+        "OverkillDamage": 343258.5587864542,
+        "CommittedNeverDealtDamage": 0,
+        "Sources": [
+          { "Source": "Frost Blades hits", "Damage": 808875.2648902274, "BucketDamage": [0, 385773.5567209209, 0, 423101.70816930645] },
+          { "Source": "Damage over time", "Damage": 43.97953342880369, "BucketDamage": [0, 0, 21.98976671440185, 21.989766714401842] }
+        ]
+      }
+    ],
+    "Dead": {
+      "Basis": "dead",
+      "StartSeconds": 0,
+      "EndSeconds": 0.2257947976878613,
+      "StartPoolDamage": 465660.68563720194,
+      "EndPoolDamage": 0,
+      "AddedDamage": 0,
+      "CulledDamage": 0,
+      "OverkillDamage": 343258.5587864542,
+      "SidebarDPS": 4281561.085030599,
+      "ConfigDPS": 2864757.919302416,
+      "RotationDPS": 2578287.108802849,
+      "Rows": [
+        {
+          "Cause": "sidebar",
+          "Group": "start",
+          "Label": "Pool / sidebar DPS",
+          "Seconds": 0.10875955671058096,
+          "Parts": [{ "Label": "Pool over the sidebar's DPS", "Term": "sidebar", "Seconds": 0.10875955671058096, "Track": "" }],
+          "BucketSeconds": [0, 0.09010114513364789, 0.000005135922687471058, 0.018653275654245603],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "enemy",
+          "Group": "yours",
+          "Label": "This enemy, not Config's",
+          "Seconds": 0.05378844865477039,
+          "Parts": [{ "Label": "The calc against this enemy", "Term": "enemy", "Seconds": 0.05378844865477039, "Track": "" }],
+          "BucketSeconds": [0, 0.044560689334675635, 0.000002540037143632742, 0.009225219282951128],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 1",
+          "Group": "yours",
+          "Label": "Eternal Life Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Eternal Life Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 1" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 2",
+          "Group": "yours",
+          "Label": "Diamond Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Diamond Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 2" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 3",
+          "Group": "yours",
+          "Label": "Silver Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Silver Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 3" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 4",
+          "Group": "yours",
+          "Label": "Sulphur Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Sulphur Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 4" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 5",
+          "Group": "yours",
+          "Label": "Quicksilver Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Quicksilver Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 5" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "life-bands",
+          "Group": "yours",
+          "Label": "Enemy life bands",
+          "Seconds": 0.018060540536046582,
+          "Parts": [
+            { "Label": "Cull is counted on the pool, not as a rate", "Term": "rotation", "Seconds": 0.018060540536046582, "Track": "" },
+            { "Label": "Config's DPS and the main skill's differ", "Term": "rotation", "Seconds": 0, "Track": "" },
+            { "Label": "Culled", "Term": "culled", "Seconds": 0, "Track": "" }
+          ],
+          "BucketSeconds": [0, 0.01496213696751994, 8.528679473557308e-7, 0.0030975507005792935],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "whole-hits",
+          "Group": "yours",
+          "Label": "Whole hits",
+          "Seconds": 0.13315140007013626,
+          "Parts": [
+            { "Label": "Overkill and the first action's wind-up", "Term": "overkill", "Seconds": 0.1331343424145793, "Track": "" },
+            { "Label": "Damage that has not started yet", "Term": "deficit", "Seconds": 0.00001705765555694988, "Track": "" }
+          ],
+          "BucketSeconds": [0.05644869942196532, -0.05643164176640839, 0.05644017059418687, 0.07669417182039245],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "delays",
+          "Group": "settings",
+          "Label": "Delays you set",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Waiting out the action delay", "Term": "deficit", "Seconds": 0, "Track": "" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "several",
+          "Group": "not-split",
+          "Label": "Several causes at once",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Deficit no one cause could take", "Term": "deficit", "Seconds": 0, "Track": "" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "luck",
+          "Group": "luck",
+          "Label": "Luck in this fight",
+          "Seconds": -0.08796514828367291,
+          "Parts": [{ "Label": "The dice against the expected damage of the same actions", "Term": "luck", "Seconds": -0.08796514828367291, "Track": "" }],
+          "BucketSeconds": [0, -0.03674363024746975, 0, -0.051221518036203166],
+          "Spans": null,
+          "Repeats": 0
+        }
+      ],
+      "Splits": null,
+      "SplitCalcs": 0,
+      "SplitCoveredFraction": 1
+    },
+    "Lethal": {
+      "Basis": "lethal",
+      "StartSeconds": 0,
+      "EndSeconds": 0.2257947976878613,
+      "StartPoolDamage": 465660.68563720194,
+      "EndPoolDamage": 0,
+      "AddedDamage": 0,
+      "CulledDamage": 0,
+      "OverkillDamage": 343258.5587864542,
+      "SidebarDPS": 4281561.085030599,
+      "ConfigDPS": 2864757.919302416,
+      "RotationDPS": 2578287.108802849,
+      "Rows": [
+        {
+          "Cause": "sidebar",
+          "Group": "start",
+          "Label": "Pool / sidebar DPS",
+          "Seconds": 0.10875955671058096,
+          "Parts": [{ "Label": "Pool over the sidebar's DPS", "Term": "sidebar", "Seconds": 0.10875955671058096, "Track": "" }],
+          "BucketSeconds": [0, 0.09010114513364789, 0.000005135922687471058, 0.018653275654245603],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "enemy",
+          "Group": "yours",
+          "Label": "This enemy, not Config's",
+          "Seconds": 0.05378844865477039,
+          "Parts": [{ "Label": "The calc against this enemy", "Term": "enemy", "Seconds": 0.05378844865477039, "Track": "" }],
+          "BucketSeconds": [0, 0.044560689334675635, 0.000002540037143632742, 0.009225219282951128],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 1",
+          "Group": "yours",
+          "Label": "Eternal Life Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Eternal Life Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 1" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 2",
+          "Group": "yours",
+          "Label": "Diamond Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Diamond Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 2" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 3",
+          "Group": "yours",
+          "Label": "Silver Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Silver Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 3" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 4",
+          "Group": "yours",
+          "Label": "Sulphur Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Sulphur Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 4" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "flask:Flask 5",
+          "Group": "yours",
+          "Label": "Quicksilver Flask downtime",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Quicksilver Flask off", "Term": "deficit", "Seconds": 0, "Track": "flask:Flask 5" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "life-bands",
+          "Group": "yours",
+          "Label": "Enemy life bands",
+          "Seconds": 0.018060540536046582,
+          "Parts": [
+            { "Label": "Cull is counted on the pool, not as a rate", "Term": "rotation", "Seconds": 0.018060540536046582, "Track": "" },
+            { "Label": "Config's DPS and the main skill's differ", "Term": "rotation", "Seconds": 0, "Track": "" },
+            { "Label": "Culled", "Term": "culled", "Seconds": 0, "Track": "" }
+          ],
+          "BucketSeconds": [0, 0.01496213696751994, 8.528679473557308e-7, 0.0030975507005792935],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "whole-hits",
+          "Group": "yours",
+          "Label": "Whole hits",
+          "Seconds": 0.13315140007013626,
+          "Parts": [
+            { "Label": "Overkill and the first action's wind-up", "Term": "overkill", "Seconds": 0.1331343424145793, "Track": "" },
+            { "Label": "Damage that has not started yet", "Term": "deficit", "Seconds": 0.00001705765555694988, "Track": "" }
+          ],
+          "BucketSeconds": [0.05644869942196532, -0.05643164176640839, 0.05644017059418687, 0.07669417182039245],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "delays",
+          "Group": "settings",
+          "Label": "Delays you set",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Waiting out the action delay", "Term": "deficit", "Seconds": 0, "Track": "" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "several",
+          "Group": "not-split",
+          "Label": "Several causes at once",
+          "Seconds": 0,
+          "Parts": [{ "Label": "Deficit no one cause could take", "Term": "deficit", "Seconds": 0, "Track": "" }],
+          "BucketSeconds": [0, 0, 0, 0],
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "luck",
+          "Group": "luck",
+          "Label": "Luck in this fight",
+          "Seconds": -0.08796514828367291,
+          "Parts": [{ "Label": "The dice against the expected damage of the same actions", "Term": "luck", "Seconds": -0.08796514828367291, "Track": "" }],
+          "BucketSeconds": [0, -0.03674363024746975, 0, -0.051221518036203166],
+          "Spans": null,
+          "Repeats": 0
+        }
+      ],
+      "Splits": null,
+      "SplitCalcs": 0,
+      "SplitCoveredFraction": 1
+    },
+    "Enemy": { "Added": null, "CulledDamage": 0 },
+    "Annotations": [
+      {
+        "Kind": "low-life",
+        "Label": "Low life",
+        "StartSeconds": 0,
+        "EndSeconds": 0.2257947976878613,
+        "LevelFraction": 0.5,
+        "Source": "the enemy's life band, drawn only: Config still asserts it"
+      },
+      {
+        "Kind": "cull",
+        "Label": "Cull",
+        "StartSeconds": 0,
+        "EndSeconds": 0.2257947976878613,
+        "LevelFraction": 0.09999826113381495,
+        "Source": "the calc's cull percent"
+      }
+    ],
+    "Tracks": [
+      {
+        "ID": "skill:0",
+        "Group": "actions",
+        "Kind": "marks",
+        "Label": "Frost Blades",
+        "Owned": "",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0,
+        "MaxValue": 0,
+        "RatePerSecond": 8.8576
+      },
+      {
+        "ID": "flask:Flask 1",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Eternal Life Flask",
+        "Owned": "flask:Flask 1",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "flask:Flask 2",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Diamond Flask",
+        "Owned": "flask:Flask 2",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "flask:Flask 3",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Silver Flask",
+        "Owned": "flask:Flask 3",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "flask:Flask 4",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Sulphur Flask",
+        "Owned": "flask:Flask 4",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "flask:Flask 5",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Quicksilver Flask",
+        "Owned": "flask:Flask 5",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      }
+    ]
+  },
+  "Sampled": {
+    "Runs": 200,
+    "KilledRuns": 200,
+    "MeanSeconds": 0.2359555635838151,
+    "StdDevSeconds": 0.13962572913381133,
+    "SamplingErrorSeconds": 0.009873029989863408,
+    "Percentiles": {
+      "P5Seconds": 0.11289739884393064,
+      "P25Seconds": 0.11289739884393064,
+      "P50Seconds": 0.2257947976878613,
+      "P75Seconds": 0.33869219653179194,
+      "P95Seconds": 0.4515895953757226
+    },
+    "MedianSeed": 988471036,
+    "FastSeed": 1328978490,
+    "SlowSeed": 3430089945,
+    "Bins": [
+      { "StartSeconds": 0.11289739884393064, "EndSeconds": 0.15241148843930638, "Runs": 79, "Seed": 3709469897 },
+      { "StartSeconds": 0.15241148843930638, "EndSeconds": 0.1919255780346821, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.1919255780346821, "EndSeconds": 0.23143966763005785, "Runs": 64, "Seed": 3468198433 },
+      { "StartSeconds": 0.23143966763005785, "EndSeconds": 0.2709537572254336, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.2709537572254336, "EndSeconds": 0.3104678468208093, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.3104678468208093, "EndSeconds": 0.349981936416185, "Runs": 31, "Seed": 1739479842 },
+      { "StartSeconds": 0.349981936416185, "EndSeconds": 0.38949602601156075, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.38949602601156075, "EndSeconds": 0.42901011560693647, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.42901011560693647, "EndSeconds": 0.4685242052023122, "Runs": 19, "Seed": 1627645624 },
+      { "StartSeconds": 0.4685242052023122, "EndSeconds": 0.5080382947976879, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.5080382947976879, "EndSeconds": 0.5475523843930636, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.5475523843930636, "EndSeconds": 0.5870664739884395, "Runs": 3, "Seed": 852364287 },
+      { "StartSeconds": 0.5870664739884395, "EndSeconds": 0.6265805635838152, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.6265805635838152, "EndSeconds": 0.6660946531791909, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.6660946531791909, "EndSeconds": 0.7056087427745666, "Runs": 2, "Seed": 3232666531 },
+      { "StartSeconds": 0.7056087427745666, "EndSeconds": 0.7451228323699424, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.7451228323699424, "EndSeconds": 0.7846369219653181, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.7846369219653181, "EndSeconds": 0.8241510115606938, "Runs": 1, "Seed": 629693344 },
+      { "StartSeconds": 0.8241510115606938, "EndSeconds": 0.8636651011560695, "Runs": 0, "Seed": 0 },
+      { "StartSeconds": 0.8636651011560695, "EndSeconds": 0.9031791907514453, "Runs": 1, "Seed": 4043523720 }
+    ]
+  },
+  "Hits": {
+    "Exact": true,
+    "ExpectedHits": 2.0304768173787306,
+    "OneShotFraction": 0.3705172636082391,
+    "Outcomes": [
+      { "Hits": 1, "Seconds": 0.11289739884393064, "ProbabilityFraction": 0.3705172636082391, "Condition": "high rolls or critical strikes" },
+      { "Hits": 2, "Seconds": 0.2257947976878613, "ProbabilityFraction": 0.3693139426556552, "Condition": "" },
+      { "Hits": 3, "Seconds": 0.33869219653179194, "ProbabilityFraction": 0.1667547685228007, "Condition": "a miss or low rolls" },
+      { "Hits": 4, "Seconds": 0.4515895953757226, "ProbabilityFraction": 0.0616950254040374, "Condition": "a miss or low rolls" },
+      { "Hits": 5, "Seconds": 0.5644869942196532, "ProbabilityFraction": 0.021179225155601146, "Condition": "a miss or low rolls" },
+      { "Hits": 6, "Seconds": 0.6773843930635839, "ProbabilityFraction": 0.007061750831240631, "Condition": "a miss or low rolls" },
+      { "Hits": 7, "Seconds": 0.7902817919075146, "ProbabilityFraction": 0.0023395460511722514, "Condition": "a miss or low rolls" },
+      { "Hits": 8, "Seconds": 0.9031791907514453, "ProbabilityFraction": 0.0007709179727852903, "Condition": "a miss or low rolls" },
+      { "Hits": 9, "Seconds": 1.0160765895953758, "ProbabilityFraction": 0.00025091788790143946, "Condition": "a miss or low rolls" },
+      { "Hits": 10, "Seconds": 1.1289739884393064, "ProbabilityFraction": 0.00008043547707642327, "Condition": "a miss or low rolls" },
+      { "Hits": 11, "Seconds": 1.241871387283237, "ProbabilityFraction": 0.000025211748250015008, "Condition": "a miss or low rolls" },
+      { "Hits": 12, "Seconds": 1.3547687861271676, "ProbabilityFraction": 0.000007731029596134275, "Condition": "a miss or low rolls" },
+      { "Hits": 13, "Seconds": 1.4676661849710981, "ProbabilityFraction": 0.000002316742118362702, "Condition": "a miss or low rolls" },
+      { "Hits": 14, "Seconds": 1.5805635838150287, "ProbabilityFraction": 6.775501550640876e-7, "Condition": "a miss or low rolls" },
+      { "Hits": 15, "Seconds": 1.6934609826589593, "ProbabilityFraction": 1.9427192425382332e-7, "Condition": "a miss or low rolls" },
+      { "Hits": 16, "Seconds": 1.8063583815028899, "ProbabilityFraction": 5.450414741073852e-8, "Condition": "a miss or low rolls" },
+      { "Hits": 17, "Seconds": 1.9192557803468204, "ProbabilityFraction": 1.5034161073121005e-8, "Condition": "a miss or low rolls" },
+      { "Hits": 18, "Seconds": 2.0321531791907512, "ProbabilityFraction": 4.079628200442481e-9, "Condition": "a miss or low rolls" },
+      { "Hits": 19, "Seconds": 2.145050578034682, "ProbabilityFraction": 1.0878171345475515e-9, "Condition": "a miss or low rolls" },
+      { "Hits": 20, "Seconds": 2.2579479768786124, "ProbabilityFraction": 2.864675480721746e-10, "Condition": "a miss or low rolls" },
+      { "Hits": 21, "Seconds": 2.370845375722543, "ProbabilityFraction": 7.450900311175944e-11, "Condition": "a miss or low rolls" },
+      { "Hits": 22, "Seconds": 2.4837427745664735, "ProbabilityFraction": 1.910596427921011e-11, "Condition": "a miss or low rolls" },
+      { "Hits": 23, "Seconds": 2.596640173410404, "ProbabilityFraction": 5.6102490872479726e-12, "Condition": "a miss or low rolls" }
+    ]
+  },
+  "Levers": {
+    "CumulativeDamage": [291037.9285232512, 465660.68563720194],
+    "FirstHit": 1,
+    "CullSeconds": 0,
+    "CullFraction": 0.09999826113381495,
+    "StackCaps": null,
+    "Flasks": [
+      {
+        "Track": "flask:Flask 1",
+        "DurationSeconds": 0.6923076923076923,
+        "ExpirySeconds": null,
+        "RefillSeconds": null,
+        "CoverSeconds": 0.2257947976878613,
+        "GainPerSecond": 0,
+        "CoverGainPerSecond": 0
+      },
+      {
+        "Track": "flask:Flask 2",
+        "DurationSeconds": 6,
+        "ExpirySeconds": null,
+        "RefillSeconds": null,
+        "CoverSeconds": 0.2257947976878613,
+        "GainPerSecond": 0,
+        "CoverGainPerSecond": 0
+      },
+      {
+        "Track": "flask:Flask 3",
+        "DurationSeconds": 7.2,
+        "ExpirySeconds": null,
+        "RefillSeconds": null,
+        "CoverSeconds": 0.2257947976878613,
+        "GainPerSecond": 0,
+        "CoverGainPerSecond": 0
+      },
+      {
+        "Track": "flask:Flask 4",
+        "DurationSeconds": 2.8,
+        "ExpirySeconds": null,
+        "RefillSeconds": null,
+        "CoverSeconds": 0.2257947976878613,
+        "GainPerSecond": 0,
+        "CoverGainPerSecond": 0
+      },
+      {
+        "Track": "flask:Flask 5",
+        "DurationSeconds": 6,
+        "ExpirySeconds": null,
+        "RefillSeconds": null,
+        "CoverSeconds": 0.2257947976878613,
+        "GainPerSecond": 0,
+        "CoverGainPerSecond": 0
+      }
+    ],
+    "OnePercentSeconds": 0,
+    "Breakpoints": [
+      {
+        "Label": "44% more damage removes one hit",
+        "MoreDamageFraction": 0.4400027821866388,
+        "HitChanceFraction": 0,
+        "FromSeconds": 0.2257947976878613,
+        "ToSeconds": 0.11289739884393064,
+        "KillsFraction": 0.25911473639202165
+      },
+      {
+        "Label": "100% chance to hit",
+        "MoreDamageFraction": 0,
+        "HitChanceFraction": 0.19999999999999996,
+        "FromSeconds": 0.2257947976878613,
+        "ToSeconds": 0.2257947976878613,
+        "KillsFraction": 0.18458176376829372
+      }
+    ],
+    "FlippedStart": "warm",
+    "FlippedDeadSeconds": 0.2257947976878613
+  },
+  "Ranged": null,
+  "Holds": null,
+  "Pack": null,
+  "Map": null
+}

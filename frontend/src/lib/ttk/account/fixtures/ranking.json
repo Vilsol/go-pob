@@ -1,0 +1,105 @@
+{
+  "Encounter": "boss",
+  "BaseDeadSeconds": 8.25,
+  "BaseExpectedHits": 54.50000000000001,
+  "Done": 5,
+  "Total": 5,
+  "Rows": [
+    {
+      "WhatIf": "10% more damage",
+      "Category": "tree",
+      "DeadSeconds": 7.9193181818181815,
+      "SavedSeconds": 0.3306818181818185,
+      "ExpectedHits": 52,
+      "DeltaExpectedHits": -2.500000000000007,
+      "Breakpoint": {
+        "Label": "removes one hit",
+        "MoreDamageFraction": 0.036045758687675455,
+        "HitChanceFraction": 0,
+        "FromSeconds": 7.9193181818181815,
+        "ToSeconds": 7.769318181818181,
+        "KillsFraction": 0
+      },
+      "Shrinks": "start"
+    },
+    {
+      "WhatIf": "Never miss",
+      "Category": "tree",
+      "DeadSeconds": 7.949999999999999,
+      "SavedSeconds": 0.3000000000000007,
+      "ExpectedHits": 52.875,
+      "DeltaExpectedHits": -1.625000000000007,
+      "Breakpoint": {
+        "Label": "removes one hit",
+        "MoreDamageFraction": 0.024719101123595433,
+        "HitChanceFraction": 0,
+        "FromSeconds": 7.949999999999999,
+        "ToSeconds": 7.799999999999999,
+        "KillsFraction": 0
+      },
+      "Shrinks": "start"
+    },
+    {
+      "WhatIf": "5% more damage",
+      "Category": "tree",
+      "DeadSeconds": 7.955357142857144,
+      "SavedSeconds": 0.2946428571428559,
+      "ExpectedHits": 53,
+      "DeltaExpectedHits": -1.500000000000007,
+      "Breakpoint": {
+        "Label": "removes one hit",
+        "MoreDamageFraction": 0.02728731942215079,
+        "HitChanceFraction": 0,
+        "FromSeconds": 7.955357142857144,
+        "ToSeconds": 7.805357142857144,
+        "KillsFraction": 0
+      },
+      "Shrinks": "start"
+    },
+    {
+      "WhatIf": "Flask duration +50%",
+      "Category": "items",
+      "DeadSeconds": 8.399999999999999,
+      "SavedSeconds": -0.14999999999999858,
+      "ExpectedHits": 55.900000000000006,
+      "DeltaExpectedHits": 1.3999999999999986,
+      "Breakpoint": {
+        "Label": "removes one hit",
+        "MoreDamageFraction": 0.022146507666098714,
+        "HitChanceFraction": 0,
+        "FromSeconds": 8.399999999999999,
+        "ToSeconds": 8.249999999999998,
+        "KillsFraction": 0
+      },
+      "Shrinks": "whole-hits"
+    },
+    {
+      "WhatIf": "Poison duration +20%",
+      "Category": "tree",
+      "DeadSeconds": 8.399999999999999,
+      "SavedSeconds": -0.14999999999999858,
+      "ExpectedHits": 55.79166666666667,
+      "DeltaExpectedHits": 1.2916666666666643,
+      "Breakpoint": {
+        "Label": "removes one hit",
+        "MoreDamageFraction": 0.022001419446415982,
+        "HitChanceFraction": 0,
+        "FromSeconds": 8.399999999999999,
+        "ToSeconds": 8.249999999999998,
+        "KillsFraction": 0
+      },
+      "Shrinks": "whole-hits"
+    }
+  ],
+  "Previews": [
+    {
+      "WhatIf": "10% more damage",
+      "Rows": [
+        { "Encounter": "boss", "BaseDeadSeconds": 8.25, "DeadSeconds": 7.9193181818181815, "ChangeSeconds": -0.3306818181818185 },
+        { "Encounter": "two-hit", "BaseDeadSeconds": 0.3, "DeadSeconds": 0.3, "ChangeSeconds": 0 },
+        { "Encounter": "pack", "BaseDeadSeconds": 1.4000000000000001, "DeadSeconds": 1.4000000000000001, "ChangeSeconds": 0 },
+        { "Encounter": "four-minute", "BaseDeadSeconds": 239.20000000000002, "DeadSeconds": 217.4, "ChangeSeconds": -21.80000000000001 }
+      ]
+    }
+  ]
+}

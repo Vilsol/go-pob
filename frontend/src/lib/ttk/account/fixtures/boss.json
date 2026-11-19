@@ -1,0 +1,975 @@
+{
+  "Schema": 1,
+  "Fingerprint": { "Build": "toy-build", "Encounter": "boss", "Enemy": "Uber Elder (toy)", "Data": "3.30", "Engine": "toy" },
+  "Encounter": { "Name": "Uber Elder (toy)", "Kind": "boss", "AreaLevel": 85, "Start": "cold", "MonsterMods": 1, "Tags": ["70% less taken"], "Settings": null },
+  "Status": { "Outcome": "killed", "Reason": "", "Phases": ["averaged", "sampled", "split", "ranged", "holds"], "CapSeconds": 600 },
+  "Spread": "histogram",
+  "Reference": { "SidebarDPS": 1100000, "SidebarLabel": "Full DPS", "ConfigDPS": 1000000, "RotationDPS": 1000000, "SharedActionTime": false },
+  "Rotation": [{ "Skill": "Cobra Lash", "SkillGroup": 1, "CooldownSeconds": 0 }],
+  "Owned": [
+    { "ID": "flask", "Label": "Flask uptime", "Simulated": true, "ConfigOption": "conditionUsingFlask", "ConfigValue": "yes", "Track": "flask" },
+    { "ID": "poison", "Label": "Poison stacks", "Simulated": true, "ConfigOption": "multiplierPoisonOnEnemy", "ConfigValue": "9", "Track": "poison" },
+    { "ID": "life-band", "Label": "Enemy on low life", "Simulated": false, "ConfigOption": "conditionEnemyLowLife", "ConfigValue": "no", "Track": "" },
+    { "ID": "power-charges", "Label": "Power charges", "Simulated": false, "ConfigOption": "usePowerCharges", "ConfigValue": "yes", "Track": "" }
+  ],
+  "Assumed": [
+    { "Label": "Enemy is shocked", "ConfigOption": "conditionEnemyShocked", "Value": "yes" },
+    { "Label": "Shock effect", "ConfigOption": "conditionShockEffect", "Value": "15%" },
+    { "Label": "Onslaught", "ConfigOption": "buffOnslaught", "Value": "yes" }
+  ],
+  "Averaged": {
+    "Kind": "averaged",
+    "Seed": 0,
+    "Pick": "",
+    "PercentileFraction": 0,
+    "Killed": true,
+    "DeadSeconds": 8.25,
+    "LethalSeconds": 7.949999999999999,
+    "EndSeconds": 8.25,
+    "PoolDamage": 6000000,
+    "EndPoolDamage": 0,
+    "Actions": 55,
+    "Hits": 55,
+    "Buckets": [
+      { "StartSeconds": 0, "EndSeconds": 3.3, "Label": "Phase 1" },
+      { "StartSeconds": 3.3, "EndSeconds": 8.25, "Label": "Phase 2" }
+    ],
+    "Ledgers": [
+      {
+        "Enemy": 0,
+        "PoolDamage": 6000000,
+        "EndPoolDamage": 0,
+        "AddedDamage": 0,
+        "CulledDamage": 0,
+        "OverkillDamage": 49999.999999999476,
+        "CommittedNeverDealtDamage": 549999.9999999999,
+        "Sources": [
+          { "Source": "Cobra Lash hit", "Damage": 4400000, "BucketDamage": [2200000, 2200000] },
+          { "Source": "Poison", "Damage": 1650000, "BucketDamage": [825000.0000000002, 825000] }
+        ]
+      }
+    ],
+    "Dead": {
+      "Basis": "dead",
+      "StartSeconds": 0,
+      "EndSeconds": 8.25,
+      "StartPoolDamage": 6000000,
+      "EndPoolDamage": 0,
+      "AddedDamage": 0,
+      "CulledDamage": 0,
+      "OverkillDamage": 49999.999999999476,
+      "SidebarDPS": 1100000,
+      "ConfigDPS": 1000000,
+      "RotationDPS": 1000000,
+      "Rows": [
+        {
+          "Cause": "start",
+          "Group": "start",
+          "Label": "Pool / sidebar DPS",
+          "Seconds": 5.454545454545454,
+          "Parts": [{ "Label": "pool / sidebar DPS", "Term": "sidebar", "Seconds": 5.454545454545454, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "enemy",
+          "Group": "yours",
+          "Label": "This enemy, not Config's",
+          "Seconds": 0.5454545454545459,
+          "Parts": [{ "Label": "against this enemy", "Term": "enemy", "Seconds": 0.5454545454545459, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "stacks",
+          "Group": "yours",
+          "Label": "Stacks build up",
+          "Seconds": 0.5078582851356471,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 0.5078582851356471, "Track": "" }],
+          "BucketSeconds": [0.2699999999999999, 0.23785828513564725],
+          "Spans": [
+            { "StartSeconds": 0, "EndSeconds": 1.3499999999999999, "Reason": "not-built-yet" },
+            { "StartSeconds": 4.6499999999999995, "EndSeconds": 6, "Reason": "reset-by-phase" }
+          ],
+          "Repeats": 2
+        },
+        {
+          "Cause": "flask",
+          "Group": "yours",
+          "Label": "Flask and buff downtime",
+          "Seconds": 0.27714171486435324,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 0.27714171486435324, "Track": "" }],
+          "BucketSeconds": [0, 0.27714171486435324],
+          "Spans": [{ "StartSeconds": 4.6499999999999995, "EndSeconds": 5.85, "Reason": "expired" }],
+          "Repeats": 1
+        },
+        {
+          "Cause": "whole-hits",
+          "Group": "yours",
+          "Label": "Whole hits",
+          "Seconds": 0.1149999999999995,
+          "Parts": [
+            { "Label": "overkill and wind-up", "Term": "overkill", "Seconds": 0.049999999999999475, "Track": "" },
+            { "Label": "time lost", "Term": "deficit", "Seconds": 0.06500000000000003, "Track": "" }
+          ],
+          "BucketSeconds": null,
+          "Spans": [
+            { "StartSeconds": 1.3499999999999999, "EndSeconds": 3.3, "Reason": "" },
+            { "StartSeconds": 6, "EndSeconds": 8.25, "Reason": "" }
+          ],
+          "Repeats": 2
+        },
+        {
+          "Cause": "immune",
+          "Group": "encounter",
+          "Label": "Immune and guarded windows",
+          "Seconds": 1.3499999999999996,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 1.3499999999999996, "Track": "" }],
+          "BucketSeconds": [0, 1.3499999999999996],
+          "Spans": [{ "StartSeconds": 3.3, "EndSeconds": 4.6499999999999995, "Reason": "immune" }],
+          "Repeats": 1
+        },
+        { "Cause": "delays", "Group": "settings", "Label": "Delays you set", "Seconds": 0, "Parts": null, "BucketSeconds": null, "Spans": null, "Repeats": 0 },
+        {
+          "Cause": "unsplit",
+          "Group": "not-split",
+          "Label": "Several causes at once",
+          "Seconds": 0,
+          "Parts": null,
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        }
+      ],
+      "Splits": [
+        {
+          "State": 19,
+          "DeficitSeconds": 0.07500000000000036,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.4150374992788438 },
+            { "Cause": "stacks", "RestoredRatio": 1.5, "ShareFraction": 0.5849625007211562 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 20,
+          "DeficitSeconds": 0.07125000000000034,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.45015035797951863 },
+            { "Cause": "stacks", "RestoredRatio": 1.4210526315789473, "ShareFraction": 0.5498496420204815 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 21,
+          "DeficitSeconds": 0.06749999999999949,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.4894327987173495 },
+            { "Cause": "stacks", "RestoredRatio": 1.3499999999999999, "ShareFraction": 0.5105672012826505 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 22,
+          "DeficitSeconds": 0.06375000000000032,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.5337364381043647 },
+            { "Cause": "stacks", "RestoredRatio": 1.2857142857142856, "ShareFraction": 0.4662635618956353 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 23,
+          "DeficitSeconds": 0.059999999999999526,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.5841539264451463 },
+            { "Cause": "stacks", "RestoredRatio": 1.227272727272727, "ShareFraction": 0.41584607355485376 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 24,
+          "DeficitSeconds": 0.056250000000000314,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.6421120487038956 },
+            { "Cause": "stacks", "RestoredRatio": 1.173913043478261, "ShareFraction": 0.3578879512961044 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 25,
+          "DeficitSeconds": 0.052500000000000296,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.7095112913514547 },
+            { "Cause": "stacks", "RestoredRatio": 1.125, "ShareFraction": 0.2904887086485452 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 26,
+          "DeficitSeconds": 0.04874999999999956,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.7889414655911927 },
+            { "Cause": "stacks", "RestoredRatio": 1.08, "ShareFraction": 0.21105853440880734 }
+          ],
+          "Unstable": false
+        }
+      ],
+      "SplitCalcs": 16,
+      "SplitCoveredFraction": 1
+    },
+    "Lethal": {
+      "Basis": "lethal",
+      "StartSeconds": 0,
+      "EndSeconds": 7.949999999999999,
+      "StartPoolDamage": 6000000,
+      "EndPoolDamage": 0,
+      "AddedDamage": 0,
+      "CulledDamage": 0,
+      "OverkillDamage": 300000,
+      "SidebarDPS": 1100000,
+      "ConfigDPS": 1000000,
+      "RotationDPS": 1000000,
+      "Rows": [
+        {
+          "Cause": "start",
+          "Group": "start",
+          "Label": "Pool / sidebar DPS",
+          "Seconds": 5.454545454545454,
+          "Parts": [{ "Label": "pool / sidebar DPS", "Term": "sidebar", "Seconds": 5.454545454545454, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "enemy",
+          "Group": "yours",
+          "Label": "This enemy, not Config's",
+          "Seconds": 0.5454545454545459,
+          "Parts": [{ "Label": "against this enemy", "Term": "enemy", "Seconds": 0.5454545454545459, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "stacks",
+          "Group": "yours",
+          "Label": "Stacks build up",
+          "Seconds": 0.12700965651855925,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 0.12700965651855925, "Track": "" }],
+          "BucketSeconds": [-8.326672684688674e-17, 0.12700965651855933],
+          "Spans": [
+            { "StartSeconds": 0, "EndSeconds": 1.3499999999999999, "Reason": "not-built-yet" },
+            { "StartSeconds": 4.6499999999999995, "EndSeconds": 6, "Reason": "reset-by-phase" }
+          ],
+          "Repeats": 2
+        },
+        {
+          "Cause": "flask",
+          "Group": "yours",
+          "Label": "Flask and buff downtime",
+          "Seconds": 0.17299034348144118,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 0.17299034348144118, "Track": "" }],
+          "BucketSeconds": [0, 0.17299034348144118],
+          "Spans": [{ "StartSeconds": 4.6499999999999995, "EndSeconds": 5.85, "Reason": "expired" }],
+          "Repeats": 1
+        },
+        {
+          "Cause": "whole-hits",
+          "Group": "yours",
+          "Label": "Whole hits",
+          "Seconds": 0.2999999999999994,
+          "Parts": [
+            { "Label": "overkill and wind-up", "Term": "overkill", "Seconds": 0.3, "Track": "" },
+            { "Label": "time lost", "Term": "deficit", "Seconds": -6.106226635438361e-16, "Track": "" }
+          ],
+          "BucketSeconds": null,
+          "Spans": [
+            { "StartSeconds": 1.3499999999999999, "EndSeconds": 3.3, "Reason": "" },
+            { "StartSeconds": 6, "EndSeconds": 7.949999999999999, "Reason": "" }
+          ],
+          "Repeats": 2
+        },
+        {
+          "Cause": "immune",
+          "Group": "encounter",
+          "Label": "Immune and guarded windows",
+          "Seconds": 1.3499999999999996,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 1.3499999999999996, "Track": "" }],
+          "BucketSeconds": [0, 1.3499999999999996],
+          "Spans": [{ "StartSeconds": 3.3, "EndSeconds": 4.6499999999999995, "Reason": "immune" }],
+          "Repeats": 1
+        },
+        { "Cause": "delays", "Group": "settings", "Label": "Delays you set", "Seconds": 0, "Parts": null, "BucketSeconds": null, "Spans": null, "Repeats": 0 },
+        {
+          "Cause": "unsplit",
+          "Group": "not-split",
+          "Label": "Several causes at once",
+          "Seconds": 0,
+          "Parts": null,
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        }
+      ],
+      "Splits": [
+        {
+          "State": 19,
+          "DeficitSeconds": 0.03750000000000035,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.4150374992788438 },
+            { "Cause": "stacks", "RestoredRatio": 1.5, "ShareFraction": 0.5849625007211562 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 20,
+          "DeficitSeconds": 0.03750000000000035,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.45015035797951863 },
+            { "Cause": "stacks", "RestoredRatio": 1.4210526315789473, "ShareFraction": 0.5498496420204815 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 21,
+          "DeficitSeconds": 0.037499999999999464,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.4894327987173495 },
+            { "Cause": "stacks", "RestoredRatio": 1.3499999999999999, "ShareFraction": 0.5105672012826505 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 22,
+          "DeficitSeconds": 0.03750000000000035,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.5337364381043647 },
+            { "Cause": "stacks", "RestoredRatio": 1.2857142857142856, "ShareFraction": 0.4662635618956353 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 23,
+          "DeficitSeconds": 0.037499999999999464,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.5841539264451463 },
+            { "Cause": "stacks", "RestoredRatio": 1.227272727272727, "ShareFraction": 0.41584607355485376 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 24,
+          "DeficitSeconds": 0.03750000000000035,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.6421120487038956 },
+            { "Cause": "stacks", "RestoredRatio": 1.173913043478261, "ShareFraction": 0.3578879512961044 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 25,
+          "DeficitSeconds": 0.03750000000000035,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.7095112913514547 },
+            { "Cause": "stacks", "RestoredRatio": 1.125, "ShareFraction": 0.2904887086485452 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 26,
+          "DeficitSeconds": 0.037499999999999464,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.7889414655911927 },
+            { "Cause": "stacks", "RestoredRatio": 1.08, "ShareFraction": 0.21105853440880734 }
+          ],
+          "Unstable": false
+        }
+      ],
+      "SplitCalcs": 16,
+      "SplitCoveredFraction": 1
+    },
+    "Enemy": { "Added": null, "CulledDamage": 0 },
+    "Annotations": [
+      { "Kind": "phase", "Label": "Phase 1", "StartSeconds": 0, "EndSeconds": 3.3, "LevelFraction": 0, "Source": "boss sheet: phase 2 at 50% life" },
+      {
+        "Kind": "immune",
+        "Label": "Immune",
+        "StartSeconds": 3.3,
+        "EndSeconds": 4.8,
+        "LevelFraction": 0,
+        "Source": "boss sheet: immune during the phase change"
+      },
+      { "Kind": "phase", "Label": "Phase 2", "StartSeconds": 3.3, "EndSeconds": 8.25, "LevelFraction": 0, "Source": "boss sheet" }
+    ],
+    "Tracks": [
+      {
+        "ID": "skill:0",
+        "Group": "actions",
+        "Kind": "marks",
+        "Label": "Cobra Lash",
+        "Owned": "",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0,
+        "MaxValue": 0,
+        "RatePerSecond": 6.666666666666667
+      },
+      {
+        "ID": "flask",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Bottled Faith",
+        "Owned": "flask",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0.7575757575757576,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "poison",
+        "Group": "stacks",
+        "Kind": "steps",
+        "Label": "Poison",
+        "Owned": "poison",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0,
+        "MaxValue": 10,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "phase",
+        "Group": "enemy",
+        "Kind": "intervals",
+        "Label": "Phase",
+        "Owned": "",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "onslaught",
+        "Group": "constant",
+        "Kind": "intervals",
+        "Label": "Onslaught",
+        "Owned": "",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      }
+    ]
+  },
+  "Median": {
+    "Kind": "sampled",
+    "Seed": 3902912079,
+    "Pick": "median",
+    "PercentileFraction": 0.5,
+    "Killed": true,
+    "DeadSeconds": 8.25,
+    "LethalSeconds": 8.1,
+    "EndSeconds": 8.25,
+    "PoolDamage": 6000000,
+    "EndPoolDamage": 0,
+    "Actions": 55,
+    "Hits": 54,
+    "Buckets": [
+      { "StartSeconds": 0, "EndSeconds": 3.380769230769238, "Label": "Phase 1" },
+      { "StartSeconds": 3.380769230769238, "EndSeconds": 8.25, "Label": "Phase 2" }
+    ],
+    "Ledgers": [
+      {
+        "Enemy": 0,
+        "PoolDamage": 6000000,
+        "EndPoolDamage": 0,
+        "AddedDamage": 0,
+        "CulledDamage": 0,
+        "OverkillDamage": 56680.16194332052,
+        "CommittedNeverDealtDamage": 562753.0364372444,
+        "Sources": [
+          { "Source": "Cobra Lash hit", "Damage": 4412955.465587045, "BucketDamage": [2186234.8178137657, 2226720.6477732793] },
+          { "Source": "Poison", "Damage": 1643724.6963562781, "BucketDamage": [813765.1821862375, 829959.5141700406] }
+        ]
+      }
+    ],
+    "Dead": {
+      "Basis": "dead",
+      "StartSeconds": 0,
+      "EndSeconds": 8.25,
+      "StartPoolDamage": 6000000,
+      "EndPoolDamage": 0,
+      "AddedDamage": 0,
+      "CulledDamage": 0,
+      "OverkillDamage": 56680.16194332052,
+      "SidebarDPS": 1100000,
+      "ConfigDPS": 1000000,
+      "RotationDPS": 1000000,
+      "Rows": [
+        {
+          "Cause": "start",
+          "Group": "start",
+          "Label": "Pool / sidebar DPS",
+          "Seconds": 5.454545454545454,
+          "Parts": [{ "Label": "pool / sidebar DPS", "Term": "sidebar", "Seconds": 5.454545454545454, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "enemy",
+          "Group": "yours",
+          "Label": "This enemy, not Config's",
+          "Seconds": 0.5454545454545459,
+          "Parts": [{ "Label": "against this enemy", "Term": "enemy", "Seconds": 0.5454545454545459, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "stacks",
+          "Group": "yours",
+          "Label": "Stacks build up",
+          "Seconds": 0.5563191815832176,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 0.5563191815832176, "Track": "" }],
+          "BucketSeconds": [0.2699999999999999, 0.2863191815832178],
+          "Spans": [
+            { "StartSeconds": 0, "EndSeconds": 1.3499999999999999, "Reason": "not-built-yet" },
+            { "StartSeconds": 4.8, "EndSeconds": 6.1499999999999995, "Reason": "reset-by-phase" },
+            { "StartSeconds": 7.199999999999999, "EndSeconds": 8.25, "Reason": "reset-by-phase" }
+          ],
+          "Repeats": 3
+        },
+        {
+          "Cause": "flask",
+          "Group": "yours",
+          "Label": "Flask and buff downtime",
+          "Seconds": 0.23868081841678251,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 0.23868081841678251, "Track": "" }],
+          "BucketSeconds": [0, 0.23868081841678251],
+          "Spans": [{ "StartSeconds": 4.8, "EndSeconds": 5.85, "Reason": "expired" }],
+          "Repeats": 1
+        },
+        {
+          "Cause": "whole-hits",
+          "Group": "yours",
+          "Label": "Whole hits",
+          "Seconds": 0.10918016194332042,
+          "Parts": [
+            { "Label": "overkill and wind-up", "Term": "overkill", "Seconds": 0.05668016194332052, "Track": "" },
+            { "Label": "time lost", "Term": "deficit", "Seconds": 0.05249999999999991, "Track": "" }
+          ],
+          "BucketSeconds": null,
+          "Spans": [
+            { "StartSeconds": 1.3499999999999999, "EndSeconds": 3.3, "Reason": "" },
+            { "StartSeconds": 6.1499999999999995, "EndSeconds": 7.199999999999999, "Reason": "" }
+          ],
+          "Repeats": 2
+        },
+        {
+          "Cause": "immune",
+          "Group": "encounter",
+          "Label": "Immune and guarded windows",
+          "Seconds": 1.4730769230769207,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 1.4730769230769207, "Track": "" }],
+          "BucketSeconds": [0.06627218934911706, 1.4068047337278036],
+          "Spans": [{ "StartSeconds": 3.3, "EndSeconds": 4.8, "Reason": "immune" }],
+          "Repeats": 1
+        },
+        { "Cause": "delays", "Group": "settings", "Label": "Delays you set", "Seconds": 0, "Parts": null, "BucketSeconds": null, "Spans": null, "Repeats": 0 },
+        {
+          "Cause": "unsplit",
+          "Group": "not-split",
+          "Label": "Several causes at once",
+          "Seconds": 0,
+          "Parts": null,
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "luck",
+          "Group": "luck",
+          "Label": "Luck in this fight",
+          "Seconds": -0.12725708502024344,
+          "Parts": [{ "Label": "dice against expected damage", "Term": "luck", "Seconds": -0.12725708502024344, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        }
+      ],
+      "Splits": [
+        {
+          "State": 19,
+          "DeficitSeconds": 0.07500000000000036,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.4150374992788438 },
+            { "Cause": "stacks", "RestoredRatio": 1.5, "ShareFraction": 0.5849625007211562 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 20,
+          "DeficitSeconds": 0.07124999999999948,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.45015035797951863 },
+            { "Cause": "stacks", "RestoredRatio": 1.4210526315789473, "ShareFraction": 0.5498496420204815 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 21,
+          "DeficitSeconds": 0.06750000000000034,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.4894327987173495 },
+            { "Cause": "stacks", "RestoredRatio": 1.3499999999999999, "ShareFraction": 0.5105672012826505 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 22,
+          "DeficitSeconds": 0.06374999999999952,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.5337364381043647 },
+            { "Cause": "stacks", "RestoredRatio": 1.2857142857142856, "ShareFraction": 0.4662635618956353 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 23,
+          "DeficitSeconds": 0.06000000000000033,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.5841539264451463 },
+            { "Cause": "stacks", "RestoredRatio": 1.227272727272727, "ShareFraction": 0.41584607355485376 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 24,
+          "DeficitSeconds": 0.056250000000000314,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.6421120487038956 },
+            { "Cause": "stacks", "RestoredRatio": 1.173913043478261, "ShareFraction": 0.3578879512961044 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 25,
+          "DeficitSeconds": 0.05249999999999956,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.7095112913514547 },
+            { "Cause": "stacks", "RestoredRatio": 1.125, "ShareFraction": 0.2904887086485452 }
+          ],
+          "Unstable": false
+        }
+      ],
+      "SplitCalcs": 14,
+      "SplitCoveredFraction": 1
+    },
+    "Lethal": {
+      "Basis": "lethal",
+      "StartSeconds": 0,
+      "EndSeconds": 8.1,
+      "StartPoolDamage": 6000000,
+      "EndPoolDamage": 0,
+      "AddedDamage": 0,
+      "CulledDamage": 0,
+      "OverkillDamage": 497975.70850202907,
+      "SidebarDPS": 1100000,
+      "ConfigDPS": 1000000,
+      "RotationDPS": 1000000,
+      "Rows": [
+        {
+          "Cause": "start",
+          "Group": "start",
+          "Label": "Pool / sidebar DPS",
+          "Seconds": 5.454545454545454,
+          "Parts": [{ "Label": "pool / sidebar DPS", "Term": "sidebar", "Seconds": 5.454545454545454, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "enemy",
+          "Group": "yours",
+          "Label": "This enemy, not Config's",
+          "Seconds": 0.5454545454545459,
+          "Parts": [{ "Label": "against this enemy", "Term": "enemy", "Seconds": 0.5454545454545459, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "stacks",
+          "Group": "yours",
+          "Label": "Stacks build up",
+          "Seconds": 0.11909496147822861,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 0.11909496147822861, "Track": "" }],
+          "BucketSeconds": [-8.326672684688674e-17, 0.11909496147822869],
+          "Spans": [
+            { "StartSeconds": 0, "EndSeconds": 1.3499999999999999, "Reason": "not-built-yet" },
+            { "StartSeconds": 4.8, "EndSeconds": 6.1499999999999995, "Reason": "reset-by-phase" },
+            { "StartSeconds": 7.199999999999999, "EndSeconds": 8.1, "Reason": "reset-by-phase" }
+          ],
+          "Repeats": 3
+        },
+        {
+          "Cause": "flask",
+          "Group": "yours",
+          "Label": "Flask and buff downtime",
+          "Seconds": 0.14340503852177133,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 0.14340503852177133, "Track": "" }],
+          "BucketSeconds": [0, 0.14340503852177133],
+          "Spans": [{ "StartSeconds": 4.8, "EndSeconds": 5.85, "Reason": "expired" }],
+          "Repeats": 1
+        },
+        {
+          "Cause": "whole-hits",
+          "Group": "yours",
+          "Label": "Whole hits",
+          "Seconds": 0.49797570850202894,
+          "Parts": [
+            { "Label": "overkill and wind-up", "Term": "overkill", "Seconds": 0.49797570850202905, "Track": "" },
+            { "Label": "time lost", "Term": "deficit", "Seconds": -1.1102230246251565e-16, "Track": "" }
+          ],
+          "BucketSeconds": null,
+          "Spans": [
+            { "StartSeconds": 1.3499999999999999, "EndSeconds": 3.3, "Reason": "" },
+            { "StartSeconds": 6.1499999999999995, "EndSeconds": 7.199999999999999, "Reason": "" }
+          ],
+          "Repeats": 2
+        },
+        {
+          "Cause": "immune",
+          "Group": "encounter",
+          "Label": "Immune and guarded windows",
+          "Seconds": 1.5,
+          "Parts": [{ "Label": "time lost", "Term": "deficit", "Seconds": 1.5, "Track": "" }],
+          "BucketSeconds": [0.08076923076923803, 1.419230769230762],
+          "Spans": [{ "StartSeconds": 3.3, "EndSeconds": 4.8, "Reason": "immune" }],
+          "Repeats": 1
+        },
+        { "Cause": "delays", "Group": "settings", "Label": "Delays you set", "Seconds": 0, "Parts": null, "BucketSeconds": null, "Spans": null, "Repeats": 0 },
+        {
+          "Cause": "unsplit",
+          "Group": "not-split",
+          "Label": "Several causes at once",
+          "Seconds": 0,
+          "Parts": null,
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        },
+        {
+          "Cause": "luck",
+          "Group": "luck",
+          "Label": "Luck in this fight",
+          "Seconds": -0.16047570850202475,
+          "Parts": [{ "Label": "dice against expected damage", "Term": "luck", "Seconds": -0.16047570850202475, "Track": "" }],
+          "BucketSeconds": null,
+          "Spans": null,
+          "Repeats": 0
+        }
+      ],
+      "Splits": [
+        {
+          "State": 19,
+          "DeficitSeconds": 0.03750000000000035,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.4150374992788438 },
+            { "Cause": "stacks", "RestoredRatio": 1.5, "ShareFraction": 0.5849625007211562 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 20,
+          "DeficitSeconds": 0.037499999999999464,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.45015035797951863 },
+            { "Cause": "stacks", "RestoredRatio": 1.4210526315789473, "ShareFraction": 0.5498496420204815 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 21,
+          "DeficitSeconds": 0.03750000000000035,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.4894327987173495 },
+            { "Cause": "stacks", "RestoredRatio": 1.3499999999999999, "ShareFraction": 0.5105672012826505 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 22,
+          "DeficitSeconds": 0.037499999999999464,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.5337364381043647 },
+            { "Cause": "stacks", "RestoredRatio": 1.2857142857142856, "ShareFraction": 0.4662635618956353 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 23,
+          "DeficitSeconds": 0.03750000000000035,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.5841539264451463 },
+            { "Cause": "stacks", "RestoredRatio": 1.227272727272727, "ShareFraction": 0.41584607355485376 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 24,
+          "DeficitSeconds": 0.03750000000000035,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.6421120487038956 },
+            { "Cause": "stacks", "RestoredRatio": 1.173913043478261, "ShareFraction": 0.3578879512961044 }
+          ],
+          "Unstable": false
+        },
+        {
+          "State": 25,
+          "DeficitSeconds": 0.037499999999999464,
+          "Shares": [
+            { "Cause": "flask", "RestoredRatio": 1.3333333333333333, "ShareFraction": 0.7095112913514547 },
+            { "Cause": "stacks", "RestoredRatio": 1.125, "ShareFraction": 0.2904887086485452 }
+          ],
+          "Unstable": false
+        }
+      ],
+      "SplitCalcs": 14,
+      "SplitCoveredFraction": 1
+    },
+    "Enemy": { "Added": null, "CulledDamage": 0 },
+    "Annotations": [
+      {
+        "Kind": "phase",
+        "Label": "Phase 1",
+        "StartSeconds": 0,
+        "EndSeconds": 3.380769230769238,
+        "LevelFraction": 0,
+        "Source": "boss sheet: phase 2 at 50% life"
+      },
+      {
+        "Kind": "immune",
+        "Label": "Immune",
+        "StartSeconds": 3.380769230769238,
+        "EndSeconds": 4.880769230769237,
+        "LevelFraction": 0,
+        "Source": "boss sheet: immune during the phase change"
+      },
+      { "Kind": "phase", "Label": "Phase 2", "StartSeconds": 3.380769230769238, "EndSeconds": 8.25, "LevelFraction": 0, "Source": "boss sheet" }
+    ],
+    "Tracks": [
+      {
+        "ID": "skill:0",
+        "Group": "actions",
+        "Kind": "marks",
+        "Label": "Cobra Lash",
+        "Owned": "",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0,
+        "MaxValue": 0,
+        "RatePerSecond": 6.666666666666667
+      },
+      {
+        "ID": "flask",
+        "Group": "buffs",
+        "Kind": "intervals",
+        "Label": "Bottled Faith",
+        "Owned": "flask",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0.7575757575757576,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "poison",
+        "Group": "stacks",
+        "Kind": "steps",
+        "Label": "Poison",
+        "Owned": "poison",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0,
+        "MaxValue": 10,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "phase",
+        "Group": "enemy",
+        "Kind": "intervals",
+        "Label": "Phase",
+        "Owned": "",
+        "Constant": false,
+        "ChanceDriven": false,
+        "UptimeFraction": 0,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      },
+      {
+        "ID": "onslaught",
+        "Group": "constant",
+        "Kind": "intervals",
+        "Label": "Onslaught",
+        "Owned": "",
+        "Constant": true,
+        "ChanceDriven": false,
+        "UptimeFraction": 1,
+        "MaxValue": 0,
+        "RatePerSecond": 0
+      }
+    ]
+  },
+  "Sampled": {
+    "Runs": 201,
+    "KilledRuns": 201,
+    "MeanSeconds": 8.305483132642646,
+    "StdDevSeconds": 0.34932692294192824,
+    "SamplingErrorSeconds": 0.024639621359846348,
+    "Percentiles": { "P5Seconds": 7.8, "P25Seconds": 8.1, "P50Seconds": 8.25, "P75Seconds": 8.549999999999999, "P95Seconds": 8.85 },
+    "MedianSeed": 3902912079,
+    "FastSeed": 1670674444,
+    "SlowSeed": 3071855587,
+    "Bins": [
+      { "StartSeconds": 7.5, "EndSeconds": 7.65, "Runs": 4, "Seed": 1396402843 },
+      { "StartSeconds": 7.65, "EndSeconds": 7.8, "Runs": 4, "Seed": 8561460 },
+      { "StartSeconds": 7.8, "EndSeconds": 7.949999999999999, "Runs": 37, "Seed": 1022465686 },
+      { "StartSeconds": 7.949999999999999, "EndSeconds": 8.1, "Runs": 3, "Seed": 530425142 },
+      { "StartSeconds": 8.1, "EndSeconds": 8.25, "Runs": 34, "Seed": 99985327 },
+      { "StartSeconds": 8.25, "EndSeconds": 8.399999999999999, "Runs": 51, "Seed": 121566776 },
+      { "StartSeconds": 8.399999999999999, "EndSeconds": 8.549999999999999, "Runs": 26, "Seed": 2958850271 },
+      { "StartSeconds": 8.549999999999999, "EndSeconds": 8.7, "Runs": 6, "Seed": 2628076012 },
+      { "StartSeconds": 8.7, "EndSeconds": 8.85, "Runs": 18, "Seed": 86645567 },
+      { "StartSeconds": 8.85, "EndSeconds": 9, "Runs": 13, "Seed": 65064118 },
+      { "StartSeconds": 9, "EndSeconds": 9.149999999999999, "Runs": 2, "Seed": 3494053713 },
+      { "StartSeconds": 9.149999999999999, "EndSeconds": 9.299999999999999, "Runs": 3, "Seed": 3528974922 }
+    ]
+  },
+  "Hits": { "Exact": false, "ExpectedHits": 54.50000000000001, "OneShotFraction": 0, "Outcomes": null },
+  "Levers": {
+    "CumulativeDamage": [5450000, 5600000, 5750000, 5900000, 6050000],
+    "FirstHit": 51,
+    "CullSeconds": 0,
+    "CullFraction": 0,
+    "StackCaps": [{ "Track": "poison", "CapSeconds": 1.5, "MaxValue": 10 }],
+    "Flasks": [{ "Track": "flask", "DurationSeconds": 4, "ExpirySeconds": [4], "RefillSeconds": [6], "CoverSeconds": 6 }],
+    "OnePercentSeconds": -0.028217821782176244,
+    "Breakpoints": null
+  },
+  "Ranged": null,
+  "Holds": [
+    { "Cause": "immune", "Killed": true, "DeadSeconds": 6.750000000000002, "LethalSeconds": 6.6, "SavedSeconds": 1.4999999999999982 },
+    { "Cause": "stacks", "Killed": true, "DeadSeconds": 8.137500000000001, "LethalSeconds": 7.949999999999999, "SavedSeconds": 0.11249999999999893 },
+    { "Cause": "flask", "Killed": true, "DeadSeconds": 7.949999999999999, "LethalSeconds": 7.6499999999999995, "SavedSeconds": 0.3000000000000007 }
+  ],
+  "Pack": null,
+  "Map": null
+}
