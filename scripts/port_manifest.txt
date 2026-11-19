@@ -759,3 +759,4 @@ ttk/api/fixtures.go                 GO-NATIVE  replays recorded time-to-kill res
 ttk/api/unavailable.go              GO-NATIVE  the time-to-kill engine of a build without one; PoB has no time-to-kill calculation
 pob/encounters.go                   GO-NATIVE  reads and writes a config set's saved time-to-kill encounter input; PoB only carries the input through its ConfigTab load and save
 wasm/exposition/ttk.go              GO-NATIVE  crystalline binding surface for the time-to-kill page
+calculator/flask_figures.go         PORT       src/Classes/ItemsTab.lua,src/Modules/CalcPerform.lua

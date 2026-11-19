@@ -3031,7 +3031,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 						if value.SkillData != nil && value.SkillData.StoredUses != nil {
 							storedUses += *value.SkillData.StoredUses
 						}
-						globalOutput["AncestralUpTimeRatio"] = min(100, baseUptimeRatio*storedUses)
+						// Go differs from the Lua here: a calc override can assert the uptime and reports the stored uses.
+						globalOutput["AncestralUpTimeRatio"] = env.override.cooldownUptime(globalOutput, "Ancestral", min(100, baseUptimeRatio*storedUses), storedUses)
 						globalOutput["GlobalWarcryUptimeRatio"] += globalOutput["AncestralUpTimeRatio"]
 						ancestralCryCalculated = true
 					} else if valueName == "Infernal Cry" && !infernalCryCalculated {
@@ -3050,7 +3051,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 							if value.SkillData != nil && value.SkillData.StoredUses != nil {
 								storedUses += *value.SkillData.StoredUses
 							}
-							globalOutput["InfernalUpTimeRatio"] = min(100, baseUptimeRatio*storedUses)
+							// Go differs from the Lua here: a calc override can assert the uptime and reports the stored uses.
+							globalOutput["InfernalUpTimeRatio"] = env.override.cooldownUptime(globalOutput, "Infernal", min(100, baseUptimeRatio*storedUses), storedUses)
 							globalOutput["GlobalWarcryUptimeRatio"] += globalOutput["InfernalUpTimeRatio"]
 						}
 						infernalCryCalculated = true
@@ -3069,7 +3071,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 						if value.SkillData != nil && value.SkillData.StoredUses != nil {
 							storedUses += *value.SkillData.StoredUses
 						}
-						globalOutput["IntimidatingUpTimeRatio"] = min(100, baseUptime*storedUses)
+						// Go differs from the Lua here: a calc override can assert the uptime and reports the stored uses.
+						globalOutput["IntimidatingUpTimeRatio"] = env.override.cooldownUptime(globalOutput, "Intimidating", min(100, baseUptime*storedUses), storedUses)
 						globalOutput["GlobalWarcryUptimeRatio"] += globalOutput["IntimidatingUpTimeRatio"]
 						ddChance := min(skillModList.Sum(mod.TypeBase, cfg, "DoubleDamageChance")+utils.Ternary(env.ModeEffective, enemyDB.Sum(mod.TypeBase, cfg, "SelfDoubleDamageChance"), 0)+exertedDoubleDamage, 100)
 						globalOutput["IntimidatingAvgDmg"] = 2 * (1 - ddChance/100)
@@ -3093,7 +3096,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 						if value.SkillData != nil && value.SkillData.StoredUses != nil {
 							storedUses += *value.SkillData.StoredUses
 						}
-						globalOutput["RallyingUpTimeRatio"] = min(100, baseUptimeRatio*storedUses)
+						// Go differs from the Lua here: a calc override can assert the uptime and reports the stored uses.
+						globalOutput["RallyingUpTimeRatio"] = env.override.cooldownUptime(globalOutput, "Rallying", min(100, baseUptimeRatio*storedUses), storedUses)
 						globalOutput["GlobalWarcryUptimeRatio"] += globalOutput["RallyingUpTimeRatio"]
 						globalOutput["RallyingAvgDmg"] = min(env.ModDB.Sum(mod.TypeBase, cfg, "Multiplier:NearbyAlly"), 5) * (env.ModDB.Sum(mod.TypeBase, nil, "RallyingExertMoreDamagePerAlly") / 100)
 						globalOutput["RallyingHitEffect"] = 1 + globalOutput["RallyingAvgDmg"]*globalOutput["RallyingUpTimeRatio"]/100
@@ -3119,7 +3123,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 							storedUses = *value.SkillData.StoredUses
 						}
 						storedUses += value.SkillModList.Sum(mod.TypeBase, value.SkillCfg, "AdditionalCooldownUses")
-						globalOutput["SeismicUpTimeRatio"] = min(100, baseUptimeRatio*storedUses)
+						// Go differs from the Lua here: a calc override can assert the uptime and reports the stored uses.
+						globalOutput["SeismicUpTimeRatio"] = env.override.cooldownUptime(globalOutput, "Seismic", min(100, baseUptimeRatio*storedUses), storedUses)
 						globalOutput["GlobalWarcryUptimeRatio"] += globalOutput["SeismicUpTimeRatio"]
 
 						if activeSkill.SkillModList.Flag(nil, "Condition:WarcryMaxHit") {
@@ -3141,7 +3146,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 								storedUses = *value.SkillData.StoredUses
 							}
 							storedUses += value.SkillModList.Sum(mod.TypeBase, value.SkillCfg, "AdditionalCooldownUses")
-							globalOutput["BattlemageUpTimeRatio"] = min(100, baseUptimeRatio*storedUses)
+							// Go differs from the Lua here: a calc override can assert the uptime and reports the stored uses.
+							globalOutput["BattlemageUpTimeRatio"] = env.override.cooldownUptime(globalOutput, "Battlemage", min(100, baseUptimeRatio*storedUses), storedUses)
 							globalOutput["GlobalWarcryUptimeRatio"] += globalOutput["BattlemageUpTimeRatio"]
 						}
 						battleMageCryCalculated = true
@@ -3245,7 +3251,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 				if empoweredUseRate != 0 {
 					uptime = min((count/empoweredUseRate)/(cooldown+castTime), 1) * 100
 				}
-				uptime = min(100, uptime*storedUses)
+				// Go differs from the Lua here: a calc override can assert the uptime and reports the stored uses.
+				uptime = env.override.cooldownUptime(globalOutput, pactKey, min(100, uptime*storedUses), storedUses)
 				effect := uptime
 				if skillModList.Flag(nil, "Condition:PactMaxHit") {
 					effect = 100
@@ -3338,7 +3345,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 			// If Fist of War & Active Skill is a Slam Skill & NOT a Vaal Skill & NOT used by mirage or other
 			if actor.Output["FistOfWarCooldown"] != 0 && activeSkill.SkillTypes[data.SkillTypeSlam] && !activeSkill.SkillTypes[data.SkillTypeVaal] && !activeSkill.SkillTypes[data.SkillTypeOtherThingUsesSkill] {
 				actor.Output["FistOfWarDamageMultiplier"] = skillModList.Sum(mod.TypeBase, nil, "FistOfWarDamageMultiplier") / 100
-				actor.Output["FistOfWarUptimeRatio"] = min((1/pass.Output["Speed"])/actor.Output["FistOfWarCooldown"], 1) * 100
+				// Go differs from the Lua here: a calc override can assert the uptime.
+				actor.Output["FistOfWarUptimeRatio"] = env.override.uptime("FistOfWarUptimeRatio", min((1/pass.Output["Speed"])/actor.Output["FistOfWarCooldown"], 1)*100)
 				if actor.Breakdown != nil {
 					actor.Breakdown.AddLine("FistOfWarUptimeRatio",
 						luaSprintf("min( (1 / %.2f) ^8(second per attack)", pass.Output["Speed"]),
@@ -3697,6 +3705,15 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 		maxCullPercent := max(criticalCull, regularCull)
 		actor.Output["CullPercent"] = maxCullPercent
 		actor.Output["CullMultiplier"] = 100 / (100 - actor.Output["CullPercent"])
+		// Go differs from the Lua here: a calc override reports the cull percents before the fold, and can leave
+		// cull to the caller's pool.
+		if env.override.perHit() {
+			actor.Output["CullPercentRegular"] = regularCull
+			actor.Output["CullPercentCritical"] = skillModList.Max(pass.Config, "CriticalCullPercent")
+		}
+		if env.override.cullOnPool() {
+			actor.Output["CullMultiplier"] = 1
+		}
 
 		// Calculate reservation DPS
 		//pob:block:src/Modules/CalcOffence.lua:3351
@@ -5031,7 +5048,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 			if skillFlags[SkillFlagTotem] {
 				bleedStacks = float64(bleedStacks * activeTotems)
 			}
-			if configStacks > 0 {
+			// Go differs from the Lua here: a calc override can assert zero bleeds on the enemy.
+			if configStacks > 0 || env.override.zeroCount("multiplierBleedsOnEnemy") {
 				bleedStacks = configStacks
 			}
 
@@ -5721,6 +5739,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 					igniteStacks = float64(igniteStacks * globalOutput["IgniteDuration"] * hitSpeed)
 				}
 			}
+			// Go differs from the Lua here: a calc override can assert the ignite stack count.
+			igniteStacks = env.override.igniteStacks(igniteStacks)
 			if overrideStackPotential != nil {
 				globalOutput["IgniteStackPotential"] = *overrideStackPotential
 			} else {

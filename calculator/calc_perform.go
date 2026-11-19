@@ -1900,6 +1900,10 @@ func performCalc(env *Environment, skipEHP bool) {
 			// I have no idea how to determine which buff is applied by a given flask,
 			// so utility flasks are grouped by base, unique flasks are grouped by name, and magic flasks by their modifiers
 			effectMod := 1 + (effectInc+flaskEffectInc)/100
+			// Go differs from the Lua here: a calc override reports the effect scaling per flask slot.
+			if env.override.perHit() {
+				env.Player.Output["Flask"+strconv.Itoa(env.flaskSlotMap[item])+"EffectMod"] = effectMod
+			}
 
 			//pob:block:src/Modules/CalcPerform.lua:1730
 			isUtilityFlask := !(isLifeFlask || isManaFlask)
@@ -2608,6 +2612,8 @@ func performCalc(env *Environment, skipEHP bool) {
 							(activeSkill.SkillData.Cooldown+activeSkill.SkillModList.Sum(mod.TypeBase, skillCfg, "CooldownRecovery"))/calclib.Mod(activeSkill.SkillModList, skillCfg, "CooldownRecovery"),
 						)
 						uptime := min(fullDuration/actualCooldown, 1)
+						// Go differs from the Lua here: a calc override can assert the buff's uptime and reports it.
+						uptime = env.override.buffUptime(env.Player.Output, warcryKey+"BuffUpTimeRatio", uptime)
 						if env.ModDB.Flag(nil, "Condition:WarcryMaxHit") {
 							uptime = 1
 						}
@@ -6435,6 +6441,10 @@ func mergeTinctures(env *Environment, effectInc, effectIncMagic, tinctureLimit f
 			quality = float64(*item.Quality)
 		}
 		effectMod := math.Floor((1+tinctureEffectInc/100)*(1+quality/100)*100) / 100
+		// Go differs from the Lua here: a calc override reports the effect scaling per tincture slot.
+		if env.override.perHit() {
+			env.Player.Output["Tincture"+strconv.Itoa(env.itemSlotIndex[item])+"EffectMod"] = effectMod
+		}
 
 		if len(item.BuffModList) > 0 {
 			srcList := moddb.NewModList()

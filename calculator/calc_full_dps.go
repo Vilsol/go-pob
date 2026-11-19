@@ -86,6 +86,8 @@ func calcFullDPS(c *Calculator, env *Environment, mode OutputMode, cache *Enviro
 					minionName = minion.MinionData.Name + ": "
 				}
 				skills = append(skills, SkillDPS{Name: skillName, DPS: mout["TotalDPS"], Count: activeSkillCount, Trigger: activeSkill.infoTrigger, SkillPart: minionName + activeSkill.SkillPartName})
+				// Go differs from the Lua here: a calc override reports the entry's cooldown, trigger and placement inputs.
+				override.fullDPSTimings(env, len(skills)-1, mout, activeSkill.infoMessage)
 				combinedDPS += float64(mout["TotalDPS"] * activeSkillCount)
 			}
 			if mout["BleedDPS"] > f.BleedDPS {
@@ -135,6 +137,8 @@ func calcFullDPS(c *Calculator, env *Environment, mode OutputMode, cache *Enviro
 			if mout["TotalDPS"] > 0 {
 				//pob:block:src/Modules/Calcs.lua:225
 				skills = append(skills, SkillDPS{Name: mirage.Name + " (Mirage)", DPS: mout["TotalDPS"], Count: mirageCount, SkillPart: mirage.SkillPartName})
+				// Go differs from the Lua here: a calc override reports the entry's cooldown, trigger and placement inputs.
+				override.fullDPSTimings(env, len(skills)-1, mout, "")
 				combinedDPS += float64(mout["TotalDPS"] * mirageCount)
 			}
 			if mout["BleedDPS"] > f.BleedDPS {
@@ -183,6 +187,8 @@ func calcFullDPS(c *Calculator, env *Environment, mode OutputMode, cache *Enviro
 				skillPart = activeSkill.infoMessage2
 			}
 			skills = append(skills, SkillDPS{Name: skillName, DPS: out["TotalDPS"], Count: activeSkillCount, Trigger: activeSkill.infoTrigger, SkillPart: skillPart})
+			// Go differs from the Lua here: a calc override reports the entry's cooldown, trigger and placement inputs.
+			override.fullDPSTimings(env, len(skills)-1, out, activeSkill.infoMessage)
 			combinedDPS += float64(out["TotalDPS"] * activeSkillCount)
 		}
 		if out["BleedDPS"] > f.BleedDPS {

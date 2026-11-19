@@ -31,7 +31,8 @@ func buildConfigModLists(env *Environment, build *pob.PathOfBuilding) (*moddb.Mo
 			continue
 		}
 		inputs[input.Name] = append(inputs[input.Name], input)
-		if input.Number == nil || *input.Number != 0 || configCountAllowZero[input.Name] {
+		// Go differs from the Lua here: a calc override can assert a count input at 0.
+		if input.Number == nil || *input.Number != 0 || configCountAllowZero[input.Name] || env.override.zeroCount(input.Name) {
 			suppliedInputs[input.Name] = true
 		}
 	}

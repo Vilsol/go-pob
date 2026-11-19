@@ -46,6 +46,8 @@ var orderedItemSlots = buildOrderedItemSlots()
 
 var flaskSlotNumRe = regexp.MustCompile(`Flask (\d+)`)
 
+var slotIndexRe = regexp.MustCompile(`\d+`)
+
 //pob:src/Classes/ItemsTab.lua:107-148
 func buildOrderedItemSlots() []itemSlot {
 	const abyssalSocketsPerItem = 6
@@ -273,7 +275,8 @@ func mergeEquippedItems(env *Environment) {
 		delete(itemList, slotName)
 	}
 
-	//pob:block:src/Modules/CalcSetup.lua:1052-1054
+	//pob:block:src/Modules/CalcSetup.lua:1051-1054
+	env.itemSlotIndex = make(map[*Item]int)
 	env.flaskSlotMap = make(map[*Item]int)
 	env.flaskSlotOccupied = make(map[int]bool)
 	for _, s := range orderedItemSlots {
@@ -284,6 +287,8 @@ func mergeEquippedItems(env *Environment) {
 		if disabledSlots[slotName] {
 			continue
 		}
+		//pob:block:src/Modules/CalcSetup.lua:1058-1060
+		env.itemSlotIndex[item], _ = strconv.Atoi(slotIndexRe.FindString(slotName))
 		slot := slotsByName[s.name]
 
 		if item.Type == "Flask" {

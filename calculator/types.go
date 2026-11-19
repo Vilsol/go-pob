@@ -95,6 +95,7 @@ type Environment struct {
 	GrantedSkillsItems  map[string]interface{}
 	Flasks              []*Item
 	Tinctures           []*Item
+	itemSlotIndex       map[*Item]int
 	flaskSlotMap        map[*Item]int
 	flaskSlotOccupied   map[int]bool
 
