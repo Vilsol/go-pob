@@ -53,6 +53,8 @@ type Request struct {
 	ApplyRanged func(values map[string]float64) (*Scenario, Lookup, error)
 	Owned       []result.OwnedState
 	Assumed     []result.AssumedState
+	// Ailments is each damaging ailment's convergence check, deciding whether it runs as instances.
+	Ailments []AilmentCheck
 }
 
 // Options carries progress and cancel: closing Cancel stops the run at its next check.
@@ -321,7 +323,7 @@ func (s *Session) sampled() error {
 }
 
 func sampleBand(sc *Scenario, lookup Lookup, seed uint32, times, out []float64) error {
-	tr, err := Run(sc, lookup, Sampled, seed)
+	tr, err := runPool(sc, lookup, Sampled, seed)
 	if err != nil {
 		return err
 	}

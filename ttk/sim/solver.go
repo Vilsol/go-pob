@@ -64,12 +64,39 @@ func ConstantRate(sc *Scenario, lookup Lookup) (float64, error) {
 		}
 	}
 
-	pool := sc.PoolDamage - cfg.CullFraction*sc.LifeDamage
+	floor := cfg.CullFraction * sc.LifeDamage
+	parts := []struct {
+		band   Band
+		amount float64
+	}{{sc.ConfigBand, sc.PoolDamage - floor}}
+
+	// Owned bands: the pool above maximum life is taken on full life, the rest down to low life on neither.
+	if sc.Bands {
+		low := sc.LowLifeFraction * sc.LifeDamage
+		parts = parts[:0]
+
+		for _, p := range []struct {
+			band   Band
+			hi, lo float64
+		}{{BandFull, sc.PoolDamage, sc.LifeDamage}, {BandNormal, sc.LifeDamage, low}, {BandLow, low, floor}} {
+			if sc.HoldMask.Band() != 0 {
+				p.band = sc.HoldValue.Band()
+			}
+
+			if amount := math.Min(p.hi, sc.PoolDamage) - math.Max(p.lo, floor); amount > 0 {
+				parts = append(parts, struct {
+					band   Band
+					amount float64
+				}{p.band, amount})
+			}
+		}
+	}
+
 	seconds := 0.0
 
 	// The fight's length sets how much of it a warm start's spare charges cover: iterate to a fixed point.
 	for range 50 {
-		up := make([]float64, len(steady))
+		up := make([]float64, len(steady), len(steady)+len(sc.Timed))
 		for i := range steady {
 			up[i] = steady[i]
 			if seconds > 0 && !sc.HoldMask.On(i) {
@@ -77,25 +104,170 @@ func ConstantRate(sc *Scenario, lookup Lookup) (float64, error) {
 			}
 		}
 
-		rate, err := mixedRate(sc, lookup, up)
+		next, rate := 0.0, 0.0
+		up = append(up, timedUp(sc, cfg.DPS())...)
+		regen := sc.RegenPerSecond
+
+		for k, tm := range sc.Timed {
+			regen += up[len(sc.Toggles)+k] * tm.RegenPerSecond
+		}
+
+		rates := make([]float64, len(parts))
+		poolSeconds := 0.0
+
+		for i, p := range parts {
+			r, err := mixedRate(sc, lookup, up, p.band)
+			if err != nil {
+				return 0, err
+			}
+
+			rates[i] = r
+			next += p.amount / (r - regen)
+			poolSeconds += p.amount / (r - regen)
+			rate = r
+		}
+
+		// Guards: the first is part of the pool, and one comes back each time it breaks and returns. Their pool
+		// is taken in each life band for that band's share of the fight.
+		for _, tm := range sc.Timed {
+			if !tm.Guard || poolSeconds <= 0 {
+				continue
+			}
+
+			broken := tm.GuardDamage / (sc.PoolDamage / poolSeconds)
+			guard := tm.GuardDamage * (1 + math.Max(0, (seconds-broken)/(broken+tm.ReturnSeconds)))
+
+			for i, p := range parts {
+				next += guard * (p.amount / (rates[i] - regen) / poolSeconds) / (rates[i] - regen)
+			}
+		}
+
+		// Each phase's immune window, and what the enemy recovers in it.
+		for i, p := range sc.Phases {
+			if i < len(sc.Phases)-1 {
+				next += p.ImmuneSeconds * (1 + sc.RegenPerSecond/(rate-sc.RegenPerSecond))
+			}
+		}
+
+		// Instanced ailments start from none: each loses half its duration at its steady rate.
+		for _, a := range cfg.Ailments {
+			next += a.SteadyDPS * a.DurationSeconds / 2 / rate
+		}
+
+		// A cold stack ramp spends one count's worth of landed hits at each count below Config's.
+		ramp, err := rampSeconds(sc, lookup, up, rate)
 		if err != nil {
 			return 0, err
 		}
 
-		seconds = pool / rate
+		next += ramp
+
+		seconds = next
 	}
 
 	return seconds, nil
 }
 
-func mixedRate(sc *Scenario, lookup Lookup, up []float64) (float64, error) {
+// rampSeconds is the time cold stack ramps lose against Config's counts: at each count below Config's, the
+// rate it misses over the time the landed hits take to add one.
+func rampSeconds(sc *Scenario, lookup Lookup, up []float64, rate float64) (float64, error) {
+	if sc.Warm {
+		return 0, nil
+	}
+
+	cfg, err := lookup.Outputs(sc.ConfigState())
+	if err != nil || len(cfg.Hands) == 0 {
+		return 0, err
+	}
+
+	landed := 0.0
+	for _, h := range cfg.Hands {
+		landed += h.HitsPerAction * h.HitChanceFraction
+	}
+
+	if !cfg.SimultaneousHands {
+		landed /= float64(len(cfg.Hands))
+	}
+
+	perSecond := landed / turnsSeconds(cfg, sc.ActionDelaySeconds)
+	lost := 0.0
+
+	for k, r := range sc.Stacks {
+		if sc.HoldMask.Stack(k) != 0 {
+			continue
+		}
+
+		full, err := mixedRateAt(sc, lookup, up, sc.ConfigBand, k, r.Config)
+		if err != nil {
+			return 0, err
+		}
+
+		for n := range r.Config {
+			at, err := mixedRateAt(sc, lookup, up, sc.ConfigBand, k, n)
+			if err != nil {
+				return 0, err
+			}
+
+			lost += (full - at) / (perSecond * r.PerLanded)
+		}
+	}
+
+	return lost / rate, nil
+}
+
+// timedUp is each timed state's long-run share of time on: a cycle's active share, a guard's share of the time
+// it takes to break against its time away.
+func timedUp(sc *Scenario, rate float64) []float64 {
+	out := make([]float64, len(sc.Timed))
+
+	for k, tm := range sc.Timed {
+		switch {
+		case sc.HoldMask.Timed(k):
+			out[k] = boolFrac(sc.HoldValue.Timed(k))
+		case tm.Guard:
+			broken := tm.GuardDamage / rate
+			out[k] = broken / (broken + tm.ReturnSeconds)
+		case tm.PeriodSeconds > 0:
+			out[k] = math.Min(1, tm.ActiveSeconds/tm.PeriodSeconds)
+		default:
+			out[k] = 1
+		}
+	}
+
+	return out
+}
+
+func mixedRate(sc *Scenario, lookup Lookup, up []float64, band Band) (float64, error) {
+	return mixedRateAt(sc, lookup, up, band, -1, 0)
+}
+
+// mixedRateAt is the uptime-weighted rate with stack ramp k at count n (k -1 keeps every ramp at Config's).
+func mixedRateAt(sc *Scenario, lookup Lookup, up []float64, band Band, k, n int) (float64, error) {
 	rate := 0.0
 
-	for s := range State(1) << len(sc.Toggles) {
+	nt := len(sc.Toggles)
+
+	for t := range State(1) << (nt + len(sc.Timed)) {
+		s := (t & (State(1)<<nt - 1)).WithBand(band)
+		for j := range sc.Timed {
+			s = s.WithTimed(j, t.On(nt+j))
+		}
+
+		for j, r := range sc.Stacks {
+			s = s.WithStack(j, r.Config)
+			if sc.HoldMask.Stack(j) != 0 {
+				s = s.WithStack(j, sc.HoldValue.Stack(j))
+			}
+		}
+
+		if k >= 0 {
+			s = s.WithStack(k, n)
+		}
+
 		w := 1.0
 
-		for i := range sc.Toggles {
-			if s.On(i) {
+		for i := range nt + len(sc.Timed) {
+			if t.On(i) {
 				w *= up[i]
 			} else {
 				w *= 1 - up[i]
@@ -111,7 +283,13 @@ func mixedRate(sc *Scenario, lookup Lookup, up []float64) (float64, error) {
 			return 0, fmt.Errorf("state %b: %w", s, err)
 		}
 
-		r := o.RestDPS
+		r := o.SteadyDPS()
+
+		// Instanced ailments follow the hits, which a delay slows.
+		for _, a := range o.Ailments {
+			r += a.SteadyDPS * turnsSeconds(o, 0) / turnsSeconds(o, sc.ActionDelaySeconds)
+		}
+
 		if len(o.Hands) > 0 {
 			hits := 0.0
 			for _, h := range o.Hands {

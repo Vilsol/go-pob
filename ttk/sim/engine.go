@@ -20,16 +20,44 @@ type Scenario struct {
 	ReactionSeconds    float64
 	Warm               bool
 	Toggles            []Toggle
-	// LowLifeFraction is where the low-life band starts, drawn as a level; 0 draws none.
+	// LowLifeFraction of maximum life is where the low-life band starts.
 	LowLifeFraction float64
-	// HoldMask toggles are held at HoldValue for the whole fight instead of being simulated.
+	// Stacks are counts on the enemy built hit by hit: none at a cold start, Config's at a warm one.
+	Stacks []StackRamp
+	// Phases split the pool; none is one phase. RegenPerSecond is pool the enemy recovers each second.
+	Phases         []Phase
+	RegenPerSecond float64
+	// Timed are enemy states monster mods switch on and off.
+	Timed []Timed
+	// Bands: the enemy's life band is owned, full life until its life is first damaged and low life
+	// from LowLifeFraction; ConfigBand is the band Config asserts.
+	Bands      bool
+	ConfigBand Band
+	// HoldMask's owned values are held at HoldValue's for the whole fight instead of being simulated.
 	HoldMask  State
 	HoldValue State
 }
 
-// ConfigState is the state Config asserts: every toggle on.
+// ConfigState is the state Config asserts: every toggle on, the life band and the stack counts Config sets.
 func (s *Scenario) ConfigState() State {
-	return State(1)<<len(s.Toggles) - 1
+	st := (State(1)<<len(s.Toggles) - 1).WithBand(s.ConfigBand)
+	for k, r := range s.Stacks {
+		st = st.WithStack(k, r.Config)
+	}
+
+	return st
+}
+
+// StackRamp is a count on the enemy each landed hit adds to, up to a cap.
+type StackRamp struct {
+	ID, Label string
+	// Option is the Config input that asserts the count; Config the count it asserts, Cap the most there can be.
+	Option      string
+	Config, Cap int
+	// PerLanded is what one landed hit adds.
+	PerLanded float64
+	// Source is the rest source that needs at least one stack.
+	Source string
 }
 
 type Mode int
@@ -57,19 +85,30 @@ type Interval struct {
 	Reason     result.Reason
 }
 
-// share is one state's part of a moment: its weight, and the damage dealt in it.
+// share is one state's part of a moment: its weight, the damage dealt in it, and of that the steady rate's
+// part (a segment) or the damage its ailments committed (a hit).
 type share struct {
-	state int
-	w     float64
-	dmg   float64
+	state  int
+	w      float64
+	dmg    float64
+	steady float64
+	commit float64
 }
 
 type segment struct {
 	t0, t1    float64
 	delay     bool
 	dotDamage float64
-	pool0     float64
-	mix       []share
+	// steady is the part dealt at the calc's steady rate; ail the parts dealt by ailment instances.
+	steady float64
+	ail    [ailmentKinds]float64
+	pool0  float64
+	// pend0 and pend1 are the damage committed but not yet dealt at the segment's ends.
+	pend0, pend1 float64
+	// immune: the enemy could not be damaged; added is the pool it recovered.
+	immune bool
+	added  float64
+	mix    []share
 }
 
 type hitRec struct {
@@ -79,6 +118,11 @@ type hitRec struct {
 	damage   float64
 	expected float64
 	pool     float64
+	// commit is the damage the ailments this hit applied will deal; pending what is committed after it.
+	commit float64
+	// overkill is what the hit dealt past the pool or a phase's end.
+	overkill float64
+	pending  float64
 	action   int
 	mix      []share
 }
@@ -123,6 +167,32 @@ type Trace struct {
 	Refills  [][]float64
 	// FirstDotSeconds is when damage that is not a hit started.
 	FirstDotSeconds float64
+	// Bands partitions [0, EndSeconds] by the enemy's life band when the band is owned.
+	Bands []BandSpan
+	// LethalSeconds is when the damage committed reached the pool; 0 if it never did.
+	LethalSeconds float64
+	// CommittedNeverDealt is ailment damage still pending at death.
+	CommittedNeverDealt float64
+	// Instances is each ailment's count of live instances as steps (expected counts in the averaged fight).
+	Instances [ailmentKinds][]result.Step
+	// Stacks is each stack ramp's count as steps; StackCaps when it reached its cap, 0 if it did not.
+	Stacks    [][]result.Step
+	StackCaps []float64
+	// Phases as the fight ran them; Added is pool the enemy recovered; PhaseReset is committed ailment
+	// damage phases ended before it was dealt.
+	Phases     []PhaseSpan
+	Added      float64
+	PhaseReset float64
+	drops      []dropRec
+	// Timed partitions [0, EndSeconds] into each timed state's on and off stretches.
+	Timed [][]Interval
+	adds  []addRec
+}
+
+// BandSpan is a time the enemy spent in one life band.
+type BandSpan struct {
+	StartSeconds, EndSeconds float64
+	Band                     Band
 }
 
 var ErrNoDamage = errors.New("the build deals no damage in the state Config asserts")
@@ -187,6 +257,9 @@ type engine struct {
 	rng    *rand.Rand
 	light  bool
 
+	// noPending skips committed damage: a run read only for its pool line.
+	noPending bool
+
 	tr    *Trace
 	index map[State]int
 	tg    []toggleRun
@@ -194,6 +267,16 @@ type engine struct {
 	pool  float64
 	dotOn bool
 	hand  int
+
+	band      Band
+	bandSince float64
+	stacks    []float64
+
+	phase       int
+	immuneUntil float64
+	timed       []timedRun
+
+	ail [ailmentKinds]ailmentRun
 }
 
 const eps = 1e-12
@@ -203,9 +286,18 @@ func Run(sc *Scenario, lookup Lookup, mode Mode, seed uint32) (*Trace, error) {
 	return run(sc, lookup, mode, seed, false)
 }
 
+// runPool plays a fight for its pool line only, without committed damage.
+func runPool(sc *Scenario, lookup Lookup, mode Mode, seed uint32) (*Trace, error) {
+	return runWith(sc, lookup, mode, seed, false, true)
+}
+
 func run(sc *Scenario, lookup Lookup, mode Mode, seed uint32, light bool) (*Trace, error) {
+	return runWith(sc, lookup, mode, seed, light, false)
+}
+
+func runWith(sc *Scenario, lookup Lookup, mode Mode, seed uint32, light, noPending bool) (*Trace, error) {
 	e := &engine{
-		sc: sc, lookup: lookup, mode: mode, light: light,
+		sc: sc, lookup: lookup, mode: mode, light: light, noPending: noPending,
 		tr:    &Trace{Mode: mode, Seed: seed, PoolDamage: sc.PoolDamage},
 		index: map[State]int{},
 		pool:  sc.PoolDamage,
@@ -256,30 +348,36 @@ func (m *moment) sum(f func(o *Outputs) float64) float64 {
 func (m *moment) first() *Outputs { return m.outs[0] }
 
 func (e *engine) moment() (*moment, error) {
-	var (
-		base      State
-		uncertain []int
-	)
+	// A dimension the averaged fight is unsure of: on with probability p.
+	type unsure struct {
+		p  float64
+		on func(State) State
+	}
 
-	ps := make([]float64, len(e.tg))
+	var uncertain []unsure
+
+	base := State(0).WithBand(e.band)
+	for k := range e.timed {
+		base = base.WithTimed(k, e.timed[k].active)
+	}
 
 	for i := range e.tg {
-		ps[i] = e.tg[i].pOn()
+		p := e.tg[i].pOn()
 
 		switch {
-		case ps[i] >= 1-1e-12:
+		case p >= 1-1e-12:
 			base = base.With(i, true)
-		case ps[i] > 1e-12:
-			uncertain = append(uncertain, i)
+		case p > 1e-12:
+			uncertain = append(uncertain, unsure{p, func(s State) State { return s.With(i, true) }})
 		}
 	}
 
 	if len(uncertain) > MaxUncertain {
-		sort.SliceStable(uncertain, func(a, b int) bool { return math.Abs(ps[uncertain[a]]-0.5) < math.Abs(ps[uncertain[b]]-0.5) })
+		sort.SliceStable(uncertain, func(a, b int) bool { return math.Abs(uncertain[a].p-0.5) < math.Abs(uncertain[b].p-0.5) })
 
-		for _, i := range uncertain[MaxUncertain:] {
-			if ps[i] >= 0.5 {
-				base = base.With(i, true)
+		for _, u := range uncertain[MaxUncertain:] {
+			if u.p >= 0.5 {
+				base = u.on(base)
 			}
 		}
 
@@ -290,17 +388,27 @@ func (e *engine) moment() (*moment, error) {
 		e.tr.Blended = true
 	}
 
+	// An expected stack count between two whole counts blends the two, linearly in the count.
+	for k, c := range e.stacks {
+		whole := math.Floor(c + 1e-9)
+		base = base.WithStack(k, int(whole))
+
+		if f := c - whole; f > 1e-9 {
+			uncertain = append(uncertain, unsure{f, func(s State) State { return s.WithStack(k, int(whole)+1) }})
+		}
+	}
+
 	m := &moment{}
 
 	for combo := range 1 << len(uncertain) {
 		s, w := base, 1.0
 
-		for k, i := range uncertain {
+		for k, u := range uncertain {
 			if combo&(1<<k) != 0 {
-				s = s.With(i, true)
-				w *= ps[i]
+				s = u.on(s)
+				w *= u.p
 			} else {
-				w *= 1 - ps[i]
+				w *= 1 - u.p
 			}
 		}
 
@@ -314,6 +422,26 @@ func (e *engine) moment() (*moment, error) {
 	}
 
 	return m, nil
+}
+
+// landed adds hits that landed to every stack ramp, up to its cap.
+func (e *engine) landed(n float64) {
+	for k := range e.stacks {
+		r := &e.sc.Stacks[k]
+		if e.sc.HoldMask.Stack(k) != 0 || e.stacks[k] >= float64(r.Cap) {
+			continue
+		}
+
+		e.stacks[k] = math.Min(float64(r.Cap), e.stacks[k]+n*r.PerLanded)
+
+		if !e.light {
+			e.tr.Stacks[k] = append(e.tr.Stacks[k], result.Step{TimeSeconds: e.t, Value: e.stacks[k]})
+		}
+
+		if e.stacks[k] >= float64(r.Cap) {
+			e.tr.StackCaps[k] = e.t
+		}
+	}
 }
 
 func (e *engine) chance(p float64) bool {
@@ -365,6 +493,36 @@ func (e *engine) press(i int, b *branch) *branch {
 }
 
 func (e *engine) start() {
+	if e.sc.Bands {
+		e.band = e.bandOf(e.pool)
+		if !e.bandsMove() {
+			e.band = e.sc.HoldValue.Band()
+		}
+	}
+
+	if len(e.sc.Phases) > 0 {
+		e.tr.Phases = []PhaseSpan{{Name: e.sc.Phases[0].Name}}
+	}
+
+	e.startTimed()
+
+	e.stacks = make([]float64, len(e.sc.Stacks))
+	e.tr.Stacks = make([][]result.Step, len(e.sc.Stacks))
+	e.tr.StackCaps = make([]float64, len(e.sc.Stacks))
+
+	for k, r := range e.sc.Stacks {
+		switch {
+		case e.sc.HoldMask.Stack(k) != 0:
+			e.stacks[k] = float64(e.sc.HoldValue.Stack(k))
+		case e.sc.Warm:
+			e.stacks[k] = float64(r.Config)
+		}
+
+		if !e.light {
+			e.tr.Stacks[k] = []result.Step{{TimeSeconds: 0, Value: e.stacks[k]}}
+		}
+	}
+
 	n := len(e.sc.Toggles)
 	e.tg = make([]toggleRun, n)
 	e.tr.Toggles = make([][]Interval, n)
@@ -606,6 +764,183 @@ func merge(br []branch, spec *Toggle) []branch {
 	return out
 }
 
+// steadyRate is the damage over time dealt per second now at the calc's steady rate.
+func (e *engine) steadyRate(m *moment) float64 {
+	if !e.dotOn {
+		return 0
+	}
+
+	return m.sum(func(o *Outputs) float64 { return o.SteadyDPS() })
+}
+
+func (e *engine) ailmentRate() float64 {
+	r := 0.0
+	for k := range e.ail {
+		r += e.ail[k].rate
+	}
+
+	return r
+}
+
+func (e *engine) pending() float64 {
+	p := 0.0
+	for k := range e.ail {
+		p += e.ail[k].pending
+	}
+
+	return p
+}
+
+// dotRate is the damage over time dealt per second now.
+func (e *engine) dotRate(m *moment) float64 {
+	return e.steadyRate(m) + e.ailmentRate()
+}
+
+// nextExpiry is when the next ailment instance ends.
+func (e *engine) nextExpiry() float64 {
+	next := math.Inf(1)
+	for k := range e.ail {
+		next = math.Min(next, e.ail[k].nextExpiry())
+	}
+
+	return next
+}
+
+// evalAilments drops instances over by now and sets each ailment's rate and pending damage.
+func (e *engine) evalAilments() {
+	for k := range e.ail {
+		a := &e.ail[k]
+		if len(a.live) == 0 && a.rate == 0 && a.pending == 0 {
+			continue
+		}
+
+		a.expire(e.t)
+		a.eval(e.t, !e.light && !e.noPending)
+
+		if e.light {
+			continue
+		}
+
+		n := 0.0
+		for _, in := range a.live {
+			n += in.w
+		}
+
+		steps := e.tr.Instances[k]
+		if len(steps) == 0 || math.Abs(steps[len(steps)-1].Value-n) > 1e-12 {
+			if len(steps) > 0 && steps[len(steps)-1].TimeSeconds == e.t {
+				steps[len(steps)-1].Value = n
+			} else {
+				e.tr.Instances[k] = append(steps, result.Step{TimeSeconds: e.t, Value: n})
+			}
+		}
+	}
+}
+
+// lethal notes the first moment the committed damage covers the pool.
+func (e *engine) lethal(at float64) {
+	if e.tr.LethalSeconds > 0 || e.light {
+		return
+	}
+
+	if p := e.pending(); p-e.pool >= -1e-9*math.Max(1, p) {
+		e.tr.LethalSeconds = math.Max(at, eps)
+	}
+}
+
+// apply adds the instances one landed hit of hand hi applies; w scales them in the averaged fight, where
+// both a non-crit's and a crit's instances are added at their expected counts.
+func (e *engine) apply(o *Outputs, hi int, crit bool, pos, w float64) {
+	if e.immune() {
+		return
+	}
+
+	for _, a := range o.Ailments {
+		ah := a.Hands[hi]
+		run := &e.ail[a.Kind]
+		run.maxActive = a.MaxActive
+		end := e.t + a.DurationSeconds
+
+		if e.mode == Expected {
+			h := &o.Hands[hi]
+			landed := w * h.HitsPerAction * h.HitChanceFraction
+			c := h.CritChanceFraction
+
+			run.add(instance{end: end, w: landed * (1 - c) * ah.PerHit, lo: ah.HitMin, hi: ah.HitMax})
+			run.add(instance{end: end, w: landed * c * ah.PerCrit, lo: ah.CritMin, hi: ah.CritMax})
+
+			continue
+		}
+
+		per, lo, hi := ah.PerHit, ah.HitMin, ah.HitMax
+		if crit {
+			per, lo, hi = ah.PerCrit, ah.CritMin, ah.CritMax
+		}
+
+		n := math.Floor(per)
+		if e.chance(per - n) {
+			n++
+		}
+
+		if n > 0 {
+			v := lo + (hi-lo)*pos
+			run.live = append(run.live, instance{end: end, w: n, lo: v, hi: v})
+		}
+	}
+}
+
+// bandOf is the life band at a pool, with the pool above maximum life being energy shield.
+func (e *engine) bandOf(pool float64) Band {
+	switch {
+	case pool <= e.sc.LowLifeFraction*e.sc.LifeDamage:
+		return BandLow
+	case pool >= e.sc.LifeDamage:
+		return BandFull
+	default:
+		return BandNormal
+	}
+}
+
+func (e *engine) bandsMove() bool { return e.sc.Bands && e.sc.HoldMask.Band() == 0 }
+
+// moveBand moves the life band on as the pool falls; a band once left is not entered again.
+func (e *engine) moveBand(to Band) {
+	if !e.bandsMove() || to.progress() <= e.band.progress() {
+		return
+	}
+
+	e.closeBand()
+	e.band = to
+}
+
+func (e *engine) closeBand() {
+	if !e.sc.Bands {
+		return
+	}
+
+	if e.t > e.bandSince+eps {
+		e.tr.Bands = append(e.tr.Bands, BandSpan{StartSeconds: e.bandSince, EndSeconds: e.t, Band: e.band})
+	}
+
+	e.bandSince = e.t
+}
+
+// nextBand is when damage over time at rate takes the pool into the next band, and that band.
+func (e *engine) nextBand(rate float64) (float64, Band) {
+	if !e.bandsMove() || rate <= 0 {
+		return math.Inf(1), e.band
+	}
+
+	switch e.band {
+	case BandFull:
+		return e.t + math.Max(0, e.pool-e.sc.LifeDamage)/rate, BandNormal
+	case BandNormal:
+		return e.t + math.Max(0, e.pool-e.sc.LowLifeFraction*e.sc.LifeDamage)/rate, BandLow
+	default:
+		return math.Inf(1), e.band
+	}
+}
+
 // advance moves the clock to t, dealing damage over time; it reports a death on the way.
 func (e *engine) advance(t float64, m *moment, delay bool) bool {
 	dt := t - e.t
@@ -613,83 +948,122 @@ func (e *engine) advance(t float64, m *moment, delay bool) bool {
 		return false
 	}
 
-	rate := 0.0
-	if e.dotOn {
-		rate = m.sum(func(o *Outputs) float64 { return o.RestDPS })
+	steady := e.steadyRate(m)
+	immune := e.immune()
+
+	if immune {
+		steady = 0
 	}
 
+	rate := steady + e.ailmentRate()
+	regen := e.sc.RegenPerSecond + e.timedRegen()
+	net := rate - regen
 	end := t
-	died := false
+	died, phased := false, false
 
-	if rate > 0 && e.pool-rate*dt <= 0 {
-		end = e.t + e.pool/rate
-		died = true
+	if floor := e.floor(); net > 0 && e.pool-net*dt <= floor {
+		end = e.t + (e.pool-floor)/net
+		died, phased = floor == 0, floor > 0
 	}
 
-	dmg := rate * (end - e.t)
+	span := end - e.t
+	dmg := rate * span
+	added := math.Max(0, math.Min(regen*span, e.sc.PoolDamage+e.guardLeft()-e.pool+dmg))
+	scale := 1.0
+
 	if died {
-		dmg = e.pool
+		scale = (e.pool + added) / dmg
+		dmg = e.pool + added
+	}
+
+	pend0 := e.pending()
+
+	// Steady damage alone moves the committed line: a crossing inside the segment is lethal, in the last phase.
+	if net := steady - regen; net > 0 && e.tr.LethalSeconds == 0 && !e.light && e.floor() == 0 {
+		if left := e.pool - pend0; left > 0 && left <= net*span {
+			e.tr.LethalSeconds = e.t + left/net
+		}
+	}
+
+	var ail [ailmentKinds]float64
+
+	ailTotal := 0.0
+
+	for k := range e.ail {
+		ail[k] = e.ail[k].rate * span * scale
+		ailTotal += ail[k]
 	}
 
 	if !e.light {
 		mix := make([]share, len(m.mix))
 		for i, s := range m.mix {
-			mix[i] = share{state: s.state, w: s.w}
-			if rate > 0 {
-				mix[i].dmg = dmg * s.w * m.outs[i].RestDPS / rate
+			st := 0.0
+			if steady > 0 && e.dotOn {
+				st = steady * span * scale * s.w * m.outs[i].SteadyDPS() / steady
 			}
+
+			mix[i] = share{state: s.state, w: s.w, dmg: st + ailTotal*s.w, steady: st}
 		}
 
-		e.tr.segments = append(e.tr.segments, segment{t0: e.t, t1: end, delay: delay, dotDamage: dmg, pool0: e.pool, mix: mix})
+		e.tr.segments = append(e.tr.segments, segment{
+			t0: e.t, t1: end, delay: delay, dotDamage: dmg, steady: dmg - ailTotal, ail: ail, pool0: e.pool,
+			pend0: pend0, pend1: math.Max(0, pend0-ailTotal), immune: immune, added: added, mix: mix,
+		})
 	}
 
 	e.gain(end - e.t)
-	e.pool -= dmg
+	e.pool += added - dmg
+	e.tr.Added += added
 	e.t = end
+
+	for k := range e.ail {
+		e.ail[k].pending = math.Max(0, e.ail[k].pending-ail[k])
+	}
+
+	e.spendGuard(dmg)
 
 	if died {
 		e.pool = 0
 	}
 
+	if phased {
+		e.pool = e.floor()
+		e.endPhase()
+	}
+
 	return died
 }
 
-func (e *engine) roll(h *Hand, crit bool) float64 {
-	ratio := 1.0
-	if blend := h.CritChanceFraction*h.CritDamage + (1-h.CritChanceFraction)*h.NonCritDamage; blend > 0 {
-		ratio = h.AverageHitDamage / blend
-	}
+// roll draws one landed hit's damage and, for its ailments, where its plain draws fell in its range.
+func (e *engine) roll(h *Hand, crit bool) (float64, float64) {
+	ratio := h.blendRatio()
 
 	if len(h.Types) == 0 {
 		switch {
 		case crit && h.CritDamage > 0:
-			return h.CritDamage * ratio
+			return h.CritDamage * ratio, 0.5
 		case !crit && h.NonCritDamage > 0:
-			return h.NonCritDamage * ratio
+			return h.NonCritDamage * ratio, 0.5
 		default:
-			return h.AverageHitDamage
+			return h.AverageHitDamage, 0.5
 		}
 	}
 
-	d := 0.0
+	var d, at, span float64
 
-	for _, ty := range h.Types {
-		avg := ty.HitAverageDamage
-		if crit {
-			avg = ty.CritAverageDamage
-		}
-
-		mid := (ty.MinDamage + ty.MaxDamage) / 2
-		if mid <= 0 {
-			d += avg
-
-			continue
-		}
-
-		d += avg * (ty.MinDamage + e.rng.Float64()*(ty.MaxDamage-ty.MinDamage)) / mid
+	for _, r := range h.rolls(crit) {
+		v, u := r.Sample(e.rng)
+		d += v
+		at += u * (r.Max() - r.Min())
+		span += r.Max() - r.Min()
 	}
 
-	return d * ratio
+	pos := 0.5
+	if span > 0 {
+		pos = at / span
+	}
+
+	return d * ratio, pos
 }
 
 // actionHands are the hands one action swings: every hand when they hit at once, else the next in turn.
@@ -754,15 +1128,19 @@ func (e *engine) swing(o *Outputs, hi int, hits []oneHit) []oneHit {
 		case !e.chance(h.HitChanceFraction):
 			hits = append(hits, oneHit{result.HitMiss, 0, hi})
 		case e.chance(h.CritChanceFraction):
-			hits = append(hits, oneHit{result.HitCrit, e.roll(h, true), hi})
+			d, pos := e.roll(h, true)
+			hits = append(hits, oneHit{result.HitCrit, d, hi})
 			e.tr.Hits++
+			e.apply(o, hi, true, pos, 1)
 
 			if e.chance(o.FlaskChargeOnCritFraction) {
 				e.gainCrit(1)
 			}
 		default:
-			hits = append(hits, oneHit{result.HitNormal, e.roll(h, false), hi})
+			d, pos := e.roll(h, false)
+			hits = append(hits, oneHit{result.HitNormal, d, hi})
 			e.tr.Hits++
+			e.apply(o, hi, false, pos, 1)
 		}
 	}
 
@@ -780,10 +1158,18 @@ func (e *engine) hit(m *moment, action int) bool {
 
 	var hits []oneHit
 
+	pend0 := e.pending()
+
 	if e.mode == Expected {
 		hits = []oneHit{{result.HitNormal, expected, hands[0]}}
 		e.tr.Hits++
 		e.gainCrit(m.sum(func(o *Outputs) float64 { return o.critCharges(turn) }))
+
+		for i, sh := range m.mix {
+			for _, hi := range m.outs[i].actionHands(turn) {
+				e.apply(m.outs[i], hi, false, 0.5, sh.w)
+			}
+		}
 	} else {
 		for _, hi := range hands {
 			hits = e.swing(o, hi, hits)
@@ -798,6 +1184,44 @@ func (e *engine) hit(m *moment, action int) bool {
 	dead := false
 	cull := m.sum(func(o *Outputs) float64 { return o.CullFraction })
 
+	immune := e.immune()
+	if immune {
+		expected = 0
+
+		for k := range hits {
+			hits[k].dmg = 0
+		}
+	}
+
+	if e.floor() > 0 {
+		cull = 0
+	}
+
+	e.evalAilments()
+	commit := e.pending() - pend0
+
+	switch {
+	case immune:
+	case e.mode == Expected:
+		e.landed(m.sum(func(o *Outputs) float64 {
+			n := 0.0
+			for _, hi := range o.actionHands(turn) {
+				n += o.Hands[hi].HitsPerAction * o.Hands[hi].HitChanceFraction
+			}
+
+			return n
+		}))
+	default:
+		n := 0
+		for _, h := range hits {
+			if h.kind != result.HitMiss {
+				n++
+			}
+		}
+
+		e.landed(float64(n))
+	}
+
 	for k, one := range hits {
 		if dead {
 			break
@@ -808,9 +1232,21 @@ func (e *engine) hit(m *moment, action int) bool {
 			exp = expected
 		}
 
+		if e.immune() {
+			one.dmg = 0
+		}
+
+		over := 0.0
 		e.pool -= one.dmg
-		if e.pool <= 0 {
-			e.tr.Overkill = -e.pool
+		e.spendGuard(one.dmg)
+
+		if floor := e.floor(); floor > 0 && e.pool <= floor {
+			over = floor - e.pool
+			e.pool = floor
+			e.endPhase()
+		} else if e.pool <= 0 {
+			over = -e.pool
+			e.tr.Overkill = over
 			e.pool = 0
 			dead = true
 		} else if cull > 0 && e.pool <= cull*e.sc.LifeDamage {
@@ -818,18 +1254,29 @@ func (e *engine) hit(m *moment, action int) bool {
 			e.tr.CullSeconds = e.t
 			e.pool = 0
 			dead = true
+		} else {
+			e.moveBand(e.bandOf(e.pool))
+		}
+
+		c := 0.0
+		if k == 0 {
+			c = commit
 		}
 
 		if !e.light {
 			mix := make([]share, len(m.mix))
 			for i, s := range m.mix {
-				mix[i] = share{state: s.state, w: s.w, dmg: one.dmg * s.w}
+				mix[i] = share{state: s.state, w: s.w, dmg: one.dmg * s.w, commit: c * s.w}
 				if e.mode == Expected && expected > 0 {
 					mix[i].dmg = one.dmg * s.w * m.outs[i].ExpectedTurnDamage(turn) / expected
 				}
 			}
 
-			e.tr.hits = append(e.tr.hits, hitRec{t: e.t, hand: one.hand, kind: one.kind, damage: one.dmg, expected: exp, pool: e.pool, action: action, mix: mix})
+			e.tr.hits = append(e.tr.hits, hitRec{t: e.t, hand: one.hand, kind: one.kind, damage: one.dmg, expected: exp, pool: e.pool, commit: c, overkill: over, pending: e.pending(), action: action, mix: mix})
+		}
+
+		if e.floor() == 0 {
+			e.lethal(e.t)
 		}
 	}
 
@@ -886,13 +1333,28 @@ func (e *engine) loop() error {
 			next = math.Min(next, nextHit)
 		}
 
+		bandAt, bandTo := e.nextBand(e.dotRate(m) - e.sc.RegenPerSecond - e.timedRegen())
+		next = math.Min(next, math.Min(bandAt, e.nextExpiry()))
+		next = math.Min(next, math.Min(e.nextTimed(), e.guardAt(e.dotRate(m))))
+
+		if e.immune() {
+			next = math.Min(next, e.immuneUntil)
+		}
+
 		if e.advance(next, m, inDelay) {
 			e.tr.Killed = true
 
 			break
 		}
 
-		e.t = next
+		// advance stops early where a phase ends; the clock is where it stopped.
+		if e.t >= bandAt-eps {
+			e.moveBand(bandTo)
+		}
+
+		e.settleTimed(m)
+
+		e.evalAilments()
 
 		if e.t >= e.sc.CapSeconds-eps {
 			break
@@ -951,6 +1413,14 @@ func (e *engine) finish(firstDot float64) {
 	tr.EndSeconds = e.t
 	tr.EndPool = e.pool
 
+	if tr.Killed {
+		tr.CommittedNeverDealt = e.pending()
+
+		if tr.LethalSeconds == 0 || tr.LethalSeconds > tr.EndSeconds {
+			tr.LethalSeconds = tr.EndSeconds
+		}
+	}
+
 	if !tr.Killed {
 		tr.EndSeconds = e.sc.CapSeconds
 		e.t = tr.EndSeconds
@@ -961,4 +1431,7 @@ func (e *engine) finish(firstDot float64) {
 	for i := range e.tg {
 		e.closeInterval(i)
 	}
+
+	e.closeBand()
+	e.closeTimed()
 }

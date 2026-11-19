@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/Vilsol/go-pob/data"
 	"github.com/Vilsol/go-pob/data/raw"
 	"github.com/Vilsol/go-pob/pob"
+	"github.com/Vilsol/go-pob/ttk/enemy/monstermods"
 	"github.com/Vilsol/go-pob/ttk/result"
 )
 
@@ -35,6 +37,63 @@ type Setup struct {
 	Samples      int
 	Columns      int
 	CapSeconds   float64
+	// Phases are the boss's, from its sheet entry (PhasesFromSheet) or the encounter; none is one phase.
+	Phases []Phase
+	// MonsterMods resolves the encounter's monster mods; without it they are not applied.
+	MonsterMods *monstermods.Tables
+}
+
+// monsterMods is what an encounter's monster mods do in a fight.
+type monsterMods struct {
+	pool              monstermods.Pool
+	timedLow, timedHi []Timed
+	ranged            []result.RangedInput
+	unread, skipped   []string
+}
+
+func readMonsterMods(st Setup, enemy *Enemy) (*monsterMods, error) {
+	ids := st.Encounter.MonsterMods
+	if st.MonsterMods == nil || len(ids) == 0 {
+		return &monsterMods{}, nil
+	}
+
+	n, err := st.MonsterMods.Numeric(ids)
+	if err != nil {
+		return nil, fmt.Errorf("monster mods: %w", err)
+	}
+
+	level := enemy.Level
+	if level == 0 {
+		level = st.Encounter.Enemy.AreaLevel
+	}
+
+	states, err := st.MonsterMods.TimedStates(ids, level)
+	if err != nil {
+		return nil, fmt.Errorf("monster mods: %w", err)
+	}
+
+	out := &monsterMods{pool: n.Pool}
+	for _, u := range n.Unread {
+		out.unread = append(out.unread, u.Mod+": "+u.Stat)
+	}
+
+	enemy.Mods = append(enemy.Mods, n.EnemyMods...)
+	enemy.ModsKey = strings.Join(ids, ",")
+
+	// The pool stats scale life after the encounter's own reading of it.
+	life := enemy.LifeDamage * (1 + n.Pool.LifeIncreasePercent/100)
+	out.timedLow, out.ranged, out.skipped = TimedFromMods(states, life, false)
+	out.timedHi, _, _ = TimedFromMods(states, life, true)
+
+	return out, nil
+}
+
+// apply scales an enemy's pool by the mods' pool stats; it returns the regeneration per second.
+func (m *monsterMods) apply(e *Enemy) float64 {
+	e.LifeDamage *= 1 + m.pool.LifeIncreasePercent/100
+	e.EnergyShieldDamage += e.LifeDamage * m.pool.LifeAsEnergyShieldPercent / 100
+
+	return e.LifeDamage * m.pool.LifeRegenPercentPerSecond / 100
 }
 
 // Prepare builds a request for one encounter of a build. It pays the Config state's calc.
@@ -64,6 +123,14 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		return nil, fmt.Errorf("the enemy has no life")
 	}
 
+	mm, err := readMonsterMods(st, &enemy)
+	if err != nil {
+		return nil, err
+	}
+
+	unscaled := enemy
+	regen := mm.apply(&enemy)
+
 	toggles, skipped := Toggles(b, base)
 	slots := make([]string, len(toggles))
 
@@ -84,9 +151,20 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		Warm:               st.Encounter.Start == result.StartWarm,
 		Toggles:            toggles,
 		LowLifeFraction:    data.LowPoolThreshold,
+		Bands:              true,
+		ConfigBand:         configBand(b),
+		Stacks:             stackRamps(b, base.Player.Output),
+		Phases:             st.Phases,
+		RegenPerSecond:     regen,
+		Timed:              mm.timedLow,
 	}
 
-	lookup := NewCalcLookup(misc, key, enemy, slots, st.Cache)
+	lookup := NewCalcLookup(misc, key, enemy, slots, st.Cache).OwnLifeBands().OwnStacks(sc.Stacks).OwnTimed(sc.Timed)
+
+	checks, err := checkAilments(&sc, lookup)
+	if err != nil {
+		return nil, err
+	}
 
 	cfg, err := lookup.Outputs(sc.ConfigState())
 	if err != nil {
@@ -125,7 +203,8 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		Seed:        st.Seed,
 		Samples:     st.Samples,
 		Columns:     st.Columns,
-		Owned:       owned(b, toggles, skipped),
+		Owned:       append(append(owned(b, toggles, skipped, sc.Stacks), ailmentsOwned(checks)...), modsOwned(mm, sc.Timed)...),
+		Ailments:    checks,
 		Assumed:     assumed(b),
 	}
 
@@ -143,8 +222,12 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		}
 	}
 
+	for _, r := range mm.ranged {
+		req.Ranged = append(req.Ranged, RangedInput{ID: r.ID, Label: r.Label, Unit: "value", Why: r.Why, Settle: "an in-game check of the monster mod", Cause: r.Cause, Low: r.LowValue, Nominal: r.NominalValue, High: r.HighValue})
+	}
+
 	req.ApplyRanged = func(values map[string]float64) (*Scenario, Lookup, error) {
-		e := enemy
+		e := unscaled
 		if v, ok := values["life"]; ok {
 			e.LifeDamage = v
 		}
@@ -153,11 +236,25 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 			e.EnergyShieldDamage = v
 		}
 
+		reg := mm.apply(&e)
 		s := req.Scenario
 		s.PoolDamage = e.LifeDamage + e.EnergyShieldDamage
 		s.LifeDamage = e.LifeDamage
+		s.RegenPerSecond = reg
+		s.Timed = append([]Timed(nil), s.Timed...)
 
-		return &s, NewCalcLookup(misc, key, e, slots, st.Cache), nil
+		for k := range s.Timed {
+			for _, r := range mm.ranged {
+				if v, ok := values[r.ID]; ok && r.ID == s.Timed[k].ID && v >= r.HighValue {
+					s.Timed[k] = mm.timedHi[k]
+				}
+			}
+		}
+
+		l := NewCalcLookup(misc, key, e, slots, st.Cache).OwnLifeBands().OwnStacks(s.Stacks).OwnTimed(s.Timed)
+		l.steady = lookup.steady
+
+		return &s, l, nil
 	}
 
 	return req, nil
@@ -217,9 +314,8 @@ var notSimulated = []struct {
 	id, label string
 	options   []string
 }{
-	{"life-bands", "Enemy on full life, low life and at the cull threshold", []string{"conditionEnemyFullLife", "conditionEnemyLowLife"}},
-	{"ailments", "Damaging ailment stacks", []string{"multiplierPoisonOnEnemy", "multiplierBleedsOnEnemy", "overrideBleedStackPotential"}},
-	{"stacks", "Wither, impale and rage stacks", []string{"multiplierWitheredStackCount", "multiplierImpalesOnEnemy", "multiplierRage"}},
+	{"ailments", "Damaging ailment stacks as mods count them", []string{"multiplierPoisonOnEnemy", "multiplierBleedsOnEnemy", "overrideBleedStackPotential"}},
+	{"stacks", "Wither and rage stacks", []string{"multiplierWitheredStackCount", "multiplierRage"}},
 	{"recently", "\"Recently\" conditions", []string{"conditionHitRecently", "conditionCritRecently", "conditionKilledRecently", "conditionUsedSkillRecently"}},
 	{"charges", "Charges", []string{"usePowerCharges", "useFrenzyCharges", "useEnduranceCharges"}},
 	{"stages", "Skill stages", nil},
@@ -248,7 +344,84 @@ func configInputs(b *pob.PathOfBuilding) map[string]string {
 	return out
 }
 
-func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped) []result.OwnedState {
+// ailmentsOwned lists each damaging ailment the build applies: run as instances, or kept at the calc's
+// steady rate when its instances do not reproduce the calc's figure.
+func ailmentsOwned(checks []AilmentCheck) []result.OwnedState {
+	out := make([]result.OwnedState, 0, len(checks))
+
+	for _, c := range checks {
+		st := result.OwnedState{ID: AilmentTrack(c.Kind), Label: c.Kind.String() + " instances", Simulated: c.Instanced, Track: AilmentTrack(c.Kind), ConfigValue: "the calc's steady stack count"}
+		if !c.Instanced {
+			st.Label = fmt.Sprintf("%s at the calc's steady rate: instances at their steady count deal %+.2f%% of it", c.Kind, c.GapFraction*100)
+			st.Track = ""
+		}
+
+		out = append(out, st)
+	}
+
+	return out
+}
+
+// TrackImpale is the impale ramp's track and cause.
+const TrackImpale = "stacks:impale"
+
+// stackRamps are the counts on the enemy the build's hits build: impales, one per landed hit up to the most
+// the calc allows; each keeps the calc's impale chance.
+func stackRamps(b *pob.PathOfBuilding, out map[string]float64) []StackRamp {
+	if out["ImpaleDPS"] <= 0 || out["ImpaleStacksMax"] <= 0 {
+		return nil
+	}
+
+	most := int(math.Ceil(out["ImpaleStacksMax"] - 1e-9))
+	cfg := most
+
+	if v, err := strconv.ParseFloat(configInputs(b)["multiplierImpalesOnEnemy"], 64); err == nil && v > 0 {
+		cfg = min(most, int(math.Ceil(v-1e-9)))
+	}
+
+	return []StackRamp{{ID: TrackImpale, Label: "Impale stacks", Option: "multiplierImpalesOnEnemy", Config: cfg, Cap: most, PerLanded: 1, Source: "Impale"}}
+}
+
+// modsOwned lists the encounter's monster mods the fight runs, and the ones it cannot.
+func modsOwned(mm *monsterMods, ts []Timed) []result.OwnedState {
+	out := make([]result.OwnedState, 0, len(ts)+len(mm.skipped)+len(mm.unread))
+
+	for _, tm := range ts {
+		out = append(out, result.OwnedState{ID: tm.ID, Label: tm.Label + " on its cycle", Simulated: true, ConfigValue: "not in Config", Track: tm.ID})
+	}
+
+	for _, s := range mm.skipped {
+		out = append(out, result.OwnedState{ID: "mod-skipped:" + s, Label: s, ConfigValue: "not in Config"})
+	}
+
+	for _, u := range mm.unread {
+		out = append(out, result.OwnedState{ID: "mod-unread:" + u, Label: u + ": nothing reads it yet", ConfigValue: "not in Config"})
+	}
+
+	return out
+}
+
+// configBand is the life band the build's Config asserts.
+func configBand(b *pob.PathOfBuilding) Band {
+	in := configInputs(b)
+
+	switch {
+	case in["conditionEnemyLowLife"] == "true":
+		return BandLow
+	case in["conditionEnemyFullLife"] == "true":
+		return BandFull
+	default:
+		return BandNormal
+	}
+}
+
+// lifeBandOptions are the Config options the owned life band replaces, with the track that shows each.
+var lifeBandOptions = []struct{ option, label, track string }{
+	{"conditionEnemyFullLife", "Enemy on full life", TrackFullLife},
+	{"conditionEnemyLowLife", "Enemy on low life", TrackLowLife},
+}
+
+func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []StackRamp) []result.OwnedState {
 	var out []result.OwnedState
 
 	for _, t := range toggles {
@@ -260,6 +433,24 @@ func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped) []result.
 	}
 
 	inputs := configInputs(b)
+
+	for _, r := range stacks {
+		v, ok := inputs[r.Option]
+		if !ok {
+			v = "default"
+		}
+
+		out = append(out, result.OwnedState{ID: r.ID, Label: r.Label, Simulated: true, ConfigOption: r.Option, ConfigValue: v, Track: r.ID})
+	}
+
+	for _, o := range lifeBandOptions {
+		v, ok := inputs[o.option]
+		if !ok {
+			v = "default"
+		}
+
+		out = append(out, result.OwnedState{ID: CauseBands + ":" + o.option, Label: o.label, Simulated: true, ConfigOption: o.option, ConfigValue: v, Track: o.track})
+	}
 
 	for _, n := range notSimulated {
 		if len(n.options) == 0 {
@@ -283,6 +474,10 @@ func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped) []result.
 
 func assumed(b *pob.PathOfBuilding) []result.AssumedState {
 	ownedOpts := map[string]bool{}
+	for _, o := range lifeBandOptions {
+		ownedOpts[o.option] = true
+	}
+
 	for _, n := range notSimulated {
 		for _, o := range n.options {
 			ownedOpts[o] = true

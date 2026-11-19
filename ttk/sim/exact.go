@@ -72,26 +72,31 @@ func (g grid) point(v float64) []float64 {
 	return out
 }
 
-// uniform is v uniform on [lo, hi], each cell holding the mass within half a cell of it.
-func (g grid) uniform(lo, hi float64) []float64 {
+// roll is r's damage times f, each cell holding the mass within half a cell of it.
+func (g grid) roll(r Roll, f float64) []float64 {
+	lo, hi := r.Min()*f, r.Max()*f
+
 	if hi-lo < g.delta*1e-9 {
-		return g.point((lo + hi) / 2)
+		return g.point(r.Mean() * f)
 	}
 
 	out := make([]float64, g.cells+1)
 	first := min(int(math.Max(0, math.Floor(lo/g.delta+0.5))), g.cells)
+	prev := 0.0
 
 	for i := first; i <= g.cells; i++ {
-		a := math.Max(lo, (float64(i)-0.5)*g.delta)
-		b := math.Min(hi, (float64(i)+0.5)*g.delta)
-
+		b := (float64(i) + 0.5) * g.delta
 		if i == g.cells {
 			b = hi
 		}
 
-		if b > a {
-			out[i] += (b - a) / (hi - lo)
+		c := r.CDF(math.Min(b, hi) / f)
+		if b >= hi {
+			c = 1
 		}
+
+		out[i] += c - prev
+		prev = c
 
 		if b >= hi {
 			break
@@ -211,10 +216,7 @@ type weighted = struct {
 
 // hitDist is one landed hit's damage, crit or not, as the sampled mode rolls it.
 func (g grid) hitDist(h *Hand, crit bool) []float64 {
-	ratio := 1.0
-	if blend := h.CritChanceFraction*h.CritDamage + (1-h.CritChanceFraction)*h.NonCritDamage; blend > 0 {
-		ratio = h.AverageHitDamage / blend
-	}
+	ratio := h.blendRatio()
 
 	if len(h.Types) == 0 {
 		switch {
@@ -229,20 +231,8 @@ func (g grid) hitDist(h *Hand, crit bool) []float64 {
 
 	var out []float64
 
-	for _, ty := range h.Types {
-		avg := ty.HitAverageDamage
-		if crit {
-			avg = ty.CritAverageDamage
-		}
-
-		mid := (ty.MinDamage + ty.MaxDamage) / 2
-
-		var d []float64
-		if mid <= 0 {
-			d = g.point(avg * ratio)
-		} else {
-			d = g.uniform(avg*ty.MinDamage/mid*ratio, avg*ty.MaxDamage/mid*ratio)
-		}
+	for _, r := range h.rolls(crit) {
+		d := g.roll(r, ratio)
 
 		if out == nil {
 			out = d
@@ -319,7 +309,7 @@ func (s *Session) exactTable(tr *Trace, damageScale float64, perfectHit bool) (r
 		return result.HitsToKill{}, false
 	}
 
-	if dotBy(tr, tr.EndSeconds) > exactDotShare*tr.PoolDamage || tr.Blended {
+	if dotBy(tr, tr.EndSeconds) > exactDotShare*tr.PoolDamage || tr.Blended || len(s.req.Scenario.Phases) > 1 || s.req.Scenario.RegenPerSecond > 0 {
 		return result.HitsToKill{}, false
 	}
 
@@ -414,6 +404,8 @@ func scaleHand(h Hand, f float64) Hand {
 	h.NonCritDamage *= f
 	h.CritDamage *= f
 	h.TotalDPS *= f
+	h.TotalCritMin *= f
+	h.TotalCritMax *= f
 	types := make([]TypeRoll, len(h.Types))
 
 	for i, t := range h.Types {
@@ -457,6 +449,20 @@ func (l *scaled) Outputs(st State) (*Outputs, error) {
 
 	c.HitDPS *= l.factor
 	c.RestDPS *= l.factor
+	c.Ailments = make([]Ailment, len(o.Ailments))
+
+	for i, a := range o.Ailments {
+		a.SteadyDPS *= l.factor
+		a.Hands = append([]AilmentHand(nil), a.Hands...)
+
+		for j := range a.Hands {
+			h := &a.Hands[j]
+			h.HitMin, h.HitMax, h.CritMin, h.CritMax = h.HitMin*l.factor, h.HitMax*l.factor, h.CritMin*l.factor, h.CritMax*l.factor
+		}
+
+		c.Ailments[i] = a
+	}
+
 	c.Rest = make([]Source, len(o.Rest))
 
 	for i, r := range o.Rest {

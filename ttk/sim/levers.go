@@ -39,6 +39,8 @@ func deadOf(tr *Trace) float64 {
 	return 0
 }
 
+func lethalOf(tr *Trace) float64 { return tr.LethalSeconds }
+
 func (s *Session) levers(tr *Trace) *result.Levers {
 	sc := &s.req.Scenario
 	lv := &result.Levers{}
@@ -68,6 +70,10 @@ func (s *Session) levers(tr *Trace) *result.Levers {
 		if tr.Culled > 0 {
 			lv.CullSeconds = tr.CullSeconds
 		}
+	}
+
+	for k, r := range sc.Stacks {
+		lv.StackCaps = append(lv.StackCaps, result.StackCap{Track: r.ID, CapSeconds: tr.StackCaps[k], MaxValue: float64(r.Cap)})
 	}
 
 	for i, t := range sc.Toggles {
@@ -230,10 +236,13 @@ func (s *Session) holdScenario(cause string) (*Scenario, bool) {
 		return &sc, true
 	}
 
-	for i, t := range sc.Toggles {
-		if t.ID == cause {
-			sc.HoldMask = sc.HoldMask.With(i, true)
-			sc.HoldValue = sc.HoldValue.With(i, true)
+	cfg := sc.ConfigState()
+
+	for _, d := range sc.dims() {
+		if d.cause == cause {
+			full := sc.HoldEverything()
+			sc.HoldMask = d.set(sc.HoldMask, d.get(full))
+			sc.HoldValue = d.set(sc.HoldValue, d.get(cfg))
 
 			return &sc, true
 		}
@@ -254,7 +263,7 @@ func (s *Session) Hold(cause string) (result.Hold, error) {
 		return result.Hold{}, err
 	}
 
-	h := result.Hold{Cause: cause, Killed: tr.Killed, DeadSeconds: deadOf(tr), LethalSeconds: deadOf(tr)}
+	h := result.Hold{Cause: cause, Killed: tr.Killed, DeadSeconds: deadOf(tr), LethalSeconds: lethalOf(tr)}
 	if tr.Killed && s.averaged.Killed {
 		h.SavedSeconds = s.averaged.EndSeconds - tr.EndSeconds
 	}
@@ -266,7 +275,7 @@ func (s *Session) Hold(cause string) (result.Hold, error) {
 func (s *Session) HoldAll() (*Trace, error) {
 	sc := s.req.Scenario
 	sc.ActionDelaySeconds = 0
-	sc.HoldMask = sc.ConfigState()
+	sc.HoldMask = sc.HoldEverything()
 	sc.HoldValue = sc.ConfigState()
 
 	return s.rerun(&sc, s.req.Lookup)
@@ -324,7 +333,7 @@ func (s *Session) rangedRun(values map[string]float64, ref result.FightRef) (res
 	ref.Run = s.req.Run
 	ref.Kind = result.FightAveraged
 
-	return result.RunSummary{Fight: ref, Killed: tr.Killed, DeadSeconds: deadOf(tr), LethalSeconds: deadOf(tr)}, rr, nil
+	return result.RunSummary{Fight: ref, Killed: tr.Killed, DeadSeconds: deadOf(tr), LethalSeconds: lethalOf(tr)}, rr, nil
 }
 
 func (s *Session) causeSeconds(rr *rangedRun, cause string) float64 {

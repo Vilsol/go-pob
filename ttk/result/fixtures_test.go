@@ -39,7 +39,9 @@ func decodeStrict(data []byte, v any) error {
 	return nil
 }
 
-// engineMade fixtures are real engine results on a committed build, recorded by the engine's own test.
+// The fixtures in testdata are frozen: the page's tests pin their exact contents, so they are validated and
+// round-tripped here but never re-recorded from the engine. engineMade ones were engine results when frozen; the
+// engine's current results live in testdata/engine, recorded and checked by the engine's own test.
 var engineMade = map[string]bool{"two-hit": true, "four-minute": true, "ranged": true, "not-killed": true}
 
 func generated() map[string]any {

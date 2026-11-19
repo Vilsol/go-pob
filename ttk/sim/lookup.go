@@ -15,21 +15,6 @@ import (
 	"github.com/Vilsol/go-pob/utils"
 )
 
-// State is the set of owned toggles that are on: bit i is Toggles[i].
-type State uint32
-
-// On reports whether toggle i is on.
-func (s State) On(i int) bool { return s&(1<<i) != 0 }
-
-// With returns s with toggle i set to on.
-func (s State) With(i int, on bool) State {
-	if on {
-		return s | 1<<i
-	}
-
-	return s &^ (1 << i)
-}
-
 // Lookup maps a state to the calc's outputs for it. Only states the timeline visits are calculated.
 type Lookup interface {
 	Outputs(s State) (*Outputs, error)
@@ -48,6 +33,9 @@ type Enemy struct {
 	FireResist, ColdResist, LightningResist, ChaosResist *float64
 	Armour, Evasion                                      *float64
 	DamageTakenMorePercent                               float64
+	// Mods are further enemy mods (monster mods); ModsKey names them in the cache key.
+	Mods    []mod.Mod
+	ModsKey string
 }
 
 // Key is the enemy's part of the state cache key.
@@ -60,8 +48,8 @@ func (e Enemy) Key() string {
 		return strconv.FormatFloat(*p, 'g', -1, 64)
 	}
 
-	return fmt.Sprintf("%s|%d|%g|%g|%s|%s|%s|%s|%s|%s|%g", e.Name, e.Level, e.LifeDamage, e.EnergyShieldDamage,
-		f(e.FireResist), f(e.ColdResist), f(e.LightningResist), f(e.ChaosResist), f(e.Armour), f(e.Evasion), e.DamageTakenMorePercent)
+	return fmt.Sprintf("%s|%d|%g|%g|%s|%s|%s|%s|%s|%s|%g|%s", e.Name, e.Level, e.LifeDamage, e.EnergyShieldDamage,
+		f(e.FireResist), f(e.ColdResist), f(e.LightningResist), f(e.ChaosResist), f(e.Armour), f(e.Evasion), e.DamageTakenMorePercent, e.ModsKey)
 }
 
 func (e Enemy) override() calculator.CalcOverride {
@@ -87,6 +75,8 @@ func (e Enemy) override() calculator.CalcOverride {
 	if e.DamageTakenMorePercent != 0 {
 		o.EnemyMods = []mod.Mod{mod.NewFloat("DamageTaken", mod.TypeMore, e.DamageTakenMorePercent).Source("Encounter")}
 	}
+
+	o.EnemyMods = append(o.EnemyMods, e.Mods...)
 
 	return o
 }
@@ -127,6 +117,14 @@ type CalcLookup struct {
 	build string
 	enemy Enemy
 	slots []string
+	// bands: the state's life band replaces Config's enemy life conditions.
+	bands bool
+	// steady ailments stay at the calc's rate instead of running as instances.
+	steady [ailmentKinds]bool
+	// stacks are asserted through their Config inputs; at 0 their rest source is dropped.
+	stacks []StackRamp
+	// timed add their enemy mods while on, their inactive ones while off.
+	timed []Timed
 	cache *Cache
 	calcs int
 }
@@ -144,8 +142,45 @@ func NewCalcLookup(misc *calculator.MiscCalculator, buildKey string, enemy Enemy
 
 func (l *CalcLookup) Calcs() int { return l.calcs }
 
+// KeepSteady leaves ailment k at the calc's steady rate in every state.
+func (l *CalcLookup) KeepSteady(k AilmentKind) *CalcLookup {
+	l.steady[k] = true
+
+	return l
+}
+
+func timedKey(ts []Timed) string {
+	k := ""
+	for _, t := range ts {
+		k += "/" + t.ID + ":" + t.Key
+	}
+
+	return k
+}
+
+// OwnTimed makes each state's timed enemy states add their enemy mods.
+func (l *CalcLookup) OwnTimed(ts []Timed) *CalcLookup {
+	l.timed = ts
+
+	return l
+}
+
+// OwnStacks makes each state's stack counts replace Config's.
+func (l *CalcLookup) OwnStacks(stacks []StackRamp) *CalcLookup {
+	l.stacks = stacks
+
+	return l
+}
+
+// OwnLifeBands makes each state's life band replace Config's enemy life conditions.
+func (l *CalcLookup) OwnLifeBands() *CalcLookup {
+	l.bands = true
+
+	return l
+}
+
 func (l *CalcLookup) key(s State) string {
-	return l.build + "#" + l.enemy.Key() + "#" + strconv.FormatUint(uint64(s), 2) + "/" + strconv.Itoa(len(l.slots))
+	return l.build + "#" + l.enemy.Key() + "#" + s.key() + "/" + strconv.Itoa(len(l.slots)) + "/" + strconv.FormatBool(l.bands) + fmt.Sprint(l.steady) + "/" + strconv.Itoa(len(l.stacks)) + timedKey(l.timed)
 }
 
 func (l *CalcLookup) Outputs(s State) (*Outputs, error) {
@@ -159,6 +194,10 @@ func (l *CalcLookup) Outputs(s State) (*Outputs, error) {
 		o = l.calc(k, s)
 	}
 
+	if o == nil {
+		return nil, fmt.Errorf("state %s: %w", s.key(), ErrNoDamage)
+	}
+
 	if o.ShowAverage {
 		return o, fmt.Errorf("%s: %w", o.Skill, ErrShowAverage)
 	}
@@ -167,6 +206,37 @@ func (l *CalcLookup) Outputs(s State) (*Outputs, error) {
 }
 
 func (l *CalcLookup) calc(k string, s State) *Outputs {
+	// No stack on the enemy: the calc at one stack, without the damage the stacks deal.
+	one, empty := s, false
+
+	for i, r := range l.stacks {
+		if s.Stack(i) == 0 && r.Source != "" {
+			one, empty = one.WithStack(i, 1), true
+		}
+	}
+
+	if empty {
+		o1, err := l.Outputs(one)
+		if o1 == nil || (err != nil && !errors.Is(err, ErrShowAverage)) {
+			return nil
+		}
+
+		out := *o1
+		out.Rest = append([]Source(nil), o1.Rest...)
+
+		for i, r := range l.stacks {
+			if s.Stack(i) == 0 && r.Source != "" {
+				out.dropRest(r.Source)
+			}
+		}
+
+		l.cache.mu.Lock()
+		l.cache.entries[k] = &out
+		l.cache.mu.Unlock()
+
+		return &out
+	}
+
 	ov := l.enemy.override()
 	if len(l.slots) > 0 {
 		ov.SlotActive = make(map[string]bool, len(l.slots))
@@ -175,7 +245,26 @@ func (l *CalcLookup) calc(k string, s State) *Outputs {
 		}
 	}
 
+	if l.bands {
+		ov.ConfigInputs = append(ov.ConfigInputs,
+			pob.Input{Name: "conditionEnemyFullLife", Boolean: utils.Ptr(s.Band() == BandFull)},
+			pob.Input{Name: "conditionEnemyLowLife", Boolean: utils.Ptr(s.Band() == BandLow)})
+	}
+
+	for i, r := range l.stacks {
+		ov.ConfigInputs = append(ov.ConfigInputs, pob.Input{Name: r.Option, Number: utils.Ptr(float64(s.Stack(i)))})
+	}
+
+	for k, tm := range l.timed {
+		if s.Timed(k) {
+			ov.EnemyMods = append(ov.EnemyMods, tm.Mods...)
+		} else {
+			ov.EnemyMods = append(ov.EnemyMods, tm.InactiveMods...)
+		}
+	}
+
 	out := Extract(l.misc.Calc(&ov))
+	out.keepSteady(l.steady)
 	l.calcs++
 
 	l.cache.mu.Lock()

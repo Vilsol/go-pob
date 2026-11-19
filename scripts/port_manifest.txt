@@ -760,3 +760,9 @@ ttk/api/unavailable.go              GO-NATIVE  the time-to-kill engine of a buil
 pob/encounters.go                   GO-NATIVE  reads and writes a config set's saved time-to-kill encounter input; PoB only carries the input through its ConfigTab load and save
 wasm/exposition/ttk.go              GO-NATIVE  crystalline binding surface for the time-to-kill page
 calculator/flask_figures.go         PORT       src/Classes/ItemsTab.lua,src/Modules/CalcPerform.lua
+ttk/sim/state.go                    GO-NATIVE  the owned values one time-to-kill state packs (toggles, the enemy's life band, stacks, timed enemy states); PoB has no time-to-kill calculation
+ttk/sim/roll.go                     GO-NATIVE  one damage type's roll on a time-to-kill hit, with the luck its average implies; PoB averages the roll
+ttk/sim/ailment.go                  GO-NATIVE  damaging ailments as instances on the time-to-kill timeline, from the calc's one-hit figures; PoB folds them into a steady rate
+ttk/sim/converge.go                 GO-NATIVE  the long-run rate of a held time-to-kill state, the convergence check against the calc's DPS; PoB has no time-to-kill calculation
+ttk/sim/phase.go                    GO-NATIVE  boss phases and immune windows on the time-to-kill timeline, from the hand-written boss sheet; PoB has no time-to-kill calculation
+ttk/sim/timed.go                    GO-NATIVE  monster mods' timed states (cycles, guards) on the time-to-kill timeline; PoB has no time-to-kill calculation

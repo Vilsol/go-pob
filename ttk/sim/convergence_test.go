@@ -13,83 +13,12 @@ import (
 	"github.com/Vilsol/go-pob/ttk/result"
 )
 
-// unlimitedPool stands for a target that never dies inside the cap.
-const unlimitedPool = 1e300
-
-// longRun holds state s for the whole fight against an unlimited pool and measures the timeline's
-// damage rate between its first hit and the last hit that completes a full cycle of hands.
-type rates struct {
-	hits, total float64
-	o           *Outputs
-}
-
-func longRun(sc Scenario, lookup Lookup, s State, seconds float64) (rates, error) {
-	sc.PoolDamage, sc.LifeDamage, sc.CapSeconds = unlimitedPool, unlimitedPool, seconds
-	sc.HoldMask, sc.HoldValue = sc.ConfigState(), s
-
-	tr, err := Run(&sc, lookup, Expected, 0)
-	if err != nil {
-		return rates{}, err
-	}
-
-	o, err := lookup.Outputs(s)
-	if err != nil {
-		return rates{}, err
-	}
-
-	if len(tr.hits) == 0 {
-		dot := 0.0
-		for _, sg := range tr.segments {
-			dot += sg.dotDamage
-		}
-
-		return rates{total: dot / tr.EndSeconds, o: o}, nil
-	}
-
-	cycle := len(o.Hands)
-	if o.SimultaneousHands {
-		cycle = 1
-	}
-
-	// Actions, not hit records: an action of simultaneous hands writes one record per hit.
-	var firsts []int
-
-	for i, h := range tr.hits {
-		if i == 0 || h.action != tr.hits[i-1].action {
-			firsts = append(firsts, i)
-		}
-	}
-
-	lastAction := (len(firsts) - 1) / cycle * cycle
-	last := len(tr.hits) - 1
-
-	if lastAction+1 < len(firsts) {
-		last = firsts[lastAction+1] - 1
-	}
-	t0, t1 := tr.hits[0].t, tr.hits[last].t
-
-	hits := 0.0
-	for _, h := range tr.hits[firsts[min(1, len(firsts)-1)] : last+1] {
-		hits += h.damage
-	}
-
-	dot := 0.0
-
-	for _, sg := range tr.segments {
-		lo, hi := math.Max(sg.t0, t0), math.Min(sg.t1, t1)
-		if hi > lo {
-			dot += sg.dotDamage * (hi - lo) / (sg.t1 - sg.t0)
-		}
-	}
-
-	return rates{hits: hits / (t1 - t0), total: (hits + dot) / (t1 - t0), o: o}, nil
-}
-
 type convergence struct {
 	build, skill, state string
 	calcHit, simHit     float64
 	calcAll, simAll     float64
 	err                 error
+	ailments            []AilmentCheck
 }
 
 func (c convergence) hitError() float64 {
@@ -112,6 +41,8 @@ func convergeBuild(t *testing.T, path string) []convergence {
 		return []convergence{{build: filepath.Base(path), err: err}}
 	}
 
+	checks := req.Ailments
+
 	sc := req.Scenario
 	states := []State{sc.ConfigState(), 0}
 
@@ -123,7 +54,8 @@ func convergeBuild(t *testing.T, path string) []convergence {
 
 	for _, s := range states {
 		r, err := longRun(sc, req.Lookup, s, 120)
-		c := convergence{build: filepath.Base(path), skill: req.Skill, state: fmt.Sprintf("%0*b", max(len(sc.Toggles), 1), s), err: err}
+		c := convergence{build: filepath.Base(path), skill: req.Skill, state: fmt.Sprintf("%0*b", max(len(sc.Toggles), 1), s), err: err, ailments: checks}
+		checks = nil
 
 		if err == nil {
 			c.calcHit, c.simHit, c.calcAll, c.simAll = r.o.HitDPS, r.hits, r.o.DPS(), r.total
@@ -196,6 +128,7 @@ func TestConvergenceCorpusCensus(t *testing.T) {
 	sort.Strings(files)
 
 	ok, bad, refused := 0, 0, 0
+	instanced, steady := map[AilmentKind]int{}, map[AilmentKind]int{}
 
 	for i, f := range files {
 		if i >= n {
@@ -203,6 +136,15 @@ func TestConvergenceCorpusCensus(t *testing.T) {
 		}
 
 		for _, c := range convergeBuild(t, f) {
+			for _, a := range c.ailments {
+				if a.Instanced {
+					instanced[a.Kind]++
+				} else {
+					steady[a.Kind]++
+					fmt.Printf("STEADY %s %s %+.3e\n", c.build, a.Kind, a.GapFraction)
+				}
+			}
+
 			switch {
 			case c.err != nil:
 				refused++
@@ -219,4 +161,8 @@ func TestConvergenceCorpusCensus(t *testing.T) {
 	}
 
 	fmt.Printf("convergence census: %d converge, %d diverge, %d refused\n", ok, bad, refused)
+
+	for k := range ailmentKinds {
+		fmt.Printf("ailment census: %s instanced on %d builds, at the steady rate on %d\n", k, instanced[k], steady[k])
+	}
 }

@@ -27,8 +27,53 @@ type Hand struct {
 	NonCritDamage    float64
 	CritDamage       float64
 	Types            []TypeRoll
+	// TotalCritMin and TotalCritMax are the calc's range of a crit summed over types; 0 when not reported.
+	TotalCritMin float64
+	TotalCritMax float64
 	// TotalDPS is the calc's hit DPS of this hand, for the convergence check.
 	TotalDPS float64
+}
+
+// rolls are one landed hit's damage types as rolls, crit or not. A crit's range is each type's range scaled
+// so the types sum to the calc's crit totals; without them, by the type's crit average over its average.
+func (h *Hand) rolls(crit bool) []Roll {
+	out := make([]Roll, 0, len(h.Types))
+
+	var lo, hi float64
+
+	for _, t := range h.Types {
+		lo += t.MinDamage
+		hi += t.MaxDamage
+	}
+
+	for _, t := range h.Types {
+		if !crit {
+			out = append(out, NewRoll(t.MinDamage, t.MaxDamage, t.HitAverageDamage))
+
+			continue
+		}
+
+		switch {
+		case h.TotalCritMax > 0 && lo > 0 && hi > 0:
+			out = append(out, NewRoll(t.MinDamage*h.TotalCritMin/lo, t.MaxDamage*h.TotalCritMax/hi, t.CritAverageDamage))
+		case t.HitAverageDamage > 0:
+			k := t.CritAverageDamage / t.HitAverageDamage
+			out = append(out, NewRoll(t.MinDamage*k, t.MaxDamage*k, t.CritAverageDamage))
+		default:
+			out = append(out, NewRoll(t.CritAverageDamage, t.CritAverageDamage, t.CritAverageDamage))
+		}
+	}
+
+	return out
+}
+
+// blendRatio rescales rolled hits to the calc's average hit when its parts do not sum to it.
+func (h *Hand) blendRatio() float64 {
+	if blend := h.CritChanceFraction*h.CritDamage + (1-h.CritChanceFraction)*h.NonCritDamage; blend > 0 {
+		return h.AverageHitDamage / blend
+	}
+
+	return 1
 }
 
 // ExpectedActionDamage is one action's expected hit damage.
@@ -63,6 +108,27 @@ type Outputs struct {
 	FlaskChargeOnCritFraction float64
 	// ShowAverage marks a skill whose calc reports damage per use, not a rate; the timeline refuses it.
 	ShowAverage bool
+	// Ailments the timeline runs as instances; their steady figures are inside RestDPS.
+	Ailments []Ailment
+	// ImpaleStacksMax is the most impales the calc lets the enemy carry.
+	ImpaleStacksMax float64
+}
+
+// dropRest removes a rest source, as when no stack it needs is on the enemy yet.
+func (o *Outputs) dropRest(name string) {
+	keep := o.Rest[:0:0]
+
+	for _, r := range o.Rest {
+		if r.Name == name {
+			o.RestDPS = math.Max(0, o.RestDPS-r.DPS)
+
+			continue
+		}
+
+		keep = append(keep, r)
+	}
+
+	o.Rest = keep
 }
 
 // DPS is the calc's rate without cull: what the timeline's long-run rate must equal.
@@ -89,6 +155,8 @@ func hand(out map[string]float64, quantity float64) Hand {
 		HitChanceFraction:  out["HitChance"] / 100,
 		CritChanceFraction: out["CritChance"] / 100,
 		AverageHitDamage:   out["AverageHit"],
+		TotalCritMin:       out["TotalCritMin"],
+		TotalCritMax:       out["TotalCritMax"],
 		TotalDPS:           out["TotalDPS"],
 	}
 	if speed > 0 {
@@ -136,10 +204,13 @@ func Extract(env *calculator.Environment) Outputs {
 
 	quantity := or1(out["QuantityMultiplier"])
 
+	var tables []map[string]float64
+
 	for _, t := range []calculator.OutTable{calculator.OutTableMainHand, calculator.OutTableOffHand} {
 		if ht := p.OutputTable[t]; ht != nil && ht["TotalDPS"] > 0 {
 			if h := hand(ht, quantity); h.ActionSeconds > 0 {
 				o.Hands = append(o.Hands, h)
+				tables = append(tables, ht)
 			}
 		}
 	}
@@ -157,6 +228,7 @@ func Extract(env *calculator.Environment) Outputs {
 	if len(o.Hands) == 0 && o.HitDPS > 0 {
 		if h := hand(out, quantity); h.ActionSeconds > 0 {
 			o.Hands = append(o.Hands, h)
+			tables = append(tables, out)
 		}
 	}
 
@@ -165,10 +237,20 @@ func Extract(env *calculator.Environment) Outputs {
 	o.RestDPS = math.Max(0, pre-o.HitDPS)
 
 	if o.RestDPS > 0 {
+		readAilments(&o, out, tables)
+
 		dot := math.Min(out["TotalDotDPS"], o.RestDPS)
 		impale := math.Min(out["ImpaleDPS"], o.RestDPS-dot)
+		left := dot
 
-		for _, s := range []Source{{"Damage over time", dot}, {"Impale", impale}, {"Other", o.RestDPS - dot - impale}} {
+		for i := range o.Ailments {
+			a := &o.Ailments[i]
+			a.SteadyDPS = math.Min(a.SteadyDPS, left)
+			left -= a.SteadyDPS
+			o.Rest = append(o.Rest, Source{Name: a.Kind.String(), DPS: a.SteadyDPS})
+		}
+
+		for _, s := range []Source{{"Damage over time", left}, {"Impale", impale}, {"Other", o.RestDPS - dot - impale}} {
 			if s.DPS > o.RestDPS*1e-12 {
 				o.Rest = append(o.Rest, s)
 			}
@@ -176,6 +258,9 @@ func Extract(env *calculator.Environment) Outputs {
 	}
 
 	o.FlaskChargeOnCritFraction = math.Min(100, env.ModDB.Sum(mod.TypeBase, nil, "FlaskChargeOnCritChance")) / 100
+	if out["ImpaleDPS"] > 0 {
+		o.ImpaleStacksMax = out["ImpaleStacksMax"]
+	}
 
 	return o
 }

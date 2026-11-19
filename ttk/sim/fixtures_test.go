@@ -12,13 +12,17 @@ import (
 	"github.com/Vilsol/go-pob/utils"
 )
 
-// TTK_FIXTURES_RECORD=1 rewrites the result package's engine-made fixtures from a committed build.
+// TTK_FIXTURES_RECORD=1 rewrites the engine's results under the result package's testdata/engine from committed
+// builds. The fixtures directly in testdata are frozen copies the page's tests pin; this test never writes them.
 const recordEnv = "TTK_FIXTURES_RECORD"
 
-const fixtureBuild = "10.xml"
+const (
+	fixtureBuild = "10.xml"
+	bossBuild    = "1.xml"
+)
 
 func fixturePath(name string) string {
-	return filepath.Join("..", "result", "testdata", name+".json")
+	return filepath.Join("..", "result", "testdata", "engine", name+".json")
 }
 
 // fixtureEnemy evades often enough for the sampled fights to miss.
@@ -32,7 +36,13 @@ func fixtureEnemy(life float64) Enemy {
 func fixtureRun(t *testing.T, name string, setup Setup) *result.Result {
 	t.Helper()
 
-	b := loadBuild(t, committedBuild(fixtureBuild))
+	return fixtureRunOn(t, fixtureBuild, name, setup)
+}
+
+func fixtureRunOn(t *testing.T, build, name string, setup Setup) *result.Result {
+	t.Helper()
+
+	b := loadBuild(t, committedBuild(build))
 	setup.Run, setup.Mode, setup.Seed = name, result.ModeFull, 1
 
 	req, err := Prepare(b, setup)
@@ -93,6 +103,16 @@ func engineFixtures(t *testing.T) map[string]*result.Result {
 
 	out["not-killed"] = fixtureRun(t, "not-killed", Setup{Encounter: boss("Custom enemy beyond the cap"), Enemy: fixtureEnemy(rate * 2000)})
 
+	// No stock boss's sheet entry has phases yet, so this boss carries its own: half the pool, then 4 s immune.
+	// A poison build, so the fight is lethal before it is dead.
+	out["boss"] = fixtureRunOn(t, bossBuild, "boss", Setup{
+		Encounter: boss("Custom boss with two phases"), Enemy: fixtureEnemy(1.5e7), Samples: 60,
+		Phases: []Phase{
+			{Name: "Phase 1", PoolFraction: 0.5, ImmuneSeconds: 4, Source: "the fixture's own phases"},
+			{Name: "Phase 2", PoolFraction: 0.5, Source: "the fixture's own phases"},
+		},
+	})
+
 	return out
 }
 
@@ -125,7 +145,7 @@ func TestEngineFixtures(t *testing.T) {
 		}
 	}
 
-	for _, name := range []string{"two-hit", "four-minute", "ranged", "not-killed"} {
+	for _, name := range []string{"two-hit", "four-minute", "ranged", "not-killed", "boss"} {
 		data, err := os.ReadFile(fixturePath(name))
 		if err != nil {
 			t.Fatal(err)
@@ -139,7 +159,8 @@ func TestEngineFixtures(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 
-		if r.Fingerprint.Engine != EngineVersion || len(r.Rotation) != 1 || r.Rotation[0].Skill != "Frost Blades" {
+		skill := map[bool]string{false: "Frost Blades", true: "Poisonous Concoction"}[name == "boss"]
+		if r.Fingerprint.Engine != EngineVersion || len(r.Rotation) != 1 || r.Rotation[0].Skill != skill {
 			t.Errorf("%s is not an engine result on the committed build: %+v %+v", name, r.Fingerprint, r.Rotation)
 		}
 

@@ -40,8 +40,58 @@ const (
 	CauseWhole    = "whole-hits"
 	CauseDelays   = "delays"
 	CauseSeveral  = "several"
+	CauseAilments = "ailments"
+	CauseImmune   = "immune"
+	CauseRecovery = "recovery"
 	CauseLuck     = "luck"
 )
+
+// Tracks of the enemy's life band, boss phases and immune windows.
+const (
+	TrackFullLife = "enemy:full-life"
+	TrackLowLife  = "enemy:low-life"
+	TrackPhase    = "enemy:phase"
+	TrackImmune   = "enemy:immune"
+)
+
+// phaseEdges are a fight's boss phases as buckets: each from its start to the end of its immune window.
+func phaseEdges(tr *Trace) ([]float64, []string) {
+	edges, labels := []float64{0}, []string(nil)
+
+	for i, p := range tr.Phases {
+		end := math.Min(p.ImmuneEndSeconds, tr.EndSeconds)
+		if i == len(tr.Phases)-1 || p.EndSeconds == 0 {
+			end = tr.EndSeconds
+		}
+
+		if end <= edges[len(edges)-1] && i > 0 {
+			continue
+		}
+
+		edges, labels = append(edges, end), append(labels, p.Name)
+
+		if end >= tr.EndSeconds {
+			break
+		}
+	}
+
+	edges[len(edges)-1] = tr.EndSeconds
+
+	return edges, labels
+}
+
+// immuneSpans are the fight's immune windows.
+func immuneSpans(tr *Trace) []result.Span {
+	var out []result.Span
+
+	for _, p := range tr.Phases {
+		if p.EndSeconds > 0 && p.ImmuneEndSeconds > p.EndSeconds {
+			out = append(out, result.Span{StartSeconds: p.EndSeconds, EndSeconds: math.Min(p.ImmuneEndSeconds, tr.EndSeconds), Reason: result.ReasonImmune})
+		}
+	}
+
+	return out
+}
 
 // splitBudget is the cause split's budget: states in order of deficit until this share is covered or this many calcs spent.
 const (
@@ -54,6 +104,7 @@ const (
 // builder turns traces into result fights; it shares the result's state table across fights.
 type builder struct {
 	sc       *Scenario
+	dims     []dim
 	lookup   Lookup
 	ref      Reference
 	states   []State
@@ -66,7 +117,7 @@ type builder struct {
 }
 
 func newBuilder(sc *Scenario, lookup Lookup, ref Reference, columns int, skill string) *builder {
-	return &builder{sc: sc, lookup: lookup, ref: ref, index: map[State]int{}, columns: columns, rawLimit: 200, skill: skill}
+	return &builder{sc: sc, dims: sc.dims(), lookup: lookup, ref: ref, index: map[State]int{}, columns: columns, rawLimit: 200, skill: skill}
 }
 
 func (b *builder) stateIndex(s State, o *Outputs) int {
@@ -95,15 +146,10 @@ func (b *builder) visited() []result.VisitedState {
 	out := make([]result.VisitedState, len(b.states))
 
 	for i, s := range b.states {
-		sig := make([]result.OwnedValue, 0, len(b.sc.Toggles))
+		sig := make([]result.OwnedValue, 0, len(b.dims))
 
-		for t := range b.sc.Toggles {
-			v := 0.0
-			if s.On(t) {
-				v = 1
-			}
-
-			sig = append(sig, result.OwnedValue{Owned: b.sc.Toggles[t].ID, Value: v})
+		for _, d := range b.dims {
+			sig = append(sig, result.OwnedValue{Owned: d.cause, Value: float64(d.get(s))})
 		}
 
 		o := b.outputs[i]
@@ -137,12 +183,12 @@ func bucketsOf(edges []float64) []result.Bucket {
 	return out
 }
 
-// differs lists the toggles that are off where Config has them on.
+// differs lists the owned values that differ from Config's.
 func (b *builder) differs(s State) []int {
 	var out []int
 
-	for i := range b.sc.Toggles {
-		if !s.On(i) {
+	for i, d := range b.dims {
+		if d.get(s) != d.config {
 			out = append(out, i)
 		}
 	}
@@ -168,7 +214,8 @@ func (r *rowAcc) add(label string, term result.Term, seconds float64, bucket []f
 func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis, edges []float64) result.Account {
 	points := tr.Points()
 	nb := len(edges) - 1
-	cells := tr.cells(a, c, edges)
+	lethal := basis == result.BasisLethal
+	cells := tr.cells(a, c, edges, lethal)
 	r := b.ref.RotationDPS
 
 	acc := result.Account{
@@ -197,6 +244,7 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 	luckB := make([]float64, nb)
 	overkillB := make([]float64, nb)
 	culledB := make([]float64, nb)
+	addedB := make([]float64, nb)
 
 	for s := range perState {
 		perState[s].bucket = make([]cell, nb)
@@ -215,7 +263,11 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 			p.overkill += x.overkill
 			p.culled += x.culled
 			p.luck += x.luck
-			removedB[k] += x.dmg + x.delayDmg - x.overkill + x.culled
+			p.ail += x.ail
+			p.immuneTau += x.immuneTau
+			p.added += x.added
+			addedB[k] += x.added
+			removedB[k] += x.dmg + x.delayDmg - x.overkill + x.culled - x.added
 			luckB[k] += x.luck
 			overkillB[k] += x.overkill
 			culledB[k] += x.culled
@@ -223,21 +275,40 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 	}
 
 	for s, p := range perState {
-		if p.tau+p.delayTau == 0 && p.dmg+p.delayDmg == 0 {
+		if p.tau+p.delayTau+p.immuneTau == 0 && p.dmg+p.delayDmg == 0 {
 			continue
 		}
 
 		acc.States = append(acc.States, result.StateUse{
 			State:          gi[s],
-			Seconds:        p.tau + p.delayTau,
+			Seconds:        p.tau + p.delayTau + p.immuneTau,
 			Damage:         p.dmg + p.delayDmg,
 			ExpectedDamage: p.exp + p.delayDmg,
 		})
 		acc.OverkillDamage += p.overkill
 		acc.CulledDamage += p.culled
+		acc.AddedDamage += p.added
 	}
 
 	sort.Slice(acc.States, func(i, j int) bool { return acc.States[i].State < acc.States[j].State })
+
+	// On committed damage the pool is spent at lethal; what was committed past it is that moment's overkill.
+	if lethal {
+		committed := 0.0
+		for _, su := range acc.States {
+			committed += su.Damage
+		}
+
+		acc.EndPoolDamage, acc.CulledDamage = 0, 0
+		if tr.Killed && tr.Culled > 0 && tr.EndSeconds <= c+eps {
+			acc.CulledDamage = tr.Culled
+		}
+
+		acc.OverkillDamage = math.Max(0, committed-acc.StartPoolDamage-acc.AddedDamage+acc.CulledDamage)
+		overkillB[nb-1] += acc.OverkillDamage
+		culledB[nb-1] += acc.CulledDamage
+		removedB[nb-1] += acc.CulledDamage - acc.OverkillDamage
+	}
 
 	removed := acc.StartPoolDamage - acc.EndPoolDamage
 	scaled := func(rate float64) []float64 {
@@ -290,8 +361,15 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 		row(CauseRotation, result.GroupYours, "Skills share action time").add("Only the main skill acts on this timeline", result.TermRotation, shareSec, shareB, "")
 	}
 
-	for _, t := range b.sc.Toggles {
-		row(t.ID, result.GroupYours, t.Label+" downtime")
+	for _, d := range b.dims {
+		switch {
+		case d.stack >= 0:
+			row(d.cause, d.group, d.label+" build up")
+		case d.timed >= 0:
+			row(d.cause, d.group, d.label+" active")
+		case d.cause != CauseBands:
+			row(d.cause, d.group, d.label+" downtime")
+		}
 	}
 
 	bands := row(CauseBands, result.GroupYours, "Enemy life bands")
@@ -308,6 +386,7 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 
 	bands.add("Culled", result.TermCulled, -acc.CulledDamage/r, culledSec, "")
 
+	ailments := row(CauseAilments, result.GroupYours, "Ailments build up")
 	whole := row(CauseWhole, result.GroupYours, "Whole hits")
 	okB := make([]float64, nb)
 
@@ -316,6 +395,16 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 	}
 
 	whole.add("Overkill and the first action's wind-up", result.TermOverkill, acc.OverkillDamage/r, okB, "")
+
+	immune := row(CauseImmune, result.GroupEncounter, "Immune and guarded windows")
+	recovery := row(CauseRecovery, result.GroupEncounter, "Enemy recovery and guard")
+	recB := make([]float64, nb)
+
+	for k := range nb {
+		recB[k] = addedB[k] / r
+	}
+
+	recovery.add("Pool the enemy recovered or a guard added", result.TermAdded, acc.AddedDamage/r, recB, "")
 
 	delays := row(CauseDelays, result.GroupSettings, "Delays you set")
 	several := row(CauseSeveral, result.GroupNotSplit, "Several causes at once")
@@ -335,23 +424,39 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 
 	var multis []multi
 
-	toggleDef := make([]float64, len(b.sc.Toggles))
-	toggleB := make([][]float64, len(b.sc.Toggles))
+	toggleDef := make([]float64, len(b.dims))
+	toggleB := make([][]float64, len(b.dims))
 
 	for i := range toggleB {
 		toggleB[i] = make([]float64, nb)
 	}
 
+	ailB := make([]float64, nb)
+	ailSec := 0.0
+	immB := make([]float64, nb)
+	immSec := 0.0
+
 	for s, p := range perState {
 		db := make([]float64, nb)
 		def := 0.0
+		steadyAil := 0.0
+
+		for _, a := range tr.Outputs[s].Ailments {
+			steadyAil += a.SteadyDPS
+		}
 
 		for k := range nb {
 			x := p.bucket[k]
 			dd := x.delayTau - x.delayDmg/r
 			delayB[k] += dd
 			delaySec += dd
-			db[k] = x.tau - x.exp/r
+			immB[k] += x.immuneTau
+			immSec += x.immuneTau
+			// Instanced ailments short of the calc's steady figure: they are building up.
+			ad := (x.tau*steadyAil - x.ail) / r
+			ailB[k] += ad
+			ailSec += ad
+			db[k] = x.tau - x.exp/r - ad
 			def += db[k]
 		}
 
@@ -374,6 +479,16 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 	}
 
 	whole.add("Damage that has not started yet", result.TermDeficit, wholeSec, wholeB, "")
+	immune.add("The enemy could not be damaged", result.TermDeficit, immSec, immB, TrackImmune)
+
+	for _, sp := range immuneSpans(tr) {
+		if lo, hi := math.Max(sp.StartSeconds, a), math.Min(sp.EndSeconds, c); hi > lo {
+			immune.row.Spans = append(immune.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi, Reason: sp.Reason})
+		}
+	}
+
+	immune.row.Repeats = len(immune.row.Spans)
+	ailments.add("Instances short of the calc's steady count", result.TermDeficit, ailSec, ailB, "")
 	delays.add("Waiting out the action delay", result.TermDeficit, delaySec, delayB, "")
 
 	sort.Slice(multis, func(i, j int) bool { return math.Abs(multis[i].deficit) > math.Abs(multis[j].deficit) })
@@ -405,7 +520,7 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 		sum, abs := 0.0, 0.0
 
 		for j, ti := range m.diffs {
-			o, err := b.lookup.Outputs(tr.States[m.s].With(ti, true))
+			o, err := b.lookup.Outputs(b.dims[ti].set(tr.States[m.s], b.dims[ti].config))
 			ratio := math.NaN()
 
 			if err == nil && base > 0 {
@@ -418,7 +533,7 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 
 			sum += logs[j]
 			abs += math.Abs(logs[j])
-			split.Shares = append(split.Shares, result.Share{Cause: b.sc.Toggles[ti].ID, RestoredRatio: ratio})
+			split.Shares = append(split.Shares, result.Share{Cause: b.dims[ti].cause, RestoredRatio: ratio})
 		}
 
 		covered += math.Abs(m.deficit)
@@ -461,9 +576,68 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 
 	several.add("Deficit no one cause could take", result.TermDeficit, severalSec, severalB, "")
 
-	for i, t := range b.sc.Toggles {
-		rr := rows[t.ID]
-		rr.add(t.Label+" off", result.TermDeficit, toggleDef[i], toggleB[i], t.ID)
+	for i, d := range b.dims {
+		rr := rows[d.cause]
+
+		if d.cause == CauseBands {
+			rr.add("On full or low life where Config asserts otherwise", result.TermDeficit, toggleDef[i], toggleB[i], d.track)
+
+			for _, sp := range tr.Bands {
+				lo, hi := math.Max(sp.StartSeconds, a), math.Min(sp.EndSeconds, c)
+				if int(sp.Band) == d.config || hi <= lo {
+					continue
+				}
+
+				rr.row.Spans = append(rr.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi})
+			}
+
+			rr.row.Repeats = len(rr.row.Spans)
+
+			continue
+		}
+
+		if d.stack >= 0 {
+			rr.add(d.label+" below Config's count", result.TermDeficit, toggleDef[i], toggleB[i], d.track)
+
+			steps := tr.Stacks[d.stack]
+			for j, st := range steps {
+				end := tr.EndSeconds
+				if j+1 < len(steps) {
+					end = steps[j+1].TimeSeconds
+				}
+
+				lo, hi := math.Max(st.TimeSeconds, a), math.Min(end, c)
+				if st.Value >= float64(d.config)-1e-9 || hi <= lo {
+					continue
+				}
+
+				if n := len(rr.row.Spans); n > 0 && rr.row.Spans[n-1].EndSeconds >= lo-eps {
+					rr.row.Spans[n-1].EndSeconds = hi
+				} else {
+					rr.row.Spans = append(rr.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi, Reason: result.ReasonNotBuilt})
+				}
+			}
+
+			rr.row.Repeats = len(rr.row.Spans)
+
+			continue
+		}
+
+		if d.timed >= 0 {
+			rr.add(d.label+" while it holds", result.TermDeficit, toggleDef[i], toggleB[i], d.track)
+
+			for _, iv := range tr.Timed[d.timed] {
+				if lo, hi := math.Max(iv.StartSeconds, a), math.Min(iv.EndSeconds, c); iv.OnFraction > 0 && hi > lo {
+					rr.row.Spans = append(rr.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi})
+				}
+			}
+
+			rr.row.Repeats = len(rr.row.Spans)
+
+			continue
+		}
+
+		rr.add(d.label+" off", result.TermDeficit, toggleDef[i], toggleB[i], d.track)
 
 		for _, iv := range tr.Toggles[i] {
 			lo, hi := math.Max(iv.StartSeconds, a), math.Min(iv.EndSeconds, c)
@@ -511,7 +685,27 @@ func finite(v float64) float64 {
 // ledger is damage by source over the fight's buckets.
 func (b *builder) ledger(tr *Trace, edges []float64) result.Ledger {
 	nb := len(edges) - 1
-	l := result.Ledger{PoolDamage: tr.PoolDamage, EndPoolDamage: tr.EndPool, CulledDamage: tr.Culled, OverkillDamage: tr.Overkill}
+	l := result.Ledger{PoolDamage: tr.PoolDamage, EndPoolDamage: tr.EndPool, CulledDamage: tr.Culled}
+
+	for _, h := range tr.hits {
+		if h.t > edges[0] || (edges[0] == 0 && h.t == 0) {
+			if h.t <= edges[nb] {
+				l.OverkillDamage += h.overkill
+			}
+		}
+	}
+
+	for _, s := range tr.segments {
+		if lo, hi := math.Max(s.t0, edges[0]), math.Min(s.t1, edges[nb]); hi > lo && s.t1 > s.t0 {
+			l.AddedDamage += s.added * (hi - lo) / (s.t1 - s.t0)
+		}
+	}
+
+	for _, ad := range tr.adds {
+		if ad.t > edges[0] && ad.t <= edges[nb] {
+			l.AddedDamage += ad.amount
+		}
+	}
 	idx := map[string]int{}
 
 	src := func(name string) *result.LedgerSource {
@@ -543,13 +737,28 @@ func (b *builder) ledger(tr *Trace, edges []float64) result.Ledger {
 
 			for _, sh := range s.mix {
 				o := tr.Outputs[sh.state]
+				steady := o.SteadyDPS()
 
 				for _, r := range o.Rest {
+					if o.instances(r.Name) || steady <= 0 {
+						continue
+					}
+
 					ls := src(r.Name)
-					v := sh.dmg * frac * r.DPS / o.RestDPS
+					v := sh.steady * frac * r.DPS / steady
 					ls.BucketDamage[k] += v
 					ls.Damage += v
 				}
+			}
+
+			for a, d := range s.ail {
+				if d == 0 {
+					continue
+				}
+
+				ls := src(AilmentKind(a).String())
+				ls.BucketDamage[k] += d * frac
+				ls.Damage += d * frac
 			}
 		}
 	}
@@ -572,6 +781,18 @@ func (b *builder) ledger(tr *Trace, edges []float64) result.Ledger {
 func (b *builder) fight(tr *Trace, kind result.FightKind) result.Fight {
 	gi := b.global(tr)
 	edges := quarters(tr.EndSeconds)
+	buckets := bucketsOf(edges)
+
+	if len(tr.Phases) > 1 {
+		var labels []string
+
+		edges, labels = phaseEdges(tr)
+		buckets = make([]result.Bucket, len(labels))
+
+		for i := range buckets {
+			buckets[i] = result.Bucket{StartSeconds: edges[i], EndSeconds: edges[i+1], Label: labels[i]}
+		}
+	}
 
 	f := result.Fight{
 		Kind:          kind,
@@ -581,7 +802,7 @@ func (b *builder) fight(tr *Trace, kind result.FightKind) result.Fight {
 		EndPoolDamage: tr.EndPool,
 		Actions:       tr.Actions,
 		Hits:          tr.Hits,
-		Buckets:       bucketsOf(edges),
+		Buckets:       buckets,
 	}
 
 	if kind == result.FightSampled {
@@ -590,9 +811,9 @@ func (b *builder) fight(tr *Trace, kind result.FightKind) result.Fight {
 
 	if tr.Killed {
 		f.DeadSeconds = tr.EndSeconds
-		// Nothing this engine version simulates commits damage ahead of dealing it, so lethal is dead.
-		f.LethalSeconds = tr.EndSeconds
 	}
+
+	f.LethalSeconds = tr.LethalSeconds
 
 	f.Dead = b.account(tr, gi, 0, tr.EndSeconds, result.BasisDead, edges)
 
@@ -602,7 +823,21 @@ func (b *builder) fight(tr *Trace, kind result.FightKind) result.Fight {
 	}
 
 	f.Ledgers = []result.Ledger{b.ledger(tr, edges)}
+	f.Ledgers[0].CommittedNeverDealtDamage = tr.CommittedNeverDealt
 	f.Enemy = result.EnemySide{CulledDamage: tr.Culled}
+
+	guard := 0.0
+	for _, ad := range tr.adds {
+		guard += ad.amount
+	}
+
+	if rec := tr.Added - guard; rec > 0 {
+		f.Enemy.Added = append(f.Enemy.Added, result.PoolFlow{Source: "Recovery", Damage: rec})
+	}
+
+	if guard > 0 {
+		f.Enemy.Added = append(f.Enemy.Added, result.PoolFlow{Source: "Guard", Damage: guard})
+	}
 	f.Annotations = b.annotations(tr)
 	f.Tracks = b.tracks(tr)
 	f.Overview = b.window(tr, gi, 0, tr.EndSeconds, b.columns, false)
@@ -614,10 +849,43 @@ func (b *builder) annotations(tr *Trace) []result.Annotation {
 	var out []result.Annotation
 
 	if b.sc.LowLifeFraction > 0 && b.sc.LifeDamage > 0 {
+		src := "the enemy's life band, drawn only: Config still asserts it"
+		if b.sc.Bands {
+			src = "the enemy's life band: below it the calc runs with the enemy on low life"
+		}
+
 		out = append(out, result.Annotation{
 			Kind: result.AnnotationLowLife, Label: "Low life", StartSeconds: 0, EndSeconds: tr.EndSeconds,
-			LevelFraction: b.sc.LowLifeFraction * b.sc.LifeDamage / tr.PoolDamage, Source: "the enemy's life band, drawn only: Config still asserts it",
+			LevelFraction: b.sc.LowLifeFraction * b.sc.LifeDamage / tr.PoolDamage, Source: src,
 		})
+	}
+
+	for k, tm := range b.sc.Timed {
+		for _, iv := range tr.Timed[k] {
+			if iv.OnFraction > 0 && tm.PeriodSeconds+tm.ReturnSeconds > 0 {
+				out = append(out, result.Annotation{Kind: result.AnnotationModCycle, Label: tm.Label, StartSeconds: iv.StartSeconds, EndSeconds: iv.EndSeconds, Source: tm.Source})
+			}
+		}
+	}
+
+	for i, p := range tr.Phases {
+		src := ""
+		if i < len(b.sc.Phases) {
+			src = b.sc.Phases[i].Source
+		}
+
+		end := p.EndSeconds
+		if end == 0 || i == len(tr.Phases)-1 {
+			end = tr.EndSeconds
+		}
+
+		if p.StartSeconds < tr.EndSeconds {
+			out = append(out, result.Annotation{Kind: result.AnnotationPhase, Label: p.Name, StartSeconds: p.StartSeconds, EndSeconds: math.Min(end, tr.EndSeconds), Source: src})
+		}
+
+		if p.EndSeconds > 0 && p.ImmuneEndSeconds > p.EndSeconds && p.EndSeconds < tr.EndSeconds {
+			out = append(out, result.Annotation{Kind: result.AnnotationImmune, Label: p.Name + ": immune", StartSeconds: p.EndSeconds, EndSeconds: math.Min(p.ImmuneEndSeconds, tr.EndSeconds), Source: src})
+		}
 	}
 
 	if len(tr.Outputs) > 0 {
@@ -657,8 +925,159 @@ func (b *builder) tracks(tr *Trace) []result.Track {
 		})
 	}
 
+	for k, tm := range b.sc.Timed {
+		on := 0.0
+		for _, iv := range tr.Timed[k] {
+			on += iv.OnFraction * (iv.EndSeconds - iv.StartSeconds)
+		}
+
+		up := on / math.Max(tr.EndSeconds, eps)
+		out = append(out, result.Track{ID: tm.ID, Group: result.TrackEnemy, Kind: result.TrackIntervals, Label: tm.Label, Owned: tm.ID, UptimeFraction: math.Min(1, up), Constant: up >= 1-1e-12 || up <= 1e-12})
+	}
+
+	if len(tr.Phases) > 0 {
+		imm := 0.0
+		for _, sp := range immuneSpans(tr) {
+			imm += sp.EndSeconds - sp.StartSeconds
+		}
+
+		out = append(out,
+			result.Track{ID: TrackPhase, Group: result.TrackEnemy, Kind: result.TrackIntervals, Label: "Boss phase", Owned: CauseImmune, UptimeFraction: 1, Constant: len(tr.Phases) <= 1},
+			result.Track{ID: TrackImmune, Group: result.TrackEnemy, Kind: result.TrackIntervals, Label: "Immune", Owned: CauseImmune, UptimeFraction: math.Min(1, imm/math.Max(tr.EndSeconds, eps)), Constant: imm == 0})
+	}
+
+	for k, r := range b.sc.Stacks {
+		most := 0.0
+		for _, st := range tr.Stacks[k] {
+			most = math.Max(most, st.Value)
+		}
+
+		out = append(out, result.Track{ID: r.ID, Group: result.TrackStacks, Kind: result.TrackSteps, Label: r.Label, Owned: r.ID, MaxValue: most, Constant: len(tr.Stacks[k]) <= 1})
+	}
+
+	for k, steps := range tr.Instances {
+		if len(steps) == 0 {
+			continue
+		}
+
+		most, chance := 0.0, false
+		for _, st := range steps {
+			most = math.Max(most, st.Value)
+			chance = chance || st.Value != math.Trunc(st.Value)
+		}
+
+		id := AilmentTrack(AilmentKind(k))
+		out = append(out, result.Track{
+			ID: id, Group: result.TrackStacks, Kind: result.TrackSteps, Label: AilmentKind(k).String() + " instances", Owned: id,
+			ChanceDriven: chance, MaxValue: most,
+		})
+	}
+
+	if b.sc.Bands {
+		for _, bt := range bandTracks {
+			on := 0.0
+			for _, sp := range tr.Bands {
+				if sp.Band == bt.band {
+					on += sp.EndSeconds - sp.StartSeconds
+				}
+			}
+
+			up := on / math.Max(tr.EndSeconds, eps)
+			out = append(out, result.Track{
+				ID: bt.id, Group: result.TrackEnemy, Kind: result.TrackIntervals, Label: bt.label, Owned: CauseBands,
+				Constant: up >= 1-1e-12 || up <= 1e-12, UptimeFraction: math.Min(1, up),
+			})
+		}
+	}
+
 	return out
 }
+
+// intervalWindow reduces intervals to columns of [a, c]: the share of each column they cover.
+func intervalWindow(id string, ivs []result.Interval, a, c float64, n int, colSeconds float64, raw int) result.TrackWindow {
+	tw := result.TrackWindow{Track: id, CoverageFraction: make([]float64, n)}
+
+	var in []result.Interval
+
+	for _, iv := range ivs {
+		lo, hi := math.Max(iv.StartSeconds, a), math.Min(iv.EndSeconds, c)
+		if hi <= lo {
+			continue
+		}
+
+		iv.StartSeconds, iv.EndSeconds = lo, hi
+		in = append(in, iv)
+
+		if colSeconds <= 0 {
+			continue
+		}
+
+		for k := min(max(int((lo-a)/colSeconds), 0), n-1); k < n; k++ {
+			x0 := a + float64(k)*colSeconds
+			if x0 >= hi {
+				break
+			}
+
+			if ov := math.Min(hi, x0+colSeconds) - math.Max(lo, x0); ov > 0 {
+				tw.CoverageFraction[k] = math.Min(1, tw.CoverageFraction[k]+iv.ProbabilityFraction*ov/colSeconds)
+			}
+		}
+	}
+
+	tw.ElementCount = len(in)
+	if len(in) <= raw {
+		tw.Intervals = in
+	}
+
+	return tw
+}
+
+// stepWindow reduces a step series to columns of [a, c]: each column's lowest and highest value.
+func stepWindow(id string, steps []result.Step, a, c float64, n int, colSeconds float64, raw int) result.TrackWindow {
+	tw := result.TrackWindow{Track: id, MinValue: make([]float64, n), MaxValue: make([]float64, n)}
+	at := func(t float64) float64 {
+		i := sort.Search(len(steps), func(i int) bool { return steps[i].TimeSeconds > t })
+		if i == 0 {
+			return 0
+		}
+
+		return steps[i-1].Value
+	}
+
+	for k := range n {
+		x0 := a + float64(k)*colSeconds
+		v := at(x0)
+		tw.MinValue[k], tw.MaxValue[k] = v, v
+	}
+
+	var in []result.Step
+
+	for _, st := range steps {
+		if st.TimeSeconds < a || st.TimeSeconds > c {
+			continue
+		}
+
+		in = append(in, st)
+
+		if colSeconds > 0 {
+			k := min(max(int((st.TimeSeconds-a)/colSeconds), 0), n-1)
+			tw.MinValue[k] = math.Min(tw.MinValue[k], st.Value)
+			tw.MaxValue[k] = math.Max(tw.MaxValue[k], st.Value)
+		}
+	}
+
+	tw.ElementCount = len(in)
+	if len(in) <= raw {
+		tw.Steps = in
+	}
+
+	return tw
+}
+
+var bandTracks = []struct {
+	id, label string
+	band      Band
+}{{TrackFullLife, "Enemy on full life", BandFull}, {TrackLowLife, "Enemy on low life", BandLow}}
 
 // window reduces [a, c] of a trace to columns; account adds the window's account and ledger.
 func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account bool) result.Window {
@@ -692,8 +1111,14 @@ func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account
 		}
 	}
 
-	w.CommittedMinDamage = append([]float64(nil), w.PoolMinDamage...)
-	w.CommittedMaxDamage = append([]float64(nil), w.PoolMaxDamage...)
+	w.CommittedMinDamage = make([]float64, n)
+	w.CommittedMaxDamage = make([]float64, n)
+
+	for k := range n {
+		x0 := a + float64(k)*w.ColumnSeconds
+		w.CommittedMaxDamage[k] = committedAt(points, x0)
+		w.CommittedMinDamage[k] = math.Min(committedAt(points, x0+w.ColumnSeconds), w.CommittedMaxDamage[k])
+	}
 
 	// Dominant state: the state with the most time in each column.
 	best := make([]float64, n)
@@ -820,6 +1245,80 @@ func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account
 		w.Tracks = append(w.Tracks, tw)
 	}
 
+	for k, tm := range b.sc.Timed {
+		ivs := make([]result.Interval, 0, len(tr.Timed[k]))
+		for _, iv := range tr.Timed[k] {
+			if iv.OnFraction > 0 {
+				ivs = append(ivs, result.Interval{StartSeconds: iv.StartSeconds, EndSeconds: iv.EndSeconds, ProbabilityFraction: 1, Label: tm.Label})
+			}
+		}
+
+		w.Tracks = append(w.Tracks, intervalWindow(tm.ID, ivs, a, c, n, w.ColumnSeconds, w.RawLimit))
+	}
+
+	if len(tr.Phases) > 0 {
+		phases := make([]result.Interval, 0, len(tr.Phases))
+
+		for i, p := range tr.Phases {
+			end := p.ImmuneEndSeconds
+			if i == len(tr.Phases)-1 || p.EndSeconds == 0 {
+				end = tr.EndSeconds
+			}
+
+			phases = append(phases, result.Interval{StartSeconds: p.StartSeconds, EndSeconds: end, ProbabilityFraction: 1, Label: p.Name})
+		}
+
+		spans := immuneSpans(tr)
+		immune := make([]result.Interval, 0, len(spans))
+
+		for _, sp := range spans {
+			immune = append(immune, result.Interval{StartSeconds: sp.StartSeconds, EndSeconds: sp.EndSeconds, ProbabilityFraction: 1, Label: "Immune", Reason: result.ReasonImmune})
+		}
+
+		w.Tracks = append(w.Tracks, intervalWindow(TrackPhase, phases, a, c, n, w.ColumnSeconds, w.RawLimit), intervalWindow(TrackImmune, immune, a, c, n, w.ColumnSeconds, w.RawLimit))
+	}
+
+	for k, r := range b.sc.Stacks {
+		w.Tracks = append(w.Tracks, stepWindow(r.ID, tr.Stacks[k], a, c, n, w.ColumnSeconds, w.RawLimit))
+	}
+
+	for k, steps := range tr.Instances {
+		if len(steps) > 0 {
+			w.Tracks = append(w.Tracks, stepWindow(AilmentTrack(AilmentKind(k)), steps, a, c, n, w.ColumnSeconds, w.RawLimit))
+		}
+	}
+
+	if b.sc.Bands {
+		for _, bt := range bandTracks {
+			tw := result.TrackWindow{Track: bt.id, CoverageFraction: make([]float64, n)}
+
+			var ivs []result.Interval
+
+			for _, sp := range tr.Bands {
+				lo, hi := math.Max(sp.StartSeconds, a), math.Min(sp.EndSeconds, c)
+				if sp.Band != bt.band || hi <= lo {
+					continue
+				}
+
+				ivs = append(ivs, result.Interval{StartSeconds: lo, EndSeconds: hi, ProbabilityFraction: 1, Label: bt.label})
+
+				for k := col(lo); k <= col(hi) && k < n; k++ {
+					x0 := a + float64(k)*w.ColumnSeconds
+					if ov := math.Min(hi, x0+w.ColumnSeconds) - math.Max(lo, x0); ov > 0 && w.ColumnSeconds > 0 {
+						tw.CoverageFraction[k] = math.Min(1, tw.CoverageFraction[k]+ov/w.ColumnSeconds)
+					}
+				}
+			}
+
+			tw.ElementCount = len(ivs)
+			if len(ivs) <= w.RawLimit {
+				tw.Intervals = ivs
+			}
+
+			w.Tracks = append(w.Tracks, tw)
+		}
+	}
+
 	if account {
 		edges := []float64{a, c}
 		acc := b.account(tr, gi, a, c, result.BasisWindow, edges)
@@ -837,7 +1336,7 @@ func (b *builder) windowLedger(tr *Trace, a, c float64) result.Ledger {
 	l.EndPoolDamage = poolAt(points, c)
 
 	if !(tr.Killed && tr.EndSeconds > a && tr.EndSeconds <= c) {
-		l.OverkillDamage, l.CulledDamage = 0, 0
+		l.CulledDamage = 0
 	}
 
 	return l

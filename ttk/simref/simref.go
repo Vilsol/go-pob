@@ -5,6 +5,7 @@ package simref
 import (
 	"math"
 	"math/rand/v2"
+	"sort"
 )
 
 // Roll is one damage type of a hit: its non-crit range and the calc's two averages.
@@ -21,6 +22,26 @@ type Hand struct {
 	AverageHit    float64
 	NonCrit, Crit float64
 	Rolls         []Roll
+	// CritMin and CritMax are a crit's range over all types; 0 when unknown.
+	CritMin, CritMax float64
+	Ailments         []Ailment
+}
+
+// Ailment is a damaging ailment a landed hit applies: so many per non-crit and per crit, each dealing
+// between its low and high figure per second as the hit rolled low or high.
+type Ailment struct {
+	Kind                             int
+	Duration                         float64
+	PerHit, PerCrit                  float64
+	HitMin, HitMax, CritMin, CritMax float64
+	// Strongest is how many of the strongest deal damage at once; 0 is every one.
+	Strongest int
+}
+
+type live struct {
+	kind, strongest int
+	ends, count     float64
+	lo, hi          float64
 }
 
 // State is what the skill does while the flasks are as given.
@@ -42,12 +63,56 @@ type Flask struct {
 	AlwaysOn                                       bool
 }
 
-// Fight is one encounter. State maps the flasks that are up to what the skill does.
+// Life bands as Now carries them.
+const (
+	Normal = iota
+	FullLife
+	LowLife
+)
+
+// Now is what the skill's state depends on at one moment.
+type Now struct {
+	Up   []bool
+	Band int
+	// Stacks are the counts on the enemy; the expected run's may be fractional.
+	Stacks []float64
+	// Timed says which timed enemy states are on.
+	Timed []bool
+}
+
+// Timed is an enemy state on a cycle (on from every multiple of Period for Active seconds), or a guard of
+// Guard pool that returns Return seconds after it breaks. Regen is pool recovered per second while on.
+type Timed struct {
+	Period, Active float64
+	Guard, Return  float64
+	Regen          float64
+}
+
+// Ramp is a count on the enemy each landed hit adds to, up to Cap; a warm start begins at Warm.
+type Ramp struct {
+	Cap, Warm, PerLanded float64
+}
+
+// Fight is one encounter. State maps the moment to what the skill does.
 type Fight struct {
 	Pool, Life, Cap, Delay, Reaction float64
 	Warm                             bool
 	Flasks                           []Flask
-	State                            func(up []bool) State
+	// Bands: the enemy is on full life until its life is first hit and on low life at LowLife of it.
+	Bands   bool
+	LowLife float64
+	Ramps   []Ramp
+	// Phases split the pool by Share; after each but the last the enemy is immune for Immune seconds.
+	Phases []Phase
+	// Regen is pool the enemy recovers per second, never past Pool.
+	Regen float64
+	Timed []Timed
+	State func(now Now) State
+}
+
+// Phase is one stretch of a boss fight.
+type Phase struct {
+	Share, Immune float64
 }
 
 // Outcome is when the fight ended.
@@ -75,6 +140,22 @@ type sim struct {
 	dotOn   bool
 	turn    int
 	actions int
+	band    int
+	hurt    bool
+	live    []live
+	stacks  []float64
+	clock   float64
+	// landedLast is the hits the last action landed.
+	landedLast float64
+	phase      int
+	immuneTill float64
+	on         []bool
+	guardLeft  []float64
+	backAt     []float64
+	// The ailments' rate changes only when an instance starts or ends.
+	dot     float64
+	dirty   bool
+	nextEnd float64
 }
 
 // Expected steps the fight with every hit at its expected damage and every press spending its expected charges.
@@ -103,13 +184,103 @@ func (s *sim) use(fl *flask, now float64) {
 	fl.waiting = false
 }
 
-func (s *sim) up() []bool {
+func (s *sim) now() Now {
 	out := make([]bool, len(s.flasks))
 	for i := range s.flasks {
 		out[i] = s.flasks[i].up
 	}
 
-	return out
+	return Now{Up: out, Band: s.band, Stacks: append([]float64(nil), s.stacks...), Timed: append([]bool(nil), s.on...)}
+}
+
+// tickTimed switches cycles at now and brings broken guards back.
+func (s *sim) tickTimed(now float64) {
+	for i, tm := range s.f.Timed {
+		switch {
+		case tm.Guard > 0:
+			if !s.on[i] && now >= s.backAt[i] {
+				s.on[i], s.guardLeft[i] = true, tm.Guard
+				s.pool += tm.Guard
+			}
+		case tm.Period > 0:
+			s.on[i] = math.Mod(now+1e-9, tm.Period) < tm.Active
+		}
+	}
+}
+
+// guard takes damage the enemy took from its guards.
+func (s *sim) guard(d, now float64) {
+	for i, tm := range s.f.Timed {
+		if tm.Guard > 0 && s.on[i] {
+			s.guardLeft[i] -= d
+			if s.guardLeft[i] <= 0 {
+				s.on[i], s.backAt[i] = false, now+tm.Return
+			}
+		}
+	}
+}
+
+func (s *sim) regen() float64 {
+	r := s.f.Regen
+	for i, tm := range s.f.Timed {
+		if s.on[i] {
+			r += tm.Regen
+		}
+	}
+
+	return r
+}
+
+// floor is the pool the current phase stops at.
+func (s *sim) floor() float64 {
+	if s.phase >= len(s.f.Phases)-1 {
+		return 0
+	}
+
+	share := 0.0
+	for i := 0; i <= s.phase; i++ {
+		share += s.f.Phases[i].Share
+	}
+
+	return s.f.Pool * (1 - share)
+}
+
+// phaseOver checks whether the pool reached the phase's end at now: the boss turns immune and its ailments end.
+func (s *sim) phaseOver(now float64) {
+	if fl := s.floor(); fl > 0 && s.pool <= fl {
+		s.pool = fl
+		s.immuneTill = now + s.f.Phases[s.phase].Immune
+		s.phase++
+		s.live = nil
+		s.dirty = true
+	}
+}
+
+// build adds landed hits to every ramp.
+func (s *sim) build(landed float64) {
+	for i, r := range s.f.Ramps {
+		s.stacks[i] = math.Min(r.Cap, s.stacks[i]+landed*r.PerLanded)
+	}
+}
+
+// lifeBand follows the pool down: full until life is first lost, low from the threshold on.
+func (s *sim) lifeBand() {
+	if !s.f.Bands {
+		return
+	}
+
+	if s.pool < s.f.Life {
+		s.hurt = true
+	}
+
+	switch {
+	case s.pool <= s.f.LowLife*s.f.Life:
+		s.band = LowLife
+	case s.hurt:
+		s.band = Normal
+	default:
+		s.band = FullLife
+	}
 }
 
 func (s *sim) flaskTick(now float64) {
@@ -141,7 +312,7 @@ func (s *sim) critCharges(n float64) {
 	}
 }
 
-func (s *sim) hitDamage(h *Hand, crit bool) float64 {
+func (s *sim) hitDamage(h *Hand, crit bool) (float64, float64) {
 	scale := 1.0
 	if blend := h.CritChance*h.Crit + (1-h.CritChance)*h.NonCrit; blend > 0 {
 		scale = h.AverageHit / blend
@@ -149,35 +320,227 @@ func (s *sim) hitDamage(h *Hand, crit bool) float64 {
 
 	if len(h.Rolls) == 0 {
 		if crit && h.Crit > 0 {
-			return h.Crit * scale
+			return h.Crit * scale, 0.5
 		}
 
 		if !crit && h.NonCrit > 0 {
-			return h.NonCrit * scale
+			return h.NonCrit * scale, 0.5
 		}
 
-		return h.AverageHit
+		return h.AverageHit, 0.5
 	}
 
-	total := 0.0
+	var sumMin, sumMax float64
 
 	for _, r := range h.Rolls {
-		avg := r.HitAverage
+		sumMin += r.Min
+		sumMax += r.Max
+	}
+
+	total, plain, width := 0.0, 0.0, 0.0
+
+	for _, r := range h.Rolls {
+		lo, hi, avg := r.Min, r.Max, r.HitAverage
+
 		if crit {
 			avg = r.CritAverage
+
+			switch {
+			case h.CritMax > 0 && sumMin > 0 && sumMax > 0:
+				lo, hi = r.Min/sumMin*h.CritMin, r.Max/sumMax*h.CritMax
+			case r.HitAverage > 0:
+				lo, hi = r.Min*r.CritAverage/r.HitAverage, r.Max*r.CritAverage/r.HitAverage
+			default:
+				lo, hi = avg, avg
+			}
 		}
 
-		mid := (r.Min + r.Max) / 2
-		if mid <= 0 {
-			total += avg
+		d, first, w := s.luckyDraw(lo, hi, avg)
+		total += d
+		plain += first * w
+		width += w
+	}
+
+	// An ailment takes the plain draws, which luck does not bend.
+	at := 0.5
+	if width > 0 {
+		at = plain / width
+	}
+
+	return total * scale, at
+}
+
+// luckyDraw rolls between lo and hi with the luck that gives the average: a share of best-of-two (or of
+// best-of-two and best-of-three) rolls above the middle, worst-of below it; past that, a plain roll scaled.
+func (s *sim) luckyDraw(lo, hi, avg float64) (float64, float64, float64) {
+	span := hi - lo
+	if span <= 0 {
+		return avg, 0.5, 0
+	}
+
+	off := avg - (lo+hi)/2
+	sign := 1.0
+
+	if off < 0 {
+		sign, off = -1, -off
+	}
+
+	draws := 1
+
+	switch {
+	case off < 1e-12*hi:
+	case off <= span/6:
+		if s.roll() < off/(span/6) {
+			draws = 2
+		}
+	case off <= span/4:
+		draws = 2
+		if s.roll() < (off-span/6)*12/span {
+			draws = 3
+		}
+	default:
+		k := avg / ((lo + hi) / 2)
+		u := s.roll()
+
+		return (lo + u*span) * k, u, span * k
+	}
+
+	u := s.roll()
+	first := u
+
+	for range draws - 1 {
+		v := s.roll()
+		if (sign > 0 && v > u) || (sign < 0 && v < u) {
+			u = v
+		}
+	}
+
+	return lo + u*span, first, span
+}
+
+// inflict adds what one landed hit's ailments apply now; weight scales the expected run's counts.
+func (s *sim) inflict(h *Hand, now float64, crit bool, at, weight float64) {
+	s.dirty = s.dirty || len(h.Ailments) > 0
+
+	for _, a := range h.Ailments {
+		if s.rng == nil {
+			c := h.CritChance
+			s.live = append(s.live,
+				live{kind: a.Kind, strongest: a.Strongest, ends: now + a.Duration, count: weight * (1 - c) * a.PerHit, lo: a.HitMin, hi: a.HitMax},
+				live{kind: a.Kind, strongest: a.Strongest, ends: now + a.Duration, count: weight * c * a.PerCrit, lo: a.CritMin, hi: a.CritMax})
 
 			continue
 		}
 
-		total += avg * (r.Min + s.roll()*(r.Max-r.Min)) / mid
+		per, lo, hi := a.PerHit, a.HitMin, a.HitMax
+		if crit {
+			per, lo, hi = a.PerCrit, a.CritMin, a.CritMax
+		}
+
+		n := math.Floor(per)
+		if s.roll() < per-n {
+			n++
+		}
+
+		v := lo + (hi-lo)*at
+		s.live = append(s.live, live{kind: a.Kind, strongest: a.Strongest, ends: now + a.Duration, count: n, lo: v, hi: v})
+	}
+}
+
+// ailmentDot is the ailments' damage per second now: every instance, or the strongest. The expected run
+// takes the strongest one's expectation over a fine grid; it does not handle more than one strongest.
+func (s *sim) ailmentDot(now float64) float64 {
+	if !s.dirty && now < s.nextEnd {
+		return s.dot
 	}
 
-	return total * scale
+	s.dirty = false
+	s.nextEnd = math.Inf(1)
+
+	for _, l := range s.live {
+		if l.ends > now {
+			s.nextEnd = math.Min(s.nextEnd, l.ends)
+		}
+	}
+
+	s.dot = s.ailmentRate(now)
+
+	return s.dot
+}
+
+func (s *sim) ailmentRate(now float64) float64 {
+	kept := s.live[:0]
+	for _, l := range s.live {
+		if l.ends > now {
+			kept = append(kept, l)
+		}
+	}
+
+	s.live = kept
+	total := 0.0
+	kinds := map[int][]live{}
+
+	for _, l := range s.live {
+		if l.strongest == 0 {
+			total += l.count * (l.lo + l.hi) / 2
+
+			continue
+		}
+
+		kinds[l.kind] = append(kinds[l.kind], l)
+	}
+
+	for _, ls := range kinds {
+		n := ls[0].strongest
+		if s.rng != nil {
+			var vals []float64
+
+			for _, l := range ls {
+				for range int(l.count) {
+					vals = append(vals, l.lo)
+				}
+			}
+
+			sort.Sort(sort.Reverse(sort.Float64Slice(vals)))
+
+			for i := 0; i < n && i < len(vals); i++ {
+				total += vals[i]
+			}
+
+			continue
+		}
+
+		top := 0.0
+		for _, l := range ls {
+			top = math.Max(top, l.hi)
+		}
+
+		const grid = 500
+
+		for g := range grid {
+			x := (float64(g) + 0.5) * top / grid
+			none := 1.0
+
+			for _, l := range ls {
+				above := 0.0
+
+				switch {
+				case x < l.lo:
+					above = 1
+				case x < l.hi:
+					above = (l.hi - x) / (l.hi - l.lo)
+				}
+
+				// A count above one is that many independent chances.
+				pieces := math.Max(1, math.Ceil(l.count-1e-12))
+				none *= math.Pow(1-l.count/pieces*above, pieces)
+			}
+
+			total += (1 - none) * top / grid
+		}
+	}
+
+	return total
 }
 
 // swing returns one action's damage, rolled hit by hit, landing on the pool in order.
@@ -196,15 +559,22 @@ func (s *sim) swing(st *State) []float64 {
 
 	if s.rng == nil {
 		sum := 0.0
+		s.landedLast = 0
+
 		for _, h := range hands {
+			s.landedLast += h.HitsPerAction * h.HitChance
+
 			sum += h.AverageHit * h.HitChance * h.HitsPerAction
 			s.critCharges(h.HitsPerAction * h.HitChance * h.CritChance * st.ChargeOnCrit)
+			s.inflict(h, s.clock, false, 0.5, h.HitsPerAction*h.HitChance)
 		}
 
 		return []float64{sum}
 	}
 
 	var out []float64
+
+	s.landedLast = 0
 
 	for _, h := range hands {
 		n := int(math.Floor(h.HitsPerAction))
@@ -219,8 +589,11 @@ func (s *sim) swing(st *State) []float64 {
 				continue
 			}
 
+			s.landedLast++
 			crit := s.roll() < h.CritChance
-			out = append(out, s.hitDamage(h, crit))
+			d, at := s.hitDamage(h, crit)
+			out = append(out, d)
+			s.inflict(h, s.clock, crit, at, 1)
 
 			if crit && s.roll() < st.ChargeOnCrit {
 				s.critCharges(1)
@@ -259,7 +632,27 @@ func (s *sim) run() Outcome {
 		s.use(&s.flasks[i], 0)
 	}
 
-	st := f.State(s.up())
+	s.on = make([]bool, len(f.Timed))
+	s.guardLeft = make([]float64, len(f.Timed))
+	s.backAt = make([]float64, len(f.Timed))
+
+	for i, tm := range f.Timed {
+		s.on[i] = true
+		if tm.Guard > 0 {
+			s.guardLeft[i] = tm.Guard
+			s.pool += tm.Guard
+		}
+	}
+
+	s.stacks = make([]float64, len(f.Ramps))
+	for i, r := range f.Ramps {
+		if f.Warm {
+			s.stacks[i] = r.Warm
+		}
+	}
+
+	s.lifeBand()
+	st := f.State(s.now())
 	hasHands := len(st.Hands) > 0
 	s.dotOn = !hasHands
 	hitAt := math.Inf(1)
@@ -281,16 +674,39 @@ func (s *sim) run() Outcome {
 			}
 		}
 
-		// Damage over time in the state of the step that just passed.
-		if s.dotOn && st.Dot > 0 {
-			s.pool -= st.Dot * s.step
-			if s.pool <= 0 {
-				return Outcome{Killed: true, Seconds: now, Actions: s.actions}
+		// Damage over time in the state of the step that just passed; none while immune.
+		dot := s.ailmentDot(now - s.step)
+		if s.dotOn {
+			dot += st.Dot
+		}
+
+		if now-s.step < s.immuneTill {
+			dot = 0
+		}
+
+		guarded := 0.0
+		for i := range s.on {
+			if s.on[i] && f.Timed[i].Guard > 0 {
+				guarded += math.Max(0, s.guardLeft[i])
 			}
 		}
 
+		s.pool = math.Max(s.pool, math.Min(f.Pool+guarded, s.pool+s.regen()*s.step))
+
+		if dot > 0 {
+			s.guard(dot*s.step, now)
+			s.pool -= dot * s.step
+			if s.pool <= 0 {
+				return Outcome{Killed: true, Seconds: now, Actions: s.actions}
+			}
+
+			s.phaseOver(now)
+			s.lifeBand()
+		}
+
 		s.flaskTick(now)
-		st = f.State(s.up())
+		s.tickTimed(now)
+		st = f.State(s.now())
 
 		// Actions keep their own schedule so a late tick does not push the next one.
 		if now >= startAt {
@@ -303,16 +719,38 @@ func (s *sim) run() Outcome {
 			at := hitAt
 			s.actions++
 			s.dotOn = true
+			s.clock = at
 
-			for _, d := range s.swing(&st) {
-				s.pool -= d
-				if s.pool <= 0 || (st.Cull > 0 && s.pool <= st.Cull*f.Life) {
-					return Outcome{Killed: true, Seconds: at, Actions: s.actions}
+			immune := at < s.immuneTill
+			if immune {
+				saved := s.live
+				hits := s.swing(&st)
+				s.live = saved
+				s.dirty = true
+				_ = hits
+			} else {
+				hits := s.swing(&st)
+				for _, d := range hits {
+					if at < s.immuneTill {
+						break
+					}
+
+					s.pool -= d
+					s.guard(d, at)
+
+					if s.pool <= 0 || (s.floor() == 0 && st.Cull > 0 && s.pool <= st.Cull*f.Life) {
+						return Outcome{Killed: true, Seconds: at, Actions: s.actions}
+					}
+
+					s.phaseOver(at)
 				}
+
+				s.build(s.landedLast)
 			}
 
+			s.lifeBand()
 			s.flaskTick(now)
-			st = f.State(s.up())
+			st = f.State(s.now())
 
 			if f.Delay > 0 {
 				hitAt = math.Inf(1)
