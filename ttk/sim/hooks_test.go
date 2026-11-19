@@ -137,3 +137,34 @@ func TestCriticalCullAgreesWithTheReference(t *testing.T) {
 		t.Fatalf("sampled means differ by %.2f standard errors", z)
 	}
 }
+
+// What Path of Building cannot ramp stays at Config's value, and the "simulated here" list says why: wither has an
+// effect per stack and a maximum but no rate, rage gain is a flag, and no source gains a charge.
+func TestNotSimulatedStatesSayWhy(t *testing.T) {
+	req, err := Prepare(loadBuild(t, committedBuild("3.xml")), testSetup())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for option, why := range map[string]string{
+		"multiplierWitheredStackCount": "not the rate a hit or cast applies one",
+		"multiplierRage":               "only as a flag, with no rate",
+		"usePowerCharges":              "no source that gains a charge",
+	} {
+		found := false
+
+		for _, o := range req.Owned {
+			if o.ConfigOption == option {
+				found = true
+
+				if o.Simulated || !strings.Contains(o.Label, why) {
+					t.Errorf("%s: simulated %v, %q does not say %q", option, o.Simulated, o.Label, why)
+				}
+			}
+		}
+
+		if !found {
+			t.Errorf("%s is not in the list", option)
+		}
+	}
+}

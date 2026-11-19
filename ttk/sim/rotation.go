@@ -3,7 +3,6 @@ package sim
 import (
 	"math"
 	"strconv"
-	"strings"
 
 	"github.com/Vilsol/go-pob/calculator"
 	"github.com/Vilsol/go-pob/ttk/result"
@@ -21,6 +20,8 @@ const (
 // SkillUse is one Full DPS skill other than the main one, as the calc reports it for a state.
 type SkillUse struct {
 	Name string
+	// Kind is who uses the skill as the calc reports it (KindMinion, KindTotem and the rest).
+	Kind string
 	Role SkillRole
 	// DPS is the skill's hit DPS times its count, as Full DPS adds it.
 	DPS float64
@@ -35,40 +36,44 @@ type SkillUse struct {
 	PlacementSeconds float64
 }
 
-// readSkills reads the Full DPS skills from the calc's per-entry timings. The entry named like the main skill is
-// the main skill; roll-up rows (best bleed, full poison and the like) carry no timings and are left to it.
+// Kinds of a Full DPS entry, as the calc names who uses it.
+const (
+	KindMinion    = "minion"
+	KindMirage    = "mirage"
+	KindTotem     = "totem"
+	KindTrap      = "trap"
+	KindMine      = "mine"
+	KindTriggered = "triggered"
+	KindPlayer    = "player"
+	KindRollup    = "rollup"
+)
+
+// readSkills reads the Full DPS skills from the calc's per-entry timings and kinds. The first entry the player uses
+// that is named like the main skill is the main skill; roll-up rows (best bleed, full poison and the like) are left
+// to it.
 func readSkills(o *Outputs, env *calculator.Environment) {
 	out := env.Player.Output
 	if out["FullDPS"] <= 0 || len(env.Player.SkillDPS) < 2 {
 		return
 	}
 
-	totems := map[string]bool{}
-
-	for _, a := range env.Player.ActiveSkillList {
-		if a.ActiveEffect != nil && a.ActiveEffect.GrantedEffect != nil && a.SkillFlags[calculator.SkillFlagTotem] {
-			totems[a.ActiveEffect.GrantedEffect.Name()] = true
-		}
-	}
-
 	mainSeen := false
 
 	for i, s := range env.Player.SkillDPS {
 		key := "FullDPS" + strconv.Itoa(i)
-		if !hasTimings(out, key) || s.DPS <= 0 {
+		kind := env.Player.OutputStrings[key+"Kind"]
+
+		if kind == KindRollup || !hasTimings(out, key) || s.DPS <= 0 {
 			continue
 		}
 
-		minion := strings.Contains(s.SkillPart, ": ")
-		mirage := strings.HasSuffix(s.Name, " (Mirage)")
-
-		if !mainSeen && !minion && !mirage && s.Name == o.Skill {
+		if !mainSeen && kind != KindMinion && kind != KindMirage && s.Name == o.Skill {
 			mainSeen = true
 
 			continue
 		}
 
-		u := SkillUse{Name: s.Name, DPS: s.DPS * or1(s.Count), StoredUses: math.Max(1, out[key+"StoredUses"])}
+		u := SkillUse{Name: s.Name, Kind: kind, DPS: s.DPS * or1(s.Count), StoredUses: math.Max(1, out[key+"StoredUses"])}
 		if s.SkillPart != "" {
 			u.Name += " (" + s.SkillPart + ")"
 		}
@@ -86,14 +91,16 @@ func readSkills(o *Outputs, env *calculator.Environment) {
 		u.CooldownSeconds = out[key+"Cooldown"]
 
 		switch {
-		case s.Trigger != "" || out[key+"SkillTriggerRate"] > 0:
+		case kind == KindTriggered:
 			u.Role = RoleIndependent
 			if r := out[key+"SkillTriggerRate"]; r > 0 {
 				u.UsesPerSecond = r
 			}
-		case minion || mirage || totems[s.Name] || out[key+"TotemPlacementTime"] > 0:
+		case kind == KindTotem:
 			u.Role = RoleIndependent
 			u.PlacementSeconds = out[key+"TotemPlacementTime"]
+		case kind == KindMinion || kind == KindMirage || kind == KindTrap || kind == KindMine:
+			u.Role = RoleIndependent
 		case u.CooldownSeconds > 0:
 			u.Role = RoleCooldown
 		default:

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/Vilsol/go-pob/ttk/result"
@@ -220,5 +221,52 @@ func TestPoisonBuildIsLethalBeforeDead(t *testing.T) {
 
 	if !source || !track {
 		t.Fatalf("poison ledger source %v, instance track %v", source, track)
+	}
+}
+
+// Where the calc averages the strongest bleeds or ignites from a mean count above the cap, the "simulated here" list
+// states the gap in the calc's own terms: its count, its cap and its roll average, which is the expected average of
+// the strongest m of k rolls, (k - (m-1)/2) / (k+1).
+func TestStrongestInstancesStateTheirBound(t *testing.T) {
+	seen := 0
+
+	for _, name := range []string{"3.xml", "10.xml"} {
+		b := loadBuild(t, committedBuild(name))
+
+		req, err := Prepare(b, testSetup())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, c := range req.Ailments {
+			if c.Potential() <= 1 {
+				continue
+			}
+
+			seen++
+			k, m := c.Stacks, float64(c.MaxActive)
+
+			if want := (k - (m-1)/2) / (k + 1); !near(c.RollAverageFraction, want, 1e-12) {
+				t.Errorf("%s %s: roll average %v, the strongest %v of %v rolls average %v", name, c.Kind, c.RollAverageFraction, m, k, want)
+			}
+
+			terms := fmt.Sprintf("the strongest %d of %.2f at %.1f%% of their roll", c.MaxActive, c.Stacks, c.RollAverageFraction*100)
+			found := false
+
+			for _, o := range req.Owned {
+				if o.ID == AilmentTrack(c.Kind) {
+					found = strings.Contains(o.Label, terms) && strings.Contains(o.Label, fmt.Sprintf("%+.2f", c.GapFraction*100))
+					t.Logf("%s: %s", name, o.Label)
+				}
+			}
+
+			if !found {
+				t.Errorf("%s %s: the list does not state %q", name, c.Kind, terms)
+			}
+		}
+	}
+
+	if seen == 0 {
+		t.Fatal("no ailment above its cap: the case checks nothing")
 	}
 }

@@ -80,11 +80,24 @@ func readFolded(misc *calculator.MiscCalculator, out map[string]float64) ([]Fold
 
 	repeats := math.Max(1, out["Repeats"])
 
+	// The calc counts empowered uses at the cast rate; the fight's actions are hits. Where the two differ the schedule
+	// would count something else than the calc does.
+	casts, hits := out["Speed"], out["HitSpeed"]
+	apart := hits > 0 && math.Abs(hits-casts) > 1e-9*casts
+
+	var skipped []string
+
 	for _, src := range foldedSources {
 		u := out[src.key] / 100
 		cd := out[src.cooldown] + out[src.cast]
 
 		if u <= 0 || u >= 1 || cd <= 0 {
+			continue
+		}
+
+		if apart {
+			skipped = append(skipped, fmt.Sprintf("%s: averaged, the calc counts its empowered uses at the cast rate (%.3g a second) and the fight's actions are hits (%.3g a second)", src.label, casts, hits))
+
 			continue
 		}
 
@@ -114,10 +127,7 @@ func readFolded(misc *calculator.MiscCalculator, out map[string]float64) ([]Fold
 
 	sort.SliceStable(cands, func(i, j int) bool { return cands[i].swing > cands[j].swing })
 
-	var (
-		fs      []Folded
-		skipped []string
-	)
+	var fs []Folded
 
 	for i, c := range cands {
 		if i < MaxFolded {

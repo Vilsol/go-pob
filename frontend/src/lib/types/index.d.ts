@@ -4866,6 +4866,7 @@ export declare namespace result {
     readonly DeltaExpectedHits: number;
     readonly Breakpoint: result.BreakpointPlain;
     readonly Shrinks: string;
+    readonly Estimate: boolean;
   }
   interface RankingPlain {
     readonly Encounter: string;
@@ -4877,6 +4878,7 @@ export declare namespace result {
     readonly Previews?: Array<result.BoardPreviewPlain>;
     readonly Solver: result.RankSolver;
     readonly Calcs: number;
+    readonly EstimateErrorSeconds: number;
   }
   interface ReferenceRatesPlain {
     readonly SidebarDPS: number;
@@ -5059,6 +5061,8 @@ export declare namespace result {
     readonly Ledgers?: Array<result.LedgerPlain>;
     readonly Buckets?: Array<result.BucketPlain>;
     readonly Band?: result.BandPlain;
+    readonly GhostPoolDamage?: Array<number>;
+    readonly GhostCommittedDamage?: Array<number>;
   }
 }
 export declare namespace storage {

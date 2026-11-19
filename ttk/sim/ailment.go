@@ -44,6 +44,11 @@ type Ailment struct {
 	MaxActive int
 	// SteadyDPS is the calc's figure for this ailment, what the instances' long-run rate is checked against.
 	SteadyDPS float64
+	// Stacks is the calc's mean count of live instances; RollAverageFraction where in its roll the calc places the
+	// instances that deal damage, from that count: the average of the strongest MaxActive of Stacks rolls. Both 0
+	// for an ailment every instance of which deals damage.
+	Stacks              float64
+	RollAverageFraction float64
 	// Hands parallels Outputs.Hands.
 	Hands []AilmentHand
 }
@@ -89,6 +94,10 @@ func readAilments(o *Outputs, global map[string]float64, hands []map[string]floa
 			if a.SteadyDPS == 0 {
 				a.SteadyDPS = global["IgniteDPS"]
 			}
+		}
+
+		if a.MaxActive > 0 {
+			a.Stacks, a.RollAverageFraction = global[name+"Stacks"], global[name+"RollAverage"]/100
 		}
 
 		if a.SteadyDPS <= 0 || a.DurationSeconds <= 0 || stacks <= 0 {
@@ -158,6 +167,21 @@ type AilmentCheck struct {
 	CalcDPS     float64
 	Instanced   bool
 	GapFraction float64
+	// Stacks, MaxActive and RollAverageFraction are the calc's terms for the strongest instances: its mean count, how
+	// many deal damage, and where in their roll it places them.
+	Stacks              float64
+	MaxActive           int
+	RollAverageFraction float64
+}
+
+// Potential is the calc's mean count over how many deal damage: above 1 the calc places the strongest at its roll
+// average of the mean count, where the instances take the strongest of a count that varies about it.
+func (c AilmentCheck) Potential() float64 {
+	if c.MaxActive == 0 {
+		return 0
+	}
+
+	return c.Stacks / float64(c.MaxActive)
 }
 
 // checkAilments runs the Config state, and with toggles every toggle off, long enough for every ailment to
@@ -178,7 +202,7 @@ func checkAilments(sc *Scenario, lookup *CalcLookup) ([]AilmentCheck, error) {
 
 	out := make([]AilmentCheck, 0, len(o.Ailments))
 	for _, a := range o.Ailments {
-		out = append(out, AilmentCheck{Kind: a.Kind, CalcDPS: a.SteadyDPS})
+		out = append(out, AilmentCheck{Kind: a.Kind, CalcDPS: a.SteadyDPS, Stacks: a.Stacks, MaxActive: a.MaxActive, RollAverageFraction: a.RollAverageFraction})
 	}
 
 	for i, s := range states {

@@ -127,7 +127,7 @@ func TestConvergenceCorpusCensus(t *testing.T) {
 
 	sort.Strings(files)
 
-	ok, within, bad, refused := 0, 0, 0, 0
+	ok, within, explained, bad, refused := 0, 0, 0, 0, 0
 	instanced, steady := map[AilmentKind]int{}, map[AilmentKind]int{}
 
 	for i, f := range files {
@@ -136,10 +136,13 @@ func TestConvergenceCorpusCensus(t *testing.T) {
 		}
 
 		builds := convergeBuild(t, f)
-		bounded := false
+		bounded, aboveCap := false, true
 
 		for _, a := range builds[0].ailments {
-			bounded = bounded || (a.Instanced && math.Abs(a.GapFraction) > convergenceTolerance)
+			if a.Instanced && math.Abs(a.GapFraction) > convergenceTolerance {
+				bounded = true
+				aboveCap = aboveCap && a.Potential() > 1
+			}
 		}
 
 		for _, c := range builds {
@@ -161,6 +164,10 @@ func TestConvergenceCorpusCensus(t *testing.T) {
 			case math.Abs(c.hitError()) <= convergenceTolerance && bounded && math.Abs(c.allError()) <= ailmentTolerance:
 				within++
 
+				if aboveCap {
+					explained++
+				}
+
 				fmt.Printf("WITHIN %s %q state %s all %+.3e\n", c.build, c.skill, c.state, c.allError())
 			case math.Abs(c.hitError()) > convergenceTolerance || math.Abs(c.allError()) > convergenceTolerance:
 				bad++
@@ -172,7 +179,7 @@ func TestConvergenceCorpusCensus(t *testing.T) {
 		}
 	}
 
-	fmt.Printf("convergence census: %d converge, %d within the strongest-N ailment bound %g, %d diverge, %d refused\n", ok, within, ailmentTolerance, bad, refused)
+	fmt.Printf("convergence census: %d converge, %d within the strongest-N ailment bound %g (%d of them only from ailments above their cap), %d diverge, %d refused\n", ok, within, ailmentTolerance, explained, bad, refused)
 
 	for k := range ailmentKinds {
 		fmt.Printf("ailment census: %s instanced on %d builds, at the steady rate on %d\n", k, instanced[k], steady[k])

@@ -214,7 +214,7 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 	if len(rotation) > 0 {
 		cullOwned = append(cullOwned,
 			result.OwnedState{
-				ID: "rotation", Label: "Full DPS skills on a priority list: cooldown skills when ready, else the main skill; triggered skills, totems and minions on their own clock",
+				ID: "rotation", Label: "Full DPS skills on a priority list: cooldown skills when ready, else the main skill; triggered skills, totems, traps, mines, minions and mirages on their own clock, by the kind the calc gives each",
 				Simulated: true, ConfigValue: "Full DPS adds every skill as if used all the time",
 			},
 			result.OwnedState{
@@ -358,12 +358,13 @@ var notSimulated = []struct {
 	options   []string
 }{
 	{"ailments", "Damaging ailment stacks as mods count them", []string{"multiplierPoisonOnEnemy", "multiplierBleedsOnEnemy", "overrideBleedStackPotential"}},
-	{"stacks", "Wither and rage stacks", []string{"multiplierWitheredStackCount", "multiplierRage"}},
+	{"stacks", "Wither stacks: Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one", []string{"multiplierWitheredStackCount"}},
+	{"stacks", "Rage: Path of Building has rage on hit, kill or crit only as a flag, with no rate", []string{"multiplierRage"}},
 	{"recently", "\"Recently\" conditions", []string{"conditionHitRecently", "conditionCritRecently", "conditionKilledRecently", "conditionUsedSkillRecently"}},
-	{"charges", "Charges", []string{"usePowerCharges", "useFrenzyCharges", "useEnduranceCharges"}},
-	{"stages", "Skill stages", nil},
+	{"charges", "Charges: Path of Building models no source that gains a charge, so the count is Config's", []string{"usePowerCharges", "useFrenzyCharges", "useEnduranceCharges"}},
+	{"stages", "Skill stages: Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version leaves every stage count at Config's", nil},
 	{"buffs", "Buffs with a duration", nil},
-	{"averaged", "Warcry buffs, repeats and pulses, and folded effects a build has not scheduled: averaged over their uptime as the calc folds them", nil},
+	{"averaged", "Warcry buffs (the calc reports a buff's uptime, not its duration and cooldown), repeats, pulses, Sacred Wisps and General's Cry, and folded effects a build has not scheduled: averaged over their uptime as the calc folds them", nil},
 }
 
 func inputValue(in pob.Input) string {
@@ -395,9 +396,20 @@ func ailmentsOwned(checks []AilmentCheck) []result.OwnedState {
 
 	for _, c := range checks {
 		st := result.OwnedState{ID: AilmentTrack(c.Kind), Label: c.Kind.String() + " instances", Simulated: c.Instanced, Track: AilmentTrack(c.Kind), ConfigValue: "the calc's steady stack count"}
-		if !c.Instanced {
-			st.Label = fmt.Sprintf("%s at the calc's steady rate: instances at their steady count deal %+.2f%% of it", c.Kind, c.GapFraction*100)
+
+		// The calc's own terms for the strongest instances, when it averages them from a mean count above the cap.
+		terms := ""
+		if c.Potential() > 1 {
+			terms = fmt.Sprintf("; the calc places the strongest %d of %.2f at %.1f%% of their roll, from the mean count, where the instances take the strongest of a count that varies about it",
+				c.MaxActive, c.Stacks, c.RollAverageFraction*100)
+		}
+
+		switch {
+		case !c.Instanced:
+			st.Label = fmt.Sprintf("%s at the calc's steady rate: instances at their steady count deal %+.2f%% of it%s", c.Kind, c.GapFraction*100, terms)
 			st.Track = ""
+		case terms != "":
+			st.Label = fmt.Sprintf("%s instances, %+.3f%% from the calc's figure%s", c.Kind, c.GapFraction*100, terms)
 		}
 
 		out = append(out, st)

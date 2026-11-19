@@ -57622,6 +57622,8 @@ func crystallineAppendResultRankRow(b []byte, v *result.RankRow, ok *bool) []byt
 	b = crystallineAppendResultBreakpoint(b, &v.Breakpoint, ok)
 	b = append(b, ",\"Shrinks\":"...)
 	b = crystallineAppendString(b, string(v.Shrinks))
+	b = append(b, ",\"Estimate\":"...)
+	b = strconv.AppendBool(b, bool(v.Estimate))
 
 	return append(b, '}')
 }
@@ -57675,6 +57677,8 @@ func crystallineAppendResultRanking(b []byte, v *result.Ranking, ok *bool) []byt
 	b = crystallineAppendString(b, string(v.Solver))
 	b = append(b, ",\"Calcs\":"...)
 	b = crystallineAppendNumber(b, float64(v.Calcs), ok)
+	b = append(b, ",\"EstimateErrorSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EstimateErrorSeconds), ok)
 
 	return append(b, '}')
 }
@@ -58615,6 +58619,36 @@ func crystallineAppendResultWindow(b []byte, v *result.Window, ok *bool) []byte 
 	}
 	b = append(b, ",\"Band\":"...)
 	b = crystallineAppendResultBand(b, v.Band, ok)
+	b = append(b, ",\"GhostPoolDamage\":"...)
+	if items0 := v.GhostPoolDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"GhostCommittedDamage\":"...)
+	if items0 := v.GhostCommittedDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
 
 	return append(b, '}')
 }
@@ -61404,6 +61438,7 @@ func crystallinePlainResultRankRow(v *result.RankRow) any {
 		return crystallinePlainResultBreakpoint(&v.Breakpoint)
 	}))
 	out.Set("Shrinks", string(v.Shrinks))
+	out.Set("Estimate", bool(v.Estimate))
 
 	return out
 }
@@ -61484,6 +61519,7 @@ func crystallinePlainResultRanking(v *result.Ranking) any {
 	}))
 	out.Set("Solver", string(v.Solver))
 	out.Set("Calcs", float64(v.Calcs))
+	out.Set("EstimateErrorSeconds", float64(v.EstimateErrorSeconds))
 
 	return out
 }
@@ -62795,6 +62831,32 @@ func crystallinePlainResultWindow(v *result.Window) any {
 	}, func() any {
 		return crystallinePlainResultBand(v.Band)
 	}))
+	out.Set("GhostPoolDamage", func() any {
+		items := v.GhostPoolDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("GhostCommittedDamage", func() any {
+		items := v.GhostCommittedDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
 
 	return out
 }

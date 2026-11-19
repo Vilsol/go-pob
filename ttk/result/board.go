@@ -131,6 +131,9 @@ type Ranking struct {
 	// empty in older results. Calcs is how many calcs the ranking paid for.
 	Solver RankSolver
 	Calcs  int
+	// EstimateErrorSeconds is the largest gap between a row's estimate and its timeline run, over the rows run both
+	// ways: how far an estimated row may sit from its own run. 0 when no row is an estimate.
+	EstimateErrorSeconds float64
 }
 
 type RankSolver string
@@ -151,6 +154,10 @@ type RankRow struct {
 	Breakpoint Breakpoint
 	// Shrinks is the account row this what-if shrinks most.
 	Shrinks string
+	// Estimate marks a row ranked from the Config state's calc alone, every owned state held at Config's, scaled by
+	// the base fight's own ratio of the two, instead of a timeline run: a row far enough from the top to rank
+	// without one. It has no breakpoint and shrinks no row.
+	Estimate bool
 }
 
 // BoardPreview runs one what-if against every encounter: the board's second change column.

@@ -77,7 +77,7 @@ func PreparePack(b *pob.PathOfBuilding, st Setup, members []PackMember, targets 
 		Label: fmt.Sprintf("Packs: each action hits up to %d living enemies, the first in the pack's order, until each dies", targets),
 	}, result.OwnedState{
 		ID: "pack:explosions", ConfigValue: "not in the fight",
-		Label: "Enemy explosions on kill: their chance and share of life are figures of the explosion's own skill, which the fight does not calculate",
+		Label: "Enemy explosions on kill: not simulated. Path of Building computes an explosion's damage on its own skill, the build's on-kill explosion group, as its average damage times its explode chance against the killed enemy's life; the fight does not yet commit it to the enemies left",
 	})
 
 	return req, nil

@@ -88,6 +88,10 @@ func TestValidatorNamesEachBrokenRule(t *testing.T) {
 			band.ColumnSeconds = (band.EndSeconds - band.StartSeconds) / float64(band.Columns)
 			r.Averaged.Overview.Band = &band
 		}},
+		{RuleColumns, "four-minute", func(v any) {
+			w := &v.(*Result).Averaged.Overview
+			w.GhostPoolDamage, w.GhostCommittedDamage = make([]float64, w.Columns-1), make([]float64, w.Columns)
+		}},
 	}
 
 	for _, c := range cases {

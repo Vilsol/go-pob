@@ -497,6 +497,11 @@ func (c *checker) window(path string, r *Result, f *Fight, w *Window, tracks map
 	c.length(path+".PaceFraction", len(w.PaceFraction), n)
 	c.length(path+".DominantState", len(w.DominantState), n)
 
+	if w.GhostPoolDamage != nil || w.GhostCommittedDamage != nil {
+		c.length(path+".GhostPoolDamage", len(w.GhostPoolDamage), n)
+		c.length(path+".GhostCommittedDamage", len(w.GhostCommittedDamage), n)
+	}
+
 	for i := range min(len(w.PoolMinDamage), len(w.PoolMaxDamage)) {
 		if w.PoolMinDamage[i] > w.PoolMaxDamage[i] {
 			c.fail(RulePercentiles, fmt.Sprintf("%s.PoolMinDamage[%d]", path, i), "min %v above max %v", w.PoolMinDamage[i], w.PoolMaxDamage[i])

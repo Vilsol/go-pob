@@ -4,6 +4,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Vilsol/go-pob/data/raw"
@@ -98,6 +99,16 @@ func TestFoldedEffectsConvergeOnBuilds(t *testing.T) {
 
 		if len(sc.Folded) == 0 {
 			if name == "0040-trickster-exsanguinate-of-transmission.xml" {
+				// Its hits come at 0.36 a second and its casts at 1.97: the calc's pact uptimes count casts.
+				said := false
+				for _, o := range req.Owned {
+					said = said || strings.Contains(o.Label, "counts its empowered uses at the cast rate")
+				}
+
+				if !said {
+					t.Errorf("%s: the pacts stay averaged without the reason", name)
+				}
+
 				continue
 			}
 

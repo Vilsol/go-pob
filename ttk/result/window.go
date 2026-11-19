@@ -35,6 +35,10 @@ type Window struct {
 	Buckets []Bucket
 	// Band is the sampled fights' pool over this window at its columns, so the band follows zoom; nil in an overview.
 	Band *Band
+	// GhostPoolDamage and GhostCommittedDamage are a baseline run's averaged fight over this window at its columns,
+	// the least of each column, so the ghosts follow zoom; nil without a baseline.
+	GhostPoolDamage      []float64
+	GhostCommittedDamage []float64
 }
 
 type SkillColumns struct {

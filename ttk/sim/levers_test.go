@@ -67,3 +67,51 @@ func TestEnemyDifferences(t *testing.T) {
 		}
 	}
 }
+
+// A brushed window's ghosts are a baseline run's lines at the window's own columns: against itself they are the
+// window's own least pool and committed damage; against a run with half the damage they sit above it, and the
+// window validates.
+func TestWindowGhostsFollowTheBaseline(t *testing.T) {
+	sc := Scenario{PoolDamage: 60000, LifeDamage: 60000, CapSeconds: 600}
+	strong := mustSimulate(t, request(sc, &StaticLookup{Default: synth(1000, 0.25, 1, 0)}))
+	weak := mustSimulate(t, request(sc, &StaticLookup{Default: synth(500, 0.25, 1, 0)}))
+
+	f := strong.Result().Averaged
+	q := result.TraceQuery{Fight: result.FightRef{Run: "test", Kind: result.FightAveraged}, StartSeconds: 2, EndSeconds: 9, Columns: 28}
+
+	self, err := strong.WindowWithBaseline(q, strong)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for k := range self.Columns {
+		if self.GhostPoolDamage[k] != self.PoolMinDamage[k] || self.GhostCommittedDamage[k] != self.CommittedMinDamage[k] {
+			t.Fatalf("column %d: ghost %v / %v against itself, the window's %v / %v", k, self.GhostPoolDamage[k], self.GhostCommittedDamage[k], self.PoolMinDamage[k], self.CommittedMinDamage[k])
+		}
+	}
+
+	w, err := strong.WindowWithBaseline(q, weak)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := result.ValidateWindow(strong.Result(), f, &w); err != nil {
+		t.Fatalf("window fails the validator:\n%v", err)
+	}
+
+	above := 0
+
+	for k := range w.Columns {
+		if w.GhostPoolDamage[k] < w.PoolMinDamage[k] {
+			t.Fatalf("column %d: the weaker baseline's pool %v is below this run's %v", k, w.GhostPoolDamage[k], w.PoolMinDamage[k])
+		}
+
+		if w.GhostPoolDamage[k] > w.PoolMaxDamage[k] {
+			above++
+		}
+	}
+
+	if above == 0 {
+		t.Fatal("the weaker baseline's ghost never sits above this run's pool")
+	}
+}

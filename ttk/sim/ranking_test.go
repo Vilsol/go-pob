@@ -91,7 +91,68 @@ func TestRankingByTimeSaved(t *testing.T) {
 	}
 }
 
-// What a ranking of the whole tree costs on a committed build: TTK_RANK_COST=<build>:<what-ifs>:<life>[:constant]
+// A ranking that estimates the rows below its top keeps the top a timeline run of every row gives: the same rows in
+// the same order with the same times, each a timeline run; and no row left as an estimate saves more, run, than the
+// last of them.
+func TestEstimatedRankingKeepsTheTop(t *testing.T) {
+	b := loadBuild(t, committedBuild("1.xml"))
+	cache := NewCache()
+
+	req, err := Prepare(b, Setup{Encounter: result.Encounter{Name: "Boss"}, Enemy: testBoss(2e7), Cache: cache})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	whatIfs := TreeWhatIfs(b, 0)
+	whatIfs = whatIfs[:min(60, len(whatIfs))]
+
+	const top = 6
+
+	all, err := Rank(req, whatIfs, RankOptions{Everything: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	est, err := Rank(req, whatIfs, RankOptions{Top: top})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := result.ValidateRanking(est); err != nil {
+		t.Fatalf("ranking fails the validator:\n%v", err)
+	}
+
+	run := map[string]float64{}
+	for _, row := range all.Rows {
+		run[row.WhatIf] = math.Max(run[row.WhatIf], row.SavedSeconds)
+	}
+
+	estimated := 0
+
+	for i, row := range est.Rows {
+		if row.Estimate {
+			estimated++
+
+			if i < top || run[row.WhatIf] > est.Rows[top-1].SavedSeconds {
+				t.Errorf("row %d %q is an estimate (saves %v) that saves %v run, the top's last %v", i, row.WhatIf, row.SavedSeconds, run[row.WhatIf], est.Rows[top-1].SavedSeconds)
+			}
+
+			continue
+		}
+
+		if i < top && (row.WhatIf != all.Rows[i].WhatIf || row.DeadSeconds != all.Rows[i].DeadSeconds) {
+			t.Errorf("row %d: %q %v s, the full ranking's %q %v s", i, row.WhatIf, row.DeadSeconds, all.Rows[i].WhatIf, all.Rows[i].DeadSeconds)
+		}
+	}
+
+	t.Logf("%d what-ifs: %d estimated, error %.4f s; top %q saves %.3f s", len(whatIfs), estimated, est.EstimateErrorSeconds, est.Rows[0].WhatIf, est.Rows[0].SavedSeconds)
+
+	if estimated == 0 || estimated >= len(whatIfs)-top {
+		t.Fatalf("%d of %d rows estimated: the case needs both kinds", estimated, len(whatIfs))
+	}
+}
+
+// What a ranking of the whole tree costs on a committed build: TTK_RANK_COST=<build>:<what-ifs>:<life>[:constant|:everything]
 // runs that many of the tree's what-ifs (0 for all) against a boss of that life and reports calcs and time per
 // what-if. Opt-in: it is a timing.
 func TestRankingCost(t *testing.T) {
@@ -121,14 +182,33 @@ func TestRankingCost(t *testing.T) {
 
 	start = time.Now()
 
-	rk, err := Rank(req, whatIfs, RankOptions{ConstantRate: len(parts) > 3})
+	mode := ""
+	if len(parts) > 3 {
+		mode = parts[3]
+	}
+
+	rk, err := Rank(req, whatIfs, RankOptions{ConstantRate: mode == "constant", Everything: mode == "everything"})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	took := time.Since(start)
-	t.Logf("%s: %d tree what-ifs listed in %v; ranked %d with the %s in %v: %d calcs, %.1f calcs and %v a what-if; base %.2f s; top %q saves %.3f s",
-		parts[0], all, listed, len(whatIfs), rk.Solver, took, rk.Calcs, float64(rk.Calcs)/float64(len(whatIfs)), took/time.Duration(len(whatIfs)), rk.BaseDeadSeconds, rk.Rows[0].WhatIf, rk.Rows[0].SavedSeconds)
+	estimated := 0
+
+	for _, row := range rk.Rows {
+		if row.Estimate {
+			estimated++
+		}
+	}
+
+	// One calc of the Config state alone, for the share of the time calcs take.
+	one := time.Now()
+	calculator.GetMiscCalculator(b).Calc(&calculator.CalcOverride{PerHitOutputs: true})
+	perCalc := time.Since(one)
+
+	t.Logf("%s: %d tree what-ifs listed in %v; ranked %d with the %s in %v: %d calcs, %.1f calcs and %v a what-if; one calc %v (%.0f%% of the time); %d rows estimated, error %.4f s; base %.2f s; top %q saves %.3f s",
+		parts[0], all, listed, len(whatIfs), rk.Solver, took, rk.Calcs, float64(rk.Calcs)/float64(len(whatIfs)), took/time.Duration(len(whatIfs)),
+		perCalc, 100*float64(rk.Calcs)*perCalc.Seconds()/took.Seconds(), estimated, rk.EstimateErrorSeconds, rk.BaseDeadSeconds, rk.Rows[0].WhatIf, rk.Rows[0].SavedSeconds)
 }
 
 // "Preview on board": one what-if against a boss and a pack, each change against its own base; and a pack ranks by

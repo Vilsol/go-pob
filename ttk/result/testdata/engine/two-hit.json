@@ -246,7 +246,7 @@
   },
   {
    "ID": "stacks:multiplierWitheredStackCount",
-   "Label": "Wither and rage stacks",
+   "Label": "Wither stacks: Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one",
    "Simulated": false,
    "ConfigOption": "multiplierWitheredStackCount",
    "ConfigValue": "default",
@@ -254,7 +254,7 @@
   },
   {
    "ID": "stacks:multiplierRage",
-   "Label": "Wither and rage stacks",
+   "Label": "Rage: Path of Building has rage on hit, kill or crit only as a flag, with no rate",
    "Simulated": false,
    "ConfigOption": "multiplierRage",
    "ConfigValue": "50",
@@ -286,7 +286,7 @@
   },
   {
    "ID": "charges:usePowerCharges",
-   "Label": "Charges",
+   "Label": "Charges: Path of Building models no source that gains a charge, so the count is Config's",
    "Simulated": false,
    "ConfigOption": "usePowerCharges",
    "ConfigValue": "default",
@@ -294,7 +294,7 @@
   },
   {
    "ID": "charges:useFrenzyCharges",
-   "Label": "Charges",
+   "Label": "Charges: Path of Building models no source that gains a charge, so the count is Config's",
    "Simulated": false,
    "ConfigOption": "useFrenzyCharges",
    "ConfigValue": "default",
@@ -302,7 +302,7 @@
   },
   {
    "ID": "charges:useEnduranceCharges",
-   "Label": "Charges",
+   "Label": "Charges: Path of Building models no source that gains a charge, so the count is Config's",
    "Simulated": false,
    "ConfigOption": "useEnduranceCharges",
    "ConfigValue": "default",
@@ -310,7 +310,7 @@
   },
   {
    "ID": "stages",
-   "Label": "Skill stages",
+   "Label": "Skill stages: Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version leaves every stage count at Config's",
    "Simulated": false,
    "ConfigOption": "",
    "ConfigValue": "as Config asserts",
@@ -326,7 +326,7 @@
   },
   {
    "ID": "averaged",
-   "Label": "Warcry buffs, repeats and pulses, and folded effects a build has not scheduled: averaged over their uptime as the calc folds them",
+   "Label": "Warcry buffs (the calc reports a buff's uptime, not its duration and cooldown), repeats, pulses, Sacred Wisps and General's Cry, and folded effects a build has not scheduled: averaged over their uptime as the calc folds them",
    "Simulated": false,
    "ConfigOption": "",
    "ConfigValue": "as Config asserts",
@@ -342,7 +342,7 @@
   },
   {
    "ID": "ailment:ignite",
-   "Label": "Ignite instances",
+   "Label": "Ignite instances, -0.074% from the calc's figure; the calc places the strongest 1 of 22.31 at 95.7% of their roll, from the mean count, where the instances take the strongest of a count that varies about it",
    "Simulated": true,
    "ConfigOption": "",
    "ConfigValue": "the calc's steady stack count",
@@ -6389,7 +6389,9 @@
    "Account": null,
    "Ledgers": null,
    "Buckets": null,
-   "Band": null
+   "Band": null,
+   "GhostPoolDamage": null,
+   "GhostCommittedDamage": null
   }
  },
  "Median": {
@@ -12384,7 +12386,9 @@
    "Account": null,
    "Ledgers": null,
    "Buckets": null,
-   "Band": null
+   "Band": null,
+   "GhostPoolDamage": null,
+   "GhostCommittedDamage": null
   }
  },
  "Sampled": {

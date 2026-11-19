@@ -2,8 +2,10 @@ package sim
 
 import (
 	"math"
+	"strconv"
 	"testing"
 
+	"github.com/Vilsol/go-pob/calculator"
 	"github.com/Vilsol/go-pob/ttk/result"
 	"github.com/Vilsol/go-pob/ttk/simref"
 )
@@ -134,6 +136,70 @@ func scaledSkills(skills []SkillUse, f float64) []SkillUse {
 	}
 
 	return out
+}
+
+// Roles come from the kind the calc gives each Full DPS entry, not from its name: General's Cry's mirage of the main
+// skill carries the main skill's name, a trap and a triggered skill carry no trigger name, and roll-up rows are
+// left out.
+func TestRotationReadsTheCalcKind(t *testing.T) {
+	type entry struct {
+		name, part, kind string
+		timings          map[string]float64
+	}
+
+	entries := []entry{
+		{"Cyclone", "", "mirage", map[string]float64{"Speed": 2}},
+		{"Cyclone", "", "player", map[string]float64{"HitSpeed": 4}},
+		{"Fire Trap", "", "trap", map[string]float64{"Speed": 1.5}},
+		{"Searing Bond", "", "totem", map[string]float64{"Speed": 3, "TotemPlacementTime": 0.6}},
+		{"Reap", "", "triggered", map[string]float64{"HitSpeed": 1, "SkillTriggerRate": 2.5}},
+		{"Leap Slam", "", "player", map[string]float64{"Speed": 1.2}},
+		{"Cold Snap", "", "player", map[string]float64{"Speed": 1, "Cooldown": 3}},
+		{"Raise Zombie", "Raised Zombie: Default Attack", "minion", map[string]float64{"Speed": 1.4}},
+		{"Ball Lightning", "Half Bolts Hitting", "player", map[string]float64{"Speed": 2}},
+		{"Best Bleed DPS", "", "rollup", nil},
+	}
+
+	env := &calculator.Environment{Player: &calculator.Actor{Output: map[string]float64{"FullDPS": 1}, OutputStrings: map[string]string{}}}
+
+	for i, e := range entries {
+		env.Player.SkillDPS = append(env.Player.SkillDPS, calculator.SkillDPS{Name: e.name, SkillPart: e.part, DPS: 100, Count: 1})
+		env.Player.OutputStrings["FullDPS"+strconv.Itoa(i)+"Kind"] = e.kind
+
+		for k, v := range e.timings {
+			env.Player.Output["FullDPS"+strconv.Itoa(i)+k] = v
+		}
+	}
+
+	o := Outputs{Skill: "Cyclone"}
+	readSkills(&o, env)
+
+	want := []struct {
+		name      string
+		role      SkillRole
+		uses      float64
+		placement float64
+	}{
+		{"Cyclone", RoleIndependent, 2, 0},
+		{"Fire Trap", RoleIndependent, 1.5, 0},
+		{"Searing Bond", RoleIndependent, 3, 0.6},
+		{"Reap", RoleIndependent, 2.5, 0},
+		{"Leap Slam", RoleSpam, 1.2, 0},
+		{"Cold Snap", RoleCooldown, 1, 0},
+		{"Raise Zombie (Raised Zombie: Default Attack)", RoleIndependent, 1.4, 0},
+		{"Ball Lightning (Half Bolts Hitting)", RoleSpam, 2, 0},
+	}
+
+	if len(o.Skills) != len(want) {
+		t.Fatalf("%d skills besides the main one, want %d: %+v", len(o.Skills), len(want), o.Skills)
+	}
+
+	for i, w := range want {
+		got := o.Skills[i]
+		if got.Name != w.name || got.Role != w.role || got.UsesPerSecond != w.uses || got.PlacementSeconds != w.placement {
+			t.Errorf("entry %d: %q %s %v/s placed in %v s, want %q %s %v/s placed in %v s", i, got.Name, got.Role, got.UsesPerSecond, got.PlacementSeconds, w.name, w.role, w.uses, w.placement)
+		}
+	}
 }
 
 // On a committed build with Full DPS: the triggered skill and the minion keep PoB's rates, the skills that compete
