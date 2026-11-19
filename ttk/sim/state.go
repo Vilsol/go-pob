@@ -109,8 +109,8 @@ type dim struct {
 	// config is the value Config asserts; held reports the mask field that holds it.
 	config int
 	held   func(mask State) bool
-	// stack is the stack ramp's index, timed the timed state's; -1 for any other value.
-	stack, timed int
+	// stack is the stack ramp's index, timed the timed state's, recent the recently condition's; -1 otherwise.
+	stack, timed, recent int
 }
 
 func boolInt(b bool) int {
@@ -123,14 +123,14 @@ func boolInt(b bool) int {
 
 // dims lists the owned values of the scenario in a fixed order.
 func (sc *Scenario) dims() []dim {
-	out := make([]dim, 0, len(sc.Toggles)+1+len(sc.Stacks)+len(sc.Timed))
+	out := make([]dim, 0, len(sc.Toggles)+1+len(sc.Stacks)+len(sc.Timed)+len(sc.Recent))
 
 	for i, t := range sc.Toggles {
 		out = append(out, dim{
 			cause: t.ID, group: result.GroupYours, label: t.Label, track: t.ID, config: 1,
 			get:  func(s State) int { return boolInt(s.On(i)) },
 			set:  func(s State, v int) State { return s.With(i, v != 0) },
-			held: func(m State) bool { return m.On(i) }, stack: -1, timed: -1,
+			held: func(m State) bool { return m.On(i) }, stack: -1, timed: -1, recent: -1,
 		})
 	}
 
@@ -139,7 +139,7 @@ func (sc *Scenario) dims() []dim {
 			cause: CauseBands, group: result.GroupYours, label: "Enemy life bands", track: TrackFullLife, config: int(sc.ConfigBand),
 			get:  func(s State) int { return int(s.Band()) },
 			set:  func(s State, v int) State { return s.WithBand(Band(v)) }, //nolint:gosec // a band value
-			held: func(m State) bool { return m.Band() != 0 }, stack: -1, timed: -1,
+			held: func(m State) bool { return m.Band() != 0 }, stack: -1, timed: -1, recent: -1,
 		})
 	}
 
@@ -149,7 +149,7 @@ func (sc *Scenario) dims() []dim {
 			cause: st.ID, group: result.GroupYours, label: st.Label, track: st.ID, config: st.Config,
 			get:  func(s State) int { return s.Stack(k) },
 			set:  func(s State, v int) State { return s.WithStack(k, v) },
-			held: func(m State) bool { return m.Stack(k) != 0 }, stack: k, timed: -1,
+			held: func(m State) bool { return m.Stack(k) != 0 }, stack: k, timed: -1, recent: -1,
 		})
 	}
 
@@ -159,7 +159,17 @@ func (sc *Scenario) dims() []dim {
 			cause: tm.ID, group: result.GroupEncounter, label: tm.Label, track: tm.ID, config: 0,
 			get:  func(s State) int { return boolInt(s.Timed(k)) },
 			set:  func(s State, v int) State { return s.WithTimed(k, v != 0) },
-			held: func(m State) bool { return m.Timed(k) }, stack: -1, timed: k,
+			held: func(m State) bool { return m.Timed(k) }, stack: -1, timed: k, recent: -1,
+		})
+	}
+
+	for k := range sc.Recent {
+		r := &sc.Recent[k]
+		out = append(out, dim{
+			cause: r.ID, group: result.GroupYours, label: r.Label, track: r.ID, config: boolInt(r.Config),
+			get:  func(s State) int { return boolInt(s.Recent(k)) },
+			set:  func(s State, v int) State { return s.WithRecent(k, v != 0) },
+			held: func(m State) bool { return m.Recent(k) }, stack: -1, timed: -1, recent: k,
 		})
 	}
 
@@ -180,6 +190,10 @@ func (sc *Scenario) HoldEverything() State {
 
 	for k := range sc.Stacks {
 		m = m.WithStack(k, 1)
+	}
+
+	for k := range sc.Recent {
+		m = m.WithRecent(k, true)
 	}
 
 	return m

@@ -163,8 +163,14 @@ func TestRunPlumbing(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if w.Account == nil || len(w.Ledgers) != 1 || len(w.PoolMinDamage) != 30 {
-			t.Fatalf("%+v: window without its account or columns", ref)
+		if w.Account == nil || len(w.Ledgers) != 1 || len(w.PoolMinDamage) != 30 || len(w.Buckets) == 0 {
+			t.Fatalf("%+v: window without its account, buckets or columns", ref)
+		}
+
+		if f := r.Averaged; ref.Ranged == "" && ref.Kind == result.FightAveraged {
+			if err := result.ValidateWindow(r, f, &w); err != nil {
+				t.Fatalf("%+v: the window fails the validator:\n%v", ref, err)
+			}
 		}
 
 		if ref.Ranged == "" && (w.Band == nil || w.Band.Columns != 30 || w.Band.StartSeconds != 1 || w.Band.EndSeconds != 3 || w.Band.P5Damage[29] > w.Band.P95Damage[29]) {

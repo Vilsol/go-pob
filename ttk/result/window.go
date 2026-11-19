@@ -28,9 +28,11 @@ type Window struct {
 	SpanCount  int
 	StateSpans []StateSpan
 
-	// Account and Ledgers of the window, for a brushed window; nil in an overview.
+	// Account and Ledgers of the window, for a brushed window; nil in an overview. Buckets are the fight's
+	// buckets cut to the window, the columns of the account's BucketSeconds and the ledgers' BucketDamage.
 	Account *Account
 	Ledgers []Ledger
+	Buckets []Bucket
 	// Band is the sampled fights' pool over this window at its columns, so the band follows zoom; nil in an overview.
 	Band *Band
 }

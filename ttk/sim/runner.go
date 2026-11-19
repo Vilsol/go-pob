@@ -44,17 +44,23 @@ type Request struct {
 	Reference   Reference
 	Skill       string
 	SkillGroup  int
-	Mode        result.RunMode
-	Seed        uint32
-	Samples     int
-	Columns     int
-	Ranged      []RangedInput
+	// Skills are the rotation's skills besides the main one, as the Config state reports them; Rotation the
+	// result's entries, the main skill first. Without Full DPS both are empty and the main skill is the rotation.
+	Skills   []SkillUse
+	Rotation []result.RotationEntry
+	Mode     result.RunMode
+	Seed     uint32
+	Samples  int
+	Columns  int
+	Ranged   []RangedInput
 	// ApplyRanged builds the fight with ranged inputs at the given values; an input it is not given stays nominal.
 	ApplyRanged func(values map[string]float64) (*Scenario, Lookup, error)
 	Owned       []result.OwnedState
 	Assumed     []result.AssumedState
 	// Ailments is each damaging ailment's convergence check, deciding whether it runs as instances.
 	Ailments []AilmentCheck
+	// EnemyDiffs are the encounter's enemy values that differ from Config's.
+	EnemyDiffs []result.EnemyDifference
 }
 
 // Options carries progress and cancel: closing Cancel stops the run at its next check.
@@ -112,14 +118,14 @@ func Simulate(req *Request, opt Options) (*Session, error) {
 		req.Scenario.CapSeconds = DefaultCapSeconds
 	}
 
-	s := &Session{req: req, opt: opt, b: newBuilder(&req.Scenario, req.Lookup, req.Reference, req.Columns, req.Skill)}
+	s := &Session{req: req, opt: opt, b: newBuilder(&req.Scenario, req.Lookup, req.Reference, req.Columns, req.Skill, req.Skills)}
 	res := &result.Result{
 		Schema:      result.Schema,
 		Fingerprint: req.Fingerprint,
 		Encounter:   req.Encounter,
 		Status:      result.Status{CapSeconds: req.Scenario.CapSeconds},
 		Reference:   req.Reference.result(),
-		Rotation:    []result.RotationEntry{{Skill: req.Skill, SkillGroup: req.SkillGroup}},
+		Rotation:    req.rotation(),
 		Owned:       req.Owned,
 		Assumed:     req.Assumed,
 	}
@@ -191,6 +197,14 @@ func Simulate(req *Request, opt Options) (*Session, error) {
 	s.finish()
 
 	return s, nil
+}
+
+func (req *Request) rotation() []result.RotationEntry {
+	if len(req.Rotation) > 0 {
+		return req.Rotation
+	}
+
+	return []result.RotationEntry{{Skill: req.Skill, SkillGroup: req.SkillGroup}}
 }
 
 // Result is the filled result.

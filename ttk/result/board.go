@@ -29,11 +29,18 @@ type Summary struct {
 	Causes          []CauseSeconds
 	GhostEndSeconds float64
 	GhostPoolDamage []float64
+	// LethalCauses and GhostCommittedDamage are the lethal view's ghosts, BucketCauses the by-phase view's: the
+	// averaged fight's rows per bucket, Bucket naming the bucket's label.
+	LethalCauses         []CauseSeconds
+	GhostCommittedDamage []float64
+	BucketCauses         []CauseSeconds
 }
 
 type CauseSeconds struct {
 	Cause   string
 	Seconds float64
+	// Bucket is the bucket's label in BucketCauses; empty elsewhere.
+	Bucket string
 }
 
 // Summarize reduces a result to its board row.
@@ -62,6 +69,22 @@ func Summarize(r *Result) Summary {
 		s.LethalSeconds = f.LethalSeconds
 		s.GhostEndSeconds = f.EndSeconds
 		s.GhostPoolDamage = f.Overview.PoolMinDamage
+
+		s.GhostCommittedDamage = f.Overview.CommittedMinDamage
+
+		if f.Lethal != nil {
+			for _, row := range f.Lethal.Rows {
+				s.LethalCauses = append(s.LethalCauses, CauseSeconds{Cause: row.Cause, Seconds: row.Seconds})
+			}
+		}
+
+		for _, row := range f.Dead.Rows {
+			for i, v := range row.BucketSeconds {
+				if i < len(f.Buckets) {
+					s.BucketCauses = append(s.BucketCauses, CauseSeconds{Cause: row.Cause, Seconds: v, Bucket: f.Buckets[i].Label})
+				}
+			}
+		}
 
 		for _, row := range f.Dead.Rows {
 			s.Causes = append(s.Causes, CauseSeconds{Cause: row.Cause, Seconds: row.Seconds})

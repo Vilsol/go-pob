@@ -166,12 +166,31 @@ func reference(sc *Scenario, states map[State]*Outputs) simref.Fight {
 
 	f.Regen = sc.RegenPerSecond
 
+	for _, r := range sc.Recent {
+		f.Recent = append(f.Recent, simref.Recently{OnCrit: r.OnCrit, Warm: r.Config})
+	}
+
 	for _, tm := range sc.Timed {
 		f.Timed = append(f.Timed, simref.Timed{Period: tm.PeriodSeconds, Active: tm.ActiveSeconds, Guard: tm.GuardDamage, Return: tm.ReturnSeconds, Regen: tm.RegenPerSecond})
 	}
 
 	for _, t := range sc.Toggles {
 		f.Flasks = append(f.Flasks, simref.Flask{Duration: t.DurationSeconds, Used: t.ChargesUsed, Max: t.ChargesMax, Gain: t.GainPerSecond, GainMod: t.GainMod, NotConsume: t.NotConsumeFraction, AlwaysOn: t.AlwaysOn()})
+	}
+
+	if cfg := states[sc.ConfigState()]; sc.Rotation && cfg != nil {
+		for _, u := range cfg.Skills {
+			o := simref.Other{Action: u.ActionSeconds, Cooldown: u.CooldownSeconds, Uses: u.StoredUses}
+			switch u.Role {
+			case RoleIndependent:
+				o.Every = 1 / u.UsesPerSecond
+				o.Start = u.PlacementSeconds + o.Every
+			case RoleSpam:
+				o.Uses = 0
+			}
+
+			f.Others = append(f.Others, o)
+		}
 	}
 
 	memo := map[State]simref.State{}
@@ -188,6 +207,10 @@ func reference(sc *Scenario, states map[State]*Outputs) simref.Fight {
 			if on {
 				s = s.With(i, true)
 			}
+		}
+
+		for k, on := range now.Recent {
+			s = s.WithRecent(k, on)
 		}
 
 		// A fractional count blends the two whole counts' damage over time; nothing else differs between them.
@@ -211,7 +234,11 @@ func reference(sc *Scenario, states map[State]*Outputs) simref.Fight {
 		}
 
 		o := states[s]
-		out := simref.State{Dot: o.SteadyDPS(), Cull: o.CullFraction, ChargeOnCrit: o.FlaskChargeOnCritFraction, Simultaneous: o.SimultaneousHands, SimultaneousAction: o.SimultaneousSeconds}
+		out := simref.State{Dot: o.SteadyDPS(), Cull: o.CullFraction, RegularCull: o.CullRegularFraction, CriticalCull: o.CullCriticalFraction, ChargeOnCrit: o.FlaskChargeOnCritFraction, Simultaneous: o.SimultaneousHands, SimultaneousAction: o.SimultaneousSeconds}
+
+		for _, u := range o.Skills {
+			out.OtherDamage = append(out.OtherDamage, u.DamagePerUse)
+		}
 
 		for _, h := range o.Hands {
 			rh := simref.Hand{Action: h.ActionSeconds, HitsPerAction: h.HitsPerAction, HitChance: h.HitChanceFraction, CritChance: h.CritChanceFraction, AverageHit: h.AverageHitDamage, NonCrit: h.NonCritDamage, Crit: h.CritDamage, CritMin: h.TotalCritMin, CritMax: h.TotalCritMax}
@@ -462,5 +489,23 @@ func TestSameSeedSameResult(t *testing.T) {
 
 	if !reflect.DeepEqual(med, want) {
 		t.Fatal("the median fight re-run from its seed differs")
+	}
+}
+
+// Gate 4 on scenarios where a guard comes back after the enemy reached low life: the guard is not life, so the
+// enemy stays on low life while it holds, in the reference as in the engine.
+func TestReferenceAgreesUnderAReturningGuard(t *testing.T) {
+	for _, seed := range []uint64{34, 155, 267, 284, 365, 371} {
+		g := generate(seed, false, false)
+
+		tr, err := Run(&g.sc, g.lookup, Expected, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ref := simref.Expected(&g.ref, refStep)
+		if ref.Killed != tr.Killed || math.Abs(ref.Seconds-tr.EndSeconds) > 2*refStep || ref.Actions != tr.Actions {
+			t.Errorf("seed %d: averaged fight %v (%d actions) against the reference's %v (%d actions)", seed, tr.EndSeconds, tr.Actions, ref.Seconds, ref.Actions)
+		}
 	}
 }

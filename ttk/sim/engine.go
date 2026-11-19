@@ -29,6 +29,10 @@ type Scenario struct {
 	RegenPerSecond float64
 	// Timed are enemy states monster mods switch on and off.
 	Timed []Timed
+	// Recent are the "recently" conditions the fight owns: off at a cold start, Config's at a warm one.
+	Recent []Recent
+	// Rotation schedules the Full DPS skills besides the main one by priority; without it only the main skill acts.
+	Rotation bool
 	// Bands: the enemy's life band is owned, full life until its life is first damaged and low life
 	// from LowLifeFraction; ConfigBand is the band Config asserts.
 	Bands      bool
@@ -45,6 +49,10 @@ func (s *Scenario) ConfigState() State {
 		st = st.WithStack(k, r.Config)
 	}
 
+	for k, r := range s.Recent {
+		st = st.WithRecent(k, r.Config)
+	}
+
 	return st
 }
 
@@ -56,7 +64,7 @@ type StackRamp struct {
 	Config, Cap int
 	// PerLanded is what one landed hit adds.
 	PerLanded float64
-	// Source is the rest source that needs at least one stack.
+	// Source is the rest source the stacks deal.
 	Source string
 }
 
@@ -124,7 +132,9 @@ type hitRec struct {
 	overkill float64
 	pending  float64
 	action   int
-	mix      []share
+	// skill is the rotation entry that dealt the hit: 0 the main skill.
+	skill int
+	mix   []share
 }
 
 func dominant(mix []share) int {
@@ -184,9 +194,11 @@ type Trace struct {
 	Added      float64
 	PhaseReset float64
 	drops      []dropRec
-	// Timed partitions [0, EndSeconds] into each timed state's on and off stretches.
-	Timed [][]Interval
-	adds  []addRec
+	// Timed partitions [0, EndSeconds] into each timed state's on and off stretches; Recent each recently
+	// condition's, by its chance of being on.
+	Timed  [][]Interval
+	Recent [][]Interval
+	adds   []addRec
 }
 
 // BandSpan is a time the enemy spent in one life band.
@@ -277,6 +289,12 @@ type engine struct {
 	timed       []timedRun
 
 	ail [ailmentKinds]ailmentRun
+
+	// skills are the rotation's other skills as the fight's first state reports them; others their runs.
+	skills []SkillUse
+	others []otherRun
+
+	recent []recentRun
 }
 
 const eps = 1e-12
@@ -369,6 +387,15 @@ func (e *engine) moment() (*moment, error) {
 			base = base.With(i, true)
 		case p > 1e-12:
 			uncertain = append(uncertain, unsure{p, func(s State) State { return s.With(i, true) }})
+		}
+	}
+
+	for k := range e.recent {
+		switch p := e.recentP(k); {
+		case p >= 1-1e-12:
+			base = base.WithRecent(k, true)
+		case p > 1e-12:
+			uncertain = append(uncertain, unsure{p, func(s State) State { return s.WithRecent(k, true) }})
 		}
 	}
 
@@ -505,6 +532,7 @@ func (e *engine) start() {
 	}
 
 	e.startTimed()
+	e.startRecent()
 
 	e.stacks = make([]float64, len(e.sc.Stacks))
 	e.tr.Stacks = make([][]result.Step, len(e.sc.Stacks))
@@ -1181,21 +1209,7 @@ func (e *engine) hit(m *moment, action int) bool {
 	}
 
 	e.dotOn = true
-	dead := false
-	cull := m.sum(func(o *Outputs) float64 { return o.CullFraction })
-
 	immune := e.immune()
-	if immune {
-		expected = 0
-
-		for k := range hits {
-			hits[k].dmg = 0
-		}
-	}
-
-	if e.floor() > 0 {
-		cull = 0
-	}
 
 	e.evalAilments()
 	commit := e.pending() - pend0
@@ -1220,6 +1234,48 @@ func (e *engine) hit(m *moment, action int) bool {
 		}
 
 		e.landed(float64(n))
+	}
+
+	dead := e.land(m, hits, expected, commit, func(o *Outputs) float64 { return o.ExpectedTurnDamage(turn) }, action, 0)
+
+	if !dead && !immune && len(e.recent) > 0 {
+		var landed, crit float64
+
+		if e.mode == Expected {
+			for i, sh := range m.mix {
+				l, c := actionChances(m.outs[i], turn)
+				landed += sh.w * l
+				crit += sh.w * c
+			}
+		} else {
+			for _, h := range hits {
+				landed = math.Max(landed, boolFrac(h.kind != result.HitMiss))
+				crit = math.Max(crit, boolFrac(h.kind == result.HitCrit))
+			}
+		}
+
+		e.recentHit(landed, crit)
+	}
+
+	return dead
+}
+
+// land takes one action's hits off the pool in order; part is a state's expected damage of the action, skill
+// its rotation entry. It reports a death.
+func (e *engine) land(m *moment, hits []oneHit, expected, commit float64, part func(o *Outputs) float64, action, skill int) bool {
+	dead := false
+	cull := m.sum(func(o *Outputs) float64 { return o.CullFraction })
+
+	if e.immune() {
+		expected = 0
+
+		for k := range hits {
+			hits[k].dmg = 0
+		}
+	}
+
+	if e.floor() > 0 {
+		cull = 0
 	}
 
 	for k, one := range hits {
@@ -1249,7 +1305,7 @@ func (e *engine) hit(m *moment, action int) bool {
 			e.tr.Overkill = over
 			e.pool = 0
 			dead = true
-		} else if cull > 0 && e.pool <= cull*e.sc.LifeDamage {
+		} else if c := e.cullOf(m, one.kind, cull); c > 0 && e.pool <= c*e.sc.LifeDamage {
 			e.tr.Culled = e.pool
 			e.tr.CullSeconds = e.t
 			e.pool = 0
@@ -1268,11 +1324,11 @@ func (e *engine) hit(m *moment, action int) bool {
 			for i, s := range m.mix {
 				mix[i] = share{state: s.state, w: s.w, dmg: one.dmg * s.w, commit: c * s.w}
 				if e.mode == Expected && expected > 0 {
-					mix[i].dmg = one.dmg * s.w * m.outs[i].ExpectedTurnDamage(turn) / expected
+					mix[i].dmg = one.dmg * s.w * part(m.outs[i]) / expected
 				}
 			}
 
-			e.tr.hits = append(e.tr.hits, hitRec{t: e.t, hand: one.hand, kind: one.kind, damage: one.dmg, expected: exp, pool: e.pool, commit: c, overkill: over, pending: e.pending(), action: action, mix: mix})
+			e.tr.hits = append(e.tr.hits, hitRec{t: e.t, hand: one.hand, kind: one.kind, damage: one.dmg, expected: exp, pool: e.pool, commit: c, overkill: over, pending: e.pending(), action: action, skill: skill, mix: mix})
 		}
 
 		if e.floor() == 0 {
@@ -1281,6 +1337,15 @@ func (e *engine) hit(m *moment, action int) bool {
 	}
 
 	return dead
+}
+
+// cullOf is the cull of one hit: the averaged fight's blended figure, a sampled hit's by its kind.
+func (e *engine) cullOf(m *moment, kind result.HitKind, blended float64) float64 {
+	if e.mode == Expected || blended == 0 {
+		return blended
+	}
+
+	return m.first().cullAt(kind)
 }
 
 func (e *engine) actionSeconds(m *moment) float64 {
@@ -1307,13 +1372,26 @@ func (e *engine) loop() error {
 		}
 	}
 
+	e.startOthers(m.first())
+
 	// The next hit lands one action time after its action starts; delay is the wait before an action starts.
+	// acting is the rotation's skill of the action under way: -1 the main skill.
 	nextHit := math.Inf(1)
 	actionStart := 0.0
 	inDelay := false
+	acting := -1
+
+	begin := func() {
+		acting = e.pick()
+		if acting >= 0 {
+			nextHit = e.t + e.skills[acting].ActionSeconds
+		} else {
+			nextHit = e.t + e.actionSeconds(m)
+		}
+	}
 
 	if hasHands {
-		nextHit = e.actionSeconds(m)
+		begin()
 	}
 
 	firstDot := -1.0
@@ -1336,6 +1414,7 @@ func (e *engine) loop() error {
 		bandAt, bandTo := e.nextBand(e.dotRate(m) - e.sc.RegenPerSecond - e.timedRegen())
 		next = math.Min(next, math.Min(bandAt, e.nextExpiry()))
 		next = math.Min(next, math.Min(e.nextTimed(), e.guardAt(e.dotRate(m))))
+		next = math.Min(next, math.Min(e.nextOther(), e.nextRecent()))
 
 		if e.immune() {
 			next = math.Min(next, e.immuneUntil)
@@ -1353,11 +1432,28 @@ func (e *engine) loop() error {
 		}
 
 		e.settleTimed(m)
+		e.noteRecent()
 
 		e.evalAilments()
 
 		if e.t >= e.sc.CapSeconds-eps {
 			break
+		}
+
+		if k := e.dueOther(); k >= 0 {
+			e.settle()
+
+			if m, err = e.moment(); err != nil {
+				return err
+			}
+
+			if e.useOther(m, k) {
+				e.tr.Killed = true
+
+				break
+			}
+
+			continue
 		}
 
 		if inDelay && e.t >= actionStart-eps {
@@ -1368,7 +1464,7 @@ func (e *engine) loop() error {
 				return err
 			}
 
-			nextHit = e.t + e.actionSeconds(m)
+			begin()
 
 			continue
 		}
@@ -1384,7 +1480,14 @@ func (e *engine) loop() error {
 				firstDot = e.t
 			}
 
-			if e.hit(m, e.tr.Actions) {
+			var dead bool
+			if acting >= 0 {
+				dead = e.useOther(m, acting)
+			} else {
+				dead = e.hit(m, e.tr.Actions)
+			}
+
+			if dead {
 				e.tr.Killed = true
 
 				break
@@ -1394,7 +1497,7 @@ func (e *engine) loop() error {
 				inDelay = true
 				actionStart = e.t + e.sc.ActionDelaySeconds
 			} else {
-				nextHit = e.t + e.actionSeconds(m)
+				begin()
 			}
 
 			continue
@@ -1434,4 +1537,8 @@ func (e *engine) finish(firstDot float64) {
 
 	e.closeBand()
 	e.closeTimed()
+
+	for k := range e.recent {
+		e.closeRecent(k)
+	}
 }

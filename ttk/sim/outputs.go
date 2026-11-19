@@ -5,6 +5,7 @@ import (
 
 	"github.com/Vilsol/go-pob/calculator"
 	"github.com/Vilsol/go-pob/mod"
+	"github.com/Vilsol/go-pob/ttk/result"
 )
 
 // TypeRoll is one damage type of a hit: the calc's non-crit range and both averages.
@@ -101,6 +102,10 @@ type Outputs struct {
 	// CullFraction of maximum life; CullMultiplier is how the calc folded it into its DPS.
 	CullFraction   float64
 	CullMultiplier float64
+	// CullRegularFraction culls on any landed hit, CullCriticalFraction on a crit: the two the calc folds into
+	// CullFraction by the chance of a crit in a second. Both 0 when the calc did not report them.
+	CullRegularFraction  float64
+	CullCriticalFraction float64
 	// CombinedDPS is the calc's figure with cull; FullDPS sums the Full DPS skills, 0 when unused.
 	CombinedDPS float64
 	FullDPS     float64
@@ -112,23 +117,23 @@ type Outputs struct {
 	Ailments []Ailment
 	// ImpaleStacksMax is the most impales the calc lets the enemy carry.
 	ImpaleStacksMax float64
+	// Skills are the Full DPS skills besides the main one, in the calc's order; none without Full DPS.
+	Skills []SkillUse
 }
 
-// dropRest removes a rest source, as when no stack it needs is on the enemy yet.
-func (o *Outputs) dropRest(name string) {
-	keep := o.Rest[:0:0]
-
-	for _, r := range o.Rest {
-		if r.Name == name {
-			o.RestDPS = math.Max(0, o.RestDPS-r.DPS)
-
-			continue
-		}
-
-		keep = append(keep, r)
+// cullAt is the cull a landed hit of this kind has, a share of maximum life: the regular cull on any hit and the
+// critical cull on a crit. Without the two from the calc, every hit has the calc's folded figure.
+func (o *Outputs) cullAt(kind result.HitKind) float64 {
+	switch {
+	case o.CullRegularFraction == 0 && o.CullCriticalFraction == 0:
+		return o.CullFraction
+	case kind == result.HitMiss:
+		return 0
+	case kind == result.HitCrit:
+		return math.Max(o.CullRegularFraction, o.CullCriticalFraction)
+	default:
+		return o.CullRegularFraction
 	}
-
-	o.Rest = keep
 }
 
 // DPS is the calc's rate without cull: what the timeline's long-run rate must equal.
@@ -186,11 +191,13 @@ func Extract(env *calculator.Environment) Outputs {
 	p := env.Player
 	out := p.Output
 	o := Outputs{
-		HitDPS:         out["TotalDPS"],
-		CombinedDPS:    out["CombinedDPS"],
-		FullDPS:        out["FullDPS"],
-		CullFraction:   out["CullPercent"] / 100,
-		CullMultiplier: or1(out["CullMultiplier"]),
+		HitDPS:               out["TotalDPS"],
+		CombinedDPS:          out["CombinedDPS"],
+		FullDPS:              out["FullDPS"],
+		CullFraction:         out["CullPercent"] / 100,
+		CullMultiplier:       or1(out["CullMultiplier"]),
+		CullRegularFraction:  out["CullPercentRegular"] / 100,
+		CullCriticalFraction: out["CullPercentCritical"] / 100,
 	}
 
 	if ms := p.MainSkill; ms != nil {
@@ -256,6 +263,8 @@ func Extract(env *calculator.Environment) Outputs {
 			}
 		}
 	}
+
+	readSkills(&o, env)
 
 	o.FlaskChargeOnCritFraction = math.Min(100, env.ModDB.Sum(mod.TypeBase, nil, "FlaskChargeOnCritChance")) / 100
 	if out["ImpaleDPS"] > 0 {

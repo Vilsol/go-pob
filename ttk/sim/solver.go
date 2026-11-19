@@ -253,6 +253,11 @@ func mixedRateAt(sc *Scenario, lookup Lookup, up []float64, band Band, k, n int)
 			s = s.WithTimed(j, t.On(nt+j))
 		}
 
+		// A recently condition is on in the long run while hits land.
+		for j := range sc.Recent {
+			s = s.WithRecent(j, !sc.HoldMask.Recent(j) || sc.HoldValue.Recent(j))
+		}
+
 		for j, r := range sc.Stacks {
 			s = s.WithStack(j, r.Config)
 			if sc.HoldMask.Stack(j) != 0 {
@@ -284,10 +289,11 @@ func mixedRateAt(sc *Scenario, lookup Lookup, up []float64, band Band, k, n int)
 		}
 
 		r := o.SteadyDPS()
+		share, others := rotationShare(sc, o)
 
 		// Instanced ailments follow the hits, which a delay slows.
 		for _, a := range o.Ailments {
-			r += a.SteadyDPS * turnsSeconds(o, 0) / turnsSeconds(o, sc.ActionDelaySeconds)
+			r += share * a.SteadyDPS * turnsSeconds(o, 0) / turnsSeconds(o, sc.ActionDelaySeconds)
 		}
 
 		if len(o.Hands) > 0 {
@@ -300,8 +306,10 @@ func mixedRateAt(sc *Scenario, lookup Lookup, up []float64, band Band, k, n int)
 				hits /= float64(len(o.Hands))
 			}
 
-			r += hits / turnsSeconds(o, sc.ActionDelaySeconds)
+			r += share * hits / turnsSeconds(o, sc.ActionDelaySeconds)
 		}
+
+		r += others
 
 		rate += w * r
 	}
@@ -325,4 +333,27 @@ func turnsSeconds(o *Outputs, delay float64) float64 {
 	}
 
 	return sum / float64(len(o.Hands))
+}
+
+// rotationShare is the main skill's share of action time under the priority rotation and the other skills'
+// rate: each cooldown skill once per its cooldown and the reaction time, independent skills at their own rate.
+func rotationShare(sc *Scenario, o *Outputs) (float64, float64) {
+	if !sc.Rotation {
+		return 1, 0
+	}
+
+	share, rate := 1.0, 0.0
+
+	for _, u := range o.Skills {
+		switch u.Role {
+		case RoleIndependent:
+			rate += u.DPS
+		case RoleCooldown:
+			period := math.Max(u.CooldownSeconds+sc.ReactionSeconds, u.ActionSeconds+sc.ActionDelaySeconds)
+			share -= (u.ActionSeconds + sc.ActionDelaySeconds) / period
+			rate += u.DamagePerUse / period
+		}
+	}
+
+	return math.Max(0, share), rate
 }

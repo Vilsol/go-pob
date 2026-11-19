@@ -794,6 +794,12 @@ func init() {
 		"SpreadHistogram": "histogram",
 		"SpreadFigure":    "figure",
 	})
+	crystallineNamespace("go-pob", "result").Set("SkillRole", map[string]any{
+		"RoleMain":        "main",
+		"RoleCooldown":    "cooldown",
+		"RoleIndependent": "independent",
+		"RoleSpam":        "spam",
+	})
 	crystallineNamespace("go-pob", "result").Set("Pick", map[string]any{
 		"PickNone":   "",
 		"PickMedian": "median",
@@ -833,6 +839,23 @@ func init() {
 		"ReasonImmune":      "immune",
 		"ReasonGuarded":     "guarded",
 		"ReasonActionDelay": "action-delay",
+	})
+	crystallineNamespace("go-pob", "result").Set("CauseKind", map[string]any{
+		"CauseKindSidebar":    "sidebar",
+		"CauseKindEnemy":      "enemy",
+		"CauseKindRotation":   "rotation",
+		"CauseKindFlask":      "flask",
+		"CauseKindStacks":     "stacks",
+		"CauseKindLifeBands":  "life-bands",
+		"CauseKindAilments":   "ailments",
+		"CauseKindWholeHits":  "whole-hits",
+		"CauseKindImmune":     "immune",
+		"CauseKindRecovery":   "recovery",
+		"CauseKindMonsterMod": "monster-mod",
+		"CauseKindRecently":   "recently",
+		"CauseKindDelays":     "delays",
+		"CauseKindSeveral":    "several",
+		"CauseKindLuck":       "luck",
 	})
 	crystallineNamespace("go-pob", "result").Set("AnnotationKind", map[string]any{
 		"AnnotationPhase":    "phase",
@@ -56489,6 +56512,10 @@ func crystallineAppendResultCauseRow(b []byte, v *result.CauseRow, ok *bool) []b
 	}
 	b = append(b, ",\"Repeats\":"...)
 	b = crystallineAppendNumber(b, float64(v.Repeats), ok)
+	b = append(b, ",\"Kind\":"...)
+	b = crystallineAppendString(b, string(v.Kind))
+	b = append(b, ",\"EachSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.EachSeconds), ok)
 
 	return append(b, '}')
 }
@@ -56502,6 +56529,8 @@ func crystallineAppendResultCauseSeconds(b []byte, v *result.CauseSeconds, ok *b
 	b = crystallineAppendString(b, string(v.Cause))
 	b = append(b, ",\"Seconds\":"...)
 	b = crystallineAppendNumber(b, float64(v.Seconds), ok)
+	b = append(b, ",\"Bucket\":"...)
+	b = crystallineAppendString(b, string(v.Bucket))
 
 	return append(b, '}')
 }
@@ -56591,6 +56620,25 @@ func crystallineAppendResultEncounterSummary(b []byte, v *result.EncounterSummar
 
 		b = append(b, ']')
 	}
+
+	return append(b, '}')
+}
+
+func crystallineAppendResultEnemyDifference(b []byte, v *result.EnemyDifference, ok *bool) []byte {
+	if v == nil {
+		return append(b, "null"...)
+	}
+
+	b = append(b, "{\"Label\":"...)
+	b = crystallineAppendString(b, string(v.Label))
+	b = append(b, ",\"ConfigOption\":"...)
+	b = crystallineAppendString(b, string(v.ConfigOption))
+	b = append(b, ",\"ConfigDefault\":"...)
+	b = strconv.AppendBool(b, bool(v.ConfigDefault))
+	b = append(b, ",\"ConfigValue\":"...)
+	b = crystallineAppendNumber(b, float64(v.ConfigValue), ok)
+	b = append(b, ",\"EncounterValue\":"...)
+	b = crystallineAppendNumber(b, float64(v.EncounterValue), ok)
 
 	return append(b, '}')
 }
@@ -57088,6 +57136,27 @@ func crystallineAppendResultLevers(b []byte, v *result.Levers, ok *bool) []byte 
 	b = crystallineAppendString(b, string(v.FlippedStart))
 	b = append(b, ",\"FlippedDeadSeconds\":"...)
 	b = crystallineAppendNumber(b, float64(v.FlippedDeadSeconds), ok)
+	b = append(b, ",\"FlippedSavedSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.FlippedSavedSeconds), ok)
+	b = append(b, ",\"SlackFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.SlackFraction), ok)
+	b = append(b, ",\"CullingSavedSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.CullingSavedSeconds), ok)
+	b = append(b, ",\"EnemyDifferences\":"...)
+	if items0 := v.EnemyDifferences; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultEnemyDifference(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
 
 	return append(b, '}')
 }
@@ -57743,6 +57812,16 @@ func crystallineAppendResultRotationEntry(b []byte, v *result.RotationEntry, ok 
 	b = crystallineAppendNumber(b, float64(v.SkillGroup), ok)
 	b = append(b, ",\"CooldownSeconds\":"...)
 	b = crystallineAppendNumber(b, float64(v.CooldownSeconds), ok)
+	b = append(b, ",\"Role\":"...)
+	b = crystallineAppendString(b, string(v.Role))
+	b = append(b, ",\"ActionSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.ActionSeconds), ok)
+	b = append(b, ",\"StoredUses\":"...)
+	b = crystallineAppendNumber(b, float64(v.StoredUses), ok)
+	b = append(b, ",\"CalcDPS\":"...)
+	b = crystallineAppendNumber(b, float64(v.CalcDPS), ok)
+	b = append(b, ",\"ScheduledDPS\":"...)
+	b = crystallineAppendNumber(b, float64(v.ScheduledDPS), ok)
 
 	return append(b, '}')
 }
@@ -58113,6 +58192,51 @@ func crystallineAppendResultSummary(b []byte, v *result.Summary, ok *bool) []byt
 
 		b = append(b, ']')
 	}
+	b = append(b, ",\"LethalCauses\":"...)
+	if items0 := v.LethalCauses; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultCauseSeconds(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"GhostCommittedDamage\":"...)
+	if items0 := v.GhostCommittedDamage; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendNumber(b, float64(items0[i0]), ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"BucketCauses\":"...)
+	if items0 := v.BucketCauses; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultCauseSeconds(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
 
 	return append(b, '}')
 }
@@ -58142,6 +58266,8 @@ func crystallineAppendResultTrack(b []byte, v *result.Track, ok *bool) []byte {
 	b = crystallineAppendNumber(b, float64(v.MaxValue), ok)
 	b = append(b, ",\"RatePerSecond\":"...)
 	b = crystallineAppendNumber(b, float64(v.RatePerSecond), ok)
+	b = append(b, ",\"Skill\":"...)
+	b = crystallineAppendNumber(b, float64(v.Skill), ok)
 
 	return append(b, '}')
 }
@@ -58459,6 +58585,21 @@ func crystallineAppendResultWindow(b []byte, v *result.Window, ok *bool) []byte 
 			}
 
 			b = crystallineAppendResultLedger(b, &items0[i0], ok)
+		}
+
+		b = append(b, ']')
+	}
+	b = append(b, ",\"Buckets\":"...)
+	if items0 := v.Buckets; items0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '[')
+		for i0 := range items0 {
+			if i0 > 0 {
+				b = append(b, ',')
+			}
+
+			b = crystallineAppendResultBucket(b, &items0[i0], ok)
 		}
 
 		b = append(b, ']')
@@ -60095,6 +60236,8 @@ func crystallinePlainResultCauseRow(v *result.CauseRow) any {
 		}()
 	}))
 	out.Set("Repeats", float64(v.Repeats))
+	out.Set("Kind", string(v.Kind))
+	out.Set("EachSeconds", float64(v.EachSeconds))
 
 	return out
 }
@@ -60108,6 +60251,7 @@ func crystallinePlainResultCauseSeconds(v *result.CauseSeconds) any {
 
 	out.Set("Cause", string(v.Cause))
 	out.Set("Seconds", float64(v.Seconds))
+	out.Set("Bucket", string(v.Bucket))
 
 	return out
 }
@@ -60186,6 +60330,22 @@ func crystallinePlainResultEncounterSummary(v *result.EncounterSummary) any {
 			return out
 		}()
 	}))
+
+	return out
+}
+
+func crystallinePlainResultEnemyDifference(v *result.EnemyDifference) any {
+	if v == nil {
+		return nil
+	}
+
+	out := crystallineObjects.New()
+
+	out.Set("Label", string(v.Label))
+	out.Set("ConfigOption", string(v.ConfigOption))
+	out.Set("ConfigDefault", bool(v.ConfigDefault))
+	out.Set("ConfigValue", float64(v.ConfigValue))
+	out.Set("EncounterValue", float64(v.EncounterValue))
 
 	return out
 }
@@ -60766,6 +60926,40 @@ func crystallinePlainResultLevers(v *result.Levers) any {
 	}))
 	out.Set("FlippedStart", string(v.FlippedStart))
 	out.Set("FlippedDeadSeconds", float64(v.FlippedDeadSeconds))
+	out.Set("FlippedSavedSeconds", float64(v.FlippedSavedSeconds))
+	out.Set("SlackFraction", float64(v.SlackFraction))
+	out.Set("CullingSavedSeconds", float64(v.CullingSavedSeconds))
+	out.Set("EnemyDifferences", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.EnemyDifferences; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultEnemyDifference(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.EnemyDifferences
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultEnemyDifference(&items[i]))
+			}
+
+			return out
+		}()
+	}))
 
 	return out
 }
@@ -61549,6 +61743,11 @@ func crystallinePlainResultRotationEntry(v *result.RotationEntry) any {
 	out.Set("Skill", string(v.Skill))
 	out.Set("SkillGroup", float64(v.SkillGroup))
 	out.Set("CooldownSeconds", float64(v.CooldownSeconds))
+	out.Set("Role", string(v.Role))
+	out.Set("ActionSeconds", float64(v.ActionSeconds))
+	out.Set("StoredUses", float64(v.StoredUses))
+	out.Set("CalcDPS", float64(v.CalcDPS))
+	out.Set("ScheduledDPS", float64(v.ScheduledDPS))
 
 	return out
 }
@@ -62000,6 +62199,81 @@ func crystallinePlainResultSummary(v *result.Summary) any {
 
 		return out
 	}())
+	out.Set("LethalCauses", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.LethalCauses; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultCauseSeconds(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.LethalCauses
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultCauseSeconds(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("GhostCommittedDamage", func() any {
+		items := v.GhostCommittedDamage
+		if items == nil {
+			return nil
+		}
+
+		out := make([]any, 0, len(items))
+		for i := range items {
+			out = append(out, float64(items[i]))
+		}
+
+		return out
+	}())
+	out.Set("BucketCauses", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.BucketCauses; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultCauseSeconds(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.BucketCauses
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultCauseSeconds(&items[i]))
+			}
+
+			return out
+		}()
+	}))
 
 	return out
 }
@@ -62021,6 +62295,7 @@ func crystallinePlainResultTrack(v *result.Track) any {
 	out.Set("UptimeFraction", float64(v.UptimeFraction))
 	out.Set("MaxValue", float64(v.MaxValue))
 	out.Set("RatePerSecond", float64(v.RatePerSecond))
+	out.Set("Skill", float64(v.Skill))
 
 	return out
 }
@@ -62467,6 +62742,37 @@ func crystallinePlainResultWindow(v *result.Window) any {
 			out := make([]any, 0, len(items))
 			for i := range items {
 				out = append(out, crystallinePlainResultLedger(&items[i]))
+			}
+
+			return out
+		}()
+	}))
+	out.Set("Buckets", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if items0 := v.Buckets; items0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '[')
+			for i0 := range items0 {
+				if i0 > 0 {
+					b = append(b, ',')
+				}
+
+				b = crystallineAppendResultBucket(b, &items0[i0], ok)
+			}
+
+			b = append(b, ']')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			items := v.Buckets
+			if items == nil {
+				return nil
+			}
+
+			out := make([]any, 0, len(items))
+			for i := range items {
+				out = append(out, crystallinePlainResultBucket(&items[i]))
 			}
 
 			return out

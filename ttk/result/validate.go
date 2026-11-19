@@ -27,6 +27,7 @@ const (
 	RulePack        Rule = "pack"        // kills per second and the alive count agree
 	RuleMap         Rule = "map"         // map lines add up
 	RuleRanking     Rule = "ranking"     // time saved and hit changes match their runs
+	RuleRotation    Rule = "rotation"    // a scheduled rotation's entries sum to its rate
 )
 
 type Violation struct {
@@ -95,6 +96,26 @@ func Validate(r *Result) error {
 	c := &checker{}
 	c.finite("Result", reflect.ValueOf(r).Elem())
 	c.result(r)
+
+	if len(c.out) == 0 {
+		return nil
+	}
+
+	return c.out
+}
+
+// ValidateWindow checks a queried window of fight f of r: its columns, tracks and, for a brushed window, its
+// account and ledgers by the window's own buckets.
+func ValidateWindow(r *Result, f *Fight, w *Window) error {
+	c := &checker{}
+	c.finite("Window", reflect.ValueOf(w).Elem())
+
+	tracks := map[string]bool{}
+	for _, l := range f.Tracks {
+		tracks[l.ID] = true
+	}
+
+	c.window("Window", r, f, w, tracks)
 
 	if len(c.out) == 0 {
 		return nil
@@ -184,6 +205,7 @@ func (c *checker) result(r *Result) {
 		c.fail(RuleOutcome, "Averaged.Killed", "%v with outcome %s", r.Averaged.Killed, r.Status.Outcome)
 	}
 
+	c.rotation(r)
 	c.fight("Averaged", r, r.Averaged)
 
 	if r.Median != nil {
@@ -200,6 +222,21 @@ func (c *checker) result(r *Result) {
 
 	if r.Pack != nil {
 		c.pack(r)
+	}
+}
+
+// rotation checks a scheduled rotation: its entries' rates sum to RotationDPS. A result whose entries carry no
+// scheduled rate predates the rotation and is not checked.
+func (c *checker) rotation(r *Result) {
+	sum, scheduled := 0.0, false
+
+	for _, e := range r.Rotation {
+		sum += e.ScheduledDPS
+		scheduled = scheduled || e.ScheduledDPS != 0
+	}
+
+	if scheduled {
+		c.eq(RuleRotation, "Rotation", "ScheduledDPS", sum, r.Reference.RotationDPS)
 	}
 }
 
@@ -244,8 +281,12 @@ func (c *checker) fight(path string, r *Result, f *Fight) {
 	}
 
 	tracks := map[string]bool{}
-	for _, l := range f.Tracks {
+	for i, l := range f.Tracks {
 		tracks[l.ID] = true
+
+		if l.Group == TrackActions && (l.Skill < 0 || l.Skill >= len(r.Rotation)) {
+			c.fail(RuleRefs, fmt.Sprintf("%s.Tracks[%d]", path, i), "skill %d of %d", l.Skill, len(r.Rotation))
+		}
 	}
 
 	c.window(path+".Overview", r, f, &f.Overview, tracks)
@@ -279,6 +320,11 @@ func (c *checker) account(path string, r *Result, f *Fight, a *Account, basis Ba
 }
 
 func (c *checker) accountBody(path string, r *Result, f *Fight, a *Account) {
+	c.accountBuckets(path, r, f, a, len(f.Buckets))
+}
+
+// accountBuckets checks an account whose rows carry buckets columns.
+func (c *checker) accountBuckets(path string, r *Result, f *Fight, a *Account, buckets int) {
 	if a.SidebarDPS <= 0 || a.ConfigDPS <= 0 || a.RotationDPS <= 0 {
 		c.fail(RuleIdentity, path, "rates must be positive: %v %v %v", a.SidebarDPS, a.ConfigDPS, a.RotationDPS)
 
@@ -334,9 +380,17 @@ func (c *checker) accountBody(path string, r *Result, f *Fight, a *Account) {
 		c.eq(RuleIdentity, rp, "Seconds against its parts", row.Seconds, sum)
 		total += row.Seconds
 
+		if row.EachSeconds != 0 {
+			c.eq(RuleIdentity, rp, "EachSeconds times Repeats", row.EachSeconds*float64(row.Repeats), row.Seconds)
+		}
+
+		if row.Kind != "" && !causeKinds[row.Kind] {
+			c.fail(RuleRefs, rp+".Kind", "unknown kind %q", row.Kind)
+		}
+
 		if row.BucketSeconds != nil {
-			if len(row.BucketSeconds) != len(f.Buckets) {
-				c.fail(RuleBuckets, rp, "%d bucket values for %d buckets", len(row.BucketSeconds), len(f.Buckets))
+			if len(row.BucketSeconds) != buckets {
+				c.fail(RuleBuckets, rp, "%d bucket values for %d buckets", len(row.BucketSeconds), buckets)
 			}
 
 			bs := 0.0
@@ -539,8 +593,42 @@ func (c *checker) window(path string, r *Result, f *Fight, w *Window, tracks map
 
 		c.eq(RuleIdentity, path+".Account", "StartSeconds", w.Account.StartSeconds, w.StartSeconds)
 		c.eq(RuleIdentity, path+".Account", "EndSeconds", w.Account.EndSeconds, w.EndSeconds)
-		c.accountBody(path+".Account", r, f, w.Account)
+
+		if w.Buckets == nil {
+			c.accountBody(path+".Account", r, f, w.Account)
+
+			return
+		}
+
+		at := w.StartSeconds
+		for i, b := range w.Buckets {
+			if !near(b.StartSeconds, at) || b.EndSeconds < b.StartSeconds {
+				c.fail(RuleBuckets, fmt.Sprintf("%s.Buckets[%d]", path, i), "[%v, %v] does not follow %v", b.StartSeconds, b.EndSeconds, at)
+			}
+
+			at = b.EndSeconds
+		}
+
+		if !near(at, w.EndSeconds) {
+			c.fail(RuleBuckets, path+".Buckets", "end at %v, window ends at %v", at, w.EndSeconds)
+		}
+
+		c.accountBuckets(path+".Account", r, f, w.Account, len(w.Buckets))
+
+		for i, l := range w.Ledgers {
+			for j, src := range l.Sources {
+				if len(src.BucketDamage) != len(w.Buckets) {
+					c.fail(RuleBuckets, fmt.Sprintf("%s.Ledgers[%d].Sources[%d]", path, i, j), "%d bucket values for %d buckets", len(src.BucketDamage), len(w.Buckets))
+				}
+			}
+		}
 	}
+}
+
+var causeKinds = map[CauseKind]bool{
+	CauseKindSidebar: true, CauseKindEnemy: true, CauseKindRotation: true, CauseKindFlask: true, CauseKindStacks: true,
+	CauseKindLifeBands: true, CauseKindAilments: true, CauseKindWholeHits: true, CauseKindImmune: true,
+	CauseKindRecovery: true, CauseKindMonsterMod: true, CauseKindRecently: true, CauseKindDelays: true, CauseKindSeveral: true, CauseKindLuck: true,
 }
 
 func (c *checker) raw(path string, got, count, limit int) {

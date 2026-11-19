@@ -303,9 +303,10 @@ func dotBy(tr *Trace, t float64) float64 {
 }
 
 // exactTable is the hits-to-kill distribution of a short kill, convolved on a grid of the pool.
-// It refuses fights with more than a sliver of damage over time, or a tail it cannot close.
+// It refuses fights with more than a sliver of damage over time, a tail it cannot close, or a rotation's other
+// skills, whose uses it does not convolve.
 func (s *Session) exactTable(tr *Trace, damageScale float64, perfectHit bool) (result.HitsToKill, bool) {
-	if !tr.Killed || tr.Actions > exactActions || tr.Actions == 0 {
+	if !tr.Killed || tr.Actions > exactActions || tr.Actions == 0 || (s.req.Scenario.Rotation && len(s.req.Skills) > 0) {
 		return result.HitsToKill{}, false
 	}
 
@@ -422,7 +423,9 @@ type scaled struct {
 	inner      Lookup
 	factor     float64
 	perfectHit bool
-	memo       map[State]*Outputs
+	// cull, when above the calc's, culls every landed hit at that share of maximum life.
+	cull float64
+	memo map[State]*Outputs
 }
 
 func (l *scaled) Calcs() int { return l.inner.Calcs() }
@@ -467,6 +470,16 @@ func (l *scaled) Outputs(st State) (*Outputs, error) {
 
 	for i, r := range o.Rest {
 		c.Rest[i] = Source{Name: r.Name, DPS: r.DPS * l.factor}
+	}
+
+	c.Skills = append([]SkillUse(nil), o.Skills...)
+	for i := range c.Skills {
+		c.Skills[i].DPS *= l.factor
+		c.Skills[i].DamagePerUse *= l.factor
+	}
+
+	if l.cull > c.CullFraction {
+		c.CullFraction, c.CullRegularFraction = l.cull, math.Max(l.cull, c.CullRegularFraction)
 	}
 
 	if l.memo == nil {

@@ -4336,6 +4336,24 @@ export declare namespace result {
     readonly GroupNotSplit: "not-split";
     readonly GroupLuck: "luck";
   };
+  type CauseKind = "sidebar" | "enemy" | "rotation" | "flask" | "stacks" | "life-bands" | "ailments" | "whole-hits" | "immune" | "recovery" | "monster-mod" | "recently" | "delays" | "several" | "luck";
+  const CauseKind: {
+    readonly CauseKindSidebar: "sidebar";
+    readonly CauseKindEnemy: "enemy";
+    readonly CauseKindRotation: "rotation";
+    readonly CauseKindFlask: "flask";
+    readonly CauseKindStacks: "stacks";
+    readonly CauseKindLifeBands: "life-bands";
+    readonly CauseKindAilments: "ailments";
+    readonly CauseKindWholeHits: "whole-hits";
+    readonly CauseKindImmune: "immune";
+    readonly CauseKindRecovery: "recovery";
+    readonly CauseKindMonsterMod: "monster-mod";
+    readonly CauseKindRecently: "recently";
+    readonly CauseKindDelays: "delays";
+    readonly CauseKindSeveral: "several";
+    readonly CauseKindLuck: "luck";
+  };
   interface Encounter {
     readonly Name: string;
     readonly Kind: result.EncounterKind;
@@ -4469,6 +4487,13 @@ export declare namespace result {
     readonly Seed: number;
     readonly Columns: number;
   }
+  type SkillRole = "main" | "cooldown" | "independent" | "spam";
+  const SkillRole: {
+    readonly RoleMain: "main";
+    readonly RoleCooldown: "cooldown";
+    readonly RoleIndependent: "independent";
+    readonly RoleSpam: "spam";
+  };
   type SpreadForm = "hits" | "histogram" | "figure";
   const SpreadForm: {
     readonly SpreadHits: "hits";
@@ -4593,10 +4618,13 @@ export declare namespace result {
     readonly BucketSeconds?: Array<number>;
     readonly Spans?: Array<result.SpanPlain>;
     readonly Repeats: number;
+    readonly Kind: result.CauseKind;
+    readonly EachSeconds: number;
   }
   interface CauseSecondsPlain {
     readonly Cause: string;
     readonly Seconds: number;
+    readonly Bucket: string;
   }
   interface EncounterSummaryPlain {
     readonly Name: string;
@@ -4606,6 +4634,13 @@ export declare namespace result {
     readonly MonsterMods: number;
     readonly Tags?: Array<string>;
     readonly Settings?: Array<string>;
+  }
+  interface EnemyDifferencePlain {
+    readonly Label: string;
+    readonly ConfigOption: string;
+    readonly ConfigDefault: boolean;
+    readonly ConfigValue: number;
+    readonly EncounterValue: number;
   }
   interface EnemySidePlain {
     readonly Added?: Array<result.PoolFlowPlain>;
@@ -4710,6 +4745,10 @@ export declare namespace result {
     readonly Breakpoints?: Array<result.BreakpointPlain>;
     readonly FlippedStart: result.StartState;
     readonly FlippedDeadSeconds: number;
+    readonly FlippedSavedSeconds: number;
+    readonly SlackFraction: number;
+    readonly CullingSavedSeconds: number;
+    readonly EnemyDifferences?: Array<result.EnemyDifferencePlain>;
   }
   interface MapIndexPlain {
     readonly Label: string;
@@ -4863,6 +4902,11 @@ export declare namespace result {
     readonly Skill: string;
     readonly SkillGroup: number;
     readonly CooldownSeconds: number;
+    readonly Role: result.SkillRole;
+    readonly ActionSeconds: number;
+    readonly StoredUses: number;
+    readonly CalcDPS: number;
+    readonly ScheduledDPS: number;
   }
   interface RunSummaryPlain {
     readonly Fight: result.FightRef;
@@ -4953,6 +4997,9 @@ export declare namespace result {
     readonly Causes?: Array<result.CauseSecondsPlain>;
     readonly GhostEndSeconds: number;
     readonly GhostPoolDamage?: Array<number>;
+    readonly LethalCauses?: Array<result.CauseSecondsPlain>;
+    readonly GhostCommittedDamage?: Array<number>;
+    readonly BucketCauses?: Array<result.CauseSecondsPlain>;
   }
   interface TrackPlain {
     readonly ID: string;
@@ -4965,6 +5012,7 @@ export declare namespace result {
     readonly UptimeFraction: number;
     readonly MaxValue: number;
     readonly RatePerSecond: number;
+    readonly Skill: number;
   }
   interface TrackWindowPlain {
     readonly Track: string;
@@ -5001,6 +5049,7 @@ export declare namespace result {
     readonly StateSpans?: Array<result.StateSpanPlain>;
     readonly Account?: result.AccountPlain;
     readonly Ledgers?: Array<result.LedgerPlain>;
+    readonly Buckets?: Array<result.BucketPlain>;
     readonly Band?: result.BandPlain;
   }
 }

@@ -18,7 +18,7 @@ func (s *Session) hitsAveraged(tr *Trace) result.HitsToKill {
 
 	if tr.Killed && len(tr.hits) > 0 {
 		last := tr.hits[len(tr.hits)-1]
-		if last.t >= tr.EndSeconds-eps && last.damage > 0 {
+		if last.t >= tr.EndSeconds-eps && last.damage > 0 && last.skill == 0 {
 			needed := last.damage - tr.Overkill
 			h.ExpectedHits = float64(tr.Actions-1) + needed/last.damage
 		}
@@ -43,7 +43,7 @@ func lethalOf(tr *Trace) float64 { return tr.LethalSeconds }
 
 func (s *Session) levers(tr *Trace) *result.Levers {
 	sc := &s.req.Scenario
-	lv := &result.Levers{}
+	lv := &result.Levers{EnemyDifferences: s.req.EnemyDiffs}
 
 	var cum []float64
 
@@ -115,9 +115,19 @@ func (s *Session) levers(tr *Trace) *result.Levers {
 
 	if f, err := s.rerun(&flipped, s.req.Lookup); err == nil {
 		lv.FlippedDeadSeconds = deadOf(f)
+		if f.Killed && tr.Killed {
+			lv.FlippedSavedSeconds = tr.EndSeconds - f.EndSeconds
+		}
+	}
+
+	if tr.Killed && (len(tr.Outputs) == 0 || tr.Outputs[0].CullFraction == 0) {
+		if c, err := s.rerun(sc, &scaled{inner: s.req.Lookup, factor: 1, cull: cullingHit}); err == nil && c.Killed {
+			lv.CullingSavedSeconds = tr.EndSeconds - c.EndSeconds
+		}
 	}
 
 	lv.Breakpoints = s.breakpoints(tr)
+	lv.SlackFraction = s.slack(tr)
 
 	return lv
 }
@@ -141,10 +151,42 @@ func coverGain(t *Toggle, warm bool, end float64) float64 {
 	return need
 }
 
-// breakpoints are the nearest changes that remove a hit from a short kill.
+// cullingHit is the cull of the "a culling hit would save" lever, the culling strike of the game.
+const cullingHit = 0.1
+
+// bisections is how many halvings the levers' searches for a damage factor take.
+const bisections = 30
+
+// slack is the share of its damage the averaged fight can lose and still kill in as many actions.
+func (s *Session) slack(tr *Trace) float64 {
+	if !tr.Killed || tr.Actions == 0 {
+		return 0
+	}
+
+	same := func(f float64) bool {
+		t, err := s.rerun(&s.req.Scenario, &scaled{inner: s.req.Lookup, factor: f})
+
+		return err == nil && t.Killed && t.Actions <= tr.Actions
+	}
+
+	lo, hi := 0.0, 1.0
+	for range bisections {
+		mid := (lo + hi) / 2
+		if same(mid) {
+			hi = mid
+		} else {
+			lo = mid
+		}
+	}
+
+	return 1 - hi
+}
+
+// breakpoints are the nearest changes that remove a hit from a kill: from the exact table on a short kill, from
+// the averaged fight otherwise.
 func (s *Session) breakpoints(tr *Trace) []result.Breakpoint {
-	base, ok := s.exactTable(tr, 1, false)
-	if !ok || tr.Actions <= 1 {
+	base, exact := s.exactTable(tr, 1, false)
+	if !tr.Killed || tr.Actions <= 1 {
 		return nil
 	}
 
@@ -162,7 +204,7 @@ func (s *Session) breakpoints(tr *Trace) []result.Breakpoint {
 	}
 
 	if hi < 64 {
-		for range 40 {
+		for range bisections {
 			mid := (lo + hi) / 2
 			if t, err := s.rerun(&s.req.Scenario, &scaled{inner: s.req.Lookup, factor: mid}); err == nil && fewer(t) {
 				hi = mid
@@ -177,7 +219,7 @@ func (s *Session) breakpoints(tr *Trace) []result.Breakpoint {
 				MoreDamageFraction: hi - 1, FromSeconds: tr.EndSeconds, ToSeconds: deadOf(to),
 			}
 
-			if moved, ok := s.exactTable(to, 1, false); ok {
+			if moved, ok := s.exactTable(to, 1, false); ok && exact {
 				bp.KillsFraction = variation(base, moved)
 			}
 
@@ -196,7 +238,7 @@ func (s *Session) breakpoints(tr *Trace) []result.Breakpoint {
 		perfect := &scaled{inner: s.req.Lookup, factor: 1, perfectHit: true}
 		if to, err := s.rerun(&s.req.Scenario, perfect); err == nil {
 			bp := result.Breakpoint{Label: "100% chance to hit", HitChanceFraction: 1 - hc, FromSeconds: tr.EndSeconds, ToSeconds: deadOf(to)}
-			if moved, ok := s.exactTable(tr, 1, true); ok {
+			if moved, ok := s.exactTable(tr, 1, true); ok && exact {
 				bp.KillsFraction = variation(base, moved)
 			}
 
@@ -329,7 +371,7 @@ func (s *Session) rangedRun(values map[string]float64, ref result.FightRef) (res
 		return result.RunSummary{}, nil, err
 	}
 
-	rr := &rangedRun{tr: tr, b: newBuilder(sc, lookup, s.req.Reference, s.req.Columns, s.req.Skill)}
+	rr := &rangedRun{tr: tr, b: newBuilder(sc, lookup, s.req.Reference, s.req.Columns, s.req.Skill, s.req.Skills)}
 	ref.Run = s.req.Run
 	ref.Kind = result.FightAveraged
 

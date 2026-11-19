@@ -70,6 +70,17 @@ func TestValidatorNamesEachBrokenRule(t *testing.T) {
 		{RuleMap, "map", func(v any) { v.(*Result).Map.Lines[0].TotalSeconds += 1 }},
 		{RuleRanking, "ranking", func(v any) { v.(*Ranking).Rows[0].SavedSeconds += 1 }},
 		{RuleRanking, "boss", func(v any) { v.(*Result).Holds[0].SavedSeconds += 1 }},
+		{RuleRotation, "four-minute", func(v any) {
+			r := v.(*Result)
+			r.Rotation[0].Role, r.Rotation[0].ScheduledDPS = RoleMain, r.Reference.RotationDPS*0.7
+			r.Rotation = append(r.Rotation, RotationEntry{Skill: "Other", Role: RoleIndependent, ScheduledDPS: r.Reference.RotationDPS * 0.2})
+		}},
+		{RuleRefs, "four-minute", func(v any) { v.(*Result).Averaged.Tracks[0].Skill = 1 }},
+		{RuleRefs, "four-minute", func(v any) { v.(*Result).Averaged.Dead.Rows[0].Kind = "nothing" }},
+		{RuleIdentity, "boss", func(v any) {
+			row := &v.(*Result).Averaged.Dead.Rows[2]
+			row.Repeats, row.EachSeconds = 2, row.Seconds/3
+		}},
 		{RuleColumns, "four-minute", func(v any) {
 			r := v.(*Result)
 			band := r.Sampled.Band

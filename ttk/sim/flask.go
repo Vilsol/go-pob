@@ -1,14 +1,12 @@
 package sim
 
 import (
-	"math"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/Vilsol/go-pob/calculator"
 	"github.com/Vilsol/go-pob/mod"
-	"github.com/Vilsol/go-pob/moddb"
 	"github.com/Vilsol/go-pob/pob"
 )
 
@@ -65,9 +63,9 @@ type slotItem struct {
 	item *calculator.Item
 }
 
-// Toggles reads the active flask and tincture slots of a build. base is the build's calc with Config
-// as saved; its mod list supplies the flask figures the item tooltip shows.
-func Toggles(b *pob.PathOfBuilding, base *calculator.Environment) ([]Toggle, []Skipped) {
+// Toggles reads the active flask and tincture slots of a build. figures is the build's calc with Config as
+// saved and PerHitOutputs on, which reports each flask's figures.
+func Toggles(b *pob.PathOfBuilding, figures *calculator.Environment) ([]Toggle, []Skipped) {
 	set := activeItemSet(b)
 	if set == nil {
 		return nil, nil
@@ -80,16 +78,8 @@ func Toggles(b *pob.PathOfBuilding, base *calculator.Environment) ([]Toggle, []S
 
 	var items []slotItem
 
-	empty := 0
-
 	for _, s := range set.Slots {
-		if !strings.HasPrefix(s.Name, "Flask ") {
-			continue
-		}
-
-		if s.ItemID == 0 {
-			empty++
-
+		if !strings.HasPrefix(s.Name, "Flask ") || s.ItemID == 0 {
 			continue
 		}
 
@@ -108,7 +98,7 @@ func Toggles(b *pob.PathOfBuilding, base *calculator.Environment) ([]Toggle, []S
 
 	sort.Slice(items, func(i, j int) bool { return items[i].num < items[j].num })
 
-	db := base.ModDB
+	db := figures.ModDB
 	permanent := permanentMagicUtility(items, db.Sum(mod.TypeBase, nil, "LeftActiveMagicUtilityFlasks"), db.Sum(mod.TypeBase, nil, "RightActiveMagicUtilityFlasks"))
 
 	var (
@@ -129,7 +119,7 @@ func Toggles(b *pob.PathOfBuilding, base *calculator.Environment) ([]Toggle, []S
 		case permanent[i]:
 			skip = append(skip, Skipped{Label: label, Slot: si.slot, Reason: "its effect is permanent"})
 		default:
-			t := flaskToggle(si, label, db, empty)
+			t := flaskToggle(si, label, figures.Player.Output)
 			if t.DurationSeconds <= 0 {
 				skip = append(skip, Skipped{Label: label, Slot: si.slot, Reason: "it recovers instantly"})
 
@@ -169,58 +159,23 @@ func permanentMagicUtility(items []slotItem, left, right float64) map[int]bool {
 	return out
 }
 
-// flaskToggle reads the figures the item tooltip's "effective flask stats" show.
-func flaskToggle(si slotItem, label string, db *moddb.ModDB, empty int) Toggle {
+// flaskToggle reads the figures the calc reports for the flask in slot n ("Flask<n>Duration" and the rest).
+func flaskToggle(si slotItem, label string, out map[string]float64) Toggle {
+	key := "Flask" + strconv.Itoa(si.num)
 	fb := si.item.Base.Flask
-	sum := func(typ mod.Type, name string) float64 { return db.Sum(typ, nil, name) }
-	more := func(name string) float64 { return db.More(nil, name) }
-	t := flaskFigures(si.item.FlaskData, fb.Life != 0, fb.Mana != 0, sum, more, empty)
-	t.ID = "flask:" + si.slot
-	t.Label = label
-	t.Slot = si.slot
-	t.Kind = KindFlask
-	t.ChargesMax = si.item.FlaskData["chargesMax"]
+	duration := out[key+"Duration"]
 
-	return t
-}
-
-func flaskFigures(fd map[string]float64, life, mana bool, sum func(typ mod.Type, name string) float64, more func(name string) float64, empty int) Toggle {
-	durInc := sum(mod.TypeIncrease, "FlaskDuration")
-	duration := fd["duration"] * (1 + durInc/100)
-	rateInc := sum(mod.TypeIncrease, "FlaskRecoveryRate")
-
-	switch {
-	case life:
-		duration = duration / (1 + rateInc/100) / (1 + sum(mod.TypeIncrease, "FlaskLifeRecoveryRate")/100) / more("FlaskLifeRecoveryRate")
-		if fd["instantPerc"]+sum(mod.TypeBase, "LifeFlaskInstantRecovery") >= 100 {
-			duration = 0
-		}
-	case mana:
-		duration = duration / (1 + rateInc/100) / (1 + sum(mod.TypeIncrease, "FlaskManaRecoveryRate")/100)
-		if fd["instantPerc"]+sum(mod.TypeBase, "ManaFlaskInstantRecovery") >= 100 {
-			duration = 0
-		}
-	}
-
-	used := fd["chargesUsed"] * (1 + sum(mod.TypeIncrease, "FlaskChargesUsed")/100)
-	gain := fd["gainMod"] * (1 + sum(mod.TypeIncrease, "FlaskChargesGained")/100)
-
-	generated := sum(mod.TypeBase, "FlaskChargesGenerated")
-
-	switch {
-	case life:
-		generated += sum(mod.TypeBase, "LifeFlaskChargesGenerated")
-	case mana:
-		generated += sum(mod.TypeBase, "ManaFlaskChargesGenerated")
-	default:
-		generated += sum(mod.TypeBase, "UtilityFlaskChargesGenerated")
+	if (fb.Life != 0 || fb.Mana != 0) && out[key+"InstantPercent"] >= 100 {
+		duration = 0
 	}
 
 	return Toggle{
+		ID: "flask:" + si.slot, Label: label, Slot: si.slot, Kind: KindFlask,
 		DurationSeconds:    duration,
-		ChargesUsed:        used,
-		GainMod:            gain,
-		GainPerSecond:      (generated + sum(mod.TypeBase, "FlaskChargesGeneratedPerEmptyFlask")*float64(empty)) * gain,
-		NotConsumeFraction: math.Min(sum(mod.TypeBase, "FlaskChanceNotConsumeCharges"), 100) / 100,
+		ChargesMax:         out[key+"ChargesMax"],
+		ChargesUsed:        out[key+"ChargesUsed"],
+		GainMod:            out[key+"GainMod"],
+		GainPerSecond:      out[key+"ChargesGenerated"] + out[key+"ChargesGeneratedEmptySlots"],
+		NotConsumeFraction: out[key+"NotConsumeChance"] / 100,
 	}
 }

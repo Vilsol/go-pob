@@ -15,6 +15,7 @@ import (
 	"github.com/Vilsol/go-pob/pob"
 	"github.com/Vilsol/go-pob/ttk/enemy/monstermods"
 	"github.com/Vilsol/go-pob/ttk/result"
+	"github.com/Vilsol/go-pob/utils"
 )
 
 // LifeRange is the enemy's life when only a range is known; Nominal is the value the headline uses.
@@ -131,7 +132,7 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 	unscaled := enemy
 	regen := mm.apply(&enemy)
 
-	toggles, skipped := Toggles(b, base)
+	toggles, skipped := Toggles(b, misc.Calc(&calculator.CalcOverride{PerHitOutputs: true}))
 	slots := make([]string, len(toggles))
 
 	for i, t := range toggles {
@@ -157,9 +158,10 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		Phases:             st.Phases,
 		RegenPerSecond:     regen,
 		Timed:              mm.timedLow,
+		Recent:             recentRuns(b, misc, base.Player.Output["CombinedDPS"]),
 	}
 
-	lookup := NewCalcLookup(misc, key, enemy, slots, st.Cache).OwnLifeBands().OwnStacks(sc.Stacks).OwnTimed(sc.Timed)
+	lookup := NewCalcLookup(misc, key, enemy, slots, st.Cache).OwnLifeBands().OwnStacks(sc.Stacks).OwnTimed(sc.Timed).OwnRecent(sc.Recent)
 
 	checks, err := checkAilments(&sc, lookup)
 	if err != nil {
@@ -186,8 +188,33 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		ref.Shared = len(base.Player.SkillDPS) > 1
 	}
 
+	rotation, err := scheduleRotation(&sc, lookup, cfg, &ref, b.Build.MainSocketGroup)
+	if err != nil {
+		return nil, err
+	}
+
 	if ref.SidebarDPS <= 0 || ref.ConfigDPS <= 0 {
 		return nil, ErrNoDamage
+	}
+
+	var cullOwned []result.OwnedState
+	if len(rotation) > 0 {
+		cullOwned = append(cullOwned,
+			result.OwnedState{
+				ID: "rotation", Label: "Full DPS skills on a priority list: cooldown skills when ready, else the main skill; triggered skills, totems and minions on their own clock",
+				Simulated: true, ConfigValue: "Full DPS adds every skill as if used all the time",
+			},
+			result.OwnedState{
+				ID: "rotation:averaged", Label: "Skills besides the main one deal their calc's damage per use, crits and misses averaged, and their ailments and damage over time are not on the timeline",
+				ConfigValue: "Full DPS's per-skill figures",
+			})
+	}
+
+	if cfg.CullCriticalFraction > cfg.CullRegularFraction {
+		cullOwned = append(cullOwned, result.OwnedState{
+			ID: "cull:critical", Label: "Critical cull: a sampled crit culls at its own threshold; the averaged fight keeps the calc's fold",
+			Simulated: true, ConfigValue: "the calc's fold by the chance of a crit in a second",
+		})
 	}
 
 	req := &Request{
@@ -199,13 +226,16 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		Reference:   ref,
 		Skill:       cfg.Skill,
 		SkillGroup:  b.Build.MainSocketGroup,
+		Skills:      cfg.Skills,
+		Rotation:    rotation,
 		Mode:        st.Mode,
 		Seed:        st.Seed,
 		Samples:     st.Samples,
 		Columns:     st.Columns,
-		Owned:       append(append(owned(b, toggles, skipped, sc.Stacks), ailmentsOwned(checks)...), modsOwned(mm, sc.Timed)...),
+		Owned:       append(append(append(append(owned(b, toggles, skipped, sc.Stacks, sc.Recent), recentOwned(sc.Recent)...), ailmentsOwned(checks)...), modsOwned(mm, sc.Timed)...), cullOwned...),
 		Ailments:    checks,
 		Assumed:     assumed(b),
+		EnemyDiffs:  enemyDifferences(b, st.Enemy),
 	}
 
 	ranged := []struct {
@@ -251,7 +281,7 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 			}
 		}
 
-		l := NewCalcLookup(misc, key, e, slots, st.Cache).OwnLifeBands().OwnStacks(s.Stacks).OwnTimed(s.Timed)
+		l := NewCalcLookup(misc, key, e, slots, st.Cache).OwnLifeBands().OwnStacks(s.Stacks).OwnTimed(s.Timed).OwnRecent(s.Recent)
 		l.steady = lookup.steady
 
 		return &s, l, nil
@@ -320,6 +350,7 @@ var notSimulated = []struct {
 	{"charges", "Charges", []string{"usePowerCharges", "useFrenzyCharges", "useEnduranceCharges"}},
 	{"stages", "Skill stages", nil},
 	{"buffs", "Buffs with a duration", nil},
+	{"averaged", "Exerted attacks, warcry buffs, Fist of War, pacts, repeats and pulses: averaged over their uptime as the calc folds them", nil},
 }
 
 func inputValue(in pob.Input) string {
@@ -421,7 +452,12 @@ var lifeBandOptions = []struct{ option, label, track string }{
 	{"conditionEnemyLowLife", "Enemy on low life", TrackLowLife},
 }
 
-func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []StackRamp) []result.OwnedState {
+func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []StackRamp, recent []Recent) []result.OwnedState {
+	simulated := map[string]bool{}
+	for _, r := range recent {
+		simulated[r.Option] = true
+	}
+
 	var out []result.OwnedState
 
 	for _, t := range toggles {
@@ -460,6 +496,10 @@ func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []
 		}
 
 		for _, opt := range n.options {
+			if simulated[opt] {
+				continue
+			}
+
 			v, ok := inputs[opt]
 			if !ok {
 				v = "default"
@@ -492,6 +532,47 @@ func assumed(b *pob.PathOfBuilding) []result.AssumedState {
 		}
 
 		out = append(out, result.AssumedState{Label: in.Name, ConfigOption: in.Name, Value: inputValue(in)})
+	}
+
+	return out
+}
+
+// enemyDifferences lists the encounter's enemy values that differ from the Config options they replace.
+func enemyDifferences(b *pob.PathOfBuilding, e Enemy) []result.EnemyDifference {
+	inputs := configInputs(b)
+
+	var out []result.EnemyDifference
+
+	add := func(label, option string, v *float64) {
+		if v == nil {
+			return
+		}
+
+		d := result.EnemyDifference{Label: label, ConfigOption: option, EncounterValue: *v}
+
+		cfg, err := strconv.ParseFloat(inputs[option], 64)
+		if err != nil {
+			d.ConfigDefault = true
+		} else if d.ConfigValue = cfg; cfg == *v {
+			return
+		}
+
+		out = append(out, d)
+	}
+
+	if e.Level > 0 {
+		add("Enemy level", "enemyLevel", utils.Ptr(float64(e.Level)))
+	}
+
+	add("Fire resistance", "enemyFireResist", e.FireResist)
+	add("Cold resistance", "enemyColdResist", e.ColdResist)
+	add("Lightning resistance", "enemyLightningResist", e.LightningResist)
+	add("Chaos resistance", "enemyChaosResist", e.ChaosResist)
+	add("Armour", "enemyArmour", e.Armour)
+	add("Evasion", "enemyEvasion", e.Evasion)
+
+	if e.DamageTakenMorePercent != 0 {
+		out = append(out, result.EnemyDifference{Label: "More damage taken, percent", ConfigDefault: true, EncounterValue: e.DamageTakenMorePercent})
 	}
 
 	return out

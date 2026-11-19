@@ -113,11 +113,29 @@ type builder struct {
 	columns  int
 	rawLimit int
 	skill    string
-	splits   int
+	// names are the rotation's skills, the main one first.
+	names  []string
+	splits int
 }
 
-func newBuilder(sc *Scenario, lookup Lookup, ref Reference, columns int, skill string) *builder {
-	return &builder{sc: sc, dims: sc.dims(), lookup: lookup, ref: ref, index: map[State]int{}, columns: columns, rawLimit: 200, skill: skill}
+func newBuilder(sc *Scenario, lookup Lookup, ref Reference, columns int, skill string, others []SkillUse) *builder {
+	names := make([]string, 1, 1+len(others))
+	names[0] = skill
+
+	for _, o := range others {
+		names = append(names, o.Name)
+	}
+
+	return &builder{sc: sc, dims: sc.dims(), lookup: lookup, ref: ref, index: map[State]int{}, columns: columns, rawLimit: 200, skill: skill, names: names}
+}
+
+// name is rotation entry i's label; an entry the builder was not told of is named by its index.
+func (b *builder) name(i int) string {
+	if i < len(b.names) {
+		return b.names[i]
+	}
+
+	return fmt.Sprintf("Skill %d", i)
 }
 
 func (b *builder) stateIndex(s State, o *Outputs) int {
@@ -358,7 +376,12 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 
 	shareSec, shareB := removed/rc-removed/b.ref.ConfigDPS, diff(rcB, configB)
 	if b.ref.Shared {
-		row(CauseRotation, result.GroupYours, "Skills share action time").add("Only the main skill acts on this timeline", result.TermRotation, shareSec, shareB, "")
+		label := "Only the main skill acts on this timeline"
+		if len(b.names) > 1 {
+			label = "The priority rotation against Full DPS's sum of every skill used all the time"
+		}
+
+		row(CauseRotation, result.GroupYours, "Skills share action time").add(label, result.TermRotation, shareSec, shareB, "")
 	}
 
 	for _, d := range b.dims {
@@ -639,13 +662,32 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 
 		rr.add(d.label+" off", result.TermDeficit, toggleDef[i], toggleB[i], d.track)
 
-		for _, iv := range tr.Toggles[i] {
+		ivs := tr.Toggles
+		k := i
+
+		if d.recent >= 0 {
+			ivs, k = tr.Recent, d.recent
+		}
+
+		for _, iv := range ivs[k] {
 			lo, hi := math.Max(iv.StartSeconds, a), math.Min(iv.EndSeconds, c)
 			if iv.OnFraction >= 1-1e-12 || hi <= lo {
 				continue
 			}
 
-			rr.row.Spans = append(rr.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi, Reason: iv.Reason})
+			reason := iv.Reason
+			if d.recent >= 0 {
+				reason = result.ReasonNotBuilt
+
+				// A chance-driven condition changes its chance at every hit: its stretches below certain are one span.
+				if n := len(rr.row.Spans); n > 0 && rr.row.Spans[n-1].EndSeconds >= lo-eps {
+					rr.row.Spans[n-1].EndSeconds = hi
+
+					continue
+				}
+			}
+
+			rr.row.Spans = append(rr.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi, Reason: reason})
 		}
 
 		rr.row.Repeats = len(rr.row.Spans)
@@ -666,12 +708,48 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 	for _, cause := range order {
 		rr := rows[cause]
 		rr.row.BucketSeconds = rr.buckets
+		rr.row.Kind = b.kindOf(cause)
+
+		if rr.row.Repeats > 0 {
+			rr.row.EachSeconds = rr.row.Seconds / float64(rr.row.Repeats)
+		}
+
 		acc.Rows = append(acc.Rows, rr.row)
 	}
 
 	b.splits += acc.SplitCalcs
 
 	return acc
+}
+
+// causeKinds are the kinds of the rows every account has.
+var causeKinds = map[string]result.CauseKind{
+	CauseSidebar: result.CauseKindSidebar, CauseEnemy: result.CauseKindEnemy, CauseRotation: result.CauseKindRotation,
+	CauseBands: result.CauseKindLifeBands, CauseWhole: result.CauseKindWholeHits, CauseDelays: result.CauseKindDelays,
+	CauseSeveral: result.CauseKindSeveral, CauseAilments: result.CauseKindAilments, CauseImmune: result.CauseKindImmune,
+	CauseRecovery: result.CauseKindRecovery, CauseLuck: result.CauseKindLuck,
+}
+
+// kindOf is a row's kind: an owned value's by what it holds, else the fixed row's.
+func (b *builder) kindOf(cause string) result.CauseKind {
+	for _, d := range b.dims {
+		if d.cause != cause || cause == CauseBands {
+			continue
+		}
+
+		switch {
+		case d.stack >= 0:
+			return result.CauseKindStacks
+		case d.timed >= 0:
+			return result.CauseKindMonsterMod
+		case d.recent >= 0:
+			return result.CauseKindRecently
+		default:
+			return result.CauseKindFlask
+		}
+	}
+
+	return causeKinds[cause]
 }
 
 func finite(v float64) float64 {
@@ -719,8 +797,7 @@ func (b *builder) ledger(tr *Trace, edges []float64) result.Ledger {
 		return &l.Sources[idx[name]]
 	}
 
-	hitName := b.skill + " hits"
-	src(hitName)
+	src(b.skill + " hits")
 
 	for _, s := range tr.segments {
 		if s.dotDamage == 0 {
@@ -769,7 +846,7 @@ func (b *builder) ledger(tr *Trace, edges []float64) result.Ledger {
 		}
 
 		k := min(max(sort.SearchFloat64s(edges[1:], h.t), 0), nb-1)
-		ls := src(hitName)
+		ls := src(b.name(h.skill) + " hits")
 		ls.BucketDamage[k] += h.damage
 		ls.Damage += h.damage
 	}
@@ -780,19 +857,7 @@ func (b *builder) ledger(tr *Trace, edges []float64) result.Ledger {
 // fight is one trace as the page reads it.
 func (b *builder) fight(tr *Trace, kind result.FightKind) result.Fight {
 	gi := b.global(tr)
-	edges := quarters(tr.EndSeconds)
-	buckets := bucketsOf(edges)
-
-	if len(tr.Phases) > 1 {
-		var labels []string
-
-		edges, labels = phaseEdges(tr)
-		buckets = make([]result.Bucket, len(labels))
-
-		for i := range buckets {
-			buckets[i] = result.Bucket{StartSeconds: edges[i], EndSeconds: edges[i+1], Label: labels[i]}
-		}
-	}
+	edges, buckets := fightBuckets(tr)
 
 	f := result.Fight{
 		Kind:          kind,
@@ -843,6 +908,50 @@ func (b *builder) fight(tr *Trace, kind result.FightKind) result.Fight {
 	f.Overview = b.window(tr, gi, 0, tr.EndSeconds, b.columns, false)
 
 	return f
+}
+
+// fightBuckets are a fight's buckets: its boss phases when it has several, else its quarters.
+func fightBuckets(tr *Trace) ([]float64, []result.Bucket) {
+	edges := quarters(tr.EndSeconds)
+	buckets := bucketsOf(edges)
+
+	if len(tr.Phases) > 1 {
+		var labels []string
+
+		edges, labels = phaseEdges(tr)
+		buckets = make([]result.Bucket, len(labels))
+
+		for i := range buckets {
+			buckets[i] = result.Bucket{StartSeconds: edges[i], EndSeconds: edges[i+1], Label: labels[i]}
+		}
+	}
+
+	return edges, buckets
+}
+
+// cutBuckets cuts a fight's buckets to [a, c].
+func cutBuckets(buckets []result.Bucket, a, c float64) ([]float64, []result.Bucket) {
+	edges := []float64{a}
+
+	var out []result.Bucket
+
+	for _, bk := range buckets {
+		lo, hi := math.Max(bk.StartSeconds, a), math.Min(bk.EndSeconds, c)
+		if hi <= lo {
+			continue
+		}
+
+		out = append(out, result.Bucket{StartSeconds: lo, EndSeconds: hi, Label: bk.Label})
+		edges = append(edges, hi)
+	}
+
+	if len(out) == 0 {
+		return []float64{a, c}, []result.Bucket{{StartSeconds: a, EndSeconds: c}}
+	}
+
+	out[len(out)-1].EndSeconds, edges[len(edges)-1] = c, c
+
+	return edges, out
 }
 
 func (b *builder) annotations(tr *Trace) []result.Annotation {
@@ -903,11 +1012,22 @@ func (b *builder) annotations(tr *Trace) []result.Annotation {
 func skillTrackID(i int) string { return fmt.Sprintf("skill:%d", i) }
 
 func (b *builder) tracks(tr *Trace) []result.Track {
-	out := make([]result.Track, 0, 1+len(b.sc.Toggles))
-	out = append(out, result.Track{
-		ID: skillTrackID(0), Group: result.TrackActions, Kind: result.TrackMarks, Label: b.skill,
-		RatePerSecond: float64(tr.Actions) / math.Max(tr.EndSeconds, eps),
-	})
+	out := make([]result.Track, 0, len(b.names)+len(b.sc.Toggles))
+	uses := make([]int, len(b.names))
+	uses[0] = tr.Actions
+
+	for _, h := range tr.hits {
+		if h.skill > 0 && h.skill < len(uses) {
+			uses[h.skill]++
+		}
+	}
+
+	for i := range b.names {
+		out = append(out, result.Track{
+			ID: skillTrackID(i), Group: result.TrackActions, Kind: result.TrackMarks, Label: b.name(i), Skill: i,
+			RatePerSecond: float64(uses[i]) / math.Max(tr.EndSeconds, eps), Constant: uses[i] == 0,
+		})
+	}
 
 	for i, t := range b.sc.Toggles {
 		on := 0.0
@@ -921,6 +1041,21 @@ func (b *builder) tracks(tr *Trace) []result.Track {
 		up := on / math.Max(tr.EndSeconds, eps)
 		out = append(out, result.Track{
 			ID: t.ID, Group: result.TrackBuffs, Kind: result.TrackIntervals, Label: t.Label, Owned: t.ID,
+			Constant: up >= 1-1e-12 || up <= 1e-12, ChanceDriven: chance, UptimeFraction: math.Min(1, up),
+		})
+	}
+
+	for k, r := range b.sc.Recent {
+		on, chance := 0.0, false
+
+		for _, iv := range tr.Recent[k] {
+			on += iv.OnFraction * (iv.EndSeconds - iv.StartSeconds)
+			chance = chance || (iv.OnFraction > 1e-12 && iv.OnFraction < 1-1e-12)
+		}
+
+		up := on / math.Max(tr.EndSeconds, eps)
+		out = append(out, result.Track{
+			ID: r.ID, Group: result.TrackBuffs, Kind: result.TrackIntervals, Label: r.Label, Owned: r.ID,
 			Constant: up >= 1-1e-12 || up <= 1e-12, ChanceDriven: chance, UptimeFraction: math.Min(1, up),
 		})
 	}
@@ -1090,7 +1225,10 @@ func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account
 	w.PoolMaxDamage = make([]float64, n)
 	w.PaceFraction = make([]float64, n)
 	w.DominantState = make([]int, n)
-	sk := result.SkillColumns{Skill: 0, Hits: make([]int, n), Crits: make([]int, n), Misses: make([]int, n)}
+	w.Skills = make([]result.SkillColumns, len(b.names))
+	for i := range w.Skills {
+		w.Skills[i] = result.SkillColumns{Skill: i, Hits: make([]int, n), Crits: make([]int, n), Misses: make([]int, n)}
+	}
 
 	col := func(t float64) int {
 		if w.ColumnSeconds <= 0 {
@@ -1157,6 +1295,7 @@ func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account
 		}
 
 		k := col(h.t)
+		sk := &w.Skills[min(h.skill, len(w.Skills)-1)]
 
 		switch h.kind {
 		case result.HitCrit:
@@ -1167,10 +1306,8 @@ func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account
 			sk.Hits[k]++
 		}
 
-		marks = append(marks, result.HitMark{TimeSeconds: h.t, Ordinal: i + 1, Skill: 0, Kind: h.kind, Damage: h.damage, PoolDamage: h.pool})
+		marks = append(marks, result.HitMark{TimeSeconds: h.t, Ordinal: i + 1, Skill: h.skill, Kind: h.kind, Damage: h.damage, PoolDamage: h.pool})
 	}
-
-	w.Skills = []result.SkillColumns{sk}
 	w.HitCount = len(marks)
 
 	if len(marks) <= w.RawLimit {
@@ -1243,6 +1380,17 @@ func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account
 		}
 
 		w.Tracks = append(w.Tracks, tw)
+	}
+
+	for k, r := range b.sc.Recent {
+		ivs := make([]result.Interval, 0, len(tr.Recent[k]))
+		for _, iv := range tr.Recent[k] {
+			if iv.OnFraction > 1e-12 {
+				ivs = append(ivs, result.Interval{StartSeconds: iv.StartSeconds, EndSeconds: iv.EndSeconds, ProbabilityFraction: iv.OnFraction, Label: r.Label})
+			}
+		}
+
+		w.Tracks = append(w.Tracks, intervalWindow(r.ID, ivs, a, c, n, w.ColumnSeconds, w.RawLimit))
 	}
 
 	for k, tm := range b.sc.Timed {
@@ -1320,18 +1468,21 @@ func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account
 	}
 
 	if account {
-		edges := []float64{a, c}
+		_, fb := fightBuckets(tr)
+		edges, buckets := cutBuckets(fb, a, c)
 		acc := b.account(tr, gi, a, c, result.BasisWindow, edges)
 		w.Account = &acc
-		w.Ledgers = []result.Ledger{b.windowLedger(tr, a, c)}
+		w.Ledgers = []result.Ledger{b.windowLedger(tr, edges)}
+		w.Buckets = buckets
 	}
 
 	return w
 }
 
-func (b *builder) windowLedger(tr *Trace, a, c float64) result.Ledger {
+func (b *builder) windowLedger(tr *Trace, edges []float64) result.Ledger {
 	points := tr.Points()
-	l := b.ledger(tr, []float64{a, c})
+	a, c := edges[0], edges[len(edges)-1]
+	l := b.ledger(tr, edges)
 	l.PoolDamage = poolAt(points, a)
 	l.EndPoolDamage = poolAt(points, c)
 

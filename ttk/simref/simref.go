@@ -51,10 +51,22 @@ type State struct {
 	Simultaneous       bool
 	SimultaneousAction float64
 	Dot                float64
-	// Cull kills a hit target at this fraction of its maximum life.
-	Cull float64
+	// Cull kills a hit target at this fraction of its maximum life. A sampled hit has RegularCull, and a sampled
+	// crit CriticalCull too, when either is set.
+	Cull                      float64
+	RegularCull, CriticalCull float64
 	// ChargeOnCrit is the chance a crit gives every flask a charge.
 	ChargeOnCrit float64
+	// OtherDamage is one use of each of the fight's other skills.
+	OtherDamage []float64
+}
+
+// Other is a skill besides the main one: on its own clock every Every seconds from Start, or, with Every 0, used
+// in place of the main skill whenever one of its Uses is back, taking Action seconds; a use comes back Cooldown
+// seconds after the use that spent it started, one at a time.
+type Other struct {
+	Every, Start           float64
+	Action, Cooldown, Uses float64
 }
 
 // Flask is an owned on-or-off state with charges.
@@ -76,8 +88,14 @@ type Now struct {
 	Band int
 	// Stacks are the counts on the enemy; the expected run's may be fractional.
 	Stacks []float64
-	// Timed says which timed enemy states are on.
-	Timed []bool
+	// Timed says which timed enemy states are on; Recent which recently conditions.
+	Timed  []bool
+	Recent []bool
+}
+
+// Recently is a condition on for four seconds after a landed hit, or after a crit; a warm start has it on.
+type Recently struct {
+	OnCrit, Warm bool
 }
 
 // Timed is an enemy state on a cycle (on from every multiple of Period for Active seconds), or a guard of
@@ -107,7 +125,10 @@ type Fight struct {
 	// Regen is pool the enemy recovers per second, never past Pool.
 	Regen float64
 	Timed []Timed
-	State func(now Now) State
+	// Others are the rotation's skills besides the main one.
+	Others []Other
+	Recent []Recently
+	State  func(now Now) State
 }
 
 // Phase is one stretch of a boss fight.
@@ -152,10 +173,72 @@ type sim struct {
 	on         []bool
 	guardLeft  []float64
 	backAt     []float64
+	clockNow   float64
 	// The ailments' rate changes only when an instance starts or ends.
 	dot     float64
 	dirty   bool
 	nextEnd float64
+	// Each other skill's next use on its own clock, stored uses, next use back and when it may be pressed.
+	nextUse, uses, useBack, pressAt []float64
+	// lastOn is when each recently condition was last turned on; critLast whether the last action crit.
+	lastOn           []float64
+	landed, critLast bool
+}
+
+// choose is the skill an action starting at at uses: the first other skill with a use back, else -1.
+func (s *sim) choose(at float64) int {
+	for k, o := range s.f.Others {
+		if o.Every > 0 {
+			continue
+		}
+
+		for s.useBack[k] <= at+1e-12 {
+			if s.uses[k] < 1 {
+				s.pressAt[k] = s.useBack[k] + s.f.Reaction
+			}
+
+			s.uses[k]++
+			back := s.useBack[k]
+			s.useBack[k] = math.Inf(1)
+
+			if s.uses[k] < o.Uses-1e-9 {
+				s.useBack[k] = back + o.Cooldown
+			}
+		}
+	}
+
+	for k, o := range s.f.Others {
+		if o.Every == 0 && s.uses[k] >= 1-1e-9 && at >= s.pressAt[k]-1e-12 {
+			if s.uses[k] >= o.Uses-1e-9 {
+				s.useBack[k] = at + o.Cooldown
+			}
+
+			s.uses[k]--
+
+			return k
+		}
+	}
+
+	return -1
+}
+
+// strike lands an other skill's use at at; it reports a death.
+func (s *sim) strike(st *State, k int, at float64) bool {
+	if at < s.immuneTill || k >= len(st.OtherDamage) {
+		return false
+	}
+
+	s.pool -= st.OtherDamage[k]
+	s.guard(st.OtherDamage[k], at)
+
+	if c := s.cullOf(st, true, false); s.pool <= 0 || (s.floor() == 0 && c > 0 && s.pool <= c*s.f.Life) {
+		return true
+	}
+
+	s.phaseOver(at)
+	s.lifeBand()
+
+	return false
 }
 
 // Expected steps the fight with every hit at its expected damage and every press spending its expected charges.
@@ -190,7 +273,12 @@ func (s *sim) now() Now {
 		out[i] = s.flasks[i].up
 	}
 
-	return Now{Up: out, Band: s.band, Stacks: append([]float64(nil), s.stacks...), Timed: append([]bool(nil), s.on...)}
+	recent := make([]bool, len(s.lastOn))
+	for k, t := range s.lastOn {
+		recent[k] = s.clockNow < t+4-1e-9
+	}
+
+	return Now{Up: out, Band: s.band, Stacks: append([]float64(nil), s.stacks...), Timed: append([]bool(nil), s.on...), Recent: recent}
 }
 
 // tickTimed switches cycles at now and brings broken guards back.
@@ -269,12 +357,19 @@ func (s *sim) lifeBand() {
 		return
 	}
 
-	if s.pool < s.f.Life {
+	life := s.pool
+	for i := range s.on {
+		if s.on[i] && s.f.Timed[i].Guard > 0 {
+			life -= math.Max(0, s.guardLeft[i])
+		}
+	}
+
+	if life < s.f.Life {
 		s.hurt = true
 	}
 
 	switch {
-	case s.pool <= s.f.LowLife*s.f.Life:
+	case life <= s.f.LowLife*s.f.Life:
 		s.band = LowLife
 	case s.hurt:
 		s.band = Normal
@@ -543,8 +638,8 @@ func (s *sim) ailmentRate(now float64) float64 {
 	return total
 }
 
-// swing returns one action's damage, rolled hit by hit, landing on the pool in order.
-func (s *sim) swing(st *State) []float64 {
+// swing returns one action's damage, rolled hit by hit, landing on the pool in order, and each hit's cull.
+func (s *sim) swing(st *State) ([]float64, []float64) {
 	var hands []*Hand
 
 	if st.Simultaneous {
@@ -556,6 +651,7 @@ func (s *sim) swing(st *State) []float64 {
 	}
 
 	s.turn++
+	s.landed, s.critLast = false, false
 
 	if s.rng == nil {
 		sum := 0.0
@@ -563,16 +659,18 @@ func (s *sim) swing(st *State) []float64 {
 
 		for _, h := range hands {
 			s.landedLast += h.HitsPerAction * h.HitChance
+			s.landed = s.landed || h.HitChance >= 1
+			s.critLast = s.critLast || h.HitChance*h.CritChance >= 1
 
 			sum += h.AverageHit * h.HitChance * h.HitsPerAction
 			s.critCharges(h.HitsPerAction * h.HitChance * h.CritChance * st.ChargeOnCrit)
 			s.inflict(h, s.clock, false, 0.5, h.HitsPerAction*h.HitChance)
 		}
 
-		return []float64{sum}
+		return []float64{sum}, []float64{st.Cull}
 	}
 
-	var out []float64
+	var out, culls []float64
 
 	s.landedLast = 0
 
@@ -585,14 +683,18 @@ func (s *sim) swing(st *State) []float64 {
 		for range n {
 			if s.roll() >= h.HitChance {
 				out = append(out, 0)
+				culls = append(culls, s.cullOf(st, false, false))
 
 				continue
 			}
 
 			s.landedLast++
+			s.landed = true
 			crit := s.roll() < h.CritChance
+			s.critLast = s.critLast || crit
 			d, at := s.hitDamage(h, crit)
 			out = append(out, d)
+			culls = append(culls, s.cullOf(st, true, crit))
 			s.inflict(h, s.clock, crit, at, 1)
 
 			if crit && s.roll() < st.ChargeOnCrit {
@@ -601,7 +703,20 @@ func (s *sim) swing(st *State) []float64 {
 		}
 	}
 
-	return out
+	return out, culls
+}
+
+func (s *sim) cullOf(st *State, landed, crit bool) float64 {
+	switch {
+	case st.RegularCull == 0 && st.CriticalCull == 0:
+		return st.Cull
+	case !landed:
+		return 0
+	case crit:
+		return math.Max(st.RegularCull, st.CriticalCull)
+	default:
+		return st.RegularCull
+	}
 }
 
 func (s *sim) actionTime(st *State) float64 {
@@ -644,6 +759,14 @@ func (s *sim) run() Outcome {
 		}
 	}
 
+	s.lastOn = make([]float64, len(f.Recent))
+	for k, r := range f.Recent {
+		s.lastOn[k] = math.Inf(-1)
+		if f.Warm && r.Warm {
+			s.lastOn[k] = 0
+		}
+	}
+
 	s.stacks = make([]float64, len(f.Ramps))
 	for i, r := range f.Ramps {
 		if f.Warm {
@@ -657,15 +780,38 @@ func (s *sim) run() Outcome {
 	s.dotOn = !hasHands
 	hitAt := math.Inf(1)
 	startAt := math.Inf(1)
+	acting := -1
+
+	n := len(f.Others)
+	s.nextUse, s.uses, s.useBack, s.pressAt = make([]float64, n), make([]float64, n), make([]float64, n), make([]float64, n)
+
+	for k, o := range f.Others {
+		s.nextUse[k], s.useBack[k] = math.Inf(1), math.Inf(1)
+		if o.Every > 0 {
+			s.nextUse[k] = o.Start
+		} else {
+			s.uses[k] = o.Uses
+		}
+	}
+
+	begin := func(at float64) {
+		acting = s.choose(at)
+		if acting >= 0 {
+			hitAt = at + f.Others[acting].Action
+		} else {
+			hitAt = at + s.actionTime(&st)
+		}
+	}
 
 	if hasHands {
-		hitAt = s.actionTime(&st)
+		begin(0)
 	}
 
 	steps := int(math.Ceil(f.Cap / s.step))
 
 	for k := 1; k <= steps; k++ {
 		now := float64(k) * s.step
+		s.clockNow = now
 
 		for i := range s.flasks {
 			fl := &s.flasks[i]
@@ -708,11 +854,41 @@ func (s *sim) run() Outcome {
 		s.tickTimed(now)
 		st = f.State(s.now())
 
+		for k := range s.nextUse {
+			for now >= s.nextUse[k] {
+				at := s.nextUse[k]
+				s.nextUse[k] += f.Others[k].Every
+
+				if s.strike(&st, k, at) {
+					return Outcome{Killed: true, Seconds: at, Actions: s.actions}
+				}
+
+				st = f.State(s.now())
+			}
+		}
+
 		// Actions keep their own schedule so a late tick does not push the next one.
 		if now >= startAt {
 			at := startAt
 			startAt = math.Inf(1)
-			hitAt = at + s.actionTime(&st)
+			begin(at)
+		}
+
+		if now >= hitAt && acting >= 0 {
+			at := hitAt
+
+			if s.strike(&st, acting, at) {
+				return Outcome{Killed: true, Seconds: at, Actions: s.actions}
+			}
+
+			st = f.State(s.now())
+
+			if f.Delay > 0 {
+				hitAt = math.Inf(1)
+				startAt = at + f.Delay
+			} else {
+				begin(at)
+			}
 		}
 
 		if now >= hitAt {
@@ -724,13 +900,12 @@ func (s *sim) run() Outcome {
 			immune := at < s.immuneTill
 			if immune {
 				saved := s.live
-				hits := s.swing(&st)
+				s.swing(&st)
 				s.live = saved
 				s.dirty = true
-				_ = hits
 			} else {
-				hits := s.swing(&st)
-				for _, d := range hits {
+				hits, culls := s.swing(&st)
+				for i, d := range hits {
 					if at < s.immuneTill {
 						break
 					}
@@ -738,7 +913,7 @@ func (s *sim) run() Outcome {
 					s.pool -= d
 					s.guard(d, at)
 
-					if s.pool <= 0 || (s.floor() == 0 && st.Cull > 0 && s.pool <= st.Cull*f.Life) {
+					if s.pool <= 0 || (s.floor() == 0 && culls[i] > 0 && s.pool <= culls[i]*f.Life) {
 						return Outcome{Killed: true, Seconds: at, Actions: s.actions}
 					}
 
@@ -746,6 +921,7 @@ func (s *sim) run() Outcome {
 				}
 
 				s.build(s.landedLast)
+				s.remember(at)
 			}
 
 			s.lifeBand()
@@ -756,10 +932,19 @@ func (s *sim) run() Outcome {
 				hitAt = math.Inf(1)
 				startAt = at + f.Delay
 			} else {
-				hitAt = at + s.actionTime(&st)
+				begin(at)
 			}
 		}
 	}
 
 	return Outcome{Seconds: f.Cap, Actions: s.actions}
+}
+
+// remember turns the recently conditions on after an action at at that landed a hit or a crit.
+func (s *sim) remember(at float64) {
+	for k, r := range s.f.Recent {
+		if (r.OnCrit && s.critLast) || (!r.OnCrit && s.landed) {
+			s.lastOn[k] = at
+		}
+	}
 }

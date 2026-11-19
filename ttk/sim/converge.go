@@ -8,15 +8,30 @@ const unlimitedPool = 1e300
 // rates are a long run's damage rates in one held state.
 type rates struct {
 	hits, total float64
-	// ail is each instanced ailment's rate.
-	ail [ailmentKinds]float64
-	o   *Outputs
+	// ail is each instanced ailment's rate; others each rotation skill's besides the main one, in total.
+	ail    [ailmentKinds]float64
+	others []float64
+	o      *Outputs
 }
 
 // longRun holds state s for the whole fight against an unlimited pool and measures the timeline's
 // damage rate between a hit once the longest ailment has had its duration to build up, so instances are
 // at their steady count, and the last hit that completes a full cycle of hands.
 func longRun(sc Scenario, lookup Lookup, s State, seconds float64) (rates, error) {
+	sc.Rotation = false
+
+	return measure(sc, lookup, s, seconds)
+}
+
+// rotationRun is longRun with the rotation scheduled: each other skill's rate is its damage between its first
+// and last use over that time, after the first.
+func rotationRun(sc Scenario, lookup Lookup, s State, seconds float64) (rates, error) {
+	sc.Rotation = true
+
+	return measure(sc, lookup, s, seconds)
+}
+
+func measure(sc Scenario, lookup Lookup, s State, seconds float64) (rates, error) {
 	o, err := lookup.Outputs(s)
 	if err != nil {
 		return rates{}, err
@@ -35,6 +50,53 @@ func longRun(sc Scenario, lookup Lookup, s State, seconds float64) (rates, error
 		return rates{}, err
 	}
 
+	var mains []hitRec
+
+	others := make([][]hitRec, len(o.Skills))
+
+	for _, h := range tr.hits {
+		if h.skill == 0 {
+			mains = append(mains, h)
+		} else {
+			others[h.skill-1] = append(others[h.skill-1], h)
+		}
+	}
+
+	r := rates{o: o, others: make([]float64, len(o.Skills))}
+
+	for k, hs := range others {
+		if len(hs) > 1 {
+			d := 0.0
+			for _, h := range hs[1:] {
+				d += h.damage
+			}
+
+			r.others[k] = d / (hs[len(hs)-1].t - hs[0].t)
+		}
+	}
+
+	tr.hits = mains
+	main, err := mainRates(tr, o, ramp)
+
+	// A cooldown skill's uses bound whole periods of a priority schedule: the main skill is measured between them.
+	for k, hs := range others {
+		if o.Skills[k].Role == RoleCooldown && len(hs) > 2 && err == nil {
+			main = window(tr, o, hs[1].t, hs[len(hs)-1].t)
+
+			break
+		}
+	}
+
+	r.hits, r.total, r.ail = main.hits, main.total, main.ail
+
+	for _, v := range r.others {
+		r.total += v
+	}
+
+	return r, err
+}
+
+func mainRates(tr *Trace, o *Outputs, ramp float64) (rates, error) {
 	if len(tr.hits) == 0 {
 		dot := 0.0
 		for _, sg := range tr.segments {
@@ -89,4 +151,30 @@ func longRun(sc Scenario, lookup Lookup, s State, seconds float64) (rates, error
 	}
 
 	return rates{hits: hits / (t1 - t0), total: (hits + dot) / (t1 - t0), ail: ail, o: o}, nil
+}
+
+// window is the trace's main skill and damage over time between t0 and t1, hits counted when t0 < t <= t1.
+func window(tr *Trace, o *Outputs, t0, t1 float64) rates {
+	hits, dot := 0.0, 0.0
+
+	var ail [ailmentKinds]float64
+
+	for _, h := range tr.hits {
+		if h.t > t0 && h.t <= t1 {
+			hits += h.damage
+		}
+	}
+
+	for _, sg := range tr.segments {
+		if lo, hi := math.Max(sg.t0, t0), math.Min(sg.t1, t1); hi > lo {
+			f := (hi - lo) / (sg.t1 - sg.t0)
+			dot += sg.dotDamage * f
+
+			for k := range ail {
+				ail[k] += sg.ail[k] * f / (t1 - t0)
+			}
+		}
+	}
+
+	return rates{hits: hits / (t1 - t0), total: (hits + dot) / (t1 - t0), ail: ail, o: o}
 }

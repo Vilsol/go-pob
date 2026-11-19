@@ -121,12 +121,14 @@ type CalcLookup struct {
 	bands bool
 	// steady ailments stay at the calc's rate instead of running as instances.
 	steady [ailmentKinds]bool
-	// stacks are asserted through their Config inputs; at 0 their rest source is dropped.
+	// stacks are asserted through their Config inputs, a count of 0 as zero rather than unset.
 	stacks []StackRamp
 	// timed add their enemy mods while on, their inactive ones while off.
 	timed []Timed
-	cache *Cache
-	calcs int
+	// recent replace Config's recently conditions.
+	recent []Recent
+	cache  *Cache
+	calcs  int
 }
 
 var ErrShowAverage = errors.New("the main skill reports damage per use, not a rate")
@@ -165,6 +167,13 @@ func (l *CalcLookup) OwnTimed(ts []Timed) *CalcLookup {
 	return l
 }
 
+// OwnRecent makes each state's recently conditions replace Config's.
+func (l *CalcLookup) OwnRecent(rs []Recent) *CalcLookup {
+	l.recent = rs
+
+	return l
+}
+
 // OwnStacks makes each state's stack counts replace Config's.
 func (l *CalcLookup) OwnStacks(stacks []StackRamp) *CalcLookup {
 	l.stacks = stacks
@@ -180,7 +189,7 @@ func (l *CalcLookup) OwnLifeBands() *CalcLookup {
 }
 
 func (l *CalcLookup) key(s State) string {
-	return l.build + "#" + l.enemy.Key() + "#" + s.key() + "/" + strconv.Itoa(len(l.slots)) + "/" + strconv.FormatBool(l.bands) + fmt.Sprint(l.steady) + "/" + strconv.Itoa(len(l.stacks)) + timedKey(l.timed)
+	return l.build + "#" + l.enemy.Key() + "#" + s.key() + "/" + strconv.Itoa(len(l.slots)) + "/" + strconv.FormatBool(l.bands) + fmt.Sprint(l.steady) + "/" + strconv.Itoa(len(l.stacks)) + timedKey(l.timed) + "/" + strconv.Itoa(len(l.recent))
 }
 
 func (l *CalcLookup) Outputs(s State) (*Outputs, error) {
@@ -206,37 +215,22 @@ func (l *CalcLookup) Outputs(s State) (*Outputs, error) {
 }
 
 func (l *CalcLookup) calc(k string, s State) *Outputs {
-	// No stack on the enemy: the calc at one stack, without the damage the stacks deal.
-	one, empty := s, false
+	ov := l.override(s)
 
-	for i, r := range l.stacks {
-		if s.Stack(i) == 0 && r.Source != "" {
-			one, empty = one.WithStack(i, 1), true
-		}
-	}
+	out := Extract(l.misc.Calc(&ov))
+	out.keepSteady(l.steady)
+	l.calcs++
 
-	if empty {
-		o1, err := l.Outputs(one)
-		if o1 == nil || (err != nil && !errors.Is(err, ErrShowAverage)) {
-			return nil
-		}
+	l.cache.mu.Lock()
+	l.cache.entries[k] = &out
+	l.cache.calcs++
+	l.cache.mu.Unlock()
 
-		out := *o1
-		out.Rest = append([]Source(nil), o1.Rest...)
+	return &out
+}
 
-		for i, r := range l.stacks {
-			if s.Stack(i) == 0 && r.Source != "" {
-				out.dropRest(r.Source)
-			}
-		}
-
-		l.cache.mu.Lock()
-		l.cache.entries[k] = &out
-		l.cache.mu.Unlock()
-
-		return &out
-	}
-
+// override is the calc override of state s.
+func (l *CalcLookup) override(s State) calculator.CalcOverride {
 	ov := l.enemy.override()
 	if len(l.slots) > 0 {
 		ov.SlotActive = make(map[string]bool, len(l.slots))
@@ -252,7 +246,17 @@ func (l *CalcLookup) calc(k string, s State) *Outputs {
 	}
 
 	for i, r := range l.stacks {
+		if s.Stack(i) == 0 {
+			ov.ZeroCounts = append(ov.ZeroCounts, r.Option)
+
+			continue
+		}
+
 		ov.ConfigInputs = append(ov.ConfigInputs, pob.Input{Name: r.Option, Number: utils.Ptr(float64(s.Stack(i)))})
+	}
+
+	for k, r := range l.recent {
+		ov.ConfigInputs = append(ov.ConfigInputs, pob.Input{Name: r.Option, Boolean: utils.Ptr(s.Recent(k))})
 	}
 
 	for k, tm := range l.timed {
@@ -263,16 +267,7 @@ func (l *CalcLookup) calc(k string, s State) *Outputs {
 		}
 	}
 
-	out := Extract(l.misc.Calc(&ov))
-	out.keepSteady(l.steady)
-	l.calcs++
-
-	l.cache.mu.Lock()
-	l.cache.entries[k] = &out
-	l.cache.calcs++
-	l.cache.mu.Unlock()
-
-	return &out
+	return ov
 }
 
 // Sidebar is the calc with nothing overridden: Config's enemy, every Config state.

@@ -115,7 +115,27 @@ type RotationEntry struct {
 	Skill           string
 	SkillGroup      int
 	CooldownSeconds float64
+	// Role is how the priority list uses the skill; empty for a result without a scheduled rotation.
+	Role          SkillRole
+	ActionSeconds float64
+	StoredUses    int
+	// CalcDPS is the skill's DPS as PoB counts it; ScheduledDPS its rate in the scheduled rotation in the
+	// Config state, which the entries sum to RotationDPS.
+	CalcDPS      float64
+	ScheduledDPS float64
 }
+
+type SkillRole string
+
+const (
+	RoleMain SkillRole = "main"
+	// RoleCooldown is used whenever ready, before the main skill, and takes action time.
+	RoleCooldown SkillRole = "cooldown"
+	// RoleIndependent acts on its own clock: triggered, a totem, a minion, a mirage.
+	RoleIndependent SkillRole = "independent"
+	// RoleSpam competes with the main skill for action time without a cooldown, so the list never reaches it.
+	RoleSpam SkillRole = "spam"
+)
 
 type VisitedState struct {
 	Signature []OwnedValue
@@ -281,7 +301,31 @@ type CauseRow struct {
 	BucketSeconds []float64
 	Spans         []Span
 	Repeats       int
+	// Kind says what the row is about, so its levers need no reading of Cause; empty in older results.
+	Kind CauseKind
+	// EachSeconds is Seconds over Repeats for a cause that recurs ("31 windows, 0.69 s each"); 0 otherwise.
+	EachSeconds float64
 }
+
+type CauseKind string
+
+const (
+	CauseKindSidebar    CauseKind = "sidebar"
+	CauseKindEnemy      CauseKind = "enemy"
+	CauseKindRotation   CauseKind = "rotation"
+	CauseKindFlask      CauseKind = "flask"
+	CauseKindStacks     CauseKind = "stacks"
+	CauseKindLifeBands  CauseKind = "life-bands"
+	CauseKindAilments   CauseKind = "ailments"
+	CauseKindWholeHits  CauseKind = "whole-hits"
+	CauseKindImmune     CauseKind = "immune"
+	CauseKindRecovery   CauseKind = "recovery"
+	CauseKindMonsterMod CauseKind = "monster-mod"
+	CauseKindRecently   CauseKind = "recently"
+	CauseKindDelays     CauseKind = "delays"
+	CauseKindSeveral    CauseKind = "several"
+	CauseKindLuck       CauseKind = "luck"
+)
 
 type Part struct {
 	Label   string
@@ -388,6 +432,8 @@ type Track struct {
 	UptimeFraction float64
 	MaxValue       float64
 	RatePerSecond  float64
+	// Skill is an action track's rotation entry; other groups leave it 0.
+	Skill int
 }
 
 type Sampled struct {
@@ -465,6 +511,23 @@ type Levers struct {
 	// FlippedStart re-runs the whole encounter from the other start; FlippedDeadSeconds is its dead time, 0 if not killed.
 	FlippedStart       StartState
 	FlippedDeadSeconds float64
+	// FlippedSavedSeconds is DeadSeconds less FlippedDeadSeconds when both fights kill: what the other start saves.
+	FlippedSavedSeconds float64
+	// SlackFraction is the share of its damage the averaged fight can lose before the kill takes another action.
+	SlackFraction float64
+	// CullingSavedSeconds is what a culling hit (10% of maximum life) would save a build without cull; 0 with cull.
+	CullingSavedSeconds float64
+	// EnemyDifferences are the enemy's values that differ from Config's: what "This enemy, not Config's" is made of.
+	EnemyDifferences []EnemyDifference
+}
+
+type EnemyDifference struct {
+	Label        string
+	ConfigOption string
+	// ConfigDefault: Config leaves the option at its default, so ConfigValue is not set.
+	ConfigDefault  bool
+	ConfigValue    float64
+	EncounterValue float64
 }
 
 type StackCap struct {

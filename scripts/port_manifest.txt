@@ -768,3 +768,5 @@ ttk/sim/phase.go                    GO-NATIVE  boss phases and immune windows on
 ttk/sim/timed.go                    GO-NATIVE  monster mods' timed states (cycles, guards) on the time-to-kill timeline; PoB has no time-to-kill calculation
 ttk/api/sim.go                      GO-NATIVE  the simulation engine behind the time-to-kill page's boundary; PoB has no time-to-kill calculation
 ttk/api/resolve.go                  GO-NATIVE  resolves a saved encounter to the enemy a time-to-kill run fights; PoB has no time-to-kill calculation
+ttk/sim/rotation.go                 GO-NATIVE  the priority rotation of the Full DPS skills on the time-to-kill timeline; PoB sums every skill as if used all the time
+ttk/sim/recent.go                   GO-NATIVE  "recently" conditions on the time-to-kill timeline, turned on by landed hits and crits; PoB reads them from Config

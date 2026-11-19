@@ -39,7 +39,12 @@
   {
    "Skill": "Poisonous Concoction",
    "SkillGroup": 6,
-   "CooldownSeconds": 0
+   "CooldownSeconds": 0,
+   "Role": "",
+   "ActionSeconds": 0,
+   "StoredUses": 0,
+   "CalcDPS": 0,
+   "ScheduledDPS": 0
   }
  ],
  "States": [
@@ -1268,6 +1273,14 @@
    "Track": ""
   },
   {
+   "ID": "averaged",
+   "Label": "Exerted attacks, warcry buffs, Fist of War, pacts, repeats and pulses: averaged over their uptime as the calc folds them",
+   "Simulated": false,
+   "ConfigOption": "",
+   "ConfigValue": "as Config asserts",
+   "Track": ""
+  },
+  {
    "ID": "ailment:poison",
    "Label": "Poison instances",
    "Simulated": true,
@@ -1576,7 +1589,9 @@
       11.755767602495283
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "sidebar",
+     "EachSeconds": 0
     },
     {
      "Cause": "enemy",
@@ -1596,7 +1611,9 @@
       3.0675289843522293
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "enemy",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 1",
@@ -1647,7 +1664,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 6
+     "Repeats": 6,
+     "Kind": "flask",
+     "EachSeconds": -0.000009992454953230566
     },
     {
      "Cause": "flask:Flask 2",
@@ -1743,7 +1762,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 15
+     "Repeats": 15,
+     "Kind": "flask",
+     "EachSeconds": 0.00007573810455428371
     },
     {
      "Cause": "flask:Flask 3",
@@ -1809,7 +1830,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 9
+     "Repeats": 9,
+     "Kind": "flask",
+     "EachSeconds": 0.0000295061282657448
     },
     {
      "Cause": "flask:Flask 4",
@@ -1829,7 +1852,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "flask",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 5",
@@ -1875,7 +1900,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 5
+     "Repeats": 5,
+     "Kind": "flask",
+     "EachSeconds": 0.6829868581882981
     },
     {
      "Cause": "life-bands",
@@ -1924,7 +1951,9 @@
        "Reason": ""
       }
      ],
-     "Repeats": 2
+     "Repeats": 2,
+     "Kind": "life-bands",
+     "EachSeconds": 0.00028654677363825626
     },
     {
      "Cause": "ailments",
@@ -1944,7 +1973,9 @@
       1.474747536310564
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "ailments",
+     "EachSeconds": 0
     },
     {
      "Cause": "whole-hits",
@@ -1970,7 +2001,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "whole-hits",
+     "EachSeconds": 0
     },
     {
      "Cause": "immune",
@@ -1996,7 +2029,9 @@
        "Reason": "immune"
       }
      ],
-     "Repeats": 1
+     "Repeats": 1,
+     "Kind": "immune",
+     "EachSeconds": 4
     },
     {
      "Cause": "recovery",
@@ -2016,7 +2051,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "recovery",
+     "EachSeconds": 0
     },
     {
      "Cause": "delays",
@@ -2036,7 +2073,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "delays",
+     "EachSeconds": 0
     },
     {
      "Cause": "several",
@@ -2056,7 +2095,9 @@
       0.09109752420634394
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "several",
+     "EachSeconds": 0
     }
    ],
    "Splits": [
@@ -2437,7 +2478,9 @@
       11.755767602495247
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "sidebar",
+     "EachSeconds": 0
     },
     {
      "Cause": "enemy",
@@ -2457,7 +2500,9 @@
       3.0675289843522187
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "enemy",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 1",
@@ -2508,7 +2553,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 6
+     "Repeats": 6,
+     "Kind": "flask",
+     "EachSeconds": -0.000009992454953230081
     },
     {
      "Cause": "flask:Flask 2",
@@ -2599,7 +2646,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 14
+     "Repeats": 14,
+     "Kind": "flask",
+     "EachSeconds": 0.00008114796916521005
     },
     {
      "Cause": "flask:Flask 3",
@@ -2660,7 +2709,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 8
+     "Repeats": 8,
+     "Kind": "flask",
+     "EachSeconds": 0.000033194394298973525
     },
     {
      "Cause": "flask:Flask 4",
@@ -2680,7 +2731,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "flask",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 5",
@@ -2721,7 +2774,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 4
+     "Repeats": 4,
+     "Kind": "flask",
+     "EachSeconds": 0.7684595916438741
     },
     {
      "Cause": "life-bands",
@@ -2770,7 +2825,9 @@
        "Reason": ""
       }
      ],
-     "Repeats": 2
+     "Repeats": 2,
+     "Kind": "life-bands",
+     "EachSeconds": 0.000277703243402129
     },
     {
      "Cause": "ailments",
@@ -2790,7 +2847,9 @@
       -0.09456749667006586
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "ailments",
+     "EachSeconds": 0
     },
     {
      "Cause": "whole-hits",
@@ -2816,7 +2875,9 @@
       0.1779747073300115
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "whole-hits",
+     "EachSeconds": 0
     },
     {
      "Cause": "immune",
@@ -2842,7 +2903,9 @@
        "Reason": "immune"
       }
      ],
-     "Repeats": 1
+     "Repeats": 1,
+     "Kind": "immune",
+     "EachSeconds": 4
     },
     {
      "Cause": "recovery",
@@ -2862,7 +2925,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "recovery",
+     "EachSeconds": 0
     },
     {
      "Cause": "delays",
@@ -2882,7 +2947,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "delays",
+     "EachSeconds": 0
     },
     {
      "Cause": "several",
@@ -2902,7 +2969,9 @@
       0.09055411124087732
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "several",
+     "EachSeconds": 0
     }
    ],
    "Splits": [
@@ -3113,7 +3182,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0,
     "MaxValue": 0,
-    "RatePerSecond": 3.4744686641030054
+    "RatePerSecond": 3.4744686641030054,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 1",
@@ -3125,7 +3195,8 @@
     "ChanceDriven": true,
     "UptimeFraction": 0.9373735084062736,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 2",
@@ -3137,7 +3208,8 @@
     "ChanceDriven": true,
     "UptimeFraction": 0.2896758765011089,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 3",
@@ -3149,7 +3221,8 @@
     "ChanceDriven": true,
     "UptimeFraction": 0.48204525168150836,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 4",
@@ -3161,7 +3234,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 1,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 5",
@@ -3173,7 +3247,8 @@
     "ChanceDriven": true,
     "UptimeFraction": 0.503332564804638,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "enemy:phase",
@@ -3185,7 +3260,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 1,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "enemy:immune",
@@ -3197,7 +3273,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.09927053326008586,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "ailment:poison",
@@ -3209,7 +3286,8 @@
     "ChanceDriven": true,
     "UptimeFraction": 0,
     "MaxValue": 12.599999999999998,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "enemy:full-life",
@@ -3221,7 +3299,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.006310102546407697,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "enemy:low-life",
@@ -3233,7 +3312,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.5472841303194891,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    }
   ],
   "Overview": {
@@ -9920,6 +10000,7 @@
    ],
    "Account": null,
    "Ledgers": null,
+   "Buckets": null,
    "Band": null
   }
  },
@@ -10088,7 +10169,9 @@
       11.755767602495284
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "sidebar",
+     "EachSeconds": 0
     },
     {
      "Cause": "enemy",
@@ -10108,7 +10191,9 @@
       3.0675289843522293
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "enemy",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 1",
@@ -10134,7 +10219,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 1
+     "Repeats": 1,
+     "Kind": "flask",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 2",
@@ -10165,7 +10252,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 2
+     "Repeats": 2,
+     "Kind": "flask",
+     "EachSeconds": 0.0011008476776671883
     },
     {
      "Cause": "flask:Flask 3",
@@ -10201,7 +10290,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 3
+     "Repeats": 3,
+     "Kind": "flask",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 4",
@@ -10221,7 +10312,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "flask",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 5",
@@ -10252,7 +10345,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 2
+     "Repeats": 2,
+     "Kind": "flask",
+     "EachSeconds": 2.2397704766500444
     },
     {
      "Cause": "life-bands",
@@ -10301,7 +10396,9 @@
        "Reason": ""
       }
      ],
-     "Repeats": 2
+     "Repeats": 2,
+     "Kind": "life-bands",
+     "EachSeconds": 0.0011188269348684984
     },
     {
      "Cause": "ailments",
@@ -10321,7 +10418,9 @@
       -0.028288181729570393
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "ailments",
+     "EachSeconds": 0
     },
     {
      "Cause": "whole-hits",
@@ -10347,7 +10446,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "whole-hits",
+     "EachSeconds": 0
     },
     {
      "Cause": "immune",
@@ -10373,7 +10474,9 @@
        "Reason": "immune"
       }
      ],
-     "Repeats": 1
+     "Repeats": 1,
+     "Kind": "immune",
+     "EachSeconds": 4
     },
     {
      "Cause": "recovery",
@@ -10393,7 +10496,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "recovery",
+     "EachSeconds": 0
     },
     {
      "Cause": "delays",
@@ -10413,7 +10518,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "delays",
+     "EachSeconds": 0
     },
     {
      "Cause": "several",
@@ -10433,7 +10540,9 @@
       -0.001802608606591094
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "several",
+     "EachSeconds": 0
     },
     {
      "Cause": "luck",
@@ -10453,7 +10562,9 @@
       -0.014817946734494424
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "luck",
+     "EachSeconds": 0
     }
    ],
    "Splits": [
@@ -10671,7 +10782,9 @@
       11.755767602495284
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "sidebar",
+     "EachSeconds": 0
     },
     {
      "Cause": "enemy",
@@ -10691,7 +10804,9 @@
       3.0675289843522293
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "enemy",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 1",
@@ -10717,7 +10832,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 1
+     "Repeats": 1,
+     "Kind": "flask",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 2",
@@ -10748,7 +10865,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 2
+     "Repeats": 2,
+     "Kind": "flask",
+     "EachSeconds": 0.0011008476776681875
     },
     {
      "Cause": "flask:Flask 3",
@@ -10779,7 +10898,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 2
+     "Repeats": 2,
+     "Kind": "flask",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 4",
@@ -10799,7 +10920,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "flask",
+     "EachSeconds": 0
     },
     {
      "Cause": "flask:Flask 5",
@@ -10830,7 +10953,9 @@
        "Reason": "expired"
       }
      ],
-     "Repeats": 2
+     "Repeats": 2,
+     "Kind": "flask",
+     "EachSeconds": 2.0450516047638247
     },
     {
      "Cause": "life-bands",
@@ -10879,7 +11004,9 @@
        "Reason": ""
       }
      ],
-     "Repeats": 2
+     "Repeats": 2,
+     "Kind": "life-bands",
+     "EachSeconds": 0.0011188269348684637
     },
     {
      "Cause": "ailments",
@@ -10899,7 +11026,9 @@
       -1.5082334264268504
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "ailments",
+     "EachSeconds": 0
     },
     {
      "Cause": "whole-hits",
@@ -10925,7 +11054,9 @@
       0.11370505481497728
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "whole-hits",
+     "EachSeconds": 0
     },
     {
      "Cause": "immune",
@@ -10951,7 +11082,9 @@
        "Reason": "immune"
       }
      ],
-     "Repeats": 1
+     "Repeats": 1,
+     "Kind": "immune",
+     "EachSeconds": 4
     },
     {
      "Cause": "recovery",
@@ -10971,7 +11104,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "recovery",
+     "EachSeconds": 0
     },
     {
      "Cause": "delays",
@@ -10991,7 +11126,9 @@
       0
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "delays",
+     "EachSeconds": 0
     },
     {
      "Cause": "several",
@@ -11011,7 +11148,9 @@
       -0.0018026086065899352
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "several",
+     "EachSeconds": 0
     },
     {
      "Cause": "luck",
@@ -11031,7 +11170,9 @@
       -0.01580539861432843
      ],
      "Spans": null,
-     "Repeats": 0
+     "Repeats": 0,
+     "Kind": "luck",
+     "EachSeconds": 0
     }
    ],
    "Splits": [
@@ -11166,7 +11307,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0,
     "MaxValue": 0,
-    "RatePerSecond": 3.4152122796523763
+    "RatePerSecond": 3.4152122796523763,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 1",
@@ -11178,7 +11320,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.9788405326151971,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 2",
@@ -11190,7 +11333,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.3483516525245423,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 3",
@@ -11202,7 +11346,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.81965094711657,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 4",
@@ -11214,7 +11359,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 1,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "flask:Flask 5",
@@ -11226,7 +11372,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.40982547355828525,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "enemy:phase",
@@ -11238,7 +11385,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 1,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "enemy:immune",
@@ -11250,7 +11398,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.09899166027977903,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "ailment:poison",
@@ -11262,7 +11411,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0,
     "MaxValue": 15,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "enemy:full-life",
@@ -11274,7 +11424,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.01258475213320354,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    },
    {
     "ID": "enemy:low-life",
@@ -11286,7 +11437,8 @@
     "ChanceDriven": false,
     "UptimeFraction": 0.5165362157472362,
     "MaxValue": 0,
-    "RatePerSecond": 0
+    "RatePerSecond": 0,
+    "Skill": 0
    }
   ],
   "Overview": {
@@ -18440,6 +18592,7 @@
    ],
    "Account": null,
    "Ledgers": null,
+   "Buckets": null,
    "Band": null
   }
  },
@@ -19301,9 +19454,80 @@
    }
   ],
   "OnePercentSeconds": -0.1749633684312215,
-  "Breakpoints": null,
+  "Breakpoints": [
+   {
+    "Label": "1% more damage removes one hit",
+    "MoreDamageFraction": 0.008862392976880074,
+    "HitChanceFraction": 0,
+    "FromSeconds": 40.293930823561894,
+    "ToSeconds": 40.140702702620615,
+    "KillsFraction": 0
+   },
+   {
+    "Label": "100% chance to hit",
+    "MoreDamageFraction": 0,
+    "HitChanceFraction": 0.16000000000000003,
+    "FromSeconds": 40.293930823561894,
+    "ToSeconds": 34.587694785447894,
+    "KillsFraction": 0
+   }
+  ],
   "FlippedStart": "warm",
-  "FlippedDeadSeconds": 39.148683058634475
+  "FlippedDeadSeconds": 39.148683058634475,
+  "FlippedSavedSeconds": 1.1452477649274186,
+  "SlackFraction": 0.003790709190070629,
+  "CullingSavedSeconds": 3.60212139399502,
+  "EnemyDifferences": [
+   {
+    "Label": "Enemy level",
+    "ConfigOption": "enemyLevel",
+    "ConfigDefault": true,
+    "ConfigValue": 0,
+    "EncounterValue": 84
+   },
+   {
+    "Label": "Fire resistance",
+    "ConfigOption": "enemyFireResist",
+    "ConfigDefault": true,
+    "ConfigValue": 0,
+    "EncounterValue": 50
+   },
+   {
+    "Label": "Cold resistance",
+    "ConfigOption": "enemyColdResist",
+    "ConfigDefault": true,
+    "ConfigValue": 0,
+    "EncounterValue": 50
+   },
+   {
+    "Label": "Lightning resistance",
+    "ConfigOption": "enemyLightningResist",
+    "ConfigDefault": true,
+    "ConfigValue": 0,
+    "EncounterValue": 50
+   },
+   {
+    "Label": "Chaos resistance",
+    "ConfigOption": "enemyChaosResist",
+    "ConfigDefault": true,
+    "ConfigValue": 0,
+    "EncounterValue": 30
+   },
+   {
+    "Label": "Armour",
+    "ConfigOption": "enemyArmour",
+    "ConfigDefault": true,
+    "ConfigValue": 0,
+    "EncounterValue": 10000
+   },
+   {
+    "Label": "Evasion",
+    "ConfigOption": "enemyEvasion",
+    "ConfigDefault": true,
+    "ConfigValue": 0,
+    "EncounterValue": 25000
+   }
+  ]
  },
  "Ranged": null,
  "Holds": [

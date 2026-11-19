@@ -160,8 +160,9 @@ type AilmentCheck struct {
 	GapFraction float64
 }
 
-// checkAilments runs the Config state long enough for every ailment to reach its steady count and keeps each
-// whose instances do not reproduce the calc's figure at the calc's rate.
+// checkAilments runs the Config state, and with toggles every toggle off, long enough for every ailment to
+// reach its steady count, and keeps each whose instances do not reproduce the calc's figure in both at the
+// calc's rate. GapFraction is the larger gap of the two.
 func checkAilments(sc *Scenario, lookup *CalcLookup) ([]AilmentCheck, error) {
 	cfg := sc.ConfigState()
 
@@ -170,22 +171,53 @@ func checkAilments(sc *Scenario, lookup *CalcLookup) ([]AilmentCheck, error) {
 		return nil, err
 	}
 
-	r, err := longRun(*sc, lookup, cfg, 30)
-	if err != nil {
-		return nil, err
+	states := []State{cfg}
+	if len(sc.Toggles) > 0 {
+		states = append(states, cfg&^(State(1)<<len(sc.Toggles)-1))
 	}
 
-	var out []AilmentCheck
-
+	out := make([]AilmentCheck, 0, len(o.Ailments))
 	for _, a := range o.Ailments {
-		c := AilmentCheck{Kind: a.Kind, InstanceDPS: r.ail[a.Kind], CalcDPS: a.SteadyDPS, GapFraction: r.ail[a.Kind]/a.SteadyDPS - 1}
+		out = append(out, AilmentCheck{Kind: a.Kind, CalcDPS: a.SteadyDPS})
+	}
+
+	for i, s := range states {
+		so, err := lookup.Outputs(s)
+		if err != nil {
+			return nil, err
+		}
+
+		r, err := longRun(*sc, lookup, s, 30)
+		if err != nil {
+			return nil, err
+		}
+
+		for k := range out {
+			c := &out[k]
+			steady := so.ailment(c.Kind)
+
+			if steady == nil {
+				continue
+			}
+
+			gap := r.ail[c.Kind]/steady.SteadyDPS - 1
+			if i == 0 {
+				c.InstanceDPS = r.ail[c.Kind]
+			}
+
+			if i == 0 || math.Abs(gap) > math.Abs(c.GapFraction) {
+				c.GapFraction = gap
+			}
+		}
+	}
+
+	for k := range out {
+		c := &out[k]
 		c.Instanced = math.Abs(c.GapFraction) <= ailmentTolerance
 
 		if !c.Instanced {
-			lookup.KeepSteady(a.Kind)
+			lookup.KeepSteady(c.Kind)
 		}
-
-		out = append(out, c)
 	}
 
 	return out, nil
