@@ -1031,6 +1031,13 @@ func performSacredWisps(env *Environment) {
 	//pob:block:src/Modules/CalcMirages.lua:330-331
 	skill.Mirage.Output = newEnv.Player.Output
 	skill.SkillFlags[SkillFlag("wisp")] = true
+	// Go differs from the Lua here: a calc override reports the cast chance folded into the wisps' Speed, their count
+	// and how many each trigger summons.
+	if env.override.perHit() {
+		newEnv.Player.Output["SacredWispsCastChance"] = wispsCastChance
+		newEnv.Player.Output["SacredWispsMaxCount"] = wispsMaxCount
+		newEnv.Player.Output["SacredWispsSummoned"] = wispsSummoned
+	}
 }
 
 func activeSkillIndexInGroup(env *Environment, skill *ActiveSkill) int {
@@ -5775,10 +5782,16 @@ func DoActorMisc(env *Environment, actor *Actor) {
 			modDB.AddMod(mod.NewFloat("AvoidAllDamageFromHitsChance", mod.TypeBase, math.Floor(15*effect)).Source("Elusive"))
 			modDB.AddMod(mod.NewFloat("MovementSpeed", mod.TypeIncrease, math.Floor(30*effect)).Source("Elusive"))
 		}
+		//pob:block:src/Modules/CalcPerform.lua:847-851
 		WitherEffectStack := modDB.Max(nil, "WitherEffectStack")
 		if WitherEffectStack > 0 {
 			modDB.AddMod(mod.NewFlag("Condition:CanWither", true).Source("Config"))
 			enemyDB.AddMod(mod.NewFloat("ChaosDamageTaken", mod.TypeIncrease, WitherEffectStack).Source("Withered").Tag(mod.Multiplier("WitheredStack").Limit(15)))
+			// Go differs from the Lua here: a calc override reports one stack's effect and the stack limit above.
+			if env.override.perHit() {
+				actor.Output["WitherEffectStack"] = WitherEffectStack
+				actor.Output["WitheredStackMax"] = 15
+			}
 		}
 		if modDB.Flag(nil, "Condition:CanBeWithered") {
 			effect := 6 * (100 + modDB.Sum(mod.TypeIncrease, nil, "WitherEffectOnSelf")) / 100 * modDB.More(nil, "WitherEffectOnSelf")

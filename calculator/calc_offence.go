@@ -1013,12 +1013,24 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 	if actor.Output["Repeats"] > 1 {
 		actor.Output["RepeatCount"] = actor.Output["Repeats"]
 	}
+	// Go differs from the Lua here: a calc override reports the stage limit and stage count CalcActiveSkill set.
+	if env.override.perHit() && skillData.StagesMax > 0 {
+		actor.Output["StagesMax"] = skillData.StagesMax
+		actor.Output["StageCount"] = min(skillData.StagesMax, activeSkill.ActiveStageCount+1)
+	}
 
 	// Handle all the multipliers from Repeats.
 	//pob:block:src/Modules/CalcOffence.lua:820-903
 	repeatMode := resolvedConfigOption(env.Build, "repeatMode")
+	// Go differs from the Lua here: a calc override can ask for one use of the repeats, read as "FINAL" with that
+	// use's per-repeat and numbered mods, and the final repeat's mods only on the last use.
+	repeatIndex := env.override.repeatIndex(actor.Output["Repeats"], repeatMode)
+	if repeatIndex > 0 {
+		repeatMode = "FINAL"
+	}
 	if actor.Output["Repeats"] > 1 && repeatMode != "NONE" {
 		repeats := actor.Output["Repeats"]
+		finalUse, repeatUse := repeatIndex == 0 || repeatIndex == repeats, utils.Ternary(repeatIndex > 0, repeatIndex, repeats)
 		reEmit := func(src mod.Mod, name string, modType mod.Type, value float64) mod.Mod {
 			m := mod.NewFloat(name, modType, value).
 				Source(src.GetSource()).
@@ -1030,6 +1042,9 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 			return m
 		}
 		for _, v := range skillModList.Tabulate(mod.TypeIncrease, skillCfg, "RepeatFinalAreaOfEffect") {
+			if !finalUse {
+				break
+			}
 			modValue := v.Mod.Value().Float()
 			if repeatMode == "AVERAGE" {
 				modValue /= repeats
@@ -1037,13 +1052,16 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 			skillModList.AddMod(reEmit(v.Mod, "AreaOfEffect", mod.TypeIncrease, modValue))
 		}
 		for _, v := range skillModList.Tabulate(mod.TypeIncrease, skillCfg, "RepeatPerRepeatAreaOfEffect") {
-			modValue := v.Mod.Value().Float() * (repeats - 1)
+			modValue := v.Mod.Value().Float() * (repeatUse - 1)
 			if repeatMode == "AVERAGE" {
 				modValue /= 2
 			}
 			skillModList.AddMod(reEmit(v.Mod, "AreaOfEffect", mod.TypeIncrease, modValue))
 		}
 		for _, v := range skillModList.Tabulate(mod.TypeBase, skillCfg, "RepeatFinalDoubleDamageChance") {
+			if !finalUse {
+				break
+			}
 			modValue := v.Mod.Value().Float()
 			if repeatMode == "AVERAGE" {
 				modValue /= repeats
@@ -1053,6 +1071,9 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 		damageFinalMoreValueTotal := float64(1)
 		damageMoreValueTotal := float64(0)
 		for _, v := range skillModList.Tabulate(mod.TypeMore, skillCfg, "RepeatFinalDamage") {
+			if !finalUse {
+				break
+			}
 			modValue := v.Mod.Value().Float()
 			damageFinalMoreValueTotal *= 1 + modValue/100
 			damageMoreValueTotal += modValue
@@ -1063,7 +1084,7 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 		}
 		for _, v := range skillModList.Tabulate(mod.TypeMore, skillCfg, "RepeatPerRepeatDamage") {
 			raw := v.Mod.Value().Float()
-			modValue := float64(raw * (repeats - 1))
+			modValue := float64(raw * (repeatUse - 1))
 			if repeatMode == "AVERAGE" {
 				if damageFinalMoreValueTotal != 1 {
 					modValue = (float64((100+raw*(repeats-2)/2)*(repeats-1))+
@@ -1089,7 +1110,7 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 					damageMoreValueTotal += v.Mod.Value().Float()
 					lastMod = v.Mod
 				}
-			} else if rc.count == repeats {
+			} else if rc.count == repeatUse {
 				for _, v := range skillModList.Tabulate(mod.TypeMore, skillCfg, "Repeat"+rc.name+"Damage") {
 					skillModList.AddMod(reEmit(v.Mod, "Damage", mod.TypeMore, v.Mod.Value().Float()))
 				}
@@ -1099,7 +1120,7 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 			skillModList.AddMod(reEmit(lastMod, "Damage", mod.TypeMore,
 				(damageMoreValueTotal/repeats+100)/(1+damageFinalMoreValueTotal/repeats/100)-100))
 		}
-		if skillModList.Flag(nil, "FinalRepeatSumsDamage") {
+		if finalUse && skillModList.Flag(nil, "FinalRepeatSumsDamage") {
 			for _, v := range skillModList.Tabulate(mod.TypeFlag, skillCfg, "FinalRepeatSumsDamage") {
 				skillModList.AddMod(reEmit(v.Mod, "Damage", mod.TypeMore,
 					(float64(100*repeats)+damageFinalMoreValueTotal)/(1+damageFinalMoreValueTotal/100)-100))
@@ -1786,6 +1807,13 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 			activeSkill.infoMessage2 = luaNumber(mirageSpawnTime) + "s for " + luaNumber(maxMirageWarriors) + " Mirages to finish Attacking"
 
 			generalsCryCooldown = cooldown
+			// Go differs from the Lua here: a calc override reports General's Cry's cooldown, its mirage count and the
+			// time they take, which the Lua folds into the skill's DPS and info message.
+			if env.override.perHit() {
+				actor.Output["GeneralsCryCooldown"] = cooldown
+				actor.Output["GeneralsCryMirageCount"] = maxMirageWarriors
+				actor.Output["GeneralsCryMirageSpawnTime"] = mirageSpawnTime
+			}
 		}
 	}
 	debuffDurationMult := float64(1)
@@ -2255,6 +2283,11 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 		}
 		utils.Set(skillData, damageType+"BonusMin", localCorpseLife*lifeMultiplier)
 		utils.Set(skillData, damageType+"BonusMax", localCorpseLife*lifeMultiplier)
+		// Go differs from the Lua here: a calc override reports the corpse's life and the share of it the explosion deals.
+		if env.override.perHit() && lifeMultiplier != 0 {
+			actor.Output["CorpseExplosionLife"] = localCorpseLife
+			actor.Output["CorpseExplosionLifeMultiplier"] = lifeMultiplier
+		}
 	}
 
 	//pob:block:src/Modules/CalcOffence.lua:1934
@@ -2274,6 +2307,10 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 			base := percentage * monsterLife / 100
 			utils.Set(skillData, string(damageType)+"Min", base)
 			utils.Set(skillData, string(damageType)+"Max", base)
+			// Go differs from the Lua here: a calc override reports the percent of the monster's life the explosion deals.
+			if env.override.perHit() && percentage != 0 {
+				actor.Output[string(damageType)+"ExplodePercentage"] = percentage
+			}
 		}
 	}
 
@@ -5052,6 +5089,8 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 			if configStacks > 0 || env.override.zeroCount("multiplierBleedsOnEnemy") {
 				bleedStacks = configStacks
 			}
+			// Go differs from the Lua here: a calc override can assert the bleed count.
+			bleedStacks = env.override.bleedStacks(bleedStacks)
 
 			bleedStackPotential := bleedStacks / maxStacks
 			o := skillModList.Override(nil, "BleedStackPotentialOverride")

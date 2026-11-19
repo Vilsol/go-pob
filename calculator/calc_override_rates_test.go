@@ -97,7 +97,7 @@ func TestPerHitReachesMinions(t *testing.T) {
 	}
 }
 
-var perHitKeyRe = regexp.MustCompile(`^(FullDPS\d|Flask\d|Tincture\d|CullPercent(Regular|Critical)$|FlaskChargeOnCritChance$|IgniteStacks$|DpsMultiplier$|TotalCrit(Min|Max)$|.+BuffUpTimeRatio$|.+StoredUses$|.+DPSFrom(Hit|Crit))`)
+var perHitKeyRe = regexp.MustCompile(`^(FullDPS\d|Flask\d|Tincture\d|CullPercent(Regular|Critical)$|FlaskChargeOnCritChance$|IgniteStacks$|DpsMultiplier$|TotalCrit(Min|Max)$|.+BuffUpTimeRatio$|.+StoredUses$|.+DPSFrom(Hit|Crit)|WitherEffectStack$|WitheredStackMax$|StagesMax$|StageCount$|GeneralsCry(Cooldown|MirageCount|MirageSpawnTime)$|SacredWisps|ExplodePercentage$|CorpseExplosionLife)`)
 
 // TestPlainCalcEmitsNoPerHitKey: every output the override adds sits behind PerHitOutputs.
 func TestPlainCalcEmitsNoPerHitKey(t *testing.T) {
@@ -123,6 +123,46 @@ func TestPlainCalcEmitsNoPerHitKey(t *testing.T) {
 		}
 		if found == 0 {
 			t.Errorf("REFUSING: %s: the pattern matches no per-hit key", file)
+		}
+	}
+}
+
+// TestPerHitFullDPSKind: Calcs.lua:186-187 list a minion's DPS, :225 a mirage's as "<name> (Mirage)", :262 the skill's
+// own; the skill's own entry is used by the totem, trap or mine its flags place, or by a trigger when skillData.triggered
+// (CalcOffence.lua:518-521) set skillFlags.triggered; the totals :314-359 append are not skills.
+func TestPerHitFullDPSKind(t *testing.T) {
+	t.Parallel()
+	seen := map[string]int{}
+	for _, file := range []string{"0001-necromancer-unknown.xml", "0299-pathfinder-toxic-rain-8.xml", "0344-assassin-icicle-mine-of-fanning.xml", "0185-hierophant-kinetic-fusillade.xml"} {
+		m := GetMiscCalculator(parseCorpusBuild(t, file))
+		if _, ok := m.Base().Player.OutputStrings["FullDPS0Kind"]; ok {
+			t.Fatalf("%s: FullDPS0Kind is emitted without the override", file)
+		}
+		env := m.Calc(&CalcOverride{PerHitOutputs: true})
+		for i, entry := range env.Player.SkillDPS {
+			prefix := "FullDPS" + strconv.Itoa(i)
+			kind := env.Player.OutputStrings[prefix+"Kind"]
+			seen[kind]++
+			_, triggerRate := env.Player.Output[prefix+"SkillTriggerRate"]
+			switch {
+			case strings.HasSuffix(entry.Name, " (Mirage)") != (kind == "mirage"):
+				t.Errorf("%s: %s %q is kind %q", file, prefix, entry.Name, kind)
+			case kind == "player" && triggerRate:
+				t.Errorf("%s: %s %q has a trigger rate but is kind player", file, prefix, entry.Name)
+			case (kind == "mine") != (env.Player.Output[prefix+"MineLayingTime"] > 0), (kind == "totem") != (env.Player.Output[prefix+"TotemPlacementTime"] > 0):
+				t.Errorf("%s: %s %q is kind %q against its placement time", file, prefix, entry.Name, kind)
+			case strings.HasPrefix(entry.Name, "Full ") || strings.HasPrefix(entry.Name, "Best ") || strings.HasSuffix(entry.Name, "Blood DPS"):
+				if kind != "rollup" {
+					t.Errorf("%s: total %s %q is kind %q", file, prefix, entry.Name, kind)
+				}
+			case !slices.Contains([]string{"minion", "mirage", "totem", "trap", "mine", "triggered", "player"}, kind):
+				t.Errorf("%s: %s %q has kind %q", file, prefix, entry.Name, kind)
+			}
+		}
+	}
+	for _, kind := range []string{"minion", "mirage", "totem", "mine", "triggered", "player", "rollup"} {
+		if seen[kind] == 0 {
+			t.Errorf("REFUSING: no Full DPS entry of kind %s in %v", kind, seen)
 		}
 	}
 }

@@ -32,6 +32,8 @@ type CalcOverride struct {
 	PerHitOutputs bool
 	ZeroCounts    []string // count inputs asserted at 0, which Config otherwise reads as unset
 	IgniteStacks  *float64 // replaces the steady-state ignite count
+	BleedStacks   *float64 // replaces the steady-state bleed count, and Config's
+	RepeatIndex   int      // 1-based use of a repeating skill, in place of the repeat mode's average or final use
 	CullOnPool    bool     // the caller culls on the enemy's pool, so CullMultiplier stays 1
 	// Uptimes replaces an uptime percent the calc averages an effect over, by the output it writes:
 	// <Cry>UpTimeRatio, <Pact>UpTimeRatio, FistOfWarUptimeRatio, <Warcry>BuffUpTimeRatio.
@@ -184,6 +186,13 @@ func (m *MiscCalculator) run(override *CalcOverride) *Environment {
 	}
 	fullDPS, fullDotDPS, skills := calcFullDPS(&Calculator{PoB: m.build}, env, OutputModeCalculator, m.cache, env.override, &calcSpecEnv{cachedPlayerDB: cachedPlayerDB, cachedEnemyDB: cachedEnemyDB, cachedMinionDB: cachedMinionDB})
 	env.Player.SkillDPS = skills
+	if override.perHit() {
+		for i := range skills {
+			if key := "FullDPS" + strconv.Itoa(i) + "Kind"; env.Player.OutputStrings[key] == "" {
+				env.Player.OutputStrings[key] = "rollup"
+			}
+		}
+	}
 	env.Player.Output["FullDPS"] = fullDPS
 	env.Player.Output["FullDotDPS"] = fullDotDPS
 	return env
@@ -201,6 +210,21 @@ func (o *CalcOverride) igniteStacks(stacks float64) float64 {
 		return *o.IgniteStacks
 	}
 	return stacks
+}
+
+func (o *CalcOverride) bleedStacks(stacks float64) float64 {
+	if o != nil && o.BleedStacks != nil {
+		return *o.BleedStacks
+	}
+	return stacks
+}
+
+// repeatIndex is the use asked for, or 0 when none is, it is out of range, or Config turns repeat mods off.
+func (o *CalcOverride) repeatIndex(repeats float64, repeatMode string) float64 {
+	if o == nil || o.RepeatIndex < 1 || float64(o.RepeatIndex) > repeats || repeatMode == "NONE" {
+		return 0
+	}
+	return float64(o.RepeatIndex)
 }
 
 func (o *CalcOverride) cullOnPool() bool {
@@ -239,12 +263,14 @@ func (o *CalcOverride) buffUptime(output map[string]float64, key string, compute
 var fullDPSTimingKeys = []string{
 	"Speed", "HitSpeed", "Time", "HitTime", "Cooldown", "StoredUses", "SkillTriggerRate", "TriggerRateCap", "EffectiveSourceRate",
 	"TrapThrowingTime", "TrapThrowCount", "TrapCooldown", "ActiveTrapLimit", "MineLayingTime", "MineThrowCount", "ActiveMineLimit",
-	"TotemPlacementTime", "ActiveTotemLimit", "TotemsSummoned",
+	"TotemPlacementTime", "ActiveTotemLimit", "TotemsSummoned", "StagesMax", "StageCount",
+	"SacredWispsCastChance", "SacredWispsMaxCount", "SacredWispsSummoned", "GeneralsCryCooldown", "GeneralsCryMirageCount", "GeneralsCryMirageSpawnTime",
 }
 
 // fullDPSTimings reports, for entry i of the Full DPS list, the rate inputs in the output its DPS came from as
-// FullDPS<i><key>, and the trigger message as the output string FullDPS<i>TriggerInfo.
-func (o *CalcOverride) fullDPSTimings(env *Environment, i int, out map[string]float64, info string) {
+// FullDPS<i><key>, the trigger message as the output string FullDPS<i>TriggerInfo and who acts as FullDPS<i>Kind;
+// the ailment, DoT and culling totals Calcs.lua:314-359 append after the skills are of kind rollup.
+func (o *CalcOverride) fullDPSTimings(env *Environment, i int, out map[string]float64, info, kind string) {
 	if !o.perHit() {
 		return
 	}
@@ -257,6 +283,25 @@ func (o *CalcOverride) fullDPSTimings(env *Environment, i int, out map[string]fl
 	if info != "" {
 		env.Player.OutputStrings[prefix+"TriggerInfo"] = info
 	}
+	env.Player.OutputStrings[prefix+"Kind"] = kind
+}
+
+// fullDPSKind names who uses a player entry of the Full DPS list: General's Cry's mirages (CalcMirages.lua:362), the
+// totem, trap or mine the skill flags place, a trigger (CalcOffence.lua:518-521), or the player's own action.
+func fullDPSKind(activeSkill *ActiveSkill) string {
+	switch {
+	case activeSkill.SkillCfg != nil && activeSkill.SkillCfg.SkillCond["usedByMirage"]:
+		return "mirage"
+	case activeSkill.SkillFlags[SkillFlagTotem]:
+		return "totem"
+	case activeSkill.SkillFlags[SkillFlagTrap]:
+		return "trap"
+	case activeSkill.SkillFlags[SkillFlagMine]:
+		return "mine"
+	case activeSkill.SkillFlags[SkillFlagTriggered]:
+		return "triggered"
+	}
+	return "player"
 }
 
 func (o *CalcOverride) perHit() bool {
