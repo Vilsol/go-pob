@@ -7,34 +7,6 @@ import (
 	"github.com/Vilsol/go-pob/ttk/enemy/bosssheet"
 )
 
-// fakeAreas and fakeRecipes stand in for WorldAreas, MapTiers, Maps and MapDeviceRecipes with the
-// 3.30 rows the data trace read: the pinnacle arenas at 84, every uber recipe at 85 with
-// UberBossKeyImplicit, and tier 16 at 83.
-type fakeAreas struct{}
-
-func (fakeAreas) AreaLevel(id string) (int, bool) {
-	levels := map[string]int{"MapWorldsShapersRealm": 84, "MapWorldsElderArenaUber": 84, "MapWorldsPrimordialBoss3": 84}
-	l, ok := levels[id]
-	return l, ok
-}
-
-func (fakeAreas) MapTierLevel(tier int) (int, bool) { return 67 + tier, tier >= 1 && tier <= 16 }
-
-func (fakeAreas) Maps() []MapArea {
-	return []MapArea{{WorldAreaID: "MapWorldsStrand", Name: "Strand Map", Tier: 16, Bosses: []string{"MapBanditLeaderKraityn"}}}
-}
-
-type fakeRecipes struct{}
-
-func (fakeRecipes) Recipe(_ string, uber bool) (Recipe, bool) {
-	if !uber {
-		return Recipe{}, false
-	}
-	return Recipe{AreaLevel: 85, ModIDs: []string{"UberBossKeyImplicit"}}, true
-}
-
-var wired = Sources{Areas: fakeAreas{}, Recipes: fakeRecipes{}, LifeScaling: primordialTable{}}
-
 func TestStockVarietiesExist(t *testing.T) {
 	tb := tables(t)
 	list, _ := StockList(Sources{})
@@ -79,7 +51,7 @@ func TestStockFights(t *testing.T) {
 		{"exarch-uber", 85, []Range{{44_750_522, 133_423_947}}, -70},
 		{"fear-uber", 85, []Range{{45_063_462, 134_356_981}}, -70},
 	} {
-		got := tb.ResolveEncounter(Encounter{Enemy: Enemy{Stock: c.id}}, wired)
+		got := tb.ResolveEncounter(Encounter{Enemy: Enemy{Stock: c.id}}, sources(t))
 		var lives []Range
 		for _, m := range got.Monsters {
 			lives = append(lives, m.Life)
@@ -110,25 +82,37 @@ func TestOrdinaryMonster(t *testing.T) {
 
 func TestMapBossesComeFromTheAreaTables(t *testing.T) {
 	tb := tables(t)
-	list, waits := StockList(wired)
+	src := sources(t)
+	list, waits := StockList(src)
 	if waits != nil {
 		t.Fatalf("waits %v with every source wired", waits)
 	}
-	e := list[len(list)-1]
-	if e.Kind != KindMapBoss || e.Level != 83 {
-		t.Fatalf("last entry %+v, want the tier 16 map boss", e)
+	find := func(id string) StockEntry {
+		t.Helper()
+		e, ok := FindStock(id, src)
+		if !ok || e.Kind != KindMapBoss {
+			t.Fatalf("no map boss %s among %d stock entries", id, len(list))
+		}
+		return e
 	}
-	// The data trace's prediction for the T16 Strand boss.
-	got := tb.ResolveEncounter(Encounter{Enemy: Enemy{Stock: e.ID}}, wired)
+	// Maps.Tier puts the current Strand at tier 4.
+	if e := find("map:MapWorldsStrand:4:MapBanditLeaderKraityn"); e.Level != 71 {
+		t.Errorf("Strand boss: %+v, want the tier 4 level 71", e)
+	}
+	if e := find("map:MapWorldsChimera:16:ChimeraBoss"); e.Level != 83 {
+		t.Errorf("Chimera: %+v, want the tier 16 level 83", e)
+	}
+	// The data trace's prediction for Kraityn in a tier 16 map, at the level the encounter sets.
+	got := tb.ResolveEncounter(Encounter{Enemy: Enemy{Stock: "map:MapWorldsStrand:4:MapBanditLeaderKraityn", Level: 83}}, src)
 	if len(got.Monsters) != 1 || got.Monsters[0].Life != Exact(7_095_625) {
-		t.Errorf("Strand boss: %+v, want life 7095625", got.Monsters)
+		t.Errorf("Strand boss at 83: %+v, want life 7095625", got.Monsters)
 	}
 }
 
 func TestCustomValuesForkTheStockEnemy(t *testing.T) {
 	tb := tables(t)
 	enc := Encounter{Enemy: Enemy{Stock: "shaper", Custom: &Custom{Name: "Tired Shaper", Life: ptr(1e6), Resistances: &Resistances{Fire: 0}}}}
-	got := tb.ResolveEncounter(enc, wired)
+	got := tb.ResolveEncounter(enc, sources(t))
 	m := got.Monsters[0]
 	if !got.Custom || m.Name != "Tired Shaper" || m.Life != Exact(1e6) || m.Resistances != (Resistances{}) || m.Armour.High != 99_834 {
 		t.Errorf("custom shaper: %+v", m)
@@ -142,7 +126,7 @@ func TestBossesWithoutPhasesSayWhy(t *testing.T) {
 		"uber-elder": "the boss sheet has no phases: phase life thresholds and immune durations: no source read",
 		"monster":    "",
 	} {
-		got := tb.ResolveEncounter(Encounter{Enemy: Enemy{Stock: id, Level: 70}}, wired)
+		got := tb.ResolveEncounter(Encounter{Enemy: Enemy{Stock: id, Level: 70}}, sources(t))
 		if got.NoPhases != want {
 			t.Errorf("%s: %q, want %q", id, got.NoPhases, want)
 		}

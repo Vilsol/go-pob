@@ -59,7 +59,7 @@ func TtkExports(r bind.Registry) {
 	r.Func(TtkCancelRank)
 	r.Func(TtkRankSimulate)
 	r.Func(TtkPreview, bind.PlainResult(), bind.AsPromise())
-	r.Func(TtkStockEnemies, bind.PlainResult())
+	r.Func(TtkStockEnemies, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkMonsterMods, bind.PlainResult(), bind.AsPromise())
 	r.Func(TtkSummary, bind.PlainResult())
 

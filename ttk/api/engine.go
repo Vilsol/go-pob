@@ -91,16 +91,17 @@ type ModCatalogue struct {
 // WaitsMonsterMods is what the mod picker waits for until the monster-mod sheet exists.
 const WaitsMonsterMods = "the monster-mod sheet and Mods.{Id,Domain,Stats}"
 
-func stockCatalogue() StockCatalogue {
-	list, waits := enemy.StockList(enemy.Sources{})
+// a stock fight that waits for the area or recipe tables does so before any monster table is read
+func stockCatalogue() StockCatalogue { return stockCatalogueFrom(&enemy.Tables{}, enemy.Sources{}) }
+
+func stockCatalogueFrom(tables *enemy.Tables, src enemy.Sources) StockCatalogue {
+	list, waits := enemy.StockList(src)
 	out := StockCatalogue{Enemies: list, Waits: waits}
-	// a stock fight that waits does so before any table is read
-	var none enemy.Tables
 	for _, e := range list {
 		if e.Kind == enemy.KindMonster {
 			continue
 		}
-		r := none.ResolveEncounter(enemy.Encounter{Enemy: enemy.Enemy{Stock: e.ID}}, enemy.Sources{})
+		r := tables.ResolveEncounter(enemy.Encounter{Enemy: enemy.Enemy{Stock: e.ID}}, src)
 		if w := waitsThatMatter(r.Waits); len(w) > 0 {
 			out.EnemyWaits = append(out.EnemyWaits, StockWaits{ID: e.ID, Waits: w})
 		}

@@ -6,12 +6,12 @@ import "math"
 // MonsterMapDifficulty and MonsterMapBossDifficulty both carry that stat, so their rows add; a
 // per-level AdditionalLifeScaling table is assumed to add into the same sum.
 type LifeScalingPercents struct {
-	Map        int // MonsterMapDifficulty.LifePercentIncrease
-	MapBoss    int // MonsterMapBossDifficulty.BossLifePercentIncrease
-	Additional int // the MoreLife column of the table additional_life_scaling_index selects
+	Map        int     // MonsterMapDifficulty.LifePercentIncrease
+	MapBoss    int     // MonsterMapBossDifficulty.BossLifePercentIncrease
+	Additional float64 // the MoreLife column of the table additional_life_scaling_index selects
 }
 
-func (p LifeScalingPercents) total() int { return p.Map + p.MapBoss + p.Additional }
+func (p LifeScalingPercents) total() float64 { return float64(p.Map+p.MapBoss) + p.Additional }
 
 // BaseLife is DefaultMonsterStats.MonsterLife at the monster's level times
 // MonsterVarieties.LifeMultiplier, with no rarity or area scaling.
@@ -27,7 +27,7 @@ func Life(base float64, rarityLifePercent int, scaling LifeScalingPercents) floa
 }
 
 func lifeFactor(rarityLifePercent int, scaling LifeScalingPercents) float64 {
-	return (1 + float64(rarityLifePercent)/100) * (1 + float64(scaling.total())/100)
+	return (1 + float64(rarityLifePercent)/100) * (1 + scaling.total()/100)
 }
 
 // EnergyShield is the base life times MonsterTypes.EnergyShield percent times

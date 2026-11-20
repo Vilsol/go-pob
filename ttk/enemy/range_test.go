@@ -2,30 +2,6 @@ package enemy
 
 import "testing"
 
-// primordialTable stands in for AdditionalLifeScaling IntId 8, PrimordialBossLifeScalingPerLevel
-// (MoreLife: level 79 0, 83 1550, 84 4500, 85 4500), and the varieties whose template scripts set
-// that index, as read from the 3.30 client.
-type primordialTable struct{}
-
-var primordialVarieties = map[string]bool{
-	"CleansingBoss": true, "ConsumeBoss": true,
-	"AngerBoss": true, "BenevolenceBoss": true, "IgnoranceBoss": true,
-	"AngerBossUBER": true, "BenevolenceBossUBER": true, "IgnoranceBossUBER": true,
-}
-
-func (primordialTable) Index(id string) (int, bool) {
-	if primordialVarieties[id] {
-		return 8, true
-	}
-	return 0, false
-}
-
-func (primordialTable) Percent(index, level int) (int, bool) {
-	rows := map[int]int{79: 0, 83: 1550, 84: 4500, 85: 4500}
-	v, ok := rows[level]
-	return v, ok && index == 8
-}
-
 // The three candidate lives of each fight on the Primordial table, as the data trace computed
 // them: the table ignored (poedb), added to the map and map boss rows, added in place of the map
 // boss row. None is checked in game.
@@ -47,7 +23,7 @@ var primordialLives = []struct {
 
 func TestPrimordialBossesReturnARange(t *testing.T) {
 	tb := tables(t)
-	src := Sources{LifeScaling: primordialTable{}}
+	src := sources(t)
 	for _, c := range primordialLives {
 		spec := Spec{VarietyID: c.variety, Level: c.level, Rarity: Unique, InMap: true, MapBoss: true}
 		got := tb.Resolve(spec, src).Life
@@ -56,7 +32,7 @@ func TestPrimordialBossesReturnARange(t *testing.T) {
 		}
 		v := tb.Varieties[c.variety]
 		scaling := LifeScalingPercents{Map: tb.Map[c.level].LifePercent, MapBoss: tb.MapBoss[c.level].LifePercent}
-		readings := lifeTableReadings(scaling, 4500)
+		readings := lifeTableReadings(scaling, Exact(4500))
 		if got := Life(BaseLife(tb.Level(c.level).Life, v.LifeMultiplier), tb.RarityLifePercent[Unique], readings[2]); got != c.addedNoMapBoss {
 			t.Errorf("%s L%d: life without the map boss row %.0f, want %.0f", c.variety, c.level, got, c.addedNoMapBoss)
 		}
@@ -64,7 +40,7 @@ func TestPrimordialBossesReturnARange(t *testing.T) {
 }
 
 func TestNoLifeTableIsExact(t *testing.T) {
-	got := tables(t).Resolve(Spec{VarietyID: "TheShaperBoss", Level: 84, Rarity: Unique, InMap: true, MapBoss: true}, Sources{LifeScaling: primordialTable{}})
+	got := tables(t).Resolve(Spec{VarietyID: "TheShaperBoss", Level: 84, Rarity: Unique, InMap: true, MapBoss: true}, sources(t))
 	if !got.Life.IsExact() || got.Life.Low != 75_193_704 {
 		t.Errorf("Shaper life %v, want exactly 75193704", got.Life)
 	}

@@ -14,7 +14,7 @@ import (
 var ColumnsOutsidePrunedSet = []string{
 	"DefaultMonsterStats.Evasion", "DefaultMonsterStats.Accuracy", "DefaultMonsterStats.AilmentThreshold",
 	"MonsterMapDifficulty.MapLevel", "MonsterMapBossDifficulty.MapLevel",
-	"MonsterVarieties.Id", "MonsterVarieties.Name", "MonsterVarieties.MonsterTypesKey",
+	"MonsterVarieties.Id", "MonsterVarieties.Name", "MonsterVarieties.MonsterTypesKey", "MonsterVarieties.AilmentThreshold",
 	"Mods.Id", "Mods.Domain", "Mods.StatsKey1..StatsKey6", "Mods.Stat1Min..Stat6Min",
 }
 
@@ -64,6 +64,9 @@ func LoadTables(ctx context.Context, version string, cache loader.AssetCache) (*
 		RarityLifePercent: map[Rarity]int{Normal: 0},
 		Varieties:         make(map[string]Variety, len(varieties)),
 		ModStats:          map[string][]ModStat{},
+		varietyRows:       make([]string, len(varieties)),
+		modRows:           make([]string, len(mods)),
+		ailment:           ailmentThresholds{},
 	}
 	for i, r := range levels {
 		t.Levels = append(t.Levels, LevelStats{
@@ -98,8 +101,12 @@ func LoadTables(ctx context.Context, version string, cache loader.AssetCache) (*
 		}
 		monsterTypes[i] = mt
 	}
-	for _, r := range varieties {
+	for i, r := range varieties {
 		v := Variety{ID: varietyKey(r.ID), Name: r.Name, LifeMultiplier: r.LifeMultiplier}
+		t.varietyRows[i] = v.ID
+		if _, dup := t.ailment[v.ID]; !dup && r.AilmentThreshold != 0 {
+			t.ailment[v.ID] = r.AilmentThreshold
+		}
 		if r.MonsterTypesKey >= 0 && r.MonsterTypesKey < len(monsterTypes) {
 			v.Type = monsterTypes[r.MonsterTypesKey]
 		}
@@ -108,7 +115,8 @@ func LoadTables(ctx context.Context, version string, cache loader.AssetCache) (*
 		}
 	}
 
-	for _, m := range mods {
+	for i, m := range mods {
+		t.modRows[i] = m.ID
 		if m.Domain != modDomainMonster && m.Domain != modDomainAtlas && m.Domain != modDomainArea {
 			continue
 		}

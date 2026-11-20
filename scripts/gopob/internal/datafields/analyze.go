@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Vilsol/go-pob-data/raw"
 	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/go/ssa"
 	"golang.org/x/tools/go/ssa/ssautil"
@@ -28,7 +29,7 @@ const (
 	generatorPkg = ModulePath + "/scripts/gamedatadump"
 )
 
-var DataPackages = []string{RawPkg, DataModule + "/poe", loaderPkg, DataModule + "/utils", DataModule + "/fields", Poe2Pkg, Poe2Pkg + "/pobdata"}
+var DataPackages = []string{RawPkg, DataModule + "/poe", loaderPkg, DataModule + "/utils", DataModule + "/fields", DataModule + "/derived", Poe2Pkg, Poe2Pkg + "/pobdata"}
 
 // Game is one game's row package, the go-pob const naming its data version, and the builds that read it.
 type Game struct {
@@ -626,6 +627,12 @@ func (a *analyzer) asset(common *ssa.CallCommon, callee *ssa.Function, fn *ssa.F
 		if _, inner := a.wrappers[fn]; inner {
 			return
 		}
+		if family := a.family(callee, langArg); family != nil {
+			for _, name := range family {
+				a.record(prefix+name, rowTypeOf(callee.TypeArgs()[0], a.game.RowPkg), common, fn)
+			}
+			return
+		}
 		a.refuse(common.Pos(), fn, "asset name is not a constant in a call to "+callee.String())
 		return
 	}
@@ -651,6 +658,17 @@ func (a *analyzer) asset(common *ssa.CallCommon, callee *ssa.Function, fn *ssa.F
 		}
 	}
 	a.record(path, rowType, common, fn)
+}
+
+// assetFamilies are the raw tables that share one row type, as go-pob-data lists them; a load of that row type
+// under a name known only at run time reads one of them.
+var assetFamilies = map[string][]string{"LifeScalingPerLevel": raw.LifeScalingPerLevelTables}
+
+func (a *analyzer) family(callee *ssa.Function, langArg int) []string {
+	if langArg >= 0 || a.game.RowPkg != RawPkg || len(callee.TypeArgs()) != 1 {
+		return nil
+	}
+	return assetFamilies[rowTypeOf(callee.TypeArgs()[0], a.game.RowPkg)]
 }
 
 func (a *analyzer) record(path, rowType string, common *ssa.CallCommon, fn *ssa.Function) {

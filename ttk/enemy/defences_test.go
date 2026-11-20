@@ -8,8 +8,7 @@ import (
 )
 
 // poedbDefences are poedb.tw's computed values for unique monsters on 3.30, read from the monster
-// pages named in source. ailmentPercent is the variety's AilmentThreshold column as poedb shows it,
-// standing in for the column go-pob-data does not publish yet.
+// pages named in source. ailmentPercent is the variety's AilmentThreshold column as poedb shows it.
 var poedbDefences = []struct {
 	variety        string
 	level          int
@@ -32,19 +31,16 @@ var poedbDefences = []struct {
 	{"TheElderStandalone_", 68, 504, 442_453, 2_279_244, 28_790, 6_303, 580, "https://poedb.tw/us/The_Elder"},
 }
 
-type fixedThresholds map[string]int
-
-func (f fixedThresholds) AilmentThreshold(id string) (int, bool) { v, ok := f[id]; return v, ok }
-
 func TestDefencesReproducePublishedValues(t *testing.T) {
 	tb := tables(t)
-	thresholds := fixedThresholds{}
-	for _, c := range poedbDefences {
-		thresholds[c.variety] = c.ailmentPercent
-	}
-	src := Sources{AilmentThresholds: thresholds}
+	src := sources(t)
+	// poedb ignores the per-level life tables, which scale the ailment threshold like life
+	src.LifeScaling = nil
 	for _, c := range poedbDefences {
 		t.Run(c.variety, func(t *testing.T) {
+			if p, ok := src.AilmentThresholds.AilmentThreshold(c.variety); !ok || p != c.ailmentPercent {
+				t.Errorf("AilmentThreshold column %d%% %v, %s shows %d%%", p, ok, c.source, c.ailmentPercent)
+			}
 			got := tb.Resolve(Spec{VarietyID: c.variety, Level: c.level, Rarity: Unique, InMap: true, MapBoss: true}, src)
 			if !got.AilmentThreshold.IsExact() || got.AilmentThreshold.Low != c.ailment {
 				t.Errorf("ailment threshold %v, %s publishes %.0f", got.AilmentThreshold, c.source, c.ailment)

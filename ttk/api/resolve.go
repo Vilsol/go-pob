@@ -18,27 +18,48 @@ import (
 	"github.com/Vilsol/go-pob/utils"
 )
 
-// Tables are the game tables an encounter resolves against. Both read the full download: the pruned one
+// Tables are the game tables an encounter resolves against. All read the full download: the pruned one
 // lacks columns they key on.
 type Tables struct {
 	Enemy func() (*enemy.Tables, error)
 	Mods  func() (*monstermods.Tables, error)
+	// Sources are the area, recipe, life-scaling and ailment tables; nil answers enemy.Sources{}.
+	Sources func() (enemy.Sources, error)
 }
 
 // GameTables loads each table set once, on first use, for the game data version version() names then.
 func GameTables(version func() string) Tables {
 	cache := func() assetcache.AssetLoaderWrapper { return assetcache.AssetLoaderWrapper{Storage: storage.Get()} }
+	enemyTables := sync.OnceValues(func() (*enemy.Tables, error) {
+		return enemy.LoadTables(context.Background(), version(), cache()) //nolint:wrapcheck
+	})
 	return Tables{
-		Enemy: sync.OnceValues(func() (*enemy.Tables, error) {
-			return enemy.LoadTables(context.Background(), version(), cache()) //nolint:wrapcheck
-		}),
+		Enemy: enemyTables,
 		Mods: sync.OnceValues(func() (*monstermods.Tables, error) {
 			return monstermods.Load(context.Background(), version(), cache()) //nolint:wrapcheck
+		}),
+		Sources: sync.OnceValues(func() (enemy.Sources, error) {
+			t, err := enemyTables()
+			if err != nil {
+				return enemy.Sources{}, err
+			}
+			return t.LoadSources(context.Background(), version(), cache()) //nolint:wrapcheck
 		}),
 	}
 }
 
-// ErrWaits is a run refused because the enemy needs game tables go-pob-data does not publish yet.
+func (t Tables) sources() (enemy.Sources, error) {
+	if t.Sources == nil {
+		return enemy.Sources{}, nil
+	}
+	src, err := t.Sources()
+	if err != nil {
+		return enemy.Sources{}, fmt.Errorf("loading the area, recipe and life tables: %w", err)
+	}
+	return src, nil
+}
+
+// ErrWaits is a run refused because the enemy needs game tables the loaded game data version does not publish.
 var ErrWaits = errors.New("the enemy waits for game data")
 
 // waitsThatMatter are the waits that change the pool or the damage the engine reads; the ailment threshold
@@ -76,7 +97,11 @@ func ResolveEnemy(b *pob.PathOfBuilding, saved enemy.Encounter, t Tables) (Resol
 		return configEnemy(b, tables), nil
 	}
 
-	r := tables.ResolveEncounter(saved, enemy.Sources{})
+	src, err := t.sources()
+	if err != nil {
+		return Resolved{}, err
+	}
+	r := tables.ResolveEncounter(saved, src)
 	if w := waitsThatMatter(r.Waits); len(w) > 0 || len(r.Monsters) == 0 {
 		if len(w) == 0 {
 			w = r.Waits

@@ -105,8 +105,8 @@ func TestTimedStatesFromTheSheet(t *testing.T) {
 	enraging := timedState(t, "MonsterModFrenzied", 83)
 	exact(t, "Enraging period", enraging.Period, 9, sheet.Wiki)
 	exact(t, "Enraging active", enraging.Active, 5, sheet.Wiki)
-	if !slices.ContainsFunc(enraging.Missing, func(s string) bool { return strings.Contains(s, WaitsBuffDefinitions) }) {
-		t.Errorf("Enraging does not say its buff waits for %s: %v", WaitsBuffDefinitions, enraging.Missing)
+	if slices.ContainsFunc(enraging.Missing, func(s string) bool { return strings.Contains(s, "buff archnemesis_rampage") }) {
+		t.Errorf("Enraging's buff is in %s and carries its stat, yet: %v", WaitsBuffDefinitions, enraging.Missing)
 	}
 
 	fleeing := timedState(t, "MonsterModFleeing", 83)

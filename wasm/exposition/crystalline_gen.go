@@ -9271,13 +9271,15 @@ func crystallineFnExpositionTtkStockEnemies(this js.Value, args []js.Value) (res
 		return crystallineFail("TtkStockEnemies: expected 0 arguments, got " + strconv.Itoa(len(args)))
 	}
 
-	r0 := TtkStockEnemies()
+	return crystallinePromise(func() any {
+		r0 := TtkStockEnemies()
 
-	return crystallineJSON(func(b []byte, ok *bool) []byte {
-		b = crystallineAppendApiStockCatalogue(b, &r0, ok)
-		return b
-	}, func() any {
-		return crystallinePlainApiStockCatalogue(&r0)
+		return crystallineJSON(func(b []byte, ok *bool) []byte {
+			b = crystallineAppendApiStockCatalogue(b, &r0, ok)
+			return b
+		}, func() any {
+			return crystallinePlainApiStockCatalogue(&r0)
+		})
 	})
 }
 

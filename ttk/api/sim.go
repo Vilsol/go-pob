@@ -338,7 +338,19 @@ func (s *Sim) Preview(b *pob.PathOfBuilding, saved []enemy.Encounter, req result
 
 func (s *Sim) Forget(run string) { delete(s.runs, run) }
 
-func (s *Sim) StockEnemies() StockCatalogue { return stockCatalogue() }
+func (s *Sim) StockEnemies() StockCatalogue {
+	src, err := s.tables.sources()
+	var tables *enemy.Tables
+	if err == nil {
+		tables, err = s.tables.Enemy()
+	}
+	if err != nil {
+		c := stockCatalogue()
+		c.Waits = append(c.Waits, err.Error())
+		return c
+	}
+	return stockCatalogueFrom(tables, src)
+}
 
 func (s *Sim) MonsterMods() ModCatalogue {
 	t, err := s.tables.Mods()

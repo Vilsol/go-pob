@@ -66,9 +66,9 @@ var pinnacleFights = concat(
 	withUber(primordial(fight("exarch", "The Searing Exarch", KindPinnacle, "MapWorldsPrimordialBoss3", "CleansingBoss"))),
 	withUber(primordial(fight("eater", "The Eater of Worlds", KindPinnacle, "MapWorldsPrimordialBoss4", "ConsumeBoss"))),
 	[]StockEntry{
-		primordial(fight("fear", "Incarnation of Fear", KindPinnacle, "", "AngerBoss")),
-		primordial(fight("dread", "Incarnation of Dread", KindPinnacle, "", "BenevolenceBoss")),
-		primordial(fight("neglect", "Incarnation of Neglect", KindPinnacle, "", "IgnoranceBoss")),
+		primordial(fight("fear", "Incarnation of Fear", KindPinnacle, "MapWorldsMemoryBoss1", "AngerBoss")),
+		primordial(fight("dread", "Incarnation of Dread", KindPinnacle, "MapWorldsMemoryBoss3", "BenevolenceBoss")),
+		primordial(fight("neglect", "Incarnation of Neglect", KindPinnacle, "MapWorldsMemoryBoss2", "IgnoranceBoss")),
 		uber(primordial(fight("fear", "Incarnation of Fear", KindPinnacle, "MapWorldsMemoryBoss1_Uber", "AngerBossUBER"))),
 		uber(primordial(fight("dread", "Incarnation of Dread", KindPinnacle, "MapWorldsMemoryBoss3_Uber", "BenevolenceBossUBER"))),
 		uber(primordial(fight("neglect", "Incarnation of Neglect", KindPinnacle, "MapWorldsMemoryBoss2_Uber", "IgnoranceBossUBER"))),
@@ -95,7 +95,7 @@ func StockList(src Sources) ([]StockEntry, []string) {
 		level, _ := src.Areas.MapTierLevel(m.Tier)
 		for _, boss := range m.Bosses {
 			out = append(out, StockEntry{
-				ID: "map:" + m.WorldAreaID + ":" + boss, Name: m.Name + " (tier " + strconv.Itoa(m.Tier) + ")",
+				ID: "map:" + m.WorldAreaID + ":" + strconv.Itoa(m.Tier) + ":" + boss, Name: m.Name + " (tier " + strconv.Itoa(m.Tier) + ")",
 				Kind: KindMapBoss, Varieties: []string{boss}, Arena: m.WorldAreaID, MapBoss: true, Level: level,
 			})
 		}

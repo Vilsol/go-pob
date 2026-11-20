@@ -778,3 +778,4 @@ ttk/sim/mapindex.go                 GO-NATIVE  the map index: a standard map's e
 ttk/sim/folded.go                   GO-NATIVE  effects the calc averages over their uptime (exerts, Fist of War, pacts) scheduled on the time-to-kill timeline from their cooldowns; PoB has no time-to-kill calculation
 ttk/sim/ghost.go                    GO-NATIVE  a brushed window's ghost lines from a baseline time-to-kill run; PoB has no time-to-kill calculation
 ttk/api/ranking.go                  GO-NATIVE  steps a time-to-kill ranking a slice at a time and runs estimated rows on request; PoB has no time-to-kill calculation
+ttk/enemy/published.go              GO-NATIVE  map areas, map device recipes, per-level life tables and ailment thresholds from game tables for time to kill; PoB has no counterpart

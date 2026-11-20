@@ -86,6 +86,8 @@ var unreadTables = []string{
 	"EffectivenessCostConstants",
 	"PassiveJewelRadii", "FishingLureTypes", "FishingHookTypes", "ShaperApparitionAbility", "MinionDoublingStatTypes",
 	"AtlasExiles", "ElderGuardians",
+	"MapTiers", "Maps", "WorldAreas", "MapDeviceRecipes", "AdditionalLifeScaling", "BuffDefinitions",
+	"MonsterPacks", "MonsterPackEntries",
 }
 
 var (

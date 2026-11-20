@@ -3,7 +3,7 @@
 // Fills the Go bundle cache with every data.pob.gg asset the wasm can ask for, so the e2e data route can serve all
 // of them: what raw.InitializeAll and raw.LoadDeferred load, the trade site stats list, every asset go-pob-data's
 // field list names for the game version (the tables only some pages read, such as the item art tables, included),
-// and the tree of every tree version; then the same for the corpus's game data, which the oracle specs load. The
+// the manifest and the time-to-kill worker's tables, and the tree of every tree version; then the same for the corpus's game data, which the oracle specs load. The
 // lists are Go's own, so a new table is covered without touching this file.
 // Usage: go run frontend/e2e/populate_cache.go (GO_POB_CACHE_DIR picks the cache directory).
 package main
@@ -25,6 +25,7 @@ import (
 	"github.com/Vilsol/go-pob/data"
 	"github.com/Vilsol/go-pob/data/raw"
 	"github.com/Vilsol/go-pob/storage"
+	"github.com/Vilsol/go-pob/ttk/api"
 )
 
 func refuse(a ...any) {
@@ -84,6 +85,17 @@ func main() {
 		if fetch(loader.VariantURL(ctx, raw.LatestVersion, asset, reflect.New(t).Interface())) {
 			added++
 		}
+	}
+
+	// the time-to-kill worker reads full tuple assets, and asks the manifest which of its tables a version
+	// publishes; the loader never caches the manifest, so it is stored here for the data route alone
+	fetch(loader.ManifestURL(raw.LatestVersion))
+	ttk := api.GameTables(func() string { return raw.LatestVersion })
+	if _, err := ttk.Sources(); err != nil {
+		refuse(err)
+	}
+	if _, err := ttk.Mods(); err != nil {
+		refuse(err)
 	}
 
 	versions := make([]string, 0, len(data.TreeVersions))

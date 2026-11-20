@@ -76,7 +76,7 @@ type Tables struct {
 	Mods    []Mod // table order
 	byID    map[string]int
 	Helpers map[string]Helper // by MonsterVarieties.Id; a helper monster with no row is absent
-	// Buffs is the unpublished BuffDefinitions table; nil until a source is wired.
+	// Buffs is the BuffDefinitions table; nil on a version that does not publish it.
 	Buffs BuffDefinitions
 }
 
@@ -244,6 +244,13 @@ func Load(ctx context.Context, version string, cache loader.AssetCache) (*Tables
 			}
 		}
 		t.Helpers[v.ID] = h
+	}
+	buffs, ok, err := loadBuffs(ctx, version, cache, statID)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		t.Buffs = buffs
 	}
 	return t, nil
 }

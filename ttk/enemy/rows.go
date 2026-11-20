@@ -106,6 +106,11 @@ type Tables struct {
 	Varieties map[string]Variety // by MonsterVarieties.Id
 	// ModStats is each monster-relevant Mods row's stats by Mods.Id.
 	ModStats map[string][]ModStat
+
+	// varietyRows and modRows are MonsterVarieties.Id and Mods.Id by row, for the tables that key them by row.
+	varietyRows []string
+	modRows     []string
+	ailment     ailmentThresholds
 }
 
 // ModStat is one stat of a Mods row.

@@ -64,7 +64,7 @@ func (t *Tables) Resolve(spec Spec, src Sources) Stats {
 		switch {
 		case known && has:
 			readings = lifeTableReadings(scaling, pct)
-		case !known && spec.LifeTable:
+		case has || !known && spec.LifeTable:
 			wait(WaitsLifeScaling)
 		}
 	}
@@ -101,13 +101,18 @@ func (t *Tables) Resolve(spec Spec, src Sources) Stats {
 // lifeTableReadings are the three readings of a per-level life table, none checked in game: the
 // table ignored (poedb's figure), the table added into the map and map boss rows (the shape
 // BlightBossLifeScalingPerLevel shows against the map boss row), and the table added in place of
-// the map boss row.
-func lifeTableReadings(s LifeScalingPercents, tablePercent int) []LifeScalingPercents {
-	withTable := s
-	withTable.Additional = tablePercent
-	noBoss := withTable
-	noBoss.MapBoss = 0
-	return []LifeScalingPercents{s, withTable, noBoss}
+// the map boss row; each at both ends of the table's reading.
+func lifeTableReadings(s LifeScalingPercents, tablePercent Range) []LifeScalingPercents {
+	out := make([]LifeScalingPercents, 0, 5)
+	out = append(out, s)
+	for _, pct := range []float64{tablePercent.Low, tablePercent.High} {
+		withTable := s
+		withTable.Additional = pct
+		noBoss := withTable
+		noBoss.MapBoss = 0
+		out = append(out, withTable, noBoss)
+	}
+	return out
 }
 
 // DamageTakenMorePercent is the summed final damage-taken percent the given mods grant the monster

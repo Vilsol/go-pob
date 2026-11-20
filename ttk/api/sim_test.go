@@ -155,28 +155,42 @@ func TestSimMonsterModsChangeThePool(t *testing.T) {
 func TestSimRefusesWhatItCannotRun(t *testing.T) {
 	b := committedBuild(t, "10.xml")
 	r := NewRunner(NewSim(simTables), raw.LatestVersion)
-	uber := uberElder()
-	res, _ := simRunToEnd(t, r, b, uber, result.ModeFull)
-	if res.Status.Outcome != result.OutcomeFailed || !strings.Contains(res.Status.Reason, enemy.WaitsRecipes) {
-		t.Errorf("%s fails saying %q: %+v", uber.Name, enemy.WaitsRecipes, res.Status)
+	breach := breachBoss()
+	res, _ := simRunToEnd(t, r, b, breach, result.ModeFull)
+	if res.Status.Outcome != result.OutcomeFailed || !strings.Contains(res.Status.Reason, enemy.WaitsLifeScaling) {
+		t.Errorf("%s fails saying %q: %+v", breach.Name, enemy.WaitsLifeScaling, res.Status)
 	}
+}
+
+// a Breach boss's life table, BreachBossLifeScalingPerLevel, is one go-pob-data does not publish
+func breachBoss() enemy.Encounter {
+	return enemy.Encounter{Name: "Breach boss", Enemy: enemy.Enemy{Stock: "monster", Variety: "BreachBossChaosMap", Level: 83, Rarity: "unique"}}
 }
 
 // The picker knows before a run which stock fights wait for unpublished tables.
 func TestStockCatalogueNamesTheFightsThatWait(t *testing.T) {
-	c := NewSim(simTables).StockEnemies()
-	waits := map[string][]string{}
-	for _, w := range c.EnemyWaits {
-		waits[w.ID] = w.Waits
+	waitsOf := func(c StockCatalogue) map[string][]string {
+		waits := map[string][]string{}
+		for _, w := range c.EnemyWaits {
+			waits[w.ID] = w.Waits
+		}
+		return waits
 	}
-	if w := waits[uberElder().Enemy.Stock]; !slices.Contains(w, enemy.WaitsRecipes) {
-		t.Fatalf("Uber Elder waits for the recipes: %v", w)
+	none := waitsOf(Unavailable{}.StockEnemies())
+	if w := none[uberElder().Enemy.Stock]; !slices.Contains(w, enemy.WaitsRecipes) {
+		t.Fatalf("without game tables Uber Elder waits for the recipes: %v", w)
 	}
-	if w := waits["shaper"]; !slices.Contains(w, enemy.WaitsAreas) {
-		t.Fatalf("the Shaper waits for the arena's level: %v", w)
+	if w := none["shaper"]; !slices.Contains(w, enemy.WaitsAreas) {
+		t.Fatalf("without game tables the Shaper waits for the arena's level: %v", w)
 	}
-	if _, ok := waits[enemy.StockMonster.ID]; ok {
+	if _, ok := none[enemy.StockMonster.ID]; ok {
 		t.Fatal("an ordinary monster does not wait")
+	}
+	published := waitsOf(NewSim(simTables).StockEnemies())
+	for _, id := range []string{uberElder().Enemy.Stock, "shaper-uber", "shaper", "exarch"} {
+		if w, ok := published[id]; ok {
+			t.Fatalf("%s waits on the published tables: %v", id, w)
+		}
 	}
 }
 
@@ -287,7 +301,7 @@ func TestSimRanksAndPreviews(t *testing.T) {
 	engine := NewSim(simTables)
 	engine.whatIfs = firstWhatIfs(4)
 	r := NewRunner(engine, raw.LatestVersion)
-	list := []enemy.Encounter{tierSixteenRare(), tierSixteenPack(), uberElder()}
+	list := []enemy.Encounter{tierSixteenRare(), tierSixteenPack(), breachBoss()}
 	buildWith(t, b, list)
 	base, _ := simRunToEnd(t, r, b, list[0], result.ModeAveraged)
 
@@ -344,6 +358,56 @@ func TestSimRanksAndPreviews(t *testing.T) {
 		if p.Rows[0].ChangeSeconds != -row.SavedSeconds {
 			t.Fatalf("%s: the preview's change on the ranked encounter is minus the time saved: %v against %v", row.ID, p.Rows[0].ChangeSeconds, row.SavedSeconds)
 		}
+	}
+}
+
+// Pinnacle fights resolve through the game data's recipes and life tables; the Exarch's life is ranged.
+func TestSimRunsPinnacleFights(t *testing.T) {
+	b := committedBuild(t, "10.xml")
+	r := NewRunner(NewSim(simTables), raw.LatestVersion)
+	exarch := enemy.Encounter{Name: "Searing Exarch", Enemy: enemy.Enemy{Stock: "exarch"}}
+	// the page's quick picks run the two uber fights by these stock ids
+	uberShaper := enemy.Encounter{Name: "Uber Shaper", Enemy: enemy.Enemy{Stock: "shaper-uber"}}
+	for _, saved := range []enemy.Encounter{uberElder(), uberShaper, exarch} {
+		res, _ := simRunToEnd(t, r, b, saved, result.ModeFull)
+		if res.Status.Outcome == result.OutcomeFailed {
+			t.Fatalf("%s fails: %+v", saved.Name, res.Status)
+		}
+		if err := result.Validate(res); err != nil {
+			t.Fatalf("%s: the result fails the validator:\n%v", saved.Name, err)
+		}
+		var life *result.RangedInput
+		if res.Ranged != nil {
+			for i := range res.Ranged.Inputs {
+				if res.Ranged.Inputs[i].ID == "life" {
+					life = &res.Ranged.Inputs[i]
+				}
+			}
+		}
+		switch saved.Name {
+		case "Uber Elder", "Uber Shaper":
+			if life != nil {
+				t.Errorf("%s's life is exact, yet ranged: %+v", saved.Name, life)
+			}
+		case "Searing Exarch":
+			// the data trace's three readings at level 84: the life table ignored, and added to the map boss row
+			if life == nil || life.LowValue != 42_002_733 || life.NominalValue != 42_002_733 || life.HighValue != 125_525_623 {
+				t.Errorf("the Exarch's ranged life: %+v", life)
+			}
+		}
+	}
+}
+
+func TestSimStockListsMapBosses(t *testing.T) {
+	c := NewSim(simTables).StockEnemies()
+	maps := 0
+	for _, e := range c.Enemies {
+		if e.Kind == enemy.KindMapBoss {
+			maps++
+		}
+	}
+	if len(c.Waits) != 0 || maps == 0 {
+		t.Fatalf("the picker lists map bosses: %d, waits %v", maps, c.Waits)
 	}
 }
 

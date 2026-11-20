@@ -2685,7 +2685,7 @@ export declare namespace exposition {
   function TtkSeed(req: result.SeedRequest): Promise<Result<(result.FightPlain | undefined)>>;
   function TtkStart(build: pob.PathOfBuilding | undefined, saved: enemy.Encounter, req: result.RunRequest): Result<void>;
   function TtkStep(run: string, budgetMs: number): Promise<Result<api.StepPlain>>;
-  function TtkStockEnemies(): api.StockCataloguePlain;
+  function TtkStockEnemies(): Promise<api.StockCataloguePlain>;
   function TtkSummary(run: string): Result<result.SummaryPlain>;
   function TtkTrace(q: result.TraceQuery): Promise<Result<(result.WindowPlain | undefined)>>;
   function TtkTraceAgainst(q: result.TraceQuery, baseline: string): Promise<Result<(result.WindowPlain | undefined)>>;

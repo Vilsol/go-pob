@@ -87,6 +87,11 @@ func guardProblems(tb *Tables, rows []sheet.Row, against map[string]rowSnapshot)
 	}
 	now := snapshotOf(tb, rows)
 	for _, r := range rows {
+		if p := tb.buffCheck(r); r.Buff != "" && len(p) > 0 {
+			out = append(out, r.Mod+": "+strings.Join(p, "; "))
+		}
+	}
+	for _, r := range rows {
 		m, ok := tb.Mod(r.Mod)
 		if !ok || !m.NoStats() {
 			out = append(out, r.Mod+": no longer a no-stats monster mod")
@@ -233,11 +238,14 @@ func TestSheetGuardCatchesChanges(t *testing.T) {
 			_, h := helperOf(c)
 			h.Skills[0].Constant[1].Value = 180
 		}, "ArchnemesisConsecrate stats changed"},
+		{"buff stats", func(c *Tables) {
+			c.Buffs = buffStats{"archnemesis_rampage": {"damage_+%"}}
+		}, "MonsterModFrenzied: buff archnemesis_rampage no longer carries damage_taken_+%_final_from_archnemesis_rampage"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := clone()
 			c.mutate(m)
-			if after := snapshotOf(m, sheet.Rows); c.name != "new no-stats mod" && fmt.Sprint(after[row]) == fmt.Sprint(against[row]) {
+			if after := snapshotOf(m, sheet.Rows); c.name != "new no-stats mod" && c.name != "buff stats" && fmt.Sprint(after[row]) == fmt.Sprint(against[row]) {
 				t.Fatal("REFUSING: the mutation did not land")
 			}
 			p := guardProblems(m, sheet.Rows, against)
