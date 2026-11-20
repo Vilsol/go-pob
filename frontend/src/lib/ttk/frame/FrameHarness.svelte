@@ -19,16 +19,20 @@
 
   // the frame with the page's real panels (the strip, the headline, the fight panel and its inspector, the tabs) on
   // recorded results, for stories that change what the bands hold
-  type Kind = 'boss' | 'two-hit' | 'pack' | 'not-killed' | 'stale' | 'running';
+  type Kind = 'boss' | 'two-hit' | 'pack' | 'not-killed' | 'stale' | 'running' | 'queued' | 'unsaved';
   let { results }: { results: Record<'boss' | 'two-hit' | 'pack' | 'not-killed', result.ResultPlain> } = $props();
 
-  const KINDS: Kind[] = ['boss', 'two-hit', 'pack', 'not-killed', 'stale', 'running'];
+  const KINDS: Kind[] = ['boss', 'two-hit', 'pack', 'not-killed', 'stale', 'running', 'queued', 'unsaved'];
   const rowOf = (k: Kind) =>
     k === 'stale'
       ? fixtureRow('boss', { key: 'stale', state: 'stale' })
       : k === 'running'
         ? fixtureRow('boss', { key: 'running', state: 'running', dimmed: true })
-        : fixtureRow(k, { key: k, improvedBy: 0.5 });
+        : k === 'queued'
+          ? fixtureRow('boss', { key: 'queued', state: 'queued', dimmed: true })
+          : k === 'unsaved'
+            ? fixtureRow('boss', { key: 'unsaved', saved: false })
+            : fixtureRow(k, { key: k, improvedBy: 0.5 });
   const rows = KINDS.map((k, index) => ({ ...rowOf(k), index }));
 
   let kind = $state<Kind>('boss');
@@ -36,7 +40,7 @@
   let readoutAt = $state<HTMLElement>();
   let causeAt = $state<HTMLElement>();
   const row = $derived(rows.find((r) => r.key === kind)!);
-  const r = $derived(results[kind === 'stale' || kind === 'running' ? 'boss' : kind]);
+  const r = $derived(results[kind === 'boss' || kind === 'two-hit' || kind === 'pack' || kind === 'not-killed' ? kind : 'boss']);
   const fight = $derived(r.Median ?? r.Averaged);
   const nothing = () => {};
   const scale = createTimeScale();
@@ -62,12 +66,13 @@
     onrun={nothing} />
 {/snippet}
 
-<div class="flex h-screen flex-col p-4">
+<!-- scrolls as the app's main column does -->
+<div class="flex h-screen flex-col gap-2 overflow-auto p-4" data-harness-scroll>
+  <div class="flex flex-none flex-wrap gap-1">
+    {#each KINDS as k (k)}<button type="button" class="chip" aria-pressed={k === kind} onclick={() => (kind = k)} data-pick-kind={k}>{k}</button>{/each}
+  </div>
   <Frame data-ttk-page data-kind={kind}>
     <StripBand>
-      <div class="flex flex-none flex-col gap-1">
-        {#each KINDS as k (k)}<button type="button" class="chip" aria-pressed={k === kind} onclick={() => (kind = k)} data-pick-kind={k}>{k}</button>{/each}
-      </div>
       <EncounterStrip
         {rows}
         selected={kind}
@@ -75,6 +80,8 @@
         configSetTitle="Default"
         sets={fixtureSets}
         autoRun
+        baseline={{ build: 'b0', label: '2 edits ago', pinned: false }}
+        error="The worker stopped while running Tier 16 map boss"
         onselect={(k: string) => (kind = k as Kind)}
         onedit={(k: string) => ((kind = k as Kind), (drawer.open = true))}
         onrun={nothing}

@@ -300,8 +300,8 @@
           data-selected={r.key === selected}
           data-dimmed={r.dimmed}
           data-outcome={s?.Outcome}>
-          <div role="cell" class="flex min-w-0 flex-col gap-0.5" data-col="name">
-            <span class="flex min-w-0 items-center gap-1.5">
+          <div role="cell" class="flex min-w-0 items-baseline gap-2" data-col="name">
+            <span class="flex min-w-0 shrink-0 items-center gap-1.5">
               {#if reorderable}<button type="button" class="drag-handle shrink-0" tabindex="-1" aria-hidden="true" data-reorder-press>⋮⋮</button>{/if}
               <button type="button" class="cell-link truncate text-13" tabindex="-1" data-select onclick={() => onselect(r.key)}
                 >{r.encounter.Name || 'Config enemy'}</button>
@@ -337,7 +337,7 @@
               {/if}
               {#if !r.saved}<Button size="2xs" variant="dashed" onclick={() => onadd(r.encounter)} data-save-row>Save</Button>{/if}
             </span>
-            <span class="note-sm truncate" data-note>{noteOf(r)}</span>
+            <span class="note-sm min-w-0 truncate" title={noteOf(r)} data-note>{noteOf(r)}</span>
           </div>
 
           <div
@@ -385,8 +385,9 @@
             data-range-low={ok && s?.RangedInputs ? s.RangeLowSeconds : undefined}
             data-range-high={ok && s?.RangedInputs ? s.RangeHighSeconds : undefined}>
             {#if ok && s && s.RangedInputs > 0}
-              {@render cellLink(r, 'range', `${timeText(s.RangeLowSeconds)} – ${timeText(s.RangeHighSeconds)}`)}
-              <span class="note-sm">{s.RangedInputs} {s.RangedInputs === 1 ? 'input' : 'inputs'}</span>
+              {@render cellLink(r, 'range', `${timeText(s.RangeLowSeconds)} – ${timeText(s.RangeHighSeconds)}`, {
+                title: `${s.RangedInputs} ranged ${s.RangedInputs === 1 ? 'input' : 'inputs'}`
+              })}
             {:else}<span class="text-text-3">-</span>{/if}
           </div>
 

@@ -46,12 +46,4 @@ export const damageText = (d: number): string => {
   return String(Math.round(d));
 };
 
-// the current resolution of the plot: "1 px = 20 ms"
-export const resolutionText = (secondsPerPixel: number): string => {
-  if (!Number.isFinite(secondsPerPixel) || secondsPerPixel <= 0) return '';
-  const ms = secondsPerPixel * 1000;
-  if (ms < 1000) return `1 px = ${Number(ms.toPrecision(2))} ms`;
-  return `1 px = ${timeText(secondsPerPixel)}`;
-};
-
 export const rateText = (perSecond: number) => `${Number(perSecond.toPrecision(2))}/s`;

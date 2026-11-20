@@ -41,6 +41,18 @@
     const end = box(q(el, '[data-bar-fill="end"]')).right;
     await expect(Math.abs(markerX - trackEnd), `marker ${markerX}, track ${trackEnd}`).toBeLessThanOrEqual(1);
     await expect(Math.abs(markerX - end), `marker ${markerX}, end bar ${end}`).toBeLessThanOrEqual(1);
+    // on a phone a track's name is never cut
+    if (innerWidth < 520)
+      for (const n of el.querySelectorAll<HTMLElement>('[data-tracks] [data-track] .rl .name'))
+        await expect(n.scrollWidth - n.clientWidth, n.textContent ?? '').toBeLessThanOrEqual(1);
+    // the 100% label sits under the pool line it names
+    const svg = box(q(el, '[data-plot] svg'));
+    await expect(box(q(el, '[data-level-label="full"]')).top - svg.top).toBeGreaterThanOrEqual(18);
+    // every cause row's bar area spans exactly the plot's width
+    const plot = box(q(el, '[role="slider"][aria-label="Fight timeline cursor"]'));
+    const rows = [...el.querySelectorAll('[data-bars] .bars-row .bar')].map((b) => box(b));
+    await expect(rows.length).toBeGreaterThan(2);
+    for (const r of rows) await expect(Math.max(Math.abs(r.left - plot.left), Math.abs(r.right - plot.right))).toBeLessThanOrEqual(1);
     // and the zoom strip's TTK flag
     const flag = box(q(el, '[data-overview] [data-flag="ttk"]'));
     await expect(Math.abs(markerX - flag.x)).toBeLessThanOrEqual(1);

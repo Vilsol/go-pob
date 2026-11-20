@@ -300,7 +300,7 @@
     </g>
   </svg>
 
-  <span class="ylab" style:top="{y(pool)}px">100%</span>
+  <span class="ylab top" style:top="{y(pool)}px" data-level-label="full">100%</span>
   {#each levels as a, i (i)}
     <span class="ylab" style:top="{y(a.LevelFraction * pool)}px" data-level-label={a.Kind}>{percentText(a.LevelFraction)} {a.Label || a.Kind}</span>
   {:else}
@@ -308,7 +308,15 @@
   {/each}
   {#if ghost && !compact}<span class="ylab note" style:top="{TOP + 12}px" data-ghost-note>grey = last run</span>{/if}
 
-  {#if fight.Killed}
+  {#if fight.Killed && timeText(fight.LethalSeconds) === timeText(fight.DeadSeconds)}
+    <!-- lethal at death: one flag reads both -->
+    {#if inView(fight.DeadSeconds)}<b
+        class="mark-label ttk {labelSide(fight.DeadSeconds)}"
+        style:left="{x(fight.DeadSeconds)}px"
+        data-marker-label="ttk"
+        data-both>TTL = TTK {timeText(fight.DeadSeconds).replace(/ s$/, '')}</b
+      >{/if}
+  {:else if fight.Killed}
     {#if inView(fight.LethalSeconds)}<b class="mark-label ttl {labelSide(fight.LethalSeconds)}" style:left="{x(fight.LethalSeconds)}px" data-marker-label="ttl"
         >TTL {timeText(fight.LethalSeconds).replace(/ s$/, '')}</b
       >{/if}
@@ -466,6 +474,10 @@
     color: var(--color-text-3);
     white-space: nowrap;
     pointer-events: none;
+  }
+  /* under the pool line it names, not on it */
+  .ylab.top {
+    transform: translateY(2px);
   }
   .ylab.note {
     left: auto;

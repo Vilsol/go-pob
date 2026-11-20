@@ -27,7 +27,7 @@
     title="The change is smaller than this row's own range or sampling error">~0 <span class="text-11">(inside range)</span></span>
 {:else if hits}
   <span
-    class={['flex flex-col font-mono leading-tight', toneOf(hits.better)]}
+    class={['inline-flex items-baseline gap-1.5 font-mono whitespace-nowrap', toneOf(hits.better)]}
     data-change="hits"
     data-hits={hits.hits}
     data-one-shot={hits.oneShot}

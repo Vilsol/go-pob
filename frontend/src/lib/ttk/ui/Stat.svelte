@@ -45,6 +45,7 @@
     align-items: center;
     gap: calc(var(--spacing) * 1);
     min-width: 0;
+    height: 1rem;
   }
   .stat-label {
     overflow: hidden;
@@ -84,6 +85,7 @@
     overflow: hidden;
     color: var(--color-text-3);
     font-size: var(--text-11);
+    line-height: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

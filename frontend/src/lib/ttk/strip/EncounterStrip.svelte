@@ -142,18 +142,20 @@
     >{/if}
 </div>
 <div class="enc-tools" data-strip-tools>
-  {#if error}<span class="chip is-worse" role="alert" title={error} data-ttk-error>{error}</span>{/if}
-  <span class="chip" title="The encounters are saved in this config set" data-config-set-chip>Config set <b>{configSetTitle}</b></span>
-  <button
-    type="button"
-    class="chip"
-    aria-haspopup="dialog"
-    aria-expanded={changing}
-    bind:this={changeAt}
-    onclick={() => (changing = !changing)}
-    data-baseline-chip={baseline?.build ?? ''}
-    data-pinned={baseline?.pinned}>Change vs <b class={[!baseline && 'is-muted']}>{baseline?.label ?? '–'}</b></button>
-  <button type="button" class="chip" aria-pressed={autoRun} onclick={() => onautorun(!autoRun)} data-auto-run={autoRun}
+  {#if error}<span class="set-chip is-worse" role="alert" title={error} data-ttk-error>{error}</span>{/if}
+  <span class="set-chip" title="The encounters are saved in this config set" data-config-set-chip>Config set <b>{configSetTitle}</b></span>
+  <!-- with no earlier run there is nothing to change against, so no chip -->
+  {#if baseline || choices.length}<button
+      type="button"
+      class="set-chip"
+      aria-haspopup="dialog"
+      aria-expanded={changing}
+      bind:this={changeAt}
+      onclick={() => (changing = !changing)}
+      data-baseline-chip={baseline?.build ?? ''}
+      data-pinned={baseline?.pinned}>Change vs <b class={[!baseline && 'is-muted']}>{baseline?.label ?? 'pick'}</b></button
+    >{/if}
+  <button type="button" class="set-chip" aria-pressed={autoRun} onclick={() => onautorun(!autoRun)} data-auto-run={autoRun}
     >Auto-run <b>{autoRun ? 'on' : 'off'}</b></button>
   <Button size="xs" onclick={onrunall} data-run-all>Run all</Button>
 </div>
@@ -238,19 +240,25 @@
     opacity: 0.5;
     cursor: default;
   }
+  /* never more than two rows, so they fit the strip whatever they say */
   .enc-tools {
-    display: flex;
+    display: grid;
     flex: 0 0 auto;
-    flex-wrap: wrap;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, auto);
     align-content: center;
     align-items: center;
-    justify-content: flex-end;
+    justify-items: end;
     gap: 4px calc(var(--spacing) * 3);
-    max-width: 300px;
     margin-left: auto;
     padding-left: calc(var(--spacing) * 4);
   }
-  /* pinned to the right end while the strip has a fixed height; narrower, they come last in the row */
+  /* pinned to the right end while the strip has a fixed height; narrower, hidden */
+  @media (width < 68.75rem) {
+    .enc-tools {
+      display: none;
+    }
+  }
   @media (width >= 68.75rem) {
     .enc-tools {
       position: sticky;
@@ -260,8 +268,9 @@
       box-shadow: -16px 0 12px var(--color-ground);
     }
   }
-  .chip {
-    max-width: 100%;
+  /* not the app's .chip, which is taller than a strip row */
+  .set-chip {
+    max-width: 11rem;
     overflow: hidden;
     padding: 4px 8px;
     border: 1px solid var(--color-line);
@@ -273,19 +282,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  button.chip {
+  button.set-chip {
     cursor: pointer;
   }
-  button.chip:hover {
+  button.set-chip:hover {
     border-color: var(--color-text-soft);
   }
-  .chip b {
+  .set-chip b {
     color: var(--color-text);
   }
-  .chip .is-muted {
+  .set-chip .is-muted {
     color: var(--color-text-3);
   }
-  .chip.is-worse {
+  .set-chip.is-worse {
     border-color: var(--color-worse);
     color: var(--color-worse);
   }

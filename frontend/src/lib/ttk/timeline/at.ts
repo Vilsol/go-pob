@@ -103,6 +103,18 @@ export const trackAt = (
     const alive = stepAt(r.Pack?.Alive, t);
     return alive === undefined ? undefined : { value: hitsText(alive), unit: 'alive', data: alive };
   }
+  if (row.kind === 'marks' && row.skills) {
+    // a summary row: which of its skills acts here, else how long until the next one does
+    const marks = listedMarks(win)?.filter((h) => row.skills!.includes(h.Skill));
+    if (!marks) return undefined;
+    const here = marks.find((h) => Math.abs(h.TimeSeconds - t) <= near);
+    const name = (skill: number) => row.members?.find((m) => m.skill === skill)?.label ?? '';
+    if (here) return { value: 'acts', unit: name(here.Skill), tone: 'ttk', data: 0 };
+    const next = marks.find((h) => h.TimeSeconds > t);
+    return next
+      ? { value: timeText(next.TimeSeconds - t), unit: `to ${name(next.Skill)}`, data: next.TimeSeconds - t }
+      : { value: '–', unit: 'no more', data: -1 };
+  }
   if (row.kind === 'marks') {
     const marks = listedMarks(win)?.filter((h) => h.Skill === row.skill);
     if (row.cooldown && marks) {

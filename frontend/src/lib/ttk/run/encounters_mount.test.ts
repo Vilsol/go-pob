@@ -4,6 +4,12 @@ import { afterEach, beforeAll, describe, expect, it, vi, type MockInstance } fro
 import { cleanup, fireEvent, render, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 vi.mock('$lib/go/worker', async () => {
   const { remoteWorker } = await import('../../../../harness/component/go_runtime');
   return { syncWrap: remoteWorker(), syncWorker: undefined };

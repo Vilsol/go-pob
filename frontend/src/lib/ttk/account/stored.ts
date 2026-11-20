@@ -1,4 +1,4 @@
-// per-viewer conveniences (fold state, the open tab) in browser storage; a blocked or missing storage means defaults
+// per-viewer conveniences (folded rows, the open tab) in browser storage; a blocked or missing storage means defaults
 
 export const readStored = (key: string): string | undefined => {
   try {
@@ -17,5 +17,4 @@ export const writeStored = (key: string, value: string | undefined) => {
   }
 };
 
-export const FOLD_KEYS = { account: 'ttk:fold:account', tabs: 'ttk:fold:tabs' } as const;
 export const TAB_KEY = 'ttk:tab';

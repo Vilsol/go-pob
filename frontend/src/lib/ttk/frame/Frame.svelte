@@ -3,8 +3,8 @@
   import type { HTMLAttributes } from 'svelte/elements';
 
   // the page's four bands, top to bottom: the encounter strip, the headline, the fight and the detail tabs. From 1100 px
-  // wide each band has a fixed height and scrolls inside itself, so nothing moves when a band's content changes; the
-  // fight band takes the height the others leave. Narrower, the bands stack at their content's height.
+  // wide the strip, the headline and the detail band have fixed heights; the fight band takes its content's height and
+  // the page scrolls. Narrower, every band stacks at its content's height.
   type Props = HTMLAttributes<HTMLElement> & { children: Snippet };
   let { children, class: extra, ...rest }: Props = $props();
 </script>
@@ -45,12 +45,10 @@
       animation: none;
     }
   }
-  /* the frame takes the page's height, never its content's, so the fight band's share is fixed too */
   @media (width >= 68.75rem) {
     .ttk-frame {
-      flex: 1 0 0;
-      min-height: calc(var(--h-strip) + var(--h-headline) + var(--h-fight-min) + var(--h-detail) + 3 * var(--spacing) * 3);
-      grid-template-rows: var(--h-strip) var(--h-headline) minmax(0, 1fr) var(--h-detail);
+      flex: none;
+      grid-template-rows: var(--h-strip) var(--h-headline) auto var(--h-detail);
     }
   }
 </style>

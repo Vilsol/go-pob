@@ -15,7 +15,8 @@
   import { timeText } from './format';
   import { createTimeScale, fightBounds, secondsPerPixel, span, timeToX, xToTime, zoomAbout, type TimeWindow } from './scale';
   import { eventTimes, nextEvent } from './series';
-  import { trackRows } from './tracks';
+  import { trackRows, type Row } from './tracks';
+  import { readStored, writeStored } from '../account/stored';
   import { altView, widthForm, type Selection, type TimelineProps } from './types';
 
   // the upper part of the fight panel, on one time axis with the bars below it: the fight picker, the zoom strip, the
@@ -81,6 +82,23 @@
   });
   const tracks = $derived(fight && win ? trackRows(r, fight, win) : { rows: [], constant: [] });
   let showConstant = $state(false);
+  // the summary rows this viewer opened, kept across visits
+  const FOLDS_KEY = 'ttk:fold:tracks';
+  const storedFolds = (() => {
+    try {
+      const v: unknown = JSON.parse(readStored(FOLDS_KEY) ?? '[]');
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  })();
+  let openFolds = $state<string[]>(storedFolds);
+  const toggleFold = (id: string) => {
+    openFolds = openFolds.includes(id) ? openFolds.filter((x) => x !== id) : [...openFolds, id];
+    writeStored(FOLDS_KEY, openFolds.length ? JSON.stringify(openFolds) : undefined);
+  };
+  // the rows drawn: every row, and an open summary's own rows under it
+  const shownRows = $derived(tracks.rows.flatMap((row) => (row.members && openFolds.includes(row.id) ? [row, ...row.members] : [row])));
 
   // a short kill offers its hit ladder and a pack its enemies, drawn in the plot's own box
   const alt = $derived(altView(r));
@@ -120,7 +138,7 @@
   const near = $derived(secondsPerPixel(view, plotWidth) * 3);
   const at = $derived(fight && win && shownCursor !== undefined ? fightAt(r, fight, win, shownCursor, near) : undefined);
   const values = $derived(
-    at && fight && win ? new Map(tracks.rows.map((row) => [row.id, trackAt(row, { result: r, fight, win, t: at.t, near })] as const)) : undefined
+    at && fight && win ? new Map(shownRows.map((row) => [row.id, trackAt(row, { result: r, fight, win, t: at.t, near })] as const)) : undefined
   );
   const cursorX = $derived(
     shownCursor !== undefined && shownCursor >= view.start && shownCursor <= view.end ? timeToX(shownCursor, view, plotWidth) : undefined
@@ -274,25 +292,61 @@
 
 <svelte:window bind:innerWidth bind:innerHeight />
 
-{#snippet trackRow(row: (typeof tracks.rows)[number], constant = false)}
-  {@const lit = highlight?.tracks?.includes(row.id) ?? false}
-  <div class="row" class:lit data-track={row.id} data-group={constant ? 'constant' : row.group} data-kind={row.kind} data-lit={lit || undefined}>
-    <span class="rl" title={row.label}
-      ><span class="name">{row.label}</span>{#if row.value}<span class="num" data-label-value={row.number}>{row.value}</span>{/if}{#if HELP[row.kind]}<InfoDot
-          text={HELP[row.kind]}
-          label="About the {row.label.toLowerCase()} track" />{/if}</span>
-    <TrackRow
-      {row}
-      result={r}
-      fight={fight!}
-      win={win!}
-      {view}
-      width={plotWidth}
-      spans={lit ? highlight?.spans : undefined}
-      cursorX={constant ? undefined : cursorX}
-      at={constant ? undefined : values?.get(row.id)}
-      {onhover}
-      onselect={(start, end, name) => setBrush({ start, end, name })} />
+{#snippet trackRow(row: Row, constant = false, member = false)}
+  {@const lit = highlight?.tracks?.some((t) => t === row.id || row.members?.some((m) => m.id === t)) ?? false}
+  {@const open = openFolds.includes(row.id)}
+  <div
+    class="row"
+    class:lit
+    class:member
+    data-track={row.id}
+    data-group={constant ? 'constant' : row.group}
+    data-kind={row.kind}
+    data-lit={lit || undefined}
+    data-fold={row.members ? row.members.length : undefined}
+    data-open={row.members ? open : undefined}
+    data-member={member || undefined}>
+    <span class="rl" title="{row.label}{row.value ? ` ${row.value}` : ''}"
+      >{#if row.members}<button
+          type="button"
+          class="fold name"
+          aria-expanded={open}
+          title="{open ? 'Fold' : 'Open'}: {row.members.map((m) => m.label).join(', ')}"
+          onclick={() => toggleFold(row.id)}
+          data-fold-toggle={row.id}><span class="caret" aria-hidden="true">{open ? '▾' : '▸'}</span> {row.label}</button
+        >{:else}<span class="name">{row.label}</span>{/if}{#if row.value}<span class="num" data-label-value={row.number}>{row.value}</span
+        >{/if}{#if HELP[row.kind]}<InfoDot text={HELP[row.kind]} label="About the {row.label.toLowerCase()} track" />{/if}</span>
+    {#if row.kind === 'stack'}
+      {@const drawn = (row.members ?? []).filter((m) => !m.bare)}
+      <div class="stack" data-stack={drawn.length}>
+        {#each drawn as m (m.id)}
+          <TrackRow
+            row={m}
+            result={r}
+            fight={fight!}
+            win={win!}
+            {view}
+            width={plotWidth}
+            height={Math.floor(16 / Math.max(1, drawn.length))}
+            {onhover}
+            onselect={(start, end, name) => setBrush({ start, end, name })} />
+        {/each}
+        {#if cursorX !== undefined && !constant}<span class="stack-cursor" style:left="{cursorX}px" data-track-cursor></span>{/if}
+      </div>
+    {:else}
+      <TrackRow
+        {row}
+        result={r}
+        fight={fight!}
+        win={win!}
+        {view}
+        width={plotWidth}
+        spans={lit ? highlight?.spans : undefined}
+        cursorX={constant ? undefined : cursorX}
+        at={constant ? undefined : values?.get(row.id)}
+        {onhover}
+        onselect={(start, end, name) => setBrush({ start, end, name })} />
+    {/if}
   </div>
 {/snippet}
 
@@ -410,7 +464,10 @@
 
     <div class="group-title"><span class="label">During the fight</span><InfoDot text={HELP_TRACKS} label="About the tracks" /></div>
     <div class="tracks" role="group" aria-label="Tracks" onpointermove={trackMove} onpointerleave={leave} data-tracks data-track-count={tracks.rows.length}>
-      {#each tracks.rows as row (row.id)}{@render trackRow(row)}{/each}
+      {#each tracks.rows as row (row.id)}
+        {@render trackRow(row)}
+        {#if row.members && openFolds.includes(row.id)}{#each row.members as m (m.id)}{@render trackRow(m, false, true)}{/each}{/if}
+      {/each}
       {#if tracks.constant.length}
         <div class="row" data-group="constant" data-constant data-count={tracks.constant.length}>
           <span class="rl">
@@ -431,7 +488,7 @@
     </div>
 
     <div class={['readout-home', readoutTarget && 'away']} use:portal={readoutTarget}>
-      <Readout result={r} {fight} {win} rows={tracks.rows} {at} {values} selection={dragging ? undefined : selection} {brushed} {onstate} />
+      <Readout result={r} {fight} {win} rows={shownRows} {at} {values} selection={dragging ? undefined : selection} {brushed} {onstate} />
     </div>
   </section>
 {/if}
@@ -600,6 +657,28 @@
   .fold:hover {
     color: var(--color-text);
   }
+  .caret {
+    color: var(--color-text-3);
+  }
+  .member .rl .name {
+    color: var(--color-text-3);
+  }
+  .stack-cursor {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1px solid var(--color-text);
+    pointer-events: none;
+  }
+  .stack {
+    position: relative;
+    display: grid;
+    height: 16px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--color-well);
+  }
   .readout-home.away {
     display: contents;
   }
@@ -609,6 +688,26 @@
   @media (width < 32.5rem) {
     .rl .num {
       display: none;
+    }
+    /* a track's name takes a line of its own above its strip, so a long one is read whole; the strip keeps the axis */
+    .tracks > .row {
+      row-gap: 2px;
+    }
+    .tracks > .row > .rl {
+      grid-column: 1 / -1;
+      white-space: normal;
+    }
+    .tracks > .row > .rl > :first-child {
+      margin-left: 0;
+    }
+    .tracks > .row > .rl .name {
+      overflow-wrap: anywhere;
+    }
+    .tracks > .row > .rl .num {
+      display: inline;
+    }
+    .tracks > .row > :global(:not(.rl)) {
+      grid-column: 2;
     }
   }
 </style>

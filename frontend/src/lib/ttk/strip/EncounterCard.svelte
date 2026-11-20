@@ -179,7 +179,7 @@
     gap: 2px;
     min-width: 168px;
     max-width: 15rem;
-    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+    padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
     overflow: hidden;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-soft);
@@ -260,8 +260,8 @@
   .icon-btn {
     display: inline-grid;
     place-items: center;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     padding: 0;
     border: 1px solid var(--color-line);
     border-radius: 4px;
@@ -280,6 +280,7 @@
     align-items: baseline;
     gap: calc(var(--spacing) * 3);
     min-width: 0;
+    line-height: 18px;
     white-space: nowrap;
   }
   .num {
@@ -307,7 +308,9 @@
   .enc-card :global(.enc-meta) {
     position: relative;
     z-index: 1;
+    display: block;
     justify-self: start;
+    line-height: 14px;
     max-width: 100%;
     overflow: hidden;
     color: var(--color-text-2);

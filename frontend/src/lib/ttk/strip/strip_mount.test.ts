@@ -259,9 +259,9 @@ describe('the quick picks and the settings', () => {
     expect(on.onrunall).toHaveBeenCalledOnce();
   });
 
-  it('with no baseline the chip shows a dash, and an error is shown at the end', () => {
+  it('with no earlier run there is no baseline chip, and an error is shown at the end', () => {
     const { view } = mount(fixtureBoard(), { error: 'the worker stopped' });
-    expect(view.container.querySelector('[data-baseline-chip]')!.textContent).toBe('Change vs –');
+    expect(view.container.querySelector('[data-baseline-chip]')).toBeNull();
     expect(view.container.querySelector<HTMLElement>('[data-ttk-error]')!.textContent).toBe('the worker stopped');
   });
 });

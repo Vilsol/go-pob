@@ -4,6 +4,11 @@ import { App } from './support/app';
 import { buildXml } from './support/builds';
 import * as go from './support/go_model';
 
+// waits on the real engine, sized for a loaded CI runner rather than this machine: a run landing, and any other worker
+// answer (a card's write, a window's trace), which queues behind the runs in flight
+const RUN = 300_000;
+const WORKER = 120_000;
+
 const BUILD = '0280-elementalist-fireball';
 const PICKS = ['Tier 16 map boss', 'Tier 16 rare', 'Tier 16 pack'];
 
@@ -11,7 +16,7 @@ const rowOf = (shell: Locator, key: string) => shell.locator(`[data-card="${key}
 
 const addPick = async (shell: Locator, pick: string) => {
   await shell.locator(`[data-quick-pick="${pick}"]`).click();
-  await expect(rowOf(shell, pick)).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
+  await expect(rowOf(shell, pick)).toHaveAttribute('data-state', 'fresh', { timeout: RUN });
 };
 
 const select = async (shell: Locator, pick: string) => {
@@ -22,10 +27,10 @@ const select = async (shell: Locator, pick: string) => {
 const openPage = async (page: Page) => {
   const app = await App.open(page, BUILD);
   await page.goto(`/?import=${encodeURIComponent(await go.encode(buildXml(BUILD)))}`);
-  await expect(page).toHaveURL(/\/tree$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/tree$/, { timeout: WORKER });
   await page.getByRole('navigation', { name: 'Build pages' }).getByRole('link', { name: 'TTK / TTL' }).click();
   const shell = page.locator('[data-ttk-page]');
-  await expect(shell).toBeVisible({ timeout: 30_000 });
+  await expect(shell).toBeVisible({ timeout: WORKER });
   return { app, shell };
 };
 
@@ -48,10 +53,15 @@ const oneAxis = async (shell: Locator, width: number) => {
   expect(Math.abs(marker - (track!.x + track!.width))).toBeLessThanOrEqual(1);
   expect(Math.abs(marker - (end.x + end.width))).toBeLessThanOrEqual(1);
   expect(Math.abs(ttl - lethal.x)).toBeLessThanOrEqual(1);
+  // every cause row's bar area spans exactly the plot's width
+  const plot = (await shell.getByRole('slider', { name: 'Fight timeline cursor' }).boundingBox())!;
+  const rows = await shell.locator('[data-bars] .bars-row .bar').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]));
+  expect(rows.length).toBeGreaterThan(1);
+  for (const [left, right] of rows) expect(Math.max(Math.abs(left - plot.x), Math.abs(right - plot.x - plot.width))).toBeLessThanOrEqual(1);
 };
 
 test('the fight panel: one time axis, one cursor, a selection with its totals, and one plot box for every encounter', async ({ page }) => {
-  test.setTimeout(8 * 60_000);
+  test.setTimeout(20 * 60_000);
   await page.setViewportSize({ width: 1920, height: 1080 });
   const { app, shell } = await openPage(page);
   for (const pick of PICKS) await addPick(shell, pick);
@@ -59,7 +69,7 @@ test('the fight panel: one time axis, one cursor, a selection with its totals, a
   for (const width of [1920, 1280, 390]) {
     await page.setViewportSize({ width, height: width >= 1100 ? 1000 : 844 });
     const s = page.locator('[data-ttk-page]');
-    await expect(s).toBeVisible({ timeout: 30_000 });
+    await expect(s).toBeVisible({ timeout: WORKER });
     await select(s, 'Tier 16 map boss');
     await oneAxis(s, width);
 
@@ -84,8 +94,26 @@ test('the fight panel: one time axis, one cursor, a selection with its totals, a
     await select(s, 'Tier 16 map boss');
   }
 
-  // hovering scrubs one cursor through the plot and every track, and the inspector reads the state there
+  // the page scrolls, not the fight band: scrolled into the band, the inspector stays at the top of the scrolled area
+  // and is never taller than it
+  await page.setViewportSize({ width: 1920, height: 600 });
+  const mainEl = page.locator('main');
+  const padding = await mainEl.evaluate((m) => parseFloat(getComputedStyle(m).paddingTop));
+  await mainEl.evaluate((m) => {
+    const band = m.querySelector('[data-frame-band="fight"]')!;
+    m.scrollTop += band.getBoundingClientRect().top - m.getBoundingClientRect().top + 100;
+  });
+  const main = (await mainEl.boundingBox())!;
+  const inspector = (await shell.locator('[data-inspector-scroll]').boundingBox())!;
+  const band = (await shell.locator('[data-frame-band="fight"]').boundingBox())!;
+  expect(band.y, 'the band starts above the scrolled area').toBeLessThan(main.y);
+  expect(band.y + band.height, 'the band reaches past the inspector').toBeGreaterThan(main.y + main.height);
+  expect(inspector.height).toBeLessThanOrEqual(main.height - 2 * padding + 1);
+  expect(Math.abs(inspector.y - main.y - padding), 'inspector top at the scrolled area').toBeLessThanOrEqual(1);
+  await mainEl.evaluate((m) => (m.scrollTop = 0));
   await page.setViewportSize({ width: 1920, height: 1080 });
+
+  // hovering scrubs one cursor through the plot and every track, and the inspector reads the state there
   const plot = shell.getByRole('slider', { name: 'Fight timeline cursor' });
   const b = (await plot.boundingBox())!;
   await page.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2);
@@ -104,8 +132,8 @@ test('the fight panel: one time axis, one cursor, a selection with its totals, a
   await page.mouse.move(b.x, b.y - 150);
   const readout = shell.locator('[data-inspector] section[data-readout]');
   await expect(readout).toHaveAttribute('data-readout', 'selection');
-  await expect(readout.locator('[data-item="hits"]')).toHaveAttribute('data-value', /^\d+$/, { timeout: 30_000 });
-  await expect(shell.locator('[data-account]')).toHaveAttribute('data-basis', 'window', { timeout: 30_000 });
+  await expect(readout.locator('[data-item="hits"]')).toHaveAttribute('data-value', /^\d+$/, { timeout: WORKER });
+  await expect(shell.locator('[data-account]')).toHaveAttribute('data-basis', 'window', { timeout: WORKER });
   await plot.dblclick();
   await expect(shell.locator('[data-reset]')).toHaveCount(0);
   await page.mouse.move(b.x, b.y - 150);

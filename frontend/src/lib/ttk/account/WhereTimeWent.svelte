@@ -189,7 +189,12 @@
         ]}
         value={scale}
         onchange={(id) => (scaleChoice = id as ScaleMode)} />
-      {#if ghosts.size}
+      <!-- without a last run the switch keeps its place, unseen, so the rows below do not move when one lands -->
+      <span
+        class={['colour', !ghosts.size && 'reserved']}
+        aria-hidden={ghosts.size ? undefined : 'true'}
+        inert={!ghosts.size}
+        data-colour-switch={ghosts.size > 0}>
         <Segmented
           label="Colour"
           options={[
@@ -198,7 +203,7 @@
           ]}
           value={colour}
           onchange={(id) => (colour = id as 'kind' | 'change')} />
-      {/if}
+      </span>
       <span data-account-caption><InfoDot text={about} label="About these rows" /></span>
     {/if}
   </div>
@@ -253,6 +258,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: calc(var(--spacing) * 2);
+  }
+  .colour {
+    display: contents;
+  }
+  .colour.reserved {
+    display: inline-flex;
+    visibility: hidden;
   }
   .group-title::after {
     content: '';

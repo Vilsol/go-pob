@@ -73,7 +73,7 @@ describe('the board, from the fixtures', () => {
     expect(cell(boss.key, 'range').textContent!.trim()).toBe('-');
     expect(cell(nameOf('ranged'), 'range').dataset.inputs).toBe(String(FIXTURES.ranged.Summary.RangedInputs));
     expect(Number(cell(nameOf('ranged'), 'range').dataset.rangeLow)).toBe(FIXTURES.ranged.Summary.RangeLowSeconds);
-    expect(cell(nameOf('ranged'), 'range').textContent).toContain('2 inputs');
+    expect(cell(nameOf('ranged'), 'range').querySelector('[data-link]')!.getAttribute('title')).toBe('2 ranged inputs');
     expect(cell(boss.key, 'oneShot').textContent!.trim()).toBe('-');
     expect(Number(cell(nameOf('two-hit'), 'oneShot').dataset.oneShot)).toBe(FIXTURES['two-hit'].Summary.OneShotFraction);
   });

@@ -114,9 +114,11 @@ describe('the bars, their groups and their edge cases', () => {
     expect(bar(container, 'stacks').querySelector('[data-figure]')!.textContent).toBe('\u22120.25');
   });
 
-  it('offers the colour by change only with a last run to compare', () => {
-    const { queryByRole } = mount({ result: RESULTS.boss, fight: RESULTS.boss.Averaged });
+  it('offers the colour by change only with a last run to compare, keeping its place without one', () => {
+    const { queryByRole, container } = mount({ result: RESULTS.boss, fight: RESULTS.boss.Averaged });
     expect(queryByRole('group', { name: 'Colour' })).toBeNull();
+    const kept = container.querySelector<HTMLElement>('[data-colour-switch="false"]')!;
+    expect([kept.getAttribute('aria-hidden'), kept.inert]).toEqual(['true', true]);
   });
 
   it('adds "Luck in this fight" for a sampled fight only, and says which fight the bars account for', () => {

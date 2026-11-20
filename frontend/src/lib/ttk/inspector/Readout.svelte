@@ -134,8 +134,12 @@
           <dd><span class="num">{percentText(summary.share)}</span></dd>
         </div>
         <div data-item="hits" data-value={summary.hits}>
-          <dt>Hits</dt>
-          <dd><span class="num">{hitsText(summary.hits)}</span></dd>
+          <dt>Hits · all skills</dt>
+          <dd>
+            <Sourced
+              source="Every hit in this fight: the main skill's on each enemy it reaches, and every other skill's, minions' included. The headline's hits to kill count the main skill's alone."
+              ><span class="num">{hitsText(summary.hits)}</span></Sourced>
+          </dd>
         </div>
         {#if summary.pace !== undefined}
           <div data-item="pace" data-value={summary.pace}>

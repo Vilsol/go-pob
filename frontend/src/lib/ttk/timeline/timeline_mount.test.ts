@@ -479,7 +479,9 @@ describe('every encounter keeps the plot and its tracks', () => {
     const { container } = mount({ result: r });
     expect(q(container, '[data-track="pace"]')).not.toBeNull();
     expect(q(container, '[data-track="skill:0"] [data-form]')!.dataset.form).toBe('hits');
-    expect(num(q(container, '[data-constant]'), 'count')).toBe(r.Median!.Tracks!.filter((t) => t.Constant).length);
+    // one phase and never immune: the enemy track has nothing to draw and is counted in the constant row
+    expect(q(container, '[data-tracks] > [data-track="enemy"]')).toBeNull();
+    expect(num(q(container, '[data-constant]'), 'count')).toBe(r.Median!.Tracks!.filter((t) => t.Constant).length + 1);
     await fireEvent.click(q(container, '[data-hits-table]')!);
     const hits = all(container, '[data-hit-row]');
     expect(hits.map((h) => [num(h, 't'), h.dataset.kind])).toEqual(r.Median!.Overview.HitMarks!.map((h) => [h.TimeSeconds, h.Kind]));
@@ -715,5 +717,49 @@ describe('the readout held in the inspector column', () => {
       expect(target.children.length, `${width}`).toBe(0);
       target.remove();
     }
+  });
+});
+
+describe('a summary row of skills of one kind', () => {
+  it('opens in place on click and stays open for this viewer', async () => {
+    const boss = await fixture('boss');
+    const f = boss.Median!;
+    const own = [1, 2, 3, 4];
+    const r = {
+      ...boss,
+      Rotation: [{ ...boss.Rotation![0], Role: 'main' }, ...own.map((i) => ({ ...boss.Rotation![0], Skill: `Own ${i}`, Role: 'independent' }))],
+      Median: {
+        ...f,
+        Tracks: [
+          ...f.Tracks!,
+          ...own.map((i) => ({ ID: `skill:${i}`, Group: 'actions', Kind: 'marks', Label: `Own ${i}`, RatePerSecond: 1, Skill: i }) as result.TrackPlain)
+        ]
+      }
+    } as result.ResultPlain;
+    const first = mount({ result: r });
+    const summary = q(first.container, '[data-tracks] > [data-track="fold:role:independent"]')!;
+    expect(summary.dataset.fold).toBe('4');
+    expect(summary.dataset.open).toBe('false');
+    expect(all(first.container, '[data-tracks] > [data-member]')).toHaveLength(0);
+    await fireEvent.click(q(summary, '[data-fold-toggle]')!);
+    expect(all(first.container, '[data-tracks] > [data-member]').map((m) => m.dataset.track)).toEqual(own.map((i) => `skill:${i}`));
+    first.unmount();
+    const again = mount({ result: r });
+    expect(q(again.container, '[data-track="fold:role:independent"]')!.dataset.open).toBe('true');
+    expect(all(again.container, '[data-tracks] > [data-member]')).toHaveLength(4);
+  });
+});
+
+describe('the plot’s flags', () => {
+  it('lethal at death: one flag reads both, and none stacks on another', async () => {
+    const boss = await fixture('boss');
+    const separate = mount({ result: boss });
+    expect(all(separate.container, '[data-marker-label]').map((l) => l.dataset.markerLabel)).toEqual(['ttl', 'ttk']);
+    separate.unmount();
+    const m = boss.Median!;
+    const r = { ...boss, Median: { ...m, LethalSeconds: m.DeadSeconds } } as result.ResultPlain;
+    const { container } = mount({ result: r });
+    const labels = all(container, '[data-marker-label]');
+    expect(labels.map((l) => [l.dataset.markerLabel, l.dataset.both, l.textContent])).toEqual([['ttk', '', `TTL = TTK ${m.DeadSeconds.toFixed(2)}`]]);
   });
 });

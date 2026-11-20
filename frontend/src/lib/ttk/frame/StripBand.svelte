@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  // band 1: the saved encounters, the quick picks and the page's settings in one row; no horizontal scroll bar, the wheel
-  // moves it sideways when it overflows. Content taller than the band scrolls down with a scroll bar.
+  // band 1: the saved encounters, the quick picks and the page's settings in one row; no scroll bar, the wheel moves it
+  // sideways when it overflows. Its content fits its height.
   type Props = { children: Snippet };
   let { children }: Props = $props();
 
@@ -11,7 +11,7 @@
     const strip = el;
     if (!strip) return;
     const wheel = (e: WheelEvent) => {
-      const sideways = strip.scrollWidth > strip.clientWidth && strip.scrollHeight <= strip.clientHeight;
+      const sideways = strip.scrollWidth > strip.clientWidth;
       if (!sideways || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       strip.scrollLeft += e.deltaY;
       e.preventDefault();
@@ -33,9 +33,7 @@
   }
   @media (width >= 68.75rem) {
     .strip-band {
-      overflow-x: hidden;
-      overflow-y: auto;
-      scrollbar-width: thin;
+      overflow: hidden;
     }
   }
 </style>

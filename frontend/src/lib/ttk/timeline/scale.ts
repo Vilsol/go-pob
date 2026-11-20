@@ -1,6 +1,5 @@
 import { get, writable, type Readable } from 'svelte/store';
 import type { result } from '$lib/types';
-import { timeText } from './format';
 
 // the one seconds scale shared by the plot, every track, the overview and the account bars
 export type TimeWindow = { start: number; end: number };
@@ -40,28 +39,6 @@ export const reveal = (w: TimeWindow, t: number, bounds: TimeWindow): TimeWindow
   return panBy(w, t < w.start ? t - w.start : t - w.end, bounds);
 };
 
-export type Preset = { id: string; label: string; window: TimeWindow };
-
-const EDGE_SECONDS = 10;
-
-// all, first 10 s, each boss phase, around lethal, last 10 s; a preset that equals "all" is left out
-export const presets = (fight: result.FightPlain, bounds: TimeWindow): Preset[] => {
-  const out: Preset[] = [{ id: 'all', label: 'All', window: bounds }];
-  const end = fight.EndSeconds;
-  if (end > EDGE_SECONDS * 2) out.push({ id: 'first', label: `First ${EDGE_SECONDS} s`, window: clampWindow({ start: 0, end: EDGE_SECONDS }, bounds) });
-  for (const a of fight.Annotations ?? []) {
-    if (a.Kind !== 'phase' || a.EndSeconds <= a.StartSeconds) continue;
-    out.push({ id: `phase:${a.StartSeconds}`, label: a.Label, window: clampWindow({ start: a.StartSeconds, end: a.EndSeconds }, bounds) });
-  }
-  if (fight.Killed && fight.LethalSeconds > 0) {
-    const pad = Math.max(end * 0.05, Math.min(1, end * 0.25));
-    const w = clampWindow({ start: fight.LethalSeconds - pad, end: Math.max(fight.DeadSeconds, fight.LethalSeconds) + pad }, bounds);
-    if (span(w) < span(bounds)) out.push({ id: 'lethal', label: 'Around TTL', window: w });
-  }
-  if (end > EDGE_SECONDS * 2) out.push({ id: 'last', label: `Last ${EDGE_SECONDS} s`, window: clampWindow({ start: end - EDGE_SECONDS, end }, bounds) });
-  return out;
-};
-
 // the outcomes a ladder draws as slots: in order until 99.9% of kills are covered
 export const ladderSlots = (h: result.HitsToKillPlain): result.HitOutcomePlain[] => {
   const out: result.HitOutcomePlain[] = [];
@@ -86,8 +63,6 @@ export const fightBounds = (r: result.ResultPlain, fight: result.FightPlain, bas
   for (const m of more) if (Number.isFinite(m) && m > end) end = m;
   return { start: 0, end: end > 0 ? end : 1 };
 };
-
-export const windowText = (w: TimeWindow) => `${timeText(w.start)} to ${timeText(w.end)}`;
 
 export type ScaleLayout = { gutter: number; width: number };
 

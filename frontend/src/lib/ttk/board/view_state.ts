@@ -28,5 +28,4 @@ export const writeFlag = (storage: () => ViewStorage | undefined, key: string, o
   }
 };
 
-export const BOARD_FOLDED_KEY = 'ttk:board:folded';
 export const SETUP_PINNED_KEY = 'ttk:setup:pinned';

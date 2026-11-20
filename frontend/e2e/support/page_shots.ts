@@ -7,6 +7,7 @@ import { test, type Page } from '@playwright/test';
 import { App } from './app';
 import { buildXml } from './builds';
 import * as go from './go_model';
+import { measureBands } from '../../src/lib/ttk/frame/geometry';
 
 const env = process.env;
 const route = (env.SHOTS_ROUTE || 'ttk').replace(/^\/+|\/+$/g, '');
@@ -20,7 +21,11 @@ const picks = (env.SHOTS_PICKS || '')
 if (widths.some((w) => !Number.isInteger(w) || w < 320)) throw new Error(`REFUSING: --widths takes whole pixel widths of 320 or more, got ${env.SHOTS_WIDTHS}`);
 const select = env.SHOTS_SELECT || '';
 const tab = env.SHOTS_TAB || '';
-if ((picks.length || select || tab) && route !== 'ttk') throw new Error('REFUSING: --picks, --select and --tab are for the ttk page only');
+const drawer = env.SHOTS_DRAWER === 'true';
+const scroll = env.SHOTS_SCROLL || '';
+const measure = env.SHOTS_MEASURE === 'true';
+if ((picks.length || select || tab || drawer || measure) && route !== 'ttk')
+  throw new Error('REFUSING: --picks, --select, --tab, --drawer and --measure are for the ttk page only');
 
 const xmlOf = (b: string) => (b.endsWith('.xml') ? readFileSync(resolve(b), 'utf8') : buildXml(b));
 const heightOf = (w: number) => (w >= 1100 ? 1080 : w >= 640 ? 900 : 844);
@@ -74,11 +79,25 @@ test(`page shots of /${route}`, async ({ page }) => {
     // crossing the phone breakpoint remounts the shell, and on a phone the page is reached from the More sheet
     if (!new URL(page.url()).pathname.endsWith(`/${route}`)) await openRoute(page);
     await settled(page);
+    if (drawer && !(await page.locator('[data-drawer]').count())) {
+      await page.locator('[data-card][aria-current="true"] [data-edit-encounter]').click();
+      await page.locator('[data-drawer]').waitFor();
+    }
+    if (measure) console.log(`page-shots: measure ${width} ${JSON.stringify(await page.evaluate(measureBands))}`);
+    if (scroll) {
+      const found = await page.locator(scroll).first().count();
+      if (!found) throw new Error(`REFUSING: --scroll ${scroll} matches nothing on the page`);
+      await page
+        .locator(scroll)
+        .first()
+        .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await page.waitForTimeout(300);
+    }
     const file = resolve(out, `${route}-${width}.png`);
     await page.screenshot({ path: file });
     console.log(`page-shots: ${file} (${width}x${heightOf(width)})`);
-    // below 1100 px the bands stack and the page scrolls inside its main element: one more shot, as tall as all of it
-    if (width < 1100) {
+    // the page scrolls inside its main element: one more shot, as tall as all of it
+    if (!scroll) {
       const tall = await page.evaluate(() => {
         const main = document.querySelector('main');
         return main ? Math.ceil(innerHeight - main.clientHeight + main.scrollHeight) : 0;

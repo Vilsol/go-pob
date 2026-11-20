@@ -11,6 +11,6 @@
 
 <style>
   .headline-band {
-    overflow: auto;
+    overflow: hidden;
   }
 </style>

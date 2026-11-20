@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import type { result } from '$lib/types';
-import { clampWindow, createTimeScale, fightBounds, ladderSlots, presets, reveal, secondsPerPixel, timeToX, xToTime, zoomAbout } from './scale';
-import { damageText, hitsText, percentText, resolutionText, timeText } from './format';
+import { clampWindow, createTimeScale, fightBounds, ladderSlots, reveal, secondsPerPixel, timeToX, xToTime, zoomAbout } from './scale';
+import { damageText, hitsText, percentText, timeText } from './format';
 
 const FIXTURES = `${import.meta.dirname}/../../../../../ttk/result/testdata`;
 const fixture = async (name: string) => JSON.parse(await readFile(`${FIXTURES}/${name}.json`, 'utf8')) as result.ResultPlain;
@@ -45,23 +45,11 @@ describe('the time scale', () => {
   });
 });
 
-describe('the presets and the axis bounds, from the fixtures', () => {
-  it('offers each boss phase and the span around lethal on a boss fight', async () => {
+describe('the axis bounds, from the fixtures', () => {
+  it('cover a boss fight and its sampled kill times', async () => {
     const r = await fixture('boss');
     const b = fightBounds(r, r.Median!);
     expect(b.end).toBe(Math.max(...r.Sampled!.Bins!.map((x) => x.EndSeconds), r.Median!.EndSeconds));
-    const p = presets(r.Median!, b);
-    expect(p.map((x) => x.label)).toEqual(['All', 'Phase 1', 'Phase 2', 'Around TTL']);
-    const lethal = p.find((x) => x.id === 'lethal')!.window;
-    expect(lethal.start).toBeLessThan(r.Median!.LethalSeconds);
-    expect(lethal.end).toBeGreaterThan(r.Median!.DeadSeconds);
-  });
-
-  it('adds the first and last 10 s to a long fight', async () => {
-    const r = await fixture('four-minute');
-    const p = presets(r.Averaged!, fightBounds(r, r.Averaged!));
-    expect(p.find((x) => x.id === 'first')!.window).toEqual({ start: 0, end: 10 });
-    expect(p.find((x) => x.id === 'last')!.window.end).toBeCloseTo(r.Averaged!.EndSeconds);
   });
 
   it('reaches the high end of a ranged result', async () => {
@@ -93,12 +81,10 @@ describe('the formats of section 7.12', () => {
     expect(hitsText(1819)).toBe('1.8k');
   });
 
-  it('writes damage, percentages and the resolution', () => {
+  it('writes damage and percentages', () => {
     expect(damageText(16_900_000)).toBe('16.9M');
     expect(damageText(1_450_000)).toBe('1.45M');
     expect(percentText(0.81)).toBe('81%');
     expect(percentText(0.00002)).toBe('<0.1%');
-    expect(resolutionText(0.02)).toBe('1 px = 20 ms');
-    expect(resolutionText(1.5)).toBe('1 px = 1.50 s');
   });
 });

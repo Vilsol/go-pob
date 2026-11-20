@@ -154,3 +154,40 @@ export const stateAt = (w: result.WindowPlain, t: number): number | undefined =>
   const i = columnAt(w, t);
   return i >= 0 ? w.DominantState?.[i] : undefined;
 };
+
+// pace as runs of faster and slower than flat: each column's pace is the mean over a window around it, `smooth`
+// seconds wide, so a fight's hit-by-hit rhythm reads as its trend; a run narrower than `minPx` joins its wider neighbour
+export type PaceRun = { start: number; end: number; faster: boolean };
+export const paceRuns = (c: Columns, pace: readonly number[], view: TimeWindow, x: Fn, smooth: number, minPx = 6): PaceRun[] => {
+  const [from, to] = visibleColumns(c, view);
+  if (to <= from || !(c.ColumnSeconds > 0)) return [];
+  const sums = [0];
+  for (let i = 0; i < pace.length; i++) sums.push(sums[i] + (Number.isFinite(pace[i]) ? pace[i] : 0));
+  const half = Math.max(0, Math.floor(smooth / c.ColumnSeconds / 2));
+  let runs: PaceRun[] = [];
+  for (let i = from; i < to; i++) {
+    const a = Math.max(0, i - half);
+    const b = Math.min(pace.length, i + half + 1);
+    const faster = b > a && (sums[b] - sums[a]) / (b - a) >= 1;
+    const last = runs.at(-1);
+    if (last && last.faster === faster) last.end = columnStart(c, i + 1);
+    else runs.push({ start: columnStart(c, i), end: columnStart(c, i + 1), faster });
+  }
+  const px = (r: PaceRun) => x(r.end) - x(r.start);
+  for (;;) {
+    let k = -1;
+    for (let i = 0; i < runs.length; i++) if (runs.length > 1 && px(runs[i]) < minPx && (k < 0 || px(runs[i]) < px(runs[k]))) k = i;
+    if (k < 0) break;
+    const prev = runs[k - 1];
+    const next = runs[k + 1];
+    const into = !prev ? next : !next ? prev : px(prev) >= px(next) ? prev : next;
+    runs[k] = { ...runs[k], faster: into.faster };
+    runs = runs.reduce<PaceRun[]>((out, r) => {
+      const last = out.at(-1);
+      if (last && last.faster === r.faster) last.end = r.end;
+      else out.push({ ...r });
+      return out;
+    }, []);
+  }
+  return runs;
+};

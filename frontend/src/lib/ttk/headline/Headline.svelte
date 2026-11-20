@@ -193,10 +193,10 @@
 {/snippet}
 {#snippet hitsSlot()}
   <Stat
-    label="Hits"
+    label="Hits to kill"
     value={r ? (exact ? expectedHitsText(r.Hits.ExpectedHits) : hitsText(r.Hits.ExpectedHits)) : DASH}
-    info="Hits to kill, and the chance of a one-shot."
-    source="Hits of the averaged fight, the last one counted by the part of it that was needed."
+    info="The main skill's hits to kill, and the chance of a one-shot. Other skills' hits, minions' included, are not counted."
+    source="The main skill's hits in the averaged fight, the last one counted by the part of it that was needed."
     go={GO.distribution}
     onsource={go('distribution')}
     sub={hitsSub}
@@ -257,7 +257,7 @@
 {/snippet}
 
 {#snippet emptySlots(sub: string)}
-  {#each ['TTK', 'TTL', 'vs flat', 'Hits', 'Spread', 'Change'] as label, i (label)}
+  {#each ['TTK', 'TTL', 'vs flat', 'Hits to kill', 'Spread', 'Change'] as label, i (label)}
     <Stat {label} value={dash} sub={i === 0 ? sub : dash} data-slot="empty" />
   {/each}
 {/snippet}
@@ -306,11 +306,11 @@
       data-slot="map"
       data-map-total={r.Map?.TotalSeconds} />
     <Stat label="Lines" value={String(r.Map?.Lines?.length ?? 0)} sub="in the Map tab" data-slot="lines" />
-    {#each ['vs flat', 'Hits', 'Spread'] as label (label)}<Stat {label} value={dash} sub={dash} data-slot="empty" />{/each}
+    {#each ['vs flat', 'Hits to kill', 'Spread'] as label (label)}<Stat {label} value={dash} sub={dash} data-slot="empty" />{/each}
     {@render changeSlot()}
   {:else if form === 'hits'}
     <Stat
-      label="Hits"
+      label="Hits to kill"
       value={likeliest ? String(likeliest.Hits) : expectedHitsText(r.Hits.ExpectedHits)}
       info="Hits to kill, from the exact distribution."
       source="The likeliest number of hits; expected {expectedHitsText(r.Hits.ExpectedHits)}."
@@ -367,7 +367,7 @@
     color: var(--color-text-3);
   }
   .headline > :global(.stat) {
-    padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+    padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 4);
     border-left: 1px solid var(--color-line);
   }
   .headline > :global(.stat:first-child) {
@@ -414,6 +414,7 @@
     background: none;
     color: var(--color-text-soft);
     font: 500 var(--text-11) var(--font-mono);
+    line-height: inherit;
     cursor: pointer;
   }
   .bound[aria-pressed='true'] {

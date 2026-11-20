@@ -3,7 +3,7 @@
   import type { Value } from './at';
   import { timeText } from './format';
   import { timeToX, type TimeWindow } from './scale';
-  import { areaPath, columnStart, coverageRuns, hitsAreSparse, stepsPath, visibleColumns } from './series';
+  import { areaPath, columnStart, coverageRuns, hitsAreSparse, paceRuns, stepsPath, visibleColumns } from './series';
   import type { Row } from './tracks';
   import type { HoverSpan } from './types';
 
@@ -42,19 +42,20 @@
     return row.track?.Constant ? 'constant' : 'empty';
   });
 
-  const marks = $derived(
-    row.kind === 'marks' && win.HitMarks && win.HitMarks.length === win.HitCount ? win.HitMarks.filter((h) => h.Skill === row.skill) : undefined
-  );
-  const hitForm = $derived(row.kind !== 'marks' ? undefined : marks && (row.cooldown || hitsAreSparse(marks, x)) ? 'hits' : 'density');
-  const skillColumns = $derived(row.kind === 'marks' ? win.Skills?.find((c) => c.Skill === row.skill) : undefined);
+  // a summary row's skills are drawn together, as one density strip
+  const ofRow = (skill: number) => (row.skills ? row.skills.includes(skill) : skill === row.skill);
+  const marks = $derived(row.kind === 'marks' && win.HitMarks && win.HitMarks.length === win.HitCount ? win.HitMarks.filter((h) => ofRow(h.Skill)) : undefined);
+  const hitForm = $derived(row.kind !== 'marks' ? undefined : marks && !row.skills && (row.cooldown || hitsAreSparse(marks, x)) ? 'hits' : 'density');
+  const skillColumns = $derived(row.kind === 'marks' ? (win.Skills ?? []).filter((c) => ofRow(c.Skill)) : []);
   const density = $derived.by(() => {
-    if (hitForm !== 'density' || !skillColumns) return [];
+    if (hitForm !== 'density' || !skillColumns.length) return [];
     const [from, to] = visibleColumns(win, view);
     const out: { i: number; start: number; end: number; count: number; crits: number; misses: number }[] = [];
+    const sumAt = (k: 'Hits' | 'Crits' | 'Misses', i: number) => skillColumns.reduce((n, c) => n + (c[k]?.[i] ?? 0), 0);
     for (let i = from; i < to; i++) {
-      const hits = skillColumns.Hits?.[i] ?? 0;
-      const crits = skillColumns.Crits?.[i] ?? 0;
-      const misses = skillColumns.Misses?.[i] ?? 0;
+      const hits = sumAt('Hits', i);
+      const crits = sumAt('Crits', i);
+      const misses = sumAt('Misses', i);
       if (hits + crits + misses > 0) out.push({ i, start: columnStart(win, i), end: columnStart(win, i + 1), count: hits + crits + misses, crits, misses });
     }
     return out;
@@ -65,13 +66,10 @@
   const ys = (v: number) => height - (v / stepMax) * height;
   const listedSteps = $derived(s?.Steps && s.Steps.length === s.ElementCount ? s.Steps : undefined);
 
-  // pace about the flat rate: above the midline faster than flat, below it slower; hatched where no damage can land
+  // pace as runs of faster and slower than flat, each column read as the mean over a thirtieth of the view; hatched where
+  // no damage can land
   const pace = $derived(row.kind === 'pace' ? (win.PaceFraction ?? []) : []);
-  const mid = $derived(height / 2);
-  const yp = (f: number) => Math.min(height, Math.max(0, mid - (f - 1) * (height / 2)));
-  const ones = $derived(pace.map(() => 1));
-  const over = $derived(pace.map((f) => Math.max(f, 1)));
-  const under = $derived(pace.map((f) => Math.min(f, 1)));
+  const runs = $derived(row.kind === 'pace' ? paceRuns(win, pace, view, x, (view.end - view.start) / 30) : []);
   const blocked = $derived(
     row.kind === 'pace' || row.kind === 'enemy' ? (fight.Annotations ?? []).filter((a) => a.Kind === 'immune' || a.Kind === 'guarded') : []
   );
@@ -112,13 +110,22 @@
       {/each}
 
       {#if row.kind === 'pace'}
-        <g data-pace data-columns={pace.length}>
+        <g data-pace data-columns={pace.length} data-runs={runs.length}>
+          {#each runs as run, i (i)}
+            <rect
+              class={run.faster ? 'pace-over' : 'pace-under'}
+              x={x(run.start)}
+              y="0"
+              width={w(run.start, run.end)}
+              {height}
+              data-pace-run={run.faster ? 'faster' : 'slower'}
+              data-start={run.start}
+              data-end={run.end} />
+          {/each}
           {#each blocked as a, i (i)}
+            <rect class="blocked" x={x(a.StartSeconds)} y="0" width={w(a.StartSeconds, a.EndSeconds)} {height} />
             <rect x={x(a.StartSeconds)} y="0" width={w(a.StartSeconds, a.EndSeconds)} {height} fill="url(#{uid}-hatch)" data-pace-blocked={a.Kind} />
           {/each}
-          <path class="pace-over" d={areaPath(win, ones, over, x, yp, view)} />
-          <path class="pace-under" d={areaPath(win, under, ones, x, yp, view)} />
-          <line class="midline" x1="0" x2={width} y1={mid} y2={mid} />
           <rect
             class="pace-end"
             x={x(win.StartSeconds)}
@@ -301,14 +308,13 @@
     opacity: 0.25;
   }
   .pace-over {
-    fill: color-mix(in srgb, var(--color-better) 70%, transparent);
+    fill: color-mix(in srgb, var(--color-better) 60%, transparent);
   }
   .pace-under {
     fill: color-mix(in srgb, var(--color-worse) 55%, transparent);
   }
-  .midline {
-    stroke: var(--color-line-strong);
-    stroke-dasharray: 2 2;
+  .blocked {
+    fill: var(--color-well);
   }
   .pace-end {
     fill: none;
