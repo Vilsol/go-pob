@@ -5,18 +5,17 @@
   import { logError } from '$lib/utils';
   import type { api, enemy, result } from '$lib/types';
   import Board, { type BoardLink } from './board/Board.svelte';
-  import Headline from './headline/Headline.svelte';
+  import Headline, { type HeadlineLink } from './headline/Headline.svelte';
+  import EncounterStrip from './strip/EncounterStrip.svelte';
+  import { DrawerControl, provideDrawer } from './setup/drawer.svelte';
   import Setup from './setup/Setup.svelte';
   import WhereTimeWent from './account/WhereTimeWent.svelte';
   import FightPanel from './fight/FightPanel.svelte';
   import Inspector from './inspector/Inspector.svelte';
   import TtkTabs from './tabs/TtkTabs.svelte';
-  import type { TabId } from './tabs/props';
+  import { TAB_IDS, type TabId } from './tabs/props';
   import { readStored, TAB_KEY } from './account/stored';
-  import Button from '$lib/design/Button.svelte';
-  import SetManager from '$lib/design/SetManager.svelte';
-  import type { SetListOp } from '$lib/design/set_list';
-  import { QUICK_PICKS, quickPicks } from './run/encounters';
+  import { quickPicks } from './run/encounters';
   import type { Explain } from './account/account';
   import { createTimeScale, type TimeWindow } from './timeline/scale';
   import type { FightPick, Highlight, HoverSpan, Viewport, WindowRequest } from './timeline/types';
@@ -88,7 +87,7 @@
   let holds = $state<result.HoldPlain[]>([]);
   let holding = $state<string[]>([]);
   const storedTab = readStored(TAB_KEY) as TabId | undefined;
-  let tab = $state<TabId>(storedTab && ['ledger', 'distribution', 'assumed', 'ranking'].includes(storedTab) ? storedTab : 'ledger');
+  let tab = $state<TabId>(storedTab && TAB_IDS.includes(storedTab) ? storedTab : 'ledger');
   let explain = $state<Explain>('dead');
   let stateShown = $state<number>();
   let lastWindow: WindowRequest | undefined;
@@ -219,9 +218,11 @@
   let readoutAt = $state<HTMLElement>();
   let causeAt = $state<HTMLElement>();
   let shown = $state<string>();
+  // the bars are the fight panel's "where the time went" rows; a map index has them in a panel of their own
   const show = (panel: string) => {
     shown = panel;
-    panels[panel]?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    const el = panel === 'account' ? (panels.account ?? panels.timeline?.querySelector<HTMLElement>('[data-account]')) : panels[panel];
+    el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   };
 
   // clicking a bar zooms the timeline to its spans
@@ -274,28 +275,20 @@
     }
   };
 
-  // the saved encounters are managed (rename, reorder, duplicate, delete) with the set manager every set list uses
-  let managing = $state(false);
-  const saved = $derived(rows.filter((x) => x.saved));
-  const custom = QUICK_PICKS[QUICK_PICKS.length - 1].encounter;
-  const onmanage = (op: SetListOp) => {
-    const at = (i: number) => saved[i]?.encounter;
-    switch (op.op) {
-      case 'new':
-        write(editor.create({ ...custom, Name: op.title || custom.Name }));
-        break;
-      case 'copy':
-        if (at(op.index)) write(editor.create({ ...at(op.index), Name: op.title }));
-        break;
-      case 'rename':
-        if (at(op.index)) write(editor.update(op.index, { ...at(op.index), Name: op.title }));
-        break;
-      case 'delete':
-        write(editor.remove(op.index));
-        break;
-      case 'move':
-        write(editor.move(op.from, op.to));
-    }
+  // the setup drawer, opened from an encounter card's pencil
+  const drawer = new DrawerControl();
+  provideDrawer(drawer);
+  const onpencil = (k: string) => {
+    store.select(k);
+    drawer.open = true;
+  };
+
+  // a headline figure's click: the tab or panel that explains it, or the Calcs page
+  const ongo = (to: HeadlineLink) => {
+    if (to === 'calcs') return void goto(`${base}/calcs`);
+    if (to === 'bars') return show('account');
+    tab = to;
+    show('tabs');
   };
 
   const onedit = (index: number | undefined, e: enemy.Encounter) => write(index === undefined ? editor.create(e) : editor.update(index, e));
@@ -303,53 +296,54 @@
   const visited = $derived(stateShown === undefined ? undefined : r?.States?.[stateShown]);
 </script>
 
+{#snippet compare()}
+  <Board
+    {rows}
+    selected={board?.key}
+    configSetTitle={$view.configSetTitle}
+    autoRun={$view.autoRun}
+    baseline={$view.baseline}
+    status={$view.status}
+    preview={$view.preview}
+    onselect={(k: string) => store.select(k)}
+    {onlink}
+    onmove={(from: number, to: number) => write(editor.move(from, to))}
+    onadd={(e: enemy.Encounter) => write(editor.create(e))}
+    onrun={(k: string) => store.run(k)} />
+{/snippet}
+
 <Frame data-ttk-page data-config-set={$view.configSet} data-shown={shown}>
   <StripBand>
-    {#if $view.error}<p class="note" role="alert" data-ttk-error>{$view.error}</p>{/if}
-    <div class="strip-content">
-      <Board
-        {rows}
-        selected={board?.key}
-        configSetTitle={$view.configSetTitle}
-        autoRun={$view.autoRun}
-        baseline={$view.baseline}
-        status={$view.status}
-        choices={$view.choices}
-        onselect={(k: string) => store.select(k)}
-        {onlink}
-        onmove={(from: number, to: number) => write(editor.move(from, to))}
-        onadd={(e: enemy.Encounter) => write(editor.create(e))}
-        onaddmap={() => write(editor.addStandardMap())}
-        quickPicks={quickPicks(stock.EnemyWaits)}
-        preview={$view.preview}
-        onrun={(k: string) => store.run(k)}
-        onrunall={() => store.runAll()}
-        onautorun={(on: boolean) => store.setAutoRun(on)}
-        onpickbaseline={(b: string | undefined) => store.pick(b)}
-        onpin={() => store.pin()}
-        onunpin={() => store.unpin()} />
-      {#if saved.length}
-        <div class="flex items-center gap-2 text-13">
-          <Button size="2xs" variant="ghost" onclick={() => (managing = true)} data-manage-encounters>Manage encounters</Button>
-        </div>
-        <SetManager
-          bind:open={managing}
-          title="Manage Encounters"
-          noun="encounter"
-          sets={saved.map((x) => x.encounter.Name)}
-          current={Math.max(
-            0,
-            saved.findIndex((x) => x.key === board?.key)
-          )}
-          movable
-          onactivate={(i: number) => saved[i] && store.select(saved[i].key)}
-          onop={onmanage} />
-      {/if}
-    </div>
+    <EncounterStrip
+      {rows}
+      selected={board?.key}
+      configSet={$view.configSet}
+      configSetTitle={$view.configSetTitle}
+      sets={$view.sets}
+      autoRun={$view.autoRun}
+      baseline={$view.baseline}
+      choices={$view.choices}
+      quickPicks={quickPicks(stock.EnemyWaits)}
+      error={$view.error}
+      onselect={(k: string) => store.select(k)}
+      onedit={onpencil}
+      onrun={(k: string) => store.run(k)}
+      onrunall={() => store.runAll()}
+      onautorun={(on: boolean) => store.setAutoRun(on)}
+      onpickbaseline={(b: string | undefined) => store.pick(b)}
+      onpin={() => store.pin()}
+      onunpin={() => store.unpin()}
+      onadd={(e: enemy.Encounter) => write(editor.create(e))}
+      onaddmap={() => write(editor.addStandardMap())}
+      onrename={(i: number, e: enemy.Encounter) => write(editor.update(i, e))}
+      ondelete={(i: number) => write(editor.remove(i))}
+      onmove={(from: number, to: number) => write(editor.move(from, to))}
+      oncopyto={(set: number, names: string[]) => write(editor.copyTo(set, names))}
+      oncopyfrom={(set: number, names: string[]) => write(editor.copyFrom(set, names))} />
   </StripBand>
 
   <HeadlineBand flash={board?.key}>
-    <Headline row={board} baselineLabel={$view.baseline?.label} {bound} onbound={(b: 'low' | 'high') => void (bound = b)} />
+    <Headline row={board} baselineLabel={$view.baseline?.label} {bound} onbound={(b: 'low' | 'high') => void (bound = b)} {ongo} />
   </HeadlineBand>
 
   <FightBand flash={selected?.key}>
@@ -419,38 +413,30 @@
   </FightBand>
 
   <DetailBand>
-    {#if r && (fight || r.Map)}
-      <div bind:this={panels.tabs} data-panel="tabs">
-        <TtkTabs
-          result={r}
-          {fight}
-          {brushed}
-          ranking={ranking?.ranking}
-          rankingRunning={ranking?.running}
-          rankingQueued={ranking?.queued}
-          previewing={$view.preview?.whatIf}
-          bind:tab
-          onseed={(seed: number) => onfight({ pick: 'bin', seed })}
-          onranged={(input: result.RangedInputPlain) => void (rangedInput = input.ID)}
-          onconfig={() => void goto(`${base}/configuration`)}
-          onrank={() => selected && store.rank(selected.key)}
-          onstoprank={() => store.stopRank()}
-          onpreview={(whatIf: string) => store.preview(whatIf)}
-          onsimulate={ranking?.live ? (ids: string[] | 'all') => store.simulateRows(ids) : undefined} />
-        {#if ranking?.error}<p class="note text-13" data-ranking-error>{ranking.error}</p>{/if}
-        {#if $view.preview?.error}<p class="note text-13" data-preview-error>{$view.preview.error}</p>{/if}
-      </div>
-    {/if}
+    <div bind:this={panels.tabs} data-panel="tabs">
+      <TtkTabs
+        result={r && (fight || r.Map) ? r : undefined}
+        {fight}
+        {brushed}
+        ranking={ranking?.ranking}
+        rankingRunning={ranking?.running}
+        rankingQueued={ranking?.queued}
+        previewing={$view.preview?.whatIf}
+        bind:tab
+        {compare}
+        compareCount={rows.length}
+        map={board?.result?.Map}
+        {mapLine}
+        {onselectline}
+        onseed={(seed: number) => onfight({ pick: 'bin', seed })}
+        onranged={(input: result.RangedInputPlain) => void (rangedInput = input.ID)}
+        onconfig={() => void goto(`${base}/configuration`)}
+        onrank={() => selected && store.rank(selected.key)}
+        onstoprank={() => store.stopRank()}
+        onpreview={(whatIf: string) => store.preview(whatIf)}
+        onsimulate={ranking?.live ? (ids: string[] | 'all') => store.simulateRows(ids) : undefined} />
+      {#if ranking?.error}<p class="note text-13" data-ranking-error>{ranking.error}</p>{/if}
+      {#if $view.preview?.error}<p class="note text-13" data-preview-error>{$view.preview.error}</p>{/if}
+    </div>
   </DetailBand>
 </Frame>
-
-<style>
-  .strip-content {
-    display: flex;
-    flex: 1 0 auto;
-    flex-direction: column;
-    gap: calc(var(--spacing) * 2);
-    min-width: 0;
-    max-width: 100%;
-  }
-</style>

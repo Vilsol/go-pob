@@ -8,18 +8,13 @@
   import type { enemy } from '$lib/types';
   import type { Baseline, BoardRow, PreviewView, TtkView } from '../run/store';
   import { PHASE_LABELS } from '../run/store';
-  import { QUICK_PICKS, type QuickPick } from '../run/encounters';
   import Button from '$lib/design/Button.svelte';
-  import Checkbox from '$lib/design/Checkbox.svelte';
-  import Select from '$lib/design/Select.svelte';
   import SortHeader from '$lib/design/SortHeader.svelte';
   import Popover from '$lib/design/Popover.svelte';
   import { Reorder, reorderState } from '$lib/design/reorder';
   import Spread from './Spread.svelte';
-  import InfoDot from '../ui/InfoDot.svelte';
   import ChangeCell from './ChangeCell.svelte';
   import { deltaText, hitsText, percentText, rateText, ratioText, timeText, TTK_TITLE, TTL_TITLE } from './format';
-  import { BOARD_FOLDED_KEY, browserStorage, readFlag, writeFlag, type ViewStorage } from './view_state';
 
   type Props = {
     rows: BoardRow[];
@@ -29,52 +24,18 @@
     // undefined: "no earlier run to compare"
     baseline?: Baseline;
     status?: TtkView['status'];
-    // the build states with a settled result, for "Change against"
-    choices?: TtkView['choices'];
-    quickPicks?: QuickPick[];
     // "Preview on board": one ranked what-if's change on every encounter, a second change column
     preview?: PreviewView;
-    storage?: () => ViewStorage | undefined;
     onselect: (key: string) => void;
     // a cell's link; the shell selects the row and opens the target
     onlink: (key: string, target: BoardLink) => void;
     // a drag or keyboard reorder of the saved list, which is also the run priority
     onmove: (from: number, to: number) => void;
-    // a quick pick, or the unsaved row saved as it stands
+    // the unsaved row saved as it stands
     onadd: (encounter: enemy.Encounter) => void;
-    // the standard map quick pick
-    onaddmap?: () => void;
     onrun: (key: string) => void;
-    onrunall: () => void;
-    onautorun: (on: boolean) => void;
-    // a baseline build state from choices; undefined goes back to the default
-    onpickbaseline: (build: string | undefined) => void;
-    onpin: () => void;
-    onunpin: () => void;
   };
-  let {
-    rows,
-    selected,
-    configSetTitle,
-    autoRun,
-    baseline,
-    status,
-    choices = [],
-    quickPicks = QUICK_PICKS,
-    preview,
-    storage = browserStorage,
-    onselect,
-    onlink,
-    onmove,
-    onadd,
-    onaddmap,
-    onrun,
-    onrunall,
-    onautorun,
-    onpickbaseline,
-    onpin,
-    onunpin
-  }: Props = $props();
+  let { rows, selected, configSetTitle, autoRun, baseline, status, preview, onselect, onlink, onmove, onadd, onrun }: Props = $props();
 
   type ColId = 'name' | 'ttk' | 'ttl' | 'kps' | 'range' | 'hits' | 'oneShot' | 'spread' | 'vsFlat' | 'change' | 'preview';
   type Col = { id: ColId; label: string; title?: string; width: string; narrow: boolean; phone: boolean };
@@ -145,7 +106,6 @@
   const vsFlat = (r: BoardRow) => (killed(r) && r.current && r.current.FlatSeconds > 0 ? r.current.DeadSeconds / r.current.FlatSeconds : undefined);
   const isMap = (r: BoardRow) => r.summary.Kind === 'map';
   const previewOf = (r: BoardRow) => (r.saved ? preview?.preview?.Rows?.find((p) => p.Encounter === r.encounter.Name) : undefined);
-  const addPick = (pick: QuickPick) => (pick.waits ? undefined : pick.map ? onaddmap?.() : onadd(pick.encounter));
 
   // column sorts; undefined values sort last whichever the direction
   const SORTS: Partial<Record<ColId, (r: BoardRow) => number | string | undefined>> = {
@@ -181,14 +141,6 @@
   });
   const reorderable = $derived(!sort && !empty && rows.length > 1 && rows.every((r) => r.saved));
 
-  // fold: a strip of chips; it starts folded when the build has one encounter, and the viewer's choice is kept
-  let foldChoice = $state(readFlag(storage, BOARD_FOLDED_KEY));
-  const folded = $derived(foldChoice ?? saved.length === 1);
-  const setFolded = (on: boolean) => {
-    foldChoice = on;
-    writeFlag(storage, BOARD_FOLDED_KEY, on);
-  };
-
   let box = $state<HTMLElement>();
   const dragState = $state(reorderState());
   const drag = new Reorder(dragState, {
@@ -196,12 +148,6 @@
     name: (i) => rows[i]?.encounter.Name ?? '',
     onmove: (from, to) => onmove(rows[from].index, rows[to].index),
     onactivate: (i) => onselect(rows[i].key)
-  });
-
-  const counts = $derived.by(() => {
-    const c = new Map<string, number>();
-    for (const r of rows) c.set(r.state, (c.get(r.state) ?? 0) + 1);
-    return [...c].map(([state, n]) => `${n} ${state === 'not-killed' ? 'not killed' : state === 'idle' ? 'not run' : state}`).join(' · ');
   });
 
   let popover = $state<{ key: string; anchor: HTMLElement }>();
@@ -296,332 +242,237 @@
     >{text}</button>
 {/snippet}
 
-<section class="flex min-w-0 flex-col gap-2" aria-label="Encounters" data-board data-folded={folded}>
-  <header class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-13">
-    <h2 class="text-14 font-semibold">Encounters <span class="font-normal text-text-2">· config set {configSetTitle}</span></h2>
-    <Button size="2xs" variant="ghost" aria-expanded={!folded} onclick={() => setFolded(!folded)} data-fold>{folded ? 'Show board' : 'Fold'}</Button>
-    {#if !folded}
-      <Checkbox checked={autoRun} onchange={(e: Event) => onautorun((e.currentTarget as HTMLInputElement).checked)} data-auto-run
-        >Auto-run while this page is open</Checkbox>
-      {#if !autoRun}<Button size="2xs" onclick={onrunall} data-run-all>Run all</Button>{/if}
-      <span class="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-1.5">
-        <span class="text-text-2">Change against</span>
-        <Select
-          size="xs"
-          class="max-w-full min-w-0"
-          aria-label="Change against"
-          value={baseline?.pinned ? baseline.build : ''}
-          disabled={!baseline && choices.length === 0}
-          onchange={(e: Event) => {
-            const v = (e.currentTarget as HTMLSelectElement).value;
-            onpickbaseline(v || undefined);
-          }}
-          data-baseline-pick>
-          <option value="">{baseline ? baseline.label : 'no earlier run'}</option>
-          {#each choices.filter((c) => c.build !== baseline?.build) as c (c.build)}<option value={c.build}>{c.label}</option>{/each}
-        </Select>
-        {#if baseline}
-          {#if baseline.pinned}<Button size="2xs" onclick={onunpin} data-unpin>Unpin</Button>{:else}<Button size="2xs" onclick={onpin} data-pin>Pin</Button
-            >{/if}
-        {/if}
-      </span>
-    {/if}
-  </header>
-
+<section class="flex min-w-0 flex-col gap-2" aria-label="Every encounter" data-board>
   {#if baseline && status}
-    <p class="text-13" data-status data-faster={status.faster} data-inside={status.inside} data-slower={status.slower}>{status.sentence}</p>
-  {:else if !empty}
-    <p class="text-13 text-text-2" data-status="none">No earlier run to compare.</p>
+    <p class="m-0 text-13" title={status.sentence} data-status data-faster={status.faster} data-inside={status.inside} data-slower={status.slower}>
+      <b class={status.faster ? 'text-better' : 'text-text-2'}>{status.faster} faster</b> · {status.inside} inside its range ·
+      <b class={status.slower ? 'text-worse' : 'text-text-2'}>{status.slower} slower</b>
+      <span class="text-text-3">since {baseline.label}</span>
+    </p>
   {/if}
 
-  {#if folded}
-    <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Encounters, folded" data-strip>
-      {#each rows as r (r.key)}
-        {@const s = r.current}
-        <li>
-          <button
-            type="button"
-            class={[
-              'flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-12',
-              r.key === selected && 'border-accent',
-              r.dimmed && 'text-text-2'
-            ]}
-            aria-pressed={r.key === selected}
-            data-chip={r.key}
-            data-state={r.state}
-            data-ttk={s && s.Outcome === 'killed' ? s.DeadSeconds : undefined}
-            onclick={() => onselect(r.key)}>
-            <span class="font-semibold">{r.encounter.Name || 'Config enemy'}</span>
-            {#if s && s.Outcome === 'killed'}<span class="font-mono">{timeText(s.DeadSeconds)}</span>{:else if r.state === 'not-killed'}<span
-                >{stateText(r)}</span
-              >{/if}
-            <ChangeCell change={r.change} current={r.current} baseline={r.baseline} />
-            {#if r.state === 'stale'}<span class="text-text-3" data-stale-mark title="Numbers from an earlier build state; a run is due">stale</span>{/if}
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {:else}
-    <div class="board-scroll min-h-0 overflow-auto" data-board-scroll>
+  <div class="board-scroll min-h-0 overflow-auto" data-board-scroll>
+    <div
+      role="table"
+      aria-label="Encounters of config set {configSetTitle}"
+      aria-describedby={reorderable ? drag.hint : undefined}
+      aria-rowcount={rows.length + 1}
+      class="board-grid phone-grid grid min-w-0 gap-x-3 text-13"
+      data-phone="cards"
+      style:--board-cols={template}
+      style:--board-cols-narrow={narrowTemplate}
+      bind:this={box}>
       <div
-        role="table"
-        aria-label="Encounters of config set {configSetTitle}"
-        aria-describedby={reorderable ? drag.hint : undefined}
-        aria-rowcount={rows.length + 1}
-        class="board-grid phone-grid grid min-w-0 gap-x-3 text-13"
-        data-phone="cards"
-        style:--board-cols={template}
-        style:--board-cols-narrow={narrowTemplate}
-        bind:this={box}>
-        <div
-          role="row"
-          class="sticky top-0 z-raised col-span-full grid grid-cols-subgrid border-b border-line bg-surface-1 py-1 text-11 text-text-3"
-          data-phone-head>
-          {#each cols as c (c.id)}
-            <SortHeader
-              label={c.label}
-              title={c.title}
-              active={sort?.col === c.id}
-              dir={sort?.dir}
-              align={c.id === 'name' ? 'start' : 'end'}
-              class={[!c.narrow && 'max-narrow:hidden']}
-              buttonClass="hover:text-text"
-              data-head={c.id}
-              onsort={() => toggleSort(c.id)} />
-          {/each}
-        </div>
-        {#each shown as r, i (r.key)}
-          {@const s = r.current}
-          {@const ok = s?.Outcome === 'killed'}
-          <div
-            {...rowProps(r, i)}
-            role="row"
-            aria-current={r.key === selected ? 'true' : undefined}
-            aria-label={r.encounter.Name || 'Config enemy'}
-            class={[
-              'col-span-full grid grid-cols-subgrid items-start border-b border-surface-2 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
-              r.key === selected && 'board-selected',
-              !r.saved && 'border-dashed'
-            ]}
-            data-row={r.key}
-            data-index={r.index}
-            data-saved={r.saved}
-            data-state={r.state}
-            data-kind={r.summary.Kind}
-            data-selected={r.key === selected}
-            data-dimmed={r.dimmed}
-            data-outcome={s?.Outcome}>
-            <div role="cell" class="flex min-w-0 flex-col gap-0.5" data-col="name">
-              <span class="flex min-w-0 items-center gap-1.5">
-                {#if reorderable}<button type="button" class="drag-handle shrink-0" tabindex="-1" aria-hidden="true" data-reorder-press>⋮⋮</button>{/if}
-                <button type="button" class="cell-link truncate text-13" tabindex="-1" data-select onclick={() => onselect(r.key)}
-                  >{r.encounter.Name || 'Config enemy'}</button>
-                {#if r.state !== 'fresh'}
-                  <span
-                    class={['flex shrink-0 items-center gap-1 text-11', r.state === 'failed' ? 'text-error' : 'text-text-2']}
-                    data-row-state={r.state}
-                    data-phase={r.phase}>
-                    {#if r.state === 'running'}
-                      {@const p = r.progress}
-                      {@const total = p && p.Phase === 'sampled' && p.SamplesTotal > 0 ? p.SamplesTotal : undefined}
-                      <span
-                        role="progressbar"
-                        aria-label="Running {r.encounter.Name}"
-                        aria-valuemin={0}
-                        aria-valuemax={total}
-                        aria-valuenow={total ? p?.SamplesDone : undefined}
-                        aria-valuetext={total ? `${p?.SamplesDone} of ${total} fights` : `${p?.StatesVisited ?? 0} states`}
-                        class="relative inline-block h-1.5 w-14 overflow-hidden rounded-full bg-surface-3"
-                        data-progress-done={total ? p?.SamplesDone : undefined}
-                        data-progress-total={total}
-                        data-states={p?.StatesVisited}
-                        ><span
-                          class={['absolute inset-y-0 left-0 rounded-full bg-accent', !total && 'w-1/3 animate-pulse']}
-                          style:width={total ? `${((p?.SamplesDone ?? 0) / total) * 100}%` : undefined}></span
-                        ></span>
-                    {/if}
-                    <span>{stateText(r)}</span>
-                    {#if !autoRun && (r.state === 'stale' || r.state === 'idle' || r.state === 'failed')}<Button
-                        size="2xs"
-                        onclick={() => onrun(r.key)}
-                        data-run>Run</Button
-                      >{/if}
-                  </span>
-                {/if}
-                {#if !r.saved}<Button size="2xs" variant="dashed" onclick={() => onadd(r.encounter)} data-save-row>Save</Button>{/if}
-              </span>
-              <span class="note-sm truncate" data-note>{noteOf(r)}</span>
-            </div>
-
-            <div
-              role="cell"
-              class={['flex flex-col items-end font-mono', r.dimmed && 'text-text-3']}
-              data-col="ttk"
-              data-label="TTK"
-              data-ttk={ok ? s?.DeadSeconds : undefined}>
-              {#if ok && s}
-                {@render cellLink(r, 'ttk', timeText(s.DeadSeconds))}
-                {#if s.RangedInputs > 0}<span class="folded-range text-11 text-text-2" data-folded-range
-                    >{timeText(s.RangeLowSeconds)} – {timeText(s.RangeHighSeconds)}</span
-                  >{/if}
-              {:else if r.state === 'not-killed'}
-                {@render cellLink(r, 'ttk', `> ${timeText(r.result?.Status.CapSeconds ?? 0)}`, { title: stateText(r) })}
-              {:else}<span class="text-text-3">-</span>{/if}
-            </div>
-
-            <div
-              role="cell"
-              class={['text-right font-mono', r.dimmed && 'text-text-3']}
-              data-col="ttl"
-              data-label="TTL"
-              data-ttl={ok ? s?.LethalSeconds : undefined}
-              data-quiet={ok && s && s.LethalSeconds === s.DeadSeconds ? 'equal' : undefined}>
-              {#if ok && s}
-                {@render cellLink(r, 'ttl', s.LethalSeconds === s.DeadSeconds ? '=' : timeText(s.LethalSeconds), {
-                  title: s.LethalSeconds === s.DeadSeconds ? 'Lethal at the moment of death' : undefined
-                })}
-              {:else}<span class="text-text-3">-</span>{/if}
-            </div>
-
-            {#if anyPack}
-              <div role="cell" class="text-right font-mono" data-col="kps" data-phone-hide data-kps={s?.KillsPerSecond || undefined}>
-                {#if ok && s && s.KillsPerSecond > 0}{@render cellLink(r, 'kps', rateText(s.KillsPerSecond))}{:else}<span class="text-text-3">-</span>{/if}
-              </div>
-            {/if}
-
-            <div
-              role="cell"
-              class={['flex flex-col items-end font-mono max-narrow:hidden', r.dimmed && 'text-text-3']}
-              data-col="range"
-              data-phone-hide
-              data-inputs={s?.RangedInputs}
-              data-range-low={ok && s?.RangedInputs ? s.RangeLowSeconds : undefined}
-              data-range-high={ok && s?.RangedInputs ? s.RangeHighSeconds : undefined}>
-              {#if ok && s && s.RangedInputs > 0}
-                {@render cellLink(r, 'range', `${timeText(s.RangeLowSeconds)} – ${timeText(s.RangeHighSeconds)}`)}
-                <span class="note-sm">{s.RangedInputs} {s.RangedInputs === 1 ? 'input' : 'inputs'}</span>
-              {:else}<span class="text-text-3">-</span>{/if}
-            </div>
-
-            <div
-              role="cell"
-              class={['text-right font-mono max-narrow:hidden', r.dimmed && 'text-text-3']}
-              data-col="hits"
-              data-phone-hide
-              data-hits={ok && !isMap(r) ? s?.ExpectedHits : undefined}>
-              {#if ok && s && !isMap(r)}{@render cellLink(r, 'hits', hitsText(s.ExpectedHits), {
-                  title: `${s.ExpectedHits.toFixed(2)} expected hits`
-                })}{:else}<span class="text-text-3">-</span>{/if}
-            </div>
-
-            <div
-              role="cell"
-              class={['text-right font-mono max-narrow:hidden', r.dimmed && 'text-text-3']}
-              data-col="oneShot"
-              data-phone-hide
-              data-one-shot={ok && s?.Exact ? s.OneShotFraction : undefined}>
-              {#if ok && s?.Exact}{@render cellLink(r, 'oneShot', percentText(s.OneShotFraction))}{:else}<span
-                  class="text-text-3"
-                  title={ok ? 'The exact hit distribution was not computed for this kill' : undefined}>-</span
-                >{/if}
-            </div>
-
-            <div role="cell" class="flex justify-end max-narrow:hidden" data-col="spread" data-phone-hide>
-              {#if ok && s && !isMap(r)}
-                <button
-                  type="button"
-                  class="cell-link"
-                  tabindex="-1"
-                  data-link="distribution"
-                  aria-label="Spread of {r.encounter.Name}"
-                  onclick={() => onlink(r.key, 'distribution')}><Spread summary={s} /></button>
-              {:else}<span class="text-text-3">-</span>{/if}
-            </div>
-
-            <div
-              role="cell"
-              class={['text-right font-mono max-narrow:hidden', r.dimmed && 'text-text-3']}
-              data-col="vsFlat"
-              data-phone-hide
-              data-vs-flat={vsFlat(r)}>
-              {#if vsFlat(r) !== undefined}{@render cellLink(r, 'vsFlat', ratioText(vsFlat(r)!), {
-                  title: `Pool over the sidebar DPS says ${timeText(s!.FlatSeconds)}`
-                })}{:else}<span class="text-text-3">-</span>{/if}
-            </div>
-
-            <div role="cell" class="flex justify-end text-right" data-col="change">
-              {#if r.change && !r.dimmed}
-                <button
-                  type="button"
-                  class="cell-link"
-                  tabindex="-1"
-                  data-link="change"
-                  aria-haspopup="dialog"
-                  aria-expanded={popover?.key === r.key}
-                  aria-label="Change of {r.encounter.Name}"
-                  onclick={(e: MouseEvent) => (popover = popover?.key === r.key ? undefined : { key: r.key, anchor: e.currentTarget as HTMLElement })}
-                  ><ChangeCell change={r.change} current={r.current} baseline={r.baseline} /></button>
-              {:else}
-                <ChangeCell />
-              {/if}
-            </div>
-
-            {#if preview}
-              {@const p = previewOf(r)}
-              <div
-                role="cell"
-                class={['text-right font-mono', p && p.ChangeSeconds < 0 && 'text-better', p && p.ChangeSeconds > 0 && 'text-worse']}
-                data-col="preview"
-                data-phone-hide
-                data-preview-change={p?.ChangeSeconds}
-                data-preview-estimate={preview.estimate ? 'true' : 'false'}
-                title={p ? `${timeText(p.BaseDeadSeconds)} now, ${timeText(p.DeadSeconds)} if ${preview.label}` : undefined}>
-                {#if p}{deltaText(p.ChangeSeconds)}{:else if preview.running}<span class="text-text-3">…</span>{:else}<span class="text-text-3">-</span>{/if}
-              </div>
-            {/if}
-          </div>
+        role="row"
+        class="sticky top-0 z-raised col-span-full grid grid-cols-subgrid border-b border-line bg-surface-1 py-1 text-11 text-text-3"
+        data-phone-head>
+        {#each cols as c (c.id)}
+          <SortHeader
+            label={c.label}
+            title={c.title}
+            active={sort?.col === c.id}
+            dir={sort?.dir}
+            align={c.id === 'name' ? 'start' : 'end'}
+            class={[!c.narrow && 'max-narrow:hidden']}
+            buttonClass="hover:text-text"
+            data-head={c.id}
+            onsort={() => toggleSort(c.id)} />
         {/each}
       </div>
-    </div>
-    {#if reorderable}
-      <div aria-live="assertive" class="sr-only">{dragState.message}</div>
-      <span id={drag.hint} class="sr-only">{drag.hintText}; Enter selects; arrows move between rows and cells</span>
-    {/if}
-    {#if counts}<p class="note-sm" data-counts>{counts}</p>{/if}
-  {/if}
+      {#each shown as r, i (r.key)}
+        {@const s = r.current}
+        {@const ok = s?.Outcome === 'killed'}
+        <div
+          {...rowProps(r, i)}
+          role="row"
+          aria-current={r.key === selected ? 'true' : undefined}
+          aria-label={r.encounter.Name || 'Config enemy'}
+          class={[
+            'col-span-full grid grid-cols-subgrid items-start border-b border-surface-2 py-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+            r.key === selected && 'board-selected',
+            !r.saved && 'border-dashed'
+          ]}
+          data-row={r.key}
+          data-index={r.index}
+          data-saved={r.saved}
+          data-state={r.state}
+          data-kind={r.summary.Kind}
+          data-selected={r.key === selected}
+          data-dimmed={r.dimmed}
+          data-outcome={s?.Outcome}>
+          <div role="cell" class="flex min-w-0 flex-col gap-0.5" data-col="name">
+            <span class="flex min-w-0 items-center gap-1.5">
+              {#if reorderable}<button type="button" class="drag-handle shrink-0" tabindex="-1" aria-hidden="true" data-reorder-press>⋮⋮</button>{/if}
+              <button type="button" class="cell-link truncate text-13" tabindex="-1" data-select onclick={() => onselect(r.key)}
+                >{r.encounter.Name || 'Config enemy'}</button>
+              {#if r.state !== 'fresh'}
+                <span
+                  class={['flex shrink-0 items-center gap-1 text-11', r.state === 'failed' ? 'text-error' : 'text-text-2']}
+                  data-row-state={r.state}
+                  data-phase={r.phase}>
+                  {#if r.state === 'running'}
+                    {@const p = r.progress}
+                    {@const total = p && p.Phase === 'sampled' && p.SamplesTotal > 0 ? p.SamplesTotal : undefined}
+                    <span
+                      role="progressbar"
+                      aria-label="Running {r.encounter.Name}"
+                      aria-valuemin={0}
+                      aria-valuemax={total}
+                      aria-valuenow={total ? p?.SamplesDone : undefined}
+                      aria-valuetext={total ? `${p?.SamplesDone} of ${total} fights` : `${p?.StatesVisited ?? 0} states`}
+                      class="relative inline-block h-1.5 w-14 overflow-hidden rounded-full bg-surface-3"
+                      data-progress-done={total ? p?.SamplesDone : undefined}
+                      data-progress-total={total}
+                      data-states={p?.StatesVisited}
+                      ><span
+                        class={['absolute inset-y-0 left-0 rounded-full bg-accent', !total && 'w-1/3 animate-pulse']}
+                        style:width={total ? `${((p?.SamplesDone ?? 0) / total) * 100}%` : undefined}></span
+                      ></span>
+                  {/if}
+                  <span>{stateText(r)}</span>
+                  {#if !autoRun && (r.state === 'stale' || r.state === 'idle' || r.state === 'failed')}<Button size="2xs" onclick={() => onrun(r.key)} data-run
+                      >Run</Button
+                    >{/if}
+                </span>
+              {/if}
+              {#if !r.saved}<Button size="2xs" variant="dashed" onclick={() => onadd(r.encounter)} data-save-row>Save</Button>{/if}
+            </span>
+            <span class="note-sm truncate" data-note>{noteOf(r)}</span>
+          </div>
 
-  {#if empty}
-    {@const about = `How long this build takes to kill an enemy: TTK, time to kill, until it is dead, and TTL, time to lethal, until enough damage is committed that it will die. The row above is the Config page's enemy; nothing is saved to the build until you add an encounter.`}
-    {@const waiting = quickPicks.filter((p) => p.waits).map((p) => p.label)}
-    <div class="flex flex-wrap items-center gap-1.5 text-13" data-empty={about} data-quick-picks>
-      <span class="text-text-2">Quick picks</span><InfoDot text={about} label="About this page" />
-      {#each quickPicks as pick (pick.label)}
-        <Button size="xs" disabled={!!pick.waits} title={pick.waits} onclick={() => addPick(pick)} data-quick-pick={pick.label} data-waits={pick.waits}
-          >{pick.label}</Button>
+          <div
+            role="cell"
+            class={['flex flex-col items-end font-mono', r.dimmed && 'text-text-3']}
+            data-col="ttk"
+            data-label="TTK"
+            data-ttk={ok ? s?.DeadSeconds : undefined}>
+            {#if ok && s}
+              {@render cellLink(r, 'ttk', timeText(s.DeadSeconds))}
+              {#if s.RangedInputs > 0}<span class="folded-range text-11 text-text-2" data-folded-range
+                  >{timeText(s.RangeLowSeconds)} – {timeText(s.RangeHighSeconds)}</span
+                >{/if}
+            {:else if r.state === 'not-killed'}
+              {@render cellLink(r, 'ttk', `> ${timeText(r.result?.Status.CapSeconds ?? 0)}`, { title: stateText(r) })}
+            {:else}<span class="text-text-3">-</span>{/if}
+          </div>
+
+          <div
+            role="cell"
+            class={['text-right font-mono', r.dimmed && 'text-text-3']}
+            data-col="ttl"
+            data-label="TTL"
+            data-ttl={ok ? s?.LethalSeconds : undefined}
+            data-quiet={ok && s && s.LethalSeconds === s.DeadSeconds ? 'equal' : undefined}>
+            {#if ok && s}
+              {@render cellLink(r, 'ttl', s.LethalSeconds === s.DeadSeconds ? '=' : timeText(s.LethalSeconds), {
+                title: s.LethalSeconds === s.DeadSeconds ? 'Lethal at the moment of death' : undefined
+              })}
+            {:else}<span class="text-text-3">-</span>{/if}
+          </div>
+
+          {#if anyPack}
+            <div role="cell" class="text-right font-mono" data-col="kps" data-phone-hide data-kps={s?.KillsPerSecond || undefined}>
+              {#if ok && s && s.KillsPerSecond > 0}{@render cellLink(r, 'kps', rateText(s.KillsPerSecond))}{:else}<span class="text-text-3">-</span>{/if}
+            </div>
+          {/if}
+
+          <div
+            role="cell"
+            class={['flex flex-col items-end font-mono max-narrow:hidden', r.dimmed && 'text-text-3']}
+            data-col="range"
+            data-phone-hide
+            data-inputs={s?.RangedInputs}
+            data-range-low={ok && s?.RangedInputs ? s.RangeLowSeconds : undefined}
+            data-range-high={ok && s?.RangedInputs ? s.RangeHighSeconds : undefined}>
+            {#if ok && s && s.RangedInputs > 0}
+              {@render cellLink(r, 'range', `${timeText(s.RangeLowSeconds)} – ${timeText(s.RangeHighSeconds)}`)}
+              <span class="note-sm">{s.RangedInputs} {s.RangedInputs === 1 ? 'input' : 'inputs'}</span>
+            {:else}<span class="text-text-3">-</span>{/if}
+          </div>
+
+          <div
+            role="cell"
+            class={['text-right font-mono max-narrow:hidden', r.dimmed && 'text-text-3']}
+            data-col="hits"
+            data-phone-hide
+            data-hits={ok && !isMap(r) ? s?.ExpectedHits : undefined}>
+            {#if ok && s && !isMap(r)}{@render cellLink(r, 'hits', hitsText(s.ExpectedHits), {
+                title: `${s.ExpectedHits.toFixed(2)} expected hits`
+              })}{:else}<span class="text-text-3">-</span>{/if}
+          </div>
+
+          <div
+            role="cell"
+            class={['text-right font-mono max-narrow:hidden', r.dimmed && 'text-text-3']}
+            data-col="oneShot"
+            data-phone-hide
+            data-one-shot={ok && s?.Exact ? s.OneShotFraction : undefined}>
+            {#if ok && s?.Exact}{@render cellLink(r, 'oneShot', percentText(s.OneShotFraction))}{:else}<span
+                class="text-text-3"
+                title={ok ? 'The exact hit distribution was not computed for this kill' : undefined}>-</span
+              >{/if}
+          </div>
+
+          <div role="cell" class="flex justify-end max-narrow:hidden" data-col="spread" data-phone-hide>
+            {#if ok && s && !isMap(r)}
+              <button
+                type="button"
+                class="cell-link"
+                tabindex="-1"
+                data-link="distribution"
+                aria-label="Spread of {r.encounter.Name}"
+                onclick={() => onlink(r.key, 'distribution')}><Spread summary={s} /></button>
+            {:else}<span class="text-text-3">-</span>{/if}
+          </div>
+
+          <div
+            role="cell"
+            class={['text-right font-mono max-narrow:hidden', r.dimmed && 'text-text-3']}
+            data-col="vsFlat"
+            data-phone-hide
+            data-vs-flat={vsFlat(r)}>
+            {#if vsFlat(r) !== undefined}{@render cellLink(r, 'vsFlat', ratioText(vsFlat(r)!), {
+                title: `Pool over the sidebar DPS says ${timeText(s!.FlatSeconds)}`
+              })}{:else}<span class="text-text-3">-</span>{/if}
+          </div>
+
+          <div role="cell" class="flex justify-end text-right" data-col="change">
+            {#if r.change && !r.dimmed}
+              <button
+                type="button"
+                class="cell-link"
+                tabindex="-1"
+                data-link="change"
+                aria-haspopup="dialog"
+                aria-expanded={popover?.key === r.key}
+                aria-label="Change of {r.encounter.Name}"
+                onclick={(e: MouseEvent) => (popover = popover?.key === r.key ? undefined : { key: r.key, anchor: e.currentTarget as HTMLElement })}
+                ><ChangeCell change={r.change} current={r.current} baseline={r.baseline} /></button>
+            {:else}
+              <ChangeCell />
+            {/if}
+          </div>
+
+          {#if preview}
+            {@const p = previewOf(r)}
+            <div
+              role="cell"
+              class={['text-right font-mono', p && p.ChangeSeconds < 0 && 'text-better', p && p.ChangeSeconds > 0 && 'text-worse']}
+              data-col="preview"
+              data-phone-hide
+              data-preview-change={p?.ChangeSeconds}
+              data-preview-estimate={preview.estimate ? 'true' : 'false'}
+              title={p ? `${timeText(p.BaseDeadSeconds)} now, ${timeText(p.DeadSeconds)} if ${preview.label}` : undefined}>
+              {#if p}{deltaText(p.ChangeSeconds)}{:else if preview.running}<span class="text-text-3">…</span>{:else}<span class="text-text-3">-</span>{/if}
+            </div>
+          {/if}
+        </div>
       {/each}
-      {#if waiting.length}<span class="contents" data-quick-pick-waits={waiting.join(', ')}
-          ><InfoDot text="{waiting.join(', ')} wait for game data go-pob does not have yet." label="Quick picks that wait for game data" /></span
-        >{/if}
     </div>
-  {:else if !folded}
-    <div class="flex items-center gap-1.5 text-12">
-      <Select
-        size="xs"
-        aria-label="Add encounter"
-        value=""
-        onchange={(e: Event) => {
-          const el = e.currentTarget as HTMLSelectElement;
-          const pick = quickPicks.find((p) => p.label === el.value && !p.waits);
-          el.value = '';
-          if (pick) addPick(pick);
-        }}
-        data-add>
-        <option value="">+ Add encounter</option>
-        {#each quickPicks as pick (pick.label)}<option value={pick.label} disabled={!!pick.waits} title={pick.waits}
-            >{pick.label}{pick.waits ? ' (waits for game data)' : ''}</option
-          >{/each}
-      </Select>
-    </div>
+  </div>
+  {#if reorderable}
+    <div aria-live="assertive" class="sr-only">{dragState.message}</div>
+    <span id={drag.hint} class="sr-only">{drag.hintText}; Enter selects; arrows move between rows and cells</span>
   {/if}
 </section>
 
@@ -669,10 +520,6 @@
     .board-grid {
       grid-template-columns: minmax(0, 1fr);
     }
-  }
-  /* natural height up to about 40% of the page, then it scrolls under its sticky head */
-  .board-scroll {
-    max-height: 40vh;
   }
   /* the range folds under the time to kill once its own column is dropped */
   .folded-range {

@@ -2,6 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { readFile } from 'node:fs/promises';
 import type { result } from '$lib/types';
 import TtkTabs from './TtkTabs.svelte';
@@ -62,7 +63,7 @@ describe('the ledger tab', () => {
     const l = r.Averaged!.Ledgers![0];
     const brushed = { StartSeconds: 3.3, EndSeconds: 8.25, Ledgers: [{ ...l, Sources: l.Sources!.map((s) => ({ ...s, BucketDamage: undefined })) }] };
     const { container } = mount({ result: r, fight: r.Averaged, brushed: brushed as unknown as result.WindowPlain, tab: 'ledger' });
-    expect(container.querySelector('[data-ledger-window]')!.textContent).toContain('From 3.30 s to 8.25 s');
+    expect(container.querySelector('[data-ledger-window]')!.textContent).toBe('3.30 s – 8.25 s');
     expect(all(container, '[data-bucket-head]')).toEqual([]);
     conserves(container.querySelector('[data-ledger]')!);
   });
@@ -175,7 +176,7 @@ describe('the distribution tab', () => {
 
   it('says when no sampled fight killed within the cap', () => {
     const { container } = mount({ result: RESULTS.notKilled, tab: 'distribution' });
-    expect(container.querySelector('[data-no-kills]')!.textContent).toContain(`None of the ${RESULTS.notKilled.Sampled!.Runs} sampled fights`);
+    expect(container.querySelector('[data-no-kills]')!.textContent).toContain(`0 of ${RESULTS.notKilled.Sampled!.Runs} sampled fights`);
   });
 });
 
@@ -193,45 +194,50 @@ describe('the assumed and ranged tab', () => {
       expect(num(rows[k], 'high')).toBe(i.High.DeadSeconds);
       expect(rows[k].querySelector<HTMLElement>('[data-feeds]')!.textContent).toBe(r.Averaged!.Dead.Rows!.find((x) => x.Cause === i.Cause)!.Label);
     }
-    expect(container.querySelector('[data-swing-caption]')!.textContent).toContain('do not add up to the total range');
+    expect(container.querySelector<HTMLElement>('[data-swing-caption] [data-info-dot]')!.dataset.infoDot).toContain('do not add up to the total range');
     await fireEvent.click(container.querySelector('[data-draw-ranged]')!);
     expect(drawn).toEqual([`${r.Ranged!.Inputs![0].Low.Fight.Bound}-${r.Ranged!.Inputs![0].High.Fight.Bound}:${r.Ranged!.Inputs![0].ID}`]);
   });
 
-  it('links each assumed state to its Config option and lists what is simulated here and what is not yet', async () => {
+  it('links each assumed state to its Config option; with no ranged input there is no ranged table and no sentence', async () => {
     const r = RESULTS.boss;
     const opened: string[] = [];
     const { container } = mount({ result: r, tab: 'assumed', onconfig: (o) => opened.push(o) });
     expect(all(container, '[data-assumed]').map((a) => a.dataset.assumed)).toEqual(r.Assumed!.map((a) => a.ConfigOption));
-    await fireEvent.click(container.querySelector('[data-config-link]')!);
+    await fireEvent.click(container.querySelector('[data-config-link]')!.closest('button')!);
     expect(opened).toEqual([r.Assumed![0].ConfigOption]);
+    expect(container.querySelector('[data-ranged]')).toBeNull();
+    expect(container.querySelector('[data-assumed-tab] p')).toBeNull();
+  });
+});
+
+describe('the simulated tab', () => {
+  it('lists what is simulated here and what is not, beside what Config said', () => {
+    const r = RESULTS.boss;
+    const { container } = mount({ result: r, tab: 'simulated' });
     const owned = all(container, '[data-owned]');
     expect(owned.filter((o) => o.dataset.simulated === 'true').map((o) => o.dataset.owned)).toEqual(r.Owned!.filter((o) => o.Simulated).map((o) => o.ID));
     expect(owned.filter((o) => o.dataset.simulated === 'false').map((o) => o.dataset.owned)).toEqual(r.Owned!.filter((o) => !o.Simulated).map((o) => o.ID));
-    expect(container.querySelector('[data-no-ranged]')).not.toBeNull();
   });
 
   it('says, for a cold start, what was built up, what was averaged and what stayed at Config, each with why', async () => {
     const r = JSON.parse(await readFile(`${import.meta.dirname}/../../../../../ttk/result/testdata/engine/boss.json`, 'utf8')) as result.ResultPlain;
-    const { container } = mount({ result: r, tab: 'assumed' });
-    expect(container.querySelector<HTMLElement>('[data-start]')!.dataset.start).toBe('cold');
-    expect(container.querySelector('[data-start]')!.textContent).toContain('starts cold');
-    const ids = (sel: string) => all(container, `${sel} [data-owned]`).map((o) => o.dataset.owned);
-    expect(ids('[data-simulated-list]')).toEqual(r.Owned!.filter((o) => o.Simulated).map((o) => o.ID));
-    expect(ids('[data-averaged-list]')).toEqual(['averaged']);
-    const config = ids('[data-config-list]');
-    expect(config).toContain('charges:useFrenzyCharges');
-    expect(config).toContain('stacks:multiplierWitheredStackCount');
-    const wither = container.querySelector('[data-config-list] [data-owned="stacks:multiplierWitheredStackCount"]')!;
-    expect(wither.textContent).toContain('15');
-    expect(wither.textContent).toContain('even though the fight starts cold');
-    expect(wither.querySelector('[data-why]')!.textContent).toContain('not the rate a hit or cast applies one');
-    const charges = container.querySelector('[data-config-list] [data-owned="charges:usePowerCharges"] [data-why]')!;
-    expect(charges.textContent).toContain('no source that gains a charge');
+    const { container } = mount({ result: r, tab: 'simulated' });
+    const tab = container.querySelector<HTMLElement>('[data-simulated-tab]')!;
+    expect(tab.dataset.start).toBe('cold');
+    expect(tab.querySelector<HTMLElement>('thead [data-info-dot]')!.dataset.infoDot).toContain('starts cold');
+    const here = (id: string) => container.querySelector<HTMLElement>(`[data-owned="${id}"]`)!;
+    for (const o of r.Owned!.filter((x) => x.Simulated)) expect(here(o.ID).children[1].textContent, o.ID).toBe('built up');
+    expect(here('averaged').dataset.averaged).toBe('true');
+    const wither = here('stacks:multiplierWitheredStackCount');
+    expect(wither.dataset.averaged).toBe('false');
+    expect(wither.children[1].textContent).toBe('Config value');
+    expect(wither.children[2].textContent).toContain('15');
+    expect(wither.querySelector<HTMLElement>('[data-why]')!.dataset.why).toContain('not the rate a hit or cast applies one');
     // every state left out says the engine's own reason
     for (const o of r.Owned!.filter((x) => !x.Simulated)) {
       expect(o.Why, o.ID).toBeTruthy();
-      expect(container.querySelector(`[data-owned="${o.ID}"] [data-why]`)!.textContent!.trim(), o.ID).toBe(o.Why);
+      expect(here(o.ID).querySelector<HTMLElement>('[data-why]')!.dataset.why, o.ID).toBe(o.Why);
     }
   });
 });
@@ -274,18 +280,15 @@ describe('the ranking tab', () => {
 });
 
 describe('the tabs', () => {
-  it('remember the open tab and the fold, and work with storage blocked', async () => {
+  it('remember the open tab, and work with storage blocked', async () => {
     localStorage.clear();
     const first = mount({ result: RESULTS.boss });
     expect(first.container.querySelector<HTMLElement>('[data-ttk-tabs]')!.dataset.ttkTabs).toBe('ledger');
     await fireEvent.click(first.getByRole('tab', { name: 'Distribution' }));
-    await fireEvent.click(first.container.querySelector('[data-fold]')!);
     expect(localStorage.getItem('ttk:tab')).toBe('distribution');
-    expect(localStorage.getItem('ttk:fold:tabs')).toBe('1');
     first.unmount();
     const again = mount({ result: RESULTS.boss });
     expect(again.container.querySelector<HTMLElement>('[data-ttk-tabs]')!.dataset.ttkTabs).toBe('distribution');
-    expect(again.container.querySelector('[data-fold]')!.getAttribute('aria-expanded')).toBe('false');
     again.unmount();
     localStorage.clear();
 
@@ -301,8 +304,38 @@ describe('the tabs', () => {
     }
   });
 
+  it('name Ledger, Distribution, Assumed, Simulated, Ranking and Compare with their counts, and Map only for a map index', () => {
+    const r = RESULTS.ranged;
+    const view = mount({ result: r, compareCount: 4 });
+    const names = () => view.getAllByRole('tab').map((t) => t.textContent!.replace(/\s+/g, ' ').trim());
+    expect(names()).toEqual([
+      'Ledger',
+      'Distribution',
+      `Assumed${(r.Ranged?.Inputs?.length ?? 0) + (r.Assumed?.length ?? 0)}`,
+      `Simulated${r.Owned!.length}`,
+      'Ranking',
+      'Compare4'
+    ]);
+    view.unmount();
+    const map = mount({ result: RESULTS.map, map: RESULTS.map.Map, tab: 'map' });
+    expect(map.getAllByRole('tab').at(-1)!.textContent).toBe('Map');
+    expect(map.container.querySelector<HTMLElement>('[data-map-index]')).not.toBeNull();
+    map.unmount();
+    const leftOpen = mount({ result: RESULTS.boss, tab: 'map' });
+    expect(leftOpen.container.querySelector<HTMLElement>('[data-ttk-tabs]')!.dataset.ttkTabs, 'Map without a map index shows the Ledger').toBe('ledger');
+  });
+
+  it('Compare holds the board it is given, with or without a result', () => {
+    const compare = createRawSnippet(() => ({ render: () => '<div data-compare-board>board</div>' }));
+    const view = mount({ compare, compareCount: 2, tab: 'compare' });
+    expect(view.container.querySelector('[data-compare-board]')).not.toBeNull();
+    view.unmount();
+    const empty = mount({ tab: 'ledger' });
+    expect(empty.container.querySelector('[data-tab-empty]')!.textContent).toBe('–');
+  });
+
   it('tells a map index to pick a line', () => {
     const { container } = mount({ result: RESULTS.map, tab: 'ledger' });
-    expect(container.querySelector('[data-ledger-empty]')!.textContent).toContain('select one of its lines');
+    expect(container.querySelector<HTMLElement>('[data-ledger-empty]')!.title).toContain('select one of its lines');
   });
 });

@@ -30,7 +30,8 @@
 
 <div class="flex flex-col gap-3" data-ledger-tab data-windowed={windowed || undefined}>
   {#if windowed && brushed}
-    <p class="note" data-ledger-window>From {seconds(brushed.StartSeconds)} to {seconds(brushed.EndSeconds)}, the window brushed on the timeline.</p>
+    <span class="window-chip" title="The ledger follows the window selected on the timeline" data-ledger-window
+      >{seconds(brushed.StartSeconds)} – {seconds(brushed.EndSeconds)}</span>
   {/if}
   {#each ledgers as l (l.Enemy)}
     {@const name = enemyName(l)}
@@ -67,11 +68,20 @@
       </table>
     </div>
   {:else}
-    <p class="note" data-ledger-empty>{r.Map ? 'A map index has no single fight: select one of its lines.' : 'No ledger yet.'}</p>
+    <span class="text-text-3" title={r.Map ? 'A map index has no single fight: select one of its lines in the Map tab.' : undefined} data-ledger-empty>–</span>
   {/each}
 </div>
 
 <style>
+  .window-chip {
+    align-self: flex-start;
+    padding: 2px 8px;
+    border: 1px solid var(--color-ttk);
+    border-radius: 999px;
+    color: var(--color-ttk);
+    font-family: var(--font-mono);
+    font-size: var(--text-11);
+  }
   table {
     border-collapse: collapse;
   }

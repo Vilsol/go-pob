@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoDot from '../ui/InfoDot.svelte';
   import type { result } from '$lib/types';
   import { TTK_TITLE } from '../run/headline';
   import { hits, percent, seconds } from '../account/format';
@@ -102,14 +103,15 @@
             ></span>
           {/each}
         </div>
-        <div class="flex justify-between font-mono text-11 text-text-3"><span>{seconds(lo)}</span><span>{seconds(hi)}</span></div>
-        <p class="note-sm">Click a bar to show one fight from it on the timeline.</p>
+        <div class="flex items-center justify-between gap-2 font-mono text-11 text-text-3">
+          <span>{seconds(lo)}</span><InfoDot text="Click a bar to show one fight from it on the timeline." label="About the bars" /><span>{seconds(hi)}</span>
+        </div>
       </div>
     {/if}
   {:else if s}
-    <p class="note" data-no-kills>None of the {s.Runs} sampled fights killed within the cap.</p>
+    <p class="m-0" data-no-kills><span class="font-mono">0</span> of <span class="font-mono">{s.Runs}</span> sampled fights killed within the cap</p>
   {:else if !exact.length}
-    <p class="note" data-distribution-empty>{r.Map ? 'A map index has no single fight: select one of its lines.' : 'No sampled fights yet.'}</p>
+    <span class="text-text-3" title={r.Map ? 'A map index has no single fight: select one of its lines.' : undefined} data-distribution-empty>–</span>
   {/if}
 </div>
 

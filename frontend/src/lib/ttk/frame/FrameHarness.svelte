@@ -1,10 +1,13 @@
 <script lang="ts">
   import type { result } from '$lib/types';
   import Board from '../board/Board.svelte';
+  import EncounterStrip from '../strip/EncounterStrip.svelte';
+  import { DrawerControl, provideDrawer } from '../setup/drawer.svelte';
   import Headline from '../headline/Headline.svelte';
   import Setup from '../setup/Setup.svelte';
-  import Timeline from '../timeline/Timeline.svelte';
-  import WhereTimeWent from '../account/WhereTimeWent.svelte';
+  import FightPanel from '../fight/FightPanel.svelte';
+  import Inspector from '../inspector/Inspector.svelte';
+  import { createTimeScale, type TimeWindow } from '../timeline/scale';
   import TtkTabs from '../tabs/TtkTabs.svelte';
   import type { TabId } from '../tabs/props';
   import { MODS, STOCK, fixtureRow, fixtureSets } from '../board/fixtures';
@@ -14,7 +17,8 @@
   import FightBand from './FightBand.svelte';
   import DetailBand from './DetailBand.svelte';
 
-  // the frame with the page's real panels on recorded results, for stories that change what the bands hold
+  // the frame with the page's real panels (the strip, the headline, the fight panel and its inspector, the tabs) on
+  // recorded results, for stories that change what the bands hold
   type Kind = 'boss' | 'two-hit' | 'pack' | 'not-killed' | 'stale' | 'running';
   let { results }: { results: Record<'boss' | 'two-hit' | 'pack' | 'not-killed', result.ResultPlain> } = $props();
 
@@ -35,7 +39,28 @@
   const r = $derived(results[kind === 'stale' || kind === 'running' ? 'boss' : kind]);
   const fight = $derived(r.Median ?? r.Averaged);
   const nothing = () => {};
+  const scale = createTimeScale();
+  let brushed = $state<result.WindowPlain>();
+  // a selection is answered with the fight's own overview cut to the window, as the worker would answer it
+  const onbrush = (w: TimeWindow | undefined) => {
+    brushed = w && fight ? ({ ...fight.Overview, StartSeconds: w.start, EndSeconds: w.end, Account: undefined } as result.WindowPlain) : undefined;
+  };
+  const drawer = new DrawerControl();
+  provideDrawer(drawer);
 </script>
+
+{#snippet compare()}
+  <Board
+    {rows}
+    selected={kind}
+    configSetTitle="Default"
+    autoRun
+    onselect={(k: string) => (kind = k as Kind)}
+    onlink={nothing}
+    onmove={nothing}
+    onadd={nothing}
+    onrun={nothing} />
+{/snippet}
 
 <div class="flex h-screen flex-col p-4">
   <Frame data-ttk-page data-kind={kind}>
@@ -43,31 +68,36 @@
       <div class="flex flex-none flex-col gap-1">
         {#each KINDS as k (k)}<button type="button" class="chip" aria-pressed={k === kind} onclick={() => (kind = k)} data-pick-kind={k}>{k}</button>{/each}
       </div>
-      <div class="min-w-0 flex-1">
-        <Board
-          {rows}
-          selected={kind}
-          configSetTitle="Default"
-          autoRun
-          onselect={(k: string) => (kind = k as Kind)}
-          onlink={nothing}
-          onmove={nothing}
-          onadd={nothing}
-          onrun={nothing}
-          onrunall={nothing}
-          onautorun={nothing}
-          onpickbaseline={nothing}
-          onpin={nothing}
-          onunpin={nothing} />
-      </div>
+      <EncounterStrip
+        {rows}
+        selected={kind}
+        configSet={1}
+        configSetTitle="Default"
+        sets={fixtureSets}
+        autoRun
+        onselect={(k: string) => (kind = k as Kind)}
+        onedit={(k: string) => ((kind = k as Kind), (drawer.open = true))}
+        onrun={nothing}
+        onrunall={nothing}
+        onautorun={nothing}
+        onpickbaseline={nothing}
+        onpin={nothing}
+        onunpin={nothing}
+        onadd={nothing}
+        onrename={nothing}
+        ondelete={nothing}
+        onmove={nothing}
+        oncopyto={nothing}
+        oncopyfrom={nothing} />
     </StripBand>
     <HeadlineBand flash={kind}><Headline {row} /></HeadlineBand>
     <FightBand flash={kind}>
       {#snippet axis()}
-        <div data-panel="timeline">
-          <Timeline result={r} {fight} dimmed={row.dimmed} readoutTarget={readoutAt} />
-        </div>
-        <div data-panel="account"><WhereTimeWent result={r} {fight} causeTarget={causeAt} /></div>
+        {#if fight}
+          <div data-panel="timeline">
+            <FightPanel result={r} {fight} {scale} dimmed={row.dimmed} {brushed} {onbrush} readoutTarget={readoutAt} causeTarget={causeAt} />
+          </div>
+        {/if}
       {/snippet}
       {#snippet inspector()}
         <Setup
@@ -81,13 +111,24 @@
           onedit={nothing}
           oncopy={nothing}
           onskills={nothing} />
-        <div class="contents" bind:this={readoutAt}></div>
-        <div class="contents" bind:this={causeAt}></div>
+        <Inspector bind:readoutAt bind:causeAt />
       {/snippet}
     </FightBand>
     <DetailBand>
       <div data-panel="tabs">
-        <TtkTabs result={r} {fight} bind:tab onseed={nothing} onranged={nothing} onconfig={nothing} onrank={nothing} onstoprank={nothing} onpreview={nothing} />
+        <TtkTabs
+          result={r}
+          {fight}
+          {brushed}
+          bind:tab
+          {compare}
+          compareCount={rows.length}
+          onseed={nothing}
+          onranged={nothing}
+          onconfig={nothing}
+          onrank={nothing}
+          onstoprank={nothing}
+          onpreview={nothing} />
       </div>
     </DetailBand>
   </Frame>

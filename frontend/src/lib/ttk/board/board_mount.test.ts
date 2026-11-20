@@ -2,12 +2,9 @@
 import '$lib/design/pointer_event_polyfill';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
-import type { enemy } from '$lib/types';
 import type { BoardRow } from '../run/store';
 import Board from './Board.svelte';
 import { FIXTURES, fixtureBoard, fixtureRow, type FixtureName } from './fixtures';
-import type { ViewStorage } from './view_state';
-import { quickPicks } from '../run/encounters';
 
 afterEach(cleanup);
 const pageErrors: string[] = [];
@@ -18,11 +15,6 @@ afterEach(() => {
   expect(pageErrors.splice(0, pageErrors.length), 'the mounted board threw').toEqual([]);
 });
 
-const memory = (init: Record<string, string> = {}): (() => ViewStorage) => {
-  const m = new Map(Object.entries(init));
-  return () => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) });
-};
-
 const rowOf = (el: HTMLElement, key: string) => [...el.querySelectorAll<HTMLElement>('[data-row]')].find((r) => r.dataset.row === key)!;
 
 const handlers = () => ({
@@ -30,18 +22,13 @@ const handlers = () => ({
   onlink: vi.fn(),
   onmove: vi.fn(),
   onadd: vi.fn(),
-  onrun: vi.fn(),
-  onrunall: vi.fn(),
-  onautorun: vi.fn(),
-  onpickbaseline: vi.fn(),
-  onpin: vi.fn(),
-  onunpin: vi.fn()
+  onrun: vi.fn()
 });
 
 const mount = (rows: BoardRow[], extra: Record<string, unknown> = {}) => {
   const on = handlers();
   const view = render(Board, {
-    props: { rows, selected: rows[0]?.key, configSetTitle: 'Default', autoRun: true, storage: memory({ 'ttk:board:folded': '0' }), ...on, ...extra }
+    props: { rows, selected: rows[0]?.key, configSetTitle: 'Default', autoRun: true, ...on, ...extra }
   });
   const row = (key: string) => rowOf(view.container, key);
   const cell = (key: string, col: string) => row(key).querySelector<HTMLElement>(`[data-col="${col}"]`)!;
@@ -171,8 +158,6 @@ describe('row states', () => {
     const on = mount(rows, { autoRun: false });
     await fireEvent.click(on.row(rows[0].key).querySelector('[data-run]')!);
     expect(on.on.onrun).toHaveBeenCalledWith(rows[0].key);
-    await fireEvent.click(on.view.container.querySelector('[data-run-all]')!);
-    expect(on.on.onrunall).toHaveBeenCalledOnce();
   });
 });
 
@@ -215,7 +200,7 @@ describe('the change column', () => {
     expect(Number(pop.querySelector<HTMLElement>('[data-baseline-value]')!.dataset.baselineValue)).toBeCloseTo(FIXTURES.boss.Summary.DeadSeconds + 0.6, 12);
     expect(Number(pop.querySelector<HTMLElement>('[data-current-value]')!.dataset.currentValue)).toBe(FIXTURES.boss.Summary.DeadSeconds);
     expect(pop.querySelector('[data-baseline-steps]')!.textContent).toContain('Allocate Heart of Flame');
-    expect(view.container.querySelector('[data-status="none"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-status]'), 'no status without one').toBeNull();
   });
 
   it('writes vs flat in a neutral colour', () => {
@@ -329,8 +314,8 @@ describe('the board as a control', () => {
   });
 });
 
-describe('the status sentence, the folded strip and the empty build', () => {
-  it('writes the status sentence over the table', () => {
+describe('the status sentence', () => {
+  it('writes the counts over the table in their tones, with the whole sentence on hover', () => {
     const status = {
       faster: 5,
       inside: 1,
@@ -340,78 +325,10 @@ describe('the status sentence, the folded strip and the empty build', () => {
     };
     const { view } = mount(fixtureBoard(), { baseline: { build: 'b0', label: 'Equip Mageblood', pinned: false }, status });
     const p = view.container.querySelector<HTMLElement>('[data-status]')!;
-    expect(p.textContent).toBe(status.sentence);
+    expect(p.textContent!.replace(/\s+/g, ' ').trim()).toBe('5 faster · 1 inside its range · 0 slower since Equip Mageblood');
+    expect(p.title).toBe(status.sentence);
     expect(p.dataset.faster).toBe('5');
-  });
-
-  it('starts folded to a strip of chips with one encounter, and remembers the viewer unfolding it', async () => {
-    const store = memory();
-    const rows = [fixtureRow('boss', { improvedBy: 0.6 })];
-    const a = mount(rows, { storage: store, baseline: { build: 'b0', label: 'x', pinned: false } });
-    expect(a.view.container.querySelector('[data-board]')!.getAttribute('data-folded')).toBe('true');
-    const chip = a.view.container.querySelector<HTMLElement>('[data-chip]')!;
-    expect(Number(chip.dataset.ttk)).toBe(FIXTURES.boss.Summary.DeadSeconds);
-    expect(chip.querySelector('[data-change]')!.getAttribute('data-change')).toBe('time');
-    await fireEvent.click(a.view.container.querySelector('[data-fold]')!);
-    expect(a.view.container.querySelector('[data-board]')!.getAttribute('data-folded')).toBe('false');
-    cleanup();
-    const b = mount(rows, { storage: store });
-    expect(b.view.container.querySelector('[data-board]')!.getAttribute('data-folded')).toBe('false');
-  });
-
-  it('marks a stale chip', () => {
-    const { view } = mount([fixtureRow('boss', { state: 'stale' })], { storage: memory() });
-    expect(view.container.querySelector('[data-chip] [data-stale-mark]')).not.toBeNull();
-  });
-
-  it('keeps working when browser storage throws', () => {
-    const broken = () => ({
-      getItem: () => {
-        throw new Error('denied');
-      },
-      setItem: () => {
-        throw new Error('denied');
-      }
-    });
-    const { view } = mount(fixtureBoard(), { storage: broken });
-    expect(view.container.querySelector('[data-board]')!.getAttribute('data-folded')).toBe('false');
-  });
-
-  it('shows the unsaved Config enemy row and quick picks, and writes nothing until the user adds one', async () => {
-    const unsaved = fixtureRow('boss', { key: '', saved: false, state: 'idle', noResult: true });
-    const { view, on, row } = mount([unsaved]);
-    // the explanation sits behind the info dot beside the quick picks
-    const about = view.container.querySelector<HTMLElement>('[data-empty] [data-info-dot]')!;
-    expect(about.dataset.infoDot).toContain('time to kill');
-    expect(about.dataset.infoDot).toContain('time to lethal');
-    expect(row('').dataset.saved).toBe('false');
-    expect(row('').dataset.state).toBe('idle');
-    const picks = [...view.container.querySelectorAll<HTMLElement>('[data-quick-pick]')].map((b) => b.dataset.quickPick);
-    expect(picks).toEqual(['Uber Elder', 'Uber Shaper', 'Tier 16 map boss', 'Tier 16 rare', 'Tier 16 pack', 'Standard map', 'Custom']);
-    for (const f of Object.values(on)) expect(f).not.toHaveBeenCalled();
-    await fireEvent.click(view.container.querySelector('[data-quick-pick="Uber Elder"]')!);
-    expect(on.onadd).toHaveBeenCalledOnce();
-    expect((on.onadd.mock.calls[0][0] as enemy.Encounter).Enemy.Stock).toBe('uber-elder-uber');
-    await fireEvent.click(row('').querySelector('[data-save-row]')!);
-    expect(on.onadd).toHaveBeenLastCalledWith(unsaved.encounter);
-  });
-
-  it('marks the quick picks that wait for game data before a click, and adds the standard map through its own event', async () => {
-    const unsaved = fixtureRow('boss', { key: '', saved: false, state: 'idle', noResult: true });
-    const onaddmap = vi.fn();
-    const { view, on } = mount([unsaved], { quickPicks: quickPicks([{ ID: 'uber-elder-uber', Waits: ['MapDeviceRecipes'] }]), onaddmap });
-    const uber = view.container.querySelector<HTMLButtonElement>('[data-quick-pick="Uber Elder"]')!;
-    expect(uber.disabled).toBe(true);
-    expect(uber.dataset.waits).toContain('MapDeviceRecipes');
-    expect(view.container.querySelector<HTMLButtonElement>('[data-quick-pick="Uber Shaper"]')!.disabled).toBe(false);
-    expect(view.container.querySelector<HTMLElement>('[data-quick-pick-waits] [data-info-dot]')!.dataset.infoDot).toContain('Uber Elder');
-    await fireEvent.click(uber);
-    expect(on.onadd).not.toHaveBeenCalled();
-    await fireEvent.click(view.container.querySelector('[data-quick-pick="Standard map"]')!);
-    expect(onaddmap).toHaveBeenCalledOnce();
-    expect(on.onadd).not.toHaveBeenCalled();
-    await fireEvent.click(view.container.querySelector('[data-quick-pick="Tier 16 pack"]')!);
-    expect((on.onadd.mock.calls[0][0] as enemy.Encounter).Settings.Count).toBeGreaterThan(1);
+    expect(p.querySelector('b')!.className).toContain('text-better');
   });
 });
 

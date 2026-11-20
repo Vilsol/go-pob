@@ -4,6 +4,8 @@
   import type { enemy } from '$lib/types';
   import Setup from './Setup.svelte';
   import Headline from '../headline/Headline.svelte';
+  import Button from '$lib/design/Button.svelte';
+  import { DrawerControl } from './drawer.svelte';
   import { MODS, STOCK, fixtureRow, fixtureSets } from '../board/fixtures';
   import { SAMPLE_DERIVED } from './fixtures';
   import type { BoardRow } from '../run/store';
@@ -20,11 +22,14 @@
 <script lang="ts">
   let row = $state<BoardRow>(fixtureRow('boss', { mods: ['MonsterImmunePeriod', 'MonsterMovementSpeed'] }));
   const edit = (_index: number | undefined, next: enemy.Encounter) => (row = { ...row, encounter: next });
+  const control = new DrawerControl();
 </script>
 
 {#snippet page(r: BoardRow, pinned: boolean)}
   <div class="p-4">
+    <Button size="xs" onclick={() => (control.open = true)}>Edit encounter</Button>
     <Setup
+      control={pinned ? undefined : control}
       row={r}
       stock={STOCK}
       stockWaits={waits}
@@ -53,8 +58,11 @@
     await expect(drawer).toBeVisible();
     await expect(within(drawer).queryByRole('button', { name: 'Pin beside the result' })).toBeNull();
     const cold = within(drawer).getByRole('spinbutton', { name: 'Cold resistance for this encounter' });
+    await expect(within(drawer).getByRole('button', { name: 'Reset to stock' })).toBeDisabled();
     await userEvent.type(cold, '75{Enter}');
-    await expect(within(drawer).getByRole('button', { name: 'Reset to stock' })).toBeVisible();
+    await expect(within(drawer).getByRole('button', { name: 'Reset to stock' })).toBeEnabled();
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Done' }));
+    await expect(c.queryByRole('dialog', { name: 'Edit encounter' })).toBeNull();
   }}>
   {@render page(row, false)}
 </Story>

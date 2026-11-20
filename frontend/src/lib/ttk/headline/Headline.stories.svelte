@@ -19,8 +19,10 @@
   globals={vp('target')}
   play={async ({ canvasElement }) => {
     const c = within(canvasElement as HTMLElement);
-    await expect(c.getByText(/^median of \d+ fights/)).toBeVisible();
-    await expect(c.getByRole('button', { name: 'Movement and dodging' })).toHaveAttribute('data-info-dot', 'Movement and dodging are not modelled.');
+    const slots = [...(canvasElement as HTMLElement).querySelectorAll<HTMLElement>('section[data-headline] > [data-slot]')];
+    await expect(slots.map((s) => s.dataset.slot)).toEqual(['ttk', 'ttl', 'flat', 'hits', 'spread', 'change']);
+    await expect(new Set(slots.map((s) => Math.round(s.getBoundingClientRect().top))).size).toBe(1);
+    await expect(c.getByRole('button', { name: 'About TTK' }).dataset.infoDot).toContain('Movement and dodging are not modelled.');
   }}>
   <Headline row={fixtureRow('boss', { improvedBy: 0.6 })} baselineLabel={label} />
 </Story>
@@ -39,9 +41,10 @@
   globals={vp('min')}
   play={async ({ canvasElement }) => {
     const c = within(canvasElement as HTMLElement);
-    await userEvent.click(c.getByRole('button', { name: /^High/ }));
-    await expect(c.getByRole('button', { name: /^High/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect(c.getByText(new RegExp(FIXTURES.ranged.Result.Ranged!.Inputs![0].Label.replace(/[()]/g, '.')))).toBeVisible();
+    const high = (canvasElement as HTMLElement).querySelector<HTMLElement>('[data-bound-pick="high"]')!;
+    await userEvent.click(high);
+    await expect(high).toHaveAttribute('aria-pressed', 'true');
+    await expect(c.getByText(FIXTURES.ranged.Result.Ranged!.Inputs![0].Label.toLowerCase())).toBeVisible();
   }}>
   <Headline row={fixtureRow('ranged')} {bound} onbound={(b: 'low' | 'high') => (bound = b)} />
 </Story>

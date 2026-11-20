@@ -1,14 +1,19 @@
-<script lang="ts">
-  import type { Snippet } from 'svelte';
-  import type { BoardRow } from '../run/store';
-  import { headlineForm } from '../run/headline';
-  import Notice from '$lib/design/Notice.svelte';
-  import Segmented from '$lib/design/Segmented.svelte';
-  import ChangeCell from '../board/ChangeCell.svelte';
-  import InfoDot from '../ui/InfoDot.svelte';
-  import { amountText, deltaText, expectedHitsText, hitsText, percentText, rateText, ratioText, timeText, TTK_TITLE, TTL_TITLE } from '../board/format';
+<script lang="ts" module>
+  // where a headline figure's click goes: a detail tab, the bars of the fight panel, or the Calcs page
+  export type HeadlineLink = 'distribution' | 'assumed' | 'simulated' | 'compare' | 'bars' | 'calcs';
+</script>
 
-  // the headline of the selected fight (section 7.4): every number is a field of the result or its board summary
+<script lang="ts">
+  import type { result } from '$lib/types';
+  import type { BoardRow } from '../run/store';
+  import type { Change } from '../run/change';
+  import { headlineForm, TTK_TITLE, TTL_TITLE } from '../run/headline';
+  import Stat from '../ui/Stat.svelte';
+  import Sourced from '../ui/Sourced.svelte';
+  import { amountText, deltaText, expectedHitsText, hitsText, percentText, ratioText, signedPercentText, timeText } from '../board/format';
+
+  // the headline of the selected fight (section 7.4): one row of six figures, the same six slots in every form; every
+  // number is a field of the result or its board summary, and an empty slot is a muted dash
   type Props = {
     // the selected board row; undefined before the page has a row
     row?: BoardRow;
@@ -17,8 +22,9 @@
     // which ranged bound the timeline draws; the other is its ghost line
     bound?: 'low' | 'high';
     onbound?: (bound: 'low' | 'high') => void;
+    ongo?: (to: HeadlineLink) => void;
   };
-  let { row, baselineLabel, bound = 'low', onbound }: Props = $props();
+  let { row, baselineLabel, bound = 'low', onbound, ongo }: Props = $props();
 
   const r = $derived(row?.result);
   const s = $derived(row?.current);
@@ -30,200 +36,416 @@
   const flat = $derived(s && s.FlatSeconds > 0 ? s.FlatSeconds : undefined);
   const long = $derived((fight?.EndSeconds ?? 0) > 60);
   const p = $derived(sampled?.Percentiles);
-  // movement is not modelled: said behind an info dot on the leading time tile, more firmly over a long fight
-  const movement = $derived.by(() => {
-    if (!r || form === 'failed') return undefined;
-    if (long || form === 'not-killed')
-      return {
-        kind: 'prominent',
-        text: 'Movement and dodging are not modelled. Over a fight this long, time spent moving and dodging outweighs any single cause below.'
-      };
-    return { kind: 'plain', text: 'Movement and dodging are not modelled.' };
+  const change = $derived<Change | undefined>(row?.dimmed ? undefined : row?.change);
+  const likeliest = $derived(
+    (r?.Hits.Outcomes ?? []).reduce<result.HitOutcomePlain | undefined>(
+      (best, o) => (!best || o.ProbabilityFraction > best.ProbabilityFraction ? o : best),
+      undefined
+    )
+  );
+  const changeText = $derived.by(() => {
+    const c = change;
+    if (!c) return undefined;
+    if (c.form === 'time') return deltaText(c.seconds).replace(/ s$/, '');
+    if (c.form === 'inside') return '~0';
+    if (c.form === 'hits') return `${c.hits > 0 ? '+' : c.hits < 0 ? '−' : ''}${expectedHitsText(Math.abs(c.hits))}`;
+    return `now ${c.to === 'killed' ? 'killed' : 'not killed'}`;
   });
-  const at = (v: number) => (p && p.P95Seconds > p.P5Seconds ? ((v - p.P5Seconds) / (p.P95Seconds - p.P5Seconds)) * 100 : 50);
+  const oneHit = $derived(r?.Hits.Outcomes?.find((o) => o.Hits === 1));
+
+  // movement is not modelled: said behind the time slot's info dot, more firmly over a long fight
+  const movement = $derived(
+    long || form === 'not-killed'
+      ? 'Movement and dodging are not modelled. Over a fight this long, time spent moving and dodging outweighs any single cause below.'
+      : 'Movement and dodging are not modelled.'
+  );
+  const go = (to: HeadlineLink) => () => ongo?.(to);
+  const GO: Record<HeadlineLink, string> = {
+    distribution: 'Opens the Distribution tab',
+    assumed: 'Opens the Assumed tab',
+    simulated: 'Opens the Simulated tab',
+    compare: 'Opens the Compare tab',
+    bars: 'Goes to the bars below',
+    calcs: 'Opens Calcs'
+  };
+
+  const split = (t: string): [string, string | undefined] => (t.endsWith(' s') ? [t.slice(0, -2), 's'] : [t, undefined]);
+  const DASH = '–';
+
+  // the spread's bars: each bin's share of the tallest, the median's bin marked
+  const bins = $derived(sampled?.Bins ?? []);
+  const tallest = $derived(Math.max(1, ...bins.map((b) => b.Runs)));
+  const medianBin = $derived(p ? bins.findIndex((b) => p.P50Seconds >= b.StartSeconds && p.P50Seconds <= b.EndSeconds) : -1);
 </script>
 
-{#snippet tile(id: string, label: string, title: string | undefined, big: Snippet, sub?: Snippet)}
-  <div class="flex min-w-0 flex-col gap-0.5 rounded-md border border-line px-3 py-2" data-tile={id}>
-    <span class="flex items-center gap-1 text-11 font-semibold text-text-2 uppercase"
-      >{#if title}<abbr {title}>{label}</abbr>{:else}{label}{/if}{#if movement && (id === 'ttk' || id === 'not-killed' || id === 'map')}<span
-          class="contents"
-          data-movement-notice={movement.kind}><InfoDot text={movement.text} label="Movement and dodging" /></span
+{#snippet dash()}<span class="muted" data-empty-slot>{DASH}</span>{/snippet}
+
+{#snippet notKilledSub()}
+  {#if fight}pool left <span class="num" data-pool-left={fight.EndPoolDamage}>{amountText(fight.EndPoolDamage)}</span> of
+    <span class="num">{amountText(fight.PoolDamage)}</span>{:else}{@render dash()}{/if}
+{/snippet}
+{#snippet likeliestSub()}
+  {#if likeliest}<span class="num">{percentText(likeliest.ProbabilityFraction)}</span> of kills{:else}{@render dash()}{/if}
+{/snippet}
+{#snippet packSub()}
+  <span class="num">{r?.Pack?.Count}</span> enemies
+{/snippet}
+{#snippet ttkSub()}
+  {#if ranged}
+    {@const input = ranged.Inputs?.[0]}
+    <span class="range" data-bound={bound} data-range-low={ranged.AllLow.DeadSeconds} data-range-high={ranged.AllHigh.DeadSeconds}
+      ><button
+        type="button"
+        class="bound"
+        aria-pressed={bound === 'low'}
+        title="The timeline draws the low bound; the other is a ghost line"
+        onclick={() => onbound?.('low')}
+        data-bound-pick="low">{timeText(ranged.AllLow.DeadSeconds).replace(/ s$/, '')}</button
+      >&nbsp;–&nbsp;<button
+        type="button"
+        class="bound"
+        aria-pressed={bound === 'high'}
+        title="The timeline draws the high bound; the other is a ghost line"
+        onclick={() => onbound?.('high')}
+        data-bound-pick="high">{timeText(ranged.AllHigh.DeadSeconds).replace(/ s$/, '')}</button
+      >{#if input}&nbsp;·&nbsp;<Sourced
+          source="Low and high result of {ranged.Inputs?.length} ranged {ranged.Inputs?.length === 1
+            ? 'input'
+            : 'inputs'}; the widest: {input.Label}, {input.Why}."
+          go={GO.assumed}
+          onclick={go('assumed')}><span data-largest-input={input.ID}>{input.Label.toLowerCase()}</span></Sourced
         >{/if}</span>
-    <span class="font-mono text-18 leading-tight font-semibold">{@render big()}</span>
-    {#if sub}<span class="flex flex-wrap items-center gap-x-1.5 text-12 text-text-2">{@render sub()}</span>{/if}
-  </div>
+  {:else if form === 'hits' && fight}
+    <span class="num" data-actions={fight.Actions}>{fight.Actions}</span> {fight.Actions === 1 ? 'action' : 'actions'}
+  {:else if form === 'pack' && r}
+    {r.Encounter.Start} start
+  {:else}{@render dash()}{/if}
+{/snippet}
+{#snippet ttkSlot(label: string)}
+  {@const [num, unit] = split(timeText(fight?.DeadSeconds ?? 0))}
+  <Stat
+    {label}
+    value={num}
+    {unit}
+    tone="ttk"
+    info="{TTK_TITLE}. {movement}"
+    source="The averaged fight: every hit deals its expected damage.{r?.Median && sampled
+      ? ` The timeline shows one sampled fight, the median of ${sampled.Runs}.`
+      : ''}"
+    go={GO.distribution}
+    onsource={go('distribution')}
+    sub={ttkSub}
+    data-slot="ttk"
+    data-value={fight?.DeadSeconds}
+    data-movement-notice={long ? 'prominent' : 'plain'} />
+{/snippet}
+
+{#snippet ttlSub()}
+  {#if form === 'pack' && r?.Pack}
+    <span class="num">{r.Pack.TargetsPerAction}</span> per action
+  {:else if fight && fight.DeadSeconds > fight.LethalSeconds}<span class="num" data-before={fight.DeadSeconds - fight.LethalSeconds}
+      >{deltaText(fight.DeadSeconds - fight.LethalSeconds).replace('+', '')}</span> before death{:else}at death{/if}
+{/snippet}
+{#snippet ttlSlot(label: string)}
+  {@const [num, unit] = split(timeText(fight?.LethalSeconds ?? 0))}
+  <Stat
+    {label}
+    value={num}
+    {unit}
+    tone="ttl"
+    info={TTL_TITLE}
+    source="When the damage already committed is enough to finish the enemy with no further action. Simulated in this fight."
+    go={GO.simulated}
+    onsource={go('simulated')}
+    sub={ttlSub}
+    data-slot="ttl"
+    data-value={fight?.LethalSeconds} />
+{/snippet}
+
+{#snippet flatSub()}
+  {#if flat !== undefined && fight && r}pool / DPS <Sourced
+      source="Pool {amountText(fight.PoolDamage)} ÷ {r.Reference.SidebarLabel || 'sidebar DPS'} {amountText(r.Reference.SidebarDPS)} from Calcs."
+      go={GO.calcs}
+      onclick={go('calcs')}><span class="num">{timeText(flat)}</span></Sourced
+    >{:else}{@render dash()}{/if}
+{/snippet}
+{#snippet flatSlot()}
+  {@const ratio = flat !== undefined && fight ? fight.DeadSeconds / flat : undefined}
+  <Stat
+    label="vs flat"
+    value={ratio === undefined ? dash : ratioText(ratio)}
+    info="Kill time divided by pool over {r?.Reference.SidebarLabel || 'sidebar DPS'}."
+    source={ratio === undefined || !fight
+      ? undefined
+      : `Kill time ${timeText(fight.DeadSeconds)} ÷ flat time ${timeText(flat!)}. The bars below account for the difference.`}
+    go={GO.bars}
+    onsource={go('bars')}
+    sub={flatSub}
+    data-slot="flat"
+    data-value={ratio}
+    data-flat={flat} />
+{/snippet}
+
+{#snippet hitsSub()}
+  one-shot {#if exact && r}<span class="num" data-one-shot={r.Hits.OneShotFraction}
+      >{r.Hits.OneShotFraction > 0 ? percentText(r.Hits.OneShotFraction) : 'never'}</span
+    >{:else}{@render dash()}{/if}
+{/snippet}
+{#snippet hitsSlot()}
+  <Stat
+    label="Hits"
+    value={r ? (exact ? expectedHitsText(r.Hits.ExpectedHits) : hitsText(r.Hits.ExpectedHits)) : DASH}
+    info="Hits to kill, and the chance of a one-shot."
+    source="Hits of the averaged fight, the last one counted by the part of it that was needed."
+    go={GO.distribution}
+    onsource={go('distribution')}
+    sub={hitsSub}
+    data-slot="hits"
+    data-value={r?.Hits.ExpectedHits} />
+{/snippet}
+
+{#snippet spreadValue()}
+  {#if !sampled || !p}{@render dash()}
+  {:else if r?.Spread === 'figure' || bins.length === 0}±{timeText(sampled.StdDevSeconds)}
+  {:else}
+    <span class="spark" role="img" aria-label="Kill times of {sampled.Runs} sampled fights" data-spark>
+      {#each bins as b, i (i)}<i class={[i === medianBin && 'mid']} style:height="{(b.Runs / tallest) * 100}%" data-bin={i} data-runs={b.Runs}></i>{/each}
+    </span>
+  {/if}
+{/snippet}
+{#snippet spreadSub()}
+  {#if p}<Sourced source="5th to 95th percentile of {sampled?.Runs} sampled fights." go={GO.distribution} onclick={go('distribution')}
+      ><span class="num" data-p5={p.P5Seconds} data-p95={p.P95Seconds}>{timeText(p.P5Seconds).replace(/ s$/, '')} – {timeText(p.P95Seconds)}</span></Sourced
+    >{:else if row?.state === 'running'}sampling…{:else}{@render dash()}{/if}
+{/snippet}
+{#snippet spreadSlot()}
+  <Stat
+    label="Spread"
+    value={spreadValue}
+    info={sampled ? `${sampled.Runs} sampled fights, 5th to 95th percentile.` : 'The sampled fights, 5th to 95th percentile.'}
+    sub={spreadSub}
+    data-slot="spread"
+    data-form={r?.Spread}
+    data-std-dev={sampled?.StdDevSeconds}
+    data-median={p?.P50Seconds} />
+{/snippet}
+
+{#snippet changeValue()}
+  {#if changeText === undefined}{@render dash()}{:else if change?.form === 'inside'}<span class="muted">{changeText}</span>{:else}{changeText}{/if}
+{/snippet}
+{#snippet changeSub()}
+  {#if change?.form === 'time' && row?.baseline}<span class="num">{signedPercentText(change.fraction)}</span> · was
+    <span class="num">{timeText(row.baseline.DeadSeconds)}</span>{:else if change?.form === 'inside' && row?.baseline}inside its range · was <span class="num"
+      >{timeText(row.baseline.DeadSeconds)}</span
+    >{:else if change?.form === 'hits' && row?.baseline}hits · was <span class="num">{expectedHitsText(row.baseline.ExpectedHits)}</span
+    >{:else}{@render dash()}{/if}
+{/snippet}
+{#snippet changeSlot()}
+  <Stat
+    label="Change"
+    value={changeValue}
+    unit={change?.form === 'time' ? 's' : change?.form === 'hits' ? 'hits' : undefined}
+    tone={change && 'better' in change ? (change.better ? 'better' : 'worse') : undefined}
+    info={baselineLabel ? `Against the baseline run: ${baselineLabel}.` : 'Against the baseline run.'}
+    source={change && row?.baseline ? `Against ${baselineLabel ?? 'the baseline run'}. Was ${timeText(row.baseline.DeadSeconds)}.` : undefined}
+    go={GO.compare}
+    onsource={go('compare')}
+    sub={changeSub}
+    data-slot="change"
+    data-change={change?.form}
+    data-was={row?.baseline?.DeadSeconds} />
+{/snippet}
+
+{#snippet emptySlots(sub: string)}
+  {#each ['TTK', 'TTL', 'vs flat', 'Hits', 'Spread', 'Change'] as label, i (label)}
+    <Stat {label} value={dash} sub={i === 0 ? sub : dash} data-slot="empty" />
+  {/each}
 {/snippet}
 
 <section
-  class="flex flex-col gap-2"
-  aria-label="Headline"
+  class="headline"
+  aria-label={row ? `Figures of ${row.encounter.Name || "the Config page's enemy"}` : 'Figures'}
   data-headline={form ?? 'none'}
   data-dimmed={row?.dimmed}
+  data-dim={row?.dimmed || undefined}
   data-state={row?.state}
   data-ttk={fight?.DeadSeconds}
   data-ttl={fight?.LethalSeconds}>
   {#if !row || !r}
-    <p class="text-13 text-text-2" data-headline-empty>
-      {row?.state === 'running' || row?.state === 'queued' ? 'Running this encounter…' : 'No result for this encounter yet.'}
-    </p>
+    {@render emptySlots(row?.state === 'running' ? 'running…' : row?.state === 'queued' ? 'queued' : 'no result yet')}
+  {:else if form === 'failed'}
+    <Stat
+      class="span-all"
+      label="Run failed"
+      value="failed"
+      tone="worse"
+      sub={r.Status.Reason}
+      title={r.Status.Reason}
+      data-slot="failed"
+      data-reason={r.Status.Reason} />
+  {:else if form === 'not-killed'}
+    <Stat
+      class="span-all"
+      label="TTK"
+      value="not killed in {timeText(r.Status.CapSeconds)}"
+      tone="worse"
+      info={movement}
+      sub={notKilledSub}
+      data-slot="not-killed"
+      data-cap={r.Status.CapSeconds}
+      data-movement-notice="prominent" />
+  {:else if form === 'map'}
+    {@const [num, unit] = split(timeText(r.Map?.TotalSeconds ?? 0))}
+    <Stat
+      label="Map index"
+      value={num}
+      {unit}
+      tone="ttk"
+      info="An index for comparing builds, not a prediction of a real map. {movement}"
+      sub={r.Map?.Label}
+      data-slot="map"
+      data-map-total={r.Map?.TotalSeconds} />
+    <Stat label="Lines" value={String(r.Map?.Lines?.length ?? 0)} sub="in the Map tab" data-slot="lines" />
+    {#each ['vs flat', 'Hits', 'Spread'] as label (label)}<Stat {label} value={dash} sub={dash} data-slot="empty" />{/each}
+    {@render changeSlot()}
+  {:else if form === 'hits'}
+    <Stat
+      label="Hits"
+      value={likeliest ? String(likeliest.Hits) : expectedHitsText(r.Hits.ExpectedHits)}
+      info="Hits to kill, from the exact distribution."
+      source="The likeliest number of hits; expected {expectedHitsText(r.Hits.ExpectedHits)}."
+      go={GO.distribution}
+      onsource={go('distribution')}
+      sub={likeliestSub}
+      data-slot="hits"
+      data-value={r.Hits.ExpectedHits}
+      data-likeliest={likeliest?.Hits} />
+    <Stat
+      label="One-shot"
+      value={percentText(r.Hits.OneShotFraction)}
+      info="The chance the first hit kills."
+      sub={oneHit?.Condition || (r.Hits.OneShotFraction > 0 ? DASH : 'never')}
+      data-slot="one-shot"
+      data-value={r.Hits.OneShotFraction} />
+    {@render ttkSlot('TTK')}
+    {@render ttlSlot('TTL')}
+    {@render flatSlot()}
+    {@render changeSlot()}
+  {:else if form === 'pack'}
+    <Stat
+      label="Kills"
+      value={(r.Pack?.KillsPerSecond ?? 0).toFixed((r.Pack?.KillsPerSecond ?? 0) < 10 ? 2 : 1)}
+      unit="/s"
+      info="Enemies in the pack over the pack's time to lethal."
+      sub={packSub}
+      data-slot="kps"
+      data-value={r.Pack?.KillsPerSecond} />
+    {@render ttlSlot('Pack TTL')}
+    {@render ttkSlot('Pack TTK')}
+    {@render hitsSlot()}
+    {@render flatSlot()}
+    {@render changeSlot()}
   {:else}
-    {#if row.dimmed}<p class="note-sm" data-earlier>From an earlier build state; the new result replaces it when it lands.</p>{/if}
-
-    {#if form === 'failed'}
-      <Notice kind="error" title="This fight could not be run" role="alert"><span data-reason>{r.Status.Reason}</span></Notice>
-    {:else if form === 'not-killed'}
-      <div class="flex flex-wrap gap-2" data-tiles>
-        {#snippet nkBig()}<span data-cap={r.Status.CapSeconds}>Not killed in {timeText(r.Status.CapSeconds)}</span>{/snippet}
-        {#snippet nkSub()}
-          <span>The enemy recovers faster than the damage lands, so the fight reached the time cap.</span>
-          {#if fight}<span data-pool-left={fight.EndPoolDamage}>Pool left {amountText(fight.EndPoolDamage)} of {amountText(fight.PoolDamage)}.</span>{/if}
-        {/snippet}
-        {@render tile('not-killed', 'Outcome', undefined, nkBig, nkSub)}
-      </div>
-    {:else if form === 'map'}
-      <div class="flex flex-wrap gap-2" data-tiles>
-        {#snippet mapBig()}<span data-map-total={r.Map?.TotalSeconds}>{timeText(r.Map?.TotalSeconds ?? 0)}</span>{/snippet}
-        {#snippet mapSub()}<span>{r.Map?.Label}</span>{/snippet}
-        {@render tile('map', 'Map index', 'An index for comparing builds, not a prediction of a real map', mapBig, mapSub)}
-      </div>
-    {:else}
-      <div class="tiles grid gap-2" data-tiles>
-        {#snippet kpsBig()}<span data-kps={r.Pack?.KillsPerSecond}>{rateText(r.Pack?.KillsPerSecond ?? 0)}</span>{/snippet}
-        {#snippet kpsSub()}<span>{r.Pack?.Count} enemies, {r.Pack?.TargetsPerAction} per action</span>{/snippet}
-
-        {#snippet hitsBig()}<span data-hits={r.Hits.ExpectedHits}>{exact ? expectedHitsText(r.Hits.ExpectedHits) : hitsText(r.Hits.ExpectedHits)}</span
-          >{/snippet}
-        {#snippet hitsSub()}
-          {#if exact}<span data-one-shot={r.Hits.OneShotFraction}>one-shot {percentText(r.Hits.OneShotFraction)}</span>{:else}<span
-              title="The exact hit distribution was not computed for this kill">one-shot -</span
-            >{/if}
-        {/snippet}
-
-        {#snippet ttkBig()}<span>{timeText(fight?.DeadSeconds ?? 0)}</span>{/snippet}
-        {#snippet ttkSub()}
-          {#if ranged}
-            <span data-range-low={ranged.AllLow.DeadSeconds} data-range-high={ranged.AllHigh.DeadSeconds}
-              >{timeText(ranged.AllLow.DeadSeconds)} to {timeText(ranged.AllHigh.DeadSeconds)}</span>
-            {#if ranged.Inputs?.length}<span data-largest-input={ranged.Inputs[0].ID}
-                >({ranged.Inputs.length} ranged {ranged.Inputs.length === 1 ? 'input' : 'inputs'}; largest: {ranged.Inputs[0].Label})</span
-              >{/if}
-          {:else}
-            <span>no ranged input</span>
-          {/if}
-        {/snippet}
-
-        {#snippet ttlBig()}<span>{timeText(fight?.LethalSeconds ?? 0)}</span>{/snippet}
-        {#snippet ttlSub()}
-          {#if fight && fight.DeadSeconds > fight.LethalSeconds}<span data-before={fight.DeadSeconds - fight.LethalSeconds}
-              >{deltaText(fight.DeadSeconds - fight.LethalSeconds).replace('+', '')} before death</span
-            >{:else}<span>at the moment of death</span>{/if}
-        {/snippet}
-
-        {#snippet flatBig()}<span data-flat={flat}>{flat === undefined ? '-' : timeText(flat)}</span>{/snippet}
-        {#snippet flatSub()}
-          {#if flat !== undefined && fight}<span data-slower={fight.DeadSeconds / flat}
-              >{fight.DeadSeconds >= flat
-                ? `this fight is ${(fight.DeadSeconds / flat).toFixed(2)} times slower`
-                : `this fight takes ${ratioText(fight.DeadSeconds / flat)} of it`}</span
-            >{/if}
-        {/snippet}
-
-        {#snippet changeBig()}<ChangeCell change={row.change} current={row.current} baseline={row.baseline} />{/snippet}
-        {#snippet changeSub()}
-          {#if row.baseline}
-            <span data-was={row.baseline.DeadSeconds}
-              >was {exact ? `${expectedHitsText(row.baseline.ExpectedHits)} hits` : timeText(row.baseline.DeadSeconds)}</span>
-            {#if baselineLabel}<span data-baseline-label>· {baselineLabel}</span>{/if}
-          {:else}<span>no earlier run to compare</span>{/if}
-        {/snippet}
-
-        {#snippet sampledBig()}
-          {#if !sampled || !p}<span class="text-text-2">pending</span>
-          {:else if r.Spread === 'figure'}<span data-std-dev={sampled.StdDevSeconds}>±{timeText(sampled.StdDevSeconds)}</span>
-          {:else}<span data-median={p.P50Seconds}>{timeText(p.P50Seconds)}</span>{/if}
-        {/snippet}
-        {#snippet sampledSub()}
-          {#if sampled && p && r.Spread !== 'figure'}
-            <span
-              class="relative inline-block h-3 w-full"
-              role="img"
-              aria-label="Sampled kill times: 5th percentile {timeText(p.P5Seconds)}, median {timeText(p.P50Seconds)}, 95th percentile {timeText(p.P95Seconds)}"
-              data-strip
-              data-p5={p.P5Seconds}
-              data-p25={p.P25Seconds}
-              data-p50={p.P50Seconds}
-              data-p75={p.P75Seconds}
-              data-p95={p.P95Seconds}>
-              <span class="strip-whisker" style:left="0%" style:right="0%"></span>
-              <span class="strip-box" style:left="{at(p.P25Seconds)}%" style:right="{100 - at(p.P75Seconds)}%"></span>
-              <span class="strip-median" style:left="{at(p.P50Seconds)}%"></span>
-            </span>
-            <span>median of {sampled.Runs} fights, {timeText(p.P5Seconds)} to {timeText(p.P95Seconds)}</span>
-          {:else if sampled}
-            <span>spread of {sampled.Runs} sampled fights; too narrow to draw</span>
-          {:else}
-            <span>the sampled fights run after the averaged one</span>
-          {/if}
-        {/snippet}
-
-        {#if form === 'pack'}{@render tile('kps', 'Kills per second', 'Enemies in the pack over the pack time to lethal', kpsBig, kpsSub)}{/if}
-        {#if form === 'hits'}{@render tile('hits', 'Hits to kill', 'Expected hits to kill, from the exact distribution', hitsBig, hitsSub)}{/if}
-        {@render tile('ttk', form === 'pack' ? 'Pack TTK' : 'TTK', TTK_TITLE, ttkBig, ttkSub)}
-        {@render tile('ttl', form === 'pack' ? 'Pack TTL' : 'TTL', TTL_TITLE, ttlBig, ttlSub)}
-        {@render tile('flat', 'Pool / DPS', `Pool over ${r.Reference.SidebarLabel || 'the sidebar DPS'}`, flatBig, flatSub)}
-        {#if form !== 'hits' && form !== 'pack'}{@render tile('hits', 'Hits', 'Expected hits to kill', hitsBig, hitsSub)}{/if}
-        {@render tile('change', 'Since baseline', baselineLabel, changeBig, changeSub)}
-        {@render tile(
-          'sampled',
-          r.Spread === 'figure' ? 'Spread' : 'Median',
-          'From the sampled fights; TTK and TTL above are the averaged fight',
-          sampledBig,
-          sampledSub
-        )}
-      </div>
-
-      {#if ranged}
-        <div class="flex items-center gap-2 text-12" data-bound={bound}>
-          <span class="text-text-2">The timeline draws the</span>
-          <Segmented
-            label="Ranged bound the timeline draws"
-            options={[
-              { id: 'low', label: `Low (${timeText(ranged.AllLow.DeadSeconds)})` },
-              { id: 'high', label: `High (${timeText(ranged.AllHigh.DeadSeconds)})` }
-            ]}
-            value={bound}
-            onchange={(id) => onbound?.(id as 'low' | 'high')} />
-          <span class="text-text-2">bound; the other is a ghost line.</span>
-        </div>
-      {/if}
-    {/if}
+    {@render ttkSlot('TTK')}
+    {@render ttlSlot('TTL')}
+    {@render flatSlot()}
+    {@render hitsSlot()}
+    {@render spreadSlot()}
+    {@render changeSlot()}
   {/if}
 </section>
 
 <style>
-  .tiles {
-    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  .headline {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    height: 100%;
+    min-width: 0;
   }
-  .strip-whisker {
-    position: absolute;
-    top: 50%;
-    height: 1px;
-    background: var(--color-text-3);
+  /* a stale result keeps its numbers, muted */
+  .headline[data-dim] :global(.stat-value) {
+    color: var(--color-text-3);
   }
-  .strip-box {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  .headline > :global(.stat) {
+    padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+    border-left: 1px solid var(--color-line);
   }
-  .strip-median {
-    position: absolute;
-    top: -1px;
-    bottom: -1px;
-    width: 2px;
-    margin-left: -1px;
-    background: var(--color-accent);
+  .headline > :global(.stat:first-child) {
+    border-left: 0;
+  }
+  .headline > :global(.span-all) {
+    grid-column: 1 / -1;
+  }
+  /* the sidebar's global .stat-label gives a fixed width and an indent */
+  .headline :global(.stat-head .stat-label) {
+    width: auto;
+    padding-left: 0;
+  }
+  .headline :global(.stat-sub .num) {
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+  .muted {
+    color: var(--color-text-3);
+    font-weight: 400;
+  }
+  .spark {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    width: 100%;
+    min-width: 6rem;
+    height: 28px;
+  }
+  .spark > i {
+    flex: 1;
+    min-height: 1px;
+    border-radius: 1px;
+    background: var(--color-track);
+  }
+  .spark > i.mid {
+    background: var(--color-ttk);
+  }
+  .bound {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-soft);
+    font: 500 var(--text-11) var(--font-mono);
+    cursor: pointer;
+  }
+  .bound[aria-pressed='true'] {
+    color: var(--color-ttk);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (width < 68.75rem) {
+    .headline {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .headline > :global(.stat:nth-child(4)) {
+      border-left: 0;
+    }
+    .headline > :global(.stat:nth-child(n + 4)) {
+      border-top: 1px solid var(--color-line);
+    }
+  }
+  @media (width < 32.5rem) {
+    .headline {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .headline > :global(.stat) {
+      padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+      border-top: 1px solid var(--color-line);
+      border-left: 0;
+    }
+    .headline > :global(.stat:nth-child(-n + 2)) {
+      border-top: 0;
+    }
+    .headline > :global(.stat:nth-child(even)) {
+      border-left: 1px solid var(--color-line);
+    }
   }
 </style>

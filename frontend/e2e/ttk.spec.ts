@@ -30,12 +30,12 @@ test('the TTK / TTL page opens from the top bar with the empty state, runs the C
   // the first-open explanation sits behind the info dot beside the quick picks
   await expect(shell.locator('[data-empty] [data-info-dot]').first()).toHaveAttribute('data-info-dot', /time to kill/);
   await expect(shell.locator('[data-quick-pick]')).toHaveCount(7);
-  const row = shell.locator('[data-row]');
+  const row = shell.locator('[data-card]');
   await expect(row).toHaveCount(1, { timeout: 60_000 });
   await expect(row).toHaveAttribute('data-saved', 'false');
   // the Config page's enemy runs in the page's own worker through the real engine
   await expect(row).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
-  const ttk = await num(row.locator('[data-col="ttk"]'), 'data-ttk');
+  const ttk = await num(row, 'data-ttk');
   expect(ttk).toBeGreaterThan(0);
   near(await num(shell.locator('section[data-headline]'), 'data-ttk'), ttk);
 
@@ -47,8 +47,7 @@ test('a quick-pick encounter runs to a real result that every panel agrees on', 
   const { app, shell } = await openPage(page);
   await shell.locator('[data-quick-pick="Tier 16 map boss"]').click();
 
-  // one saved encounter folds the board to a chip
-  const chip = shell.locator('[data-chip="Tier 16 map boss"]');
+  const chip = shell.locator('[data-card="Tier 16 map boss"]');
   await expect(chip).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
   const headline = shell.locator('section[data-headline]');
   await expect(headline).not.toHaveAttribute('data-headline', 'none');
@@ -84,7 +83,7 @@ test('a quick-pick encounter runs to a real result that every panel agrees on', 
 // the bars share the timeline's seconds: the last bar ends under the TTK marker, measured on the page's own boxes
 const lastBarUnderMarker = async (shell: Locator, width: number) => {
   await shell.locator('[data-quick-pick="Tier 16 map boss"]').click();
-  await expect(shell.locator('[data-chip="Tier 16 map boss"]')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
+  await expect(shell.locator('[data-card="Tier 16 map boss"]')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
   const timeline = shell.locator('[data-timeline]');
   await expect(timeline).toHaveAttribute('data-fight', 'sampled');
   // "Zoom to gap" is the default when the gap is small; the shared scale is the one that lines up
@@ -114,9 +113,8 @@ const lastBarUnderMarker = async (shell: Locator, width: number) => {
     expect(readout.y).toBeGreaterThanOrEqual(bars.y + bars.height - 1);
     expect(cause.y).toBeGreaterThanOrEqual(readout.y + readout.height - 1);
   }
-  const board = shell.locator('[data-board]');
-  if ((await board.getAttribute('data-folded')) === 'true') await board.locator('[data-fold]').click();
-  const spread = board.locator('[data-head="spread"]');
+  await shell.getByRole('tab', { name: /^Compare/ }).click();
+  const spread = shell.locator('[data-board] [data-head="spread"]');
   if (width >= 1200) await expect(spread).toBeVisible();
   else await expect(spread).toBeHidden();
 };
@@ -142,18 +140,13 @@ test.describe('on a phone', () => {
   });
 });
 
-// a quick pick from the empty board, else from the "Add encounter" list of the unfolded board; it waits for the row
+// a quick pick, always in the strip; it waits for the encounter's card
 const addPick = async (shell: Locator, pick: string) => {
-  const board = shell.locator('[data-board]');
-  if (await shell.locator('[data-empty]').count()) await shell.locator(`[data-quick-pick="${pick}"]`).click();
-  else {
-    if ((await board.getAttribute('data-folded')) === 'true') await board.locator('[data-fold]').click();
-    await shell.locator('[data-add]').selectOption(pick);
-  }
-  await expect(shell.locator(`[data-row="${pick}"], [data-chip="${pick}"]`)).toHaveCount(1, { timeout: 30_000 });
+  await shell.locator(`[data-quick-pick="${pick}"]`).click();
+  await expect(shell.locator(`[data-card="${pick}"]`)).toHaveCount(1, { timeout: 30_000 });
 };
 
-const rowOf = (shell: Locator, key: string) => shell.locator(`[data-row="${key}"], [data-chip="${key}"]`);
+const rowOf = (shell: Locator, key: string) => shell.locator(`[data-card="${key}"]`);
 
 test('a build edit on another page makes the row stale, kept with its numbers, and a run makes it fresh again', async ({ page }) => {
   const { app, shell } = await openPage(page);
@@ -162,8 +155,9 @@ test('a build edit on another page makes the row stale, kept with its numbers, a
   // the selected row runs on arrival whatever auto-run says; the other one waits for "Run all"
   const row = rowOf(shell, 'Tier 16 map boss');
   await expect(row).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
-  await shell.locator('input[data-auto-run]').uncheck();
-  const before = await num(row.locator('[data-col="ttk"]'), 'data-ttk');
+  await shell.locator('[data-auto-run]').click();
+  await expect(shell.locator('[data-auto-run]')).toHaveAttribute('aria-pressed', 'false');
+  const before = await num(row, 'data-ttk');
 
   await app.goTo('Config');
   await page.getByRole('checkbox', { name: 'Show options that don’t affect this build' }).check();
@@ -173,7 +167,7 @@ test('a build edit on another page makes the row stale, kept with its numbers, a
   const again = rowOf(back, 'Tier 16 map boss');
   await expect(again).toHaveAttribute('data-state', 'stale', { timeout: 30_000 });
   await expect(again).toHaveAttribute('data-dimmed', 'true');
-  expect(await num(again.locator('[data-col="ttk"]'), 'data-ttk')).toBe(before);
+  expect(await num(again, 'data-ttk')).toBe(before);
   await back.locator('[data-run-all]').click();
   await expect(again).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
   await expect(again).toHaveAttribute('data-dimmed', 'false');
@@ -189,11 +183,10 @@ test('a pack: kills per second on the board and in the headline agree, with its 
   console.log(`pack: click to fresh ${Date.now() - t0} ms`);
   const headline = shell.locator('section[data-headline]');
   await expect(headline).toHaveAttribute('data-headline', 'pack');
-  const kps = await num(headline.locator('[data-kps]'), 'data-kps');
+  const kps = await num(headline.locator('[data-slot="kps"]'), 'data-value');
   expect(kps).toBeGreaterThan(0);
   await addPick(shell, 'Tier 16 rare');
-  const row = shell.locator('[data-row="Tier 16 pack"]');
-  await expect(row.locator('[data-col="kps"]')).toHaveAttribute('data-kps', String(kps), { timeout: 120_000 });
+  await expect(rowOf(shell, 'Tier 16 pack')).toHaveAttribute('data-kps', String(kps), { timeout: 120_000 });
   await shell.getByRole('tab', { name: /Ledger/ }).click();
   await expect(shell.locator('[data-ledger]')).toHaveCount(8);
   app.assertNoErrors();
@@ -205,7 +198,7 @@ test('ranking starts on its button with progress, stops, and previews a what-if 
   await addPick(shell, 'Tier 16 map boss');
   await expect(rowOf(shell, 'Tier 16 rare')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
   await expect(rowOf(shell, 'Tier 16 map boss')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
-  await shell.locator('[data-row="Tier 16 rare"] [data-select]').click();
+  await shell.locator('[data-card="Tier 16 rare"] [data-select]').click();
   await shell.getByRole('tab', { name: /Ranking/ }).click();
   const t0 = Date.now();
   await shell.locator('[data-ranking-start]').click();
@@ -226,7 +219,8 @@ test('ranking starts on its button with progress, stops, and previews a what-if 
   const first = shell.locator('[data-preview]').first();
   const whatIf = await first.getAttribute('data-preview');
   await first.click();
-  const cell = shell.locator('[data-row="Tier 16 map boss"] [data-col="preview"]');
+  await shell.getByRole('tab', { name: /^Compare/ }).click();
+  const cell = shell.locator('[data-board] [data-row="Tier 16 map boss"] [data-col="preview"]');
   await expect(cell).toHaveAttribute('data-preview-change', /.+/, { timeout: 120_000 });
   expect(whatIf).toBeTruthy();
   app.assertNoErrors();
@@ -249,6 +243,7 @@ test('the six questions are answered where the page says', async ({ page }) => {
   // which uncertain input matters: the ranged list, one click
   await shell.getByRole('tab', { name: /Assumed/ }).click();
   await expect(shell.locator('[data-assumed-tab]')).toBeVisible();
+  await shell.getByRole('tab', { name: /Simulated/ }).click();
   await expect(shell.locator('[data-simulated-list] [data-owned]').first()).toBeVisible();
   // did my edit help: the status sentence and the change column, the run after an edit
   await app.goTo('Config');
@@ -257,14 +252,15 @@ test('the six questions are answered where the page says', async ({ page }) => {
   await app.goTo('TTK / TTL');
   const back = page.locator('[data-ttk-page]');
   await expect(rowOf(back, 'Tier 16 map boss')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
+  await expect(back.locator('[data-card="Tier 16 map boss"] [data-card-change]')).toHaveCount(1);
+  await back.getByRole('tab', { name: /^Compare/ }).click();
   await expect(back.locator('p[data-status][data-faster]')).toBeVisible();
-  await expect(back.locator('[data-chip="Tier 16 map boss"] [data-change]')).not.toHaveAttribute('data-change', 'none');
   // kills per second for a pack, and which node saves the most time: the pack headline, then the ranking tab
   await addPick(back, 'Tier 16 pack');
   await expect(rowOf(back, 'Tier 16 pack')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
-  await back.locator('[data-row="Tier 16 pack"] [data-select]').click();
+  await back.locator('[data-card="Tier 16 pack"] [data-select]').click();
   await expect(back.locator('section[data-headline]')).toHaveAttribute('data-headline', 'pack');
-  expect(await num(back.locator('section[data-headline] [data-kps]'), 'data-kps')).toBeGreaterThan(0);
+  expect(await num(back.locator('section[data-headline] [data-slot="kps"]'), 'data-value')).toBeGreaterThan(0);
   await back.getByRole('tab', { name: /Ranking/ }).click();
   await back.locator('[data-ranking-start]').click();
   await expect.poll(async () => Number(await back.locator('[data-ranking-progress]').getAttribute('data-done')), { timeout: 120_000 }).toBeGreaterThan(0);
@@ -325,7 +321,7 @@ test('a rare with Magma Barrier at area level 83 lists the barrier as a ranged i
   await addPick(shell, 'Tier 16 rare');
   const row = rowOf(shell, 'Tier 16 rare');
   await expect(row).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
-  await shell.locator('[data-edit-encounter]').click();
+  await row.locator('[data-edit-encounter]').click();
   await shell.locator('[data-add-mod]').click();
   await shell.locator('[data-offer="MonsterModMagmaBarrier"]').click();
   await expect(shell.locator('[data-mod="MonsterModMagmaBarrier"]')).toBeVisible();
@@ -349,7 +345,7 @@ for (const pick of ['Tier 16 rare', 'Tier 16 pack', 'Tier 16 map boss']) {
     test.skip(process.env.E2E_TTK_STEPS !== '1', 'a timing run: E2E_TTK_STEPS=1');
     const load = () => readFileSync('/proc/loadavg', 'utf8').split(' ').slice(0, 3).join(' ');
     const { app, shell } = await openPage(page);
-    await expect(shell.locator('[data-row]')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
+    await expect(shell.locator('[data-card]')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
     await page.evaluate(() => {
       const w = window as unknown as { __ttkMarks: [string, number][] };
       w.__ttkMarks = [];
@@ -357,7 +353,7 @@ for (const pick of ['Tier 16 rare', 'Tier 16 pack', 'Tier 16 map boss']) {
       new MutationObserver(() => {
         const h = root.querySelector('section[data-headline]')?.getAttribute('data-headline') ?? 'none';
         const fight = root.querySelector('[data-timeline]')?.getAttribute('data-fight') ?? '';
-        const mark = `${h}|${fight}|${root.querySelector('[data-chip]')?.getAttribute('data-state') ?? ''}`;
+        const mark = `${h}|${fight}|${root.querySelector('[data-card]')?.getAttribute('data-state') ?? ''}`;
         const last = w.__ttkMarks.at(-1);
         if (!last || last[0] !== mark) w.__ttkMarks.push([mark, performance.now()]);
       }).observe(root, { subtree: true, attributes: true, childList: true });

@@ -11,7 +11,9 @@
 <section class="band band-card fight-band" aria-label={label} data-frame-band="fight" use:slotFlash={flash}>
   <div class="axis-area" data-axis-area>{@render axis()}</div>
   <aside class="inspector" aria-label="Inspector" data-inspector>
-    <div class="inspector-scroll" data-inspector-scroll>{@render inspector()}</div>
+    <!-- a scrolling column is reachable by keyboard even when nothing in it is -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div class="inspector-scroll" tabindex="0" data-inspector-scroll>{@render inspector()}</div>
   </aside>
 </section>
 

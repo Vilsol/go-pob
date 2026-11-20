@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { api, enemy } from '$lib/types';
   import Button from '$lib/design/Button.svelte';
-  import Icon from '$lib/design/Icon.svelte';
+  import InfoDot from '../ui/InfoDot.svelte';
   import SearchField from '$lib/design/SearchField.svelte';
   import { withMods } from './edit';
 
-  // the monster mods of an encounter (section 7.10): rows with remove, and a picker over the monster-domain mods;
+  // the monster mods of an encounter (section 7.10): chips with remove, and a picker over the monster-domain mods;
   // timed mods carry a clock mark, wiki-only values say so, and mods that cannot change kill time are greyed
   type Props = {
     encounter: enemy.Encounter;
@@ -28,28 +28,26 @@
 </script>
 
 {#snippet marks(m: api.MonsterModPlain | undefined)}
-  {#if m?.Timed}<span class="text-11 text-text-2" title="Timed: the timeline schedules it" data-timed>◷ timed</span>{/if}
-  {#if m?.WikiValue}<span class="text-11 text-worse" title="At least one of its numbers rests on the wiki alone" data-wiki>wiki value</span>{/if}
-  {#if m?.Inert}<span class="text-11 text-text-2" data-inert>cannot change kill time</span>{/if}
+  {#if m?.Timed}<span title="Timed: the timeline schedules it" data-timed>◷</span>{/if}
+  {#if m?.WikiValue}<span class="text-worse" title="At least one of its numbers rests on the wiki alone" data-wiki>wiki</span>{/if}
+  {#if m?.Inert}<span class="sr-only" data-inert>cannot change kill time</span>{/if}
 {/snippet}
 
-<section class="flex flex-col gap-1.5" aria-labelledby="ttk-setup-mods" data-block="mods">
-  <div class="flex items-center gap-2">
-    <h3 id="ttk-setup-mods" class="text-12 font-semibold text-text-2 uppercase">Monster mods</h3>
-    <Button size="2xs" aria-expanded={adding} onclick={() => (adding = !adding)} data-add-mod>Add</Button>
-  </div>
-  {#if chosen.length === 0}
-    <p class="note-sm">None.</p>
-  {:else}
-    <ul class="m-0 flex list-none flex-col gap-0.5 p-0 text-12" aria-label="Monster mods of this encounter">
+<section class="flex flex-col gap-1.5" aria-label="Monster mods" data-block="mods">
+  <div class="field items-start">
+    <span class="field-label">Monster mods</span>
+    <span class="flex min-w-0 flex-wrap justify-end gap-1" aria-label="Monster mods of this encounter">
       {#each chosen as id (id)}
         {@const m = byId.get(id)}
-        <li class={['flex flex-wrap items-center gap-x-2', m?.Inert && 'text-text-3']} data-mod={id} data-inert={m?.Inert} data-timed={m?.Timed}>
-          <span>{m?.Label ?? id}</span>
-          {@render marks(m)}
-          <Button
-            variant="close"
-            class="ml-auto"
+        <span
+          class={['mod-chip', m?.Inert && 'text-text-3']}
+          title={m?.Inert ? `${m.Label}: cannot change kill time` : undefined}
+          data-mod={id}
+          data-inert={m?.Inert}
+          data-timed={m?.Timed}
+          ><span class="truncate">{m?.Label ?? id}</span>{@render marks(m)}<button
+            type="button"
+            class="mod-remove"
             aria-label="Remove {m?.Label ?? id}"
             onclick={() =>
               onedit(
@@ -58,11 +56,12 @@
                   chosen.filter((x) => x !== id)
                 )
               )}
-            data-remove-mod={id}><Icon name="close" size={12} /></Button>
-        </li>
+            data-remove-mod={id}>✕</button
+          ></span>
       {/each}
-    </ul>
-  {/if}
+      <Button size="2xs" aria-expanded={adding} onclick={() => (adding = !adding)} data-add-mod>Add</Button>
+    </span>
+  </div>
 
   {#if adding}
     <div class="flex flex-col gap-1 rounded-md border border-line p-2" data-mod-picker>
@@ -73,6 +72,7 @@
             <button
               type="button"
               class={['choice-card flex w-full flex-wrap items-center gap-x-2 px-2 py-1 text-left', m.Inert && 'text-text-3']}
+              title={m.Inert ? 'Cannot change kill time' : undefined}
               data-offer={m.ID}
               data-inert={m.Inert}
               onclick={() => {
@@ -81,10 +81,36 @@
               }}><span>{m.Label}</span>{@render marks(m)}</button>
           </li>
         {:else}
-          <li class="note-sm">{mods.length ? 'No monster mod matches.' : 'The monster mods are not in this data version yet.'}</li>
+          <li class="text-text-3" data-no-offer>{mods.length ? 'No match' : '–'}</li>
         {/each}
       </ul>
-      {#if modWaits.length}<p class="note-sm" data-waits>Not in this data version yet: {modWaits.join('; ')}</p>{/if}
+      {#if modWaits.length}<span class="contents" data-waits={modWaits.join('; ')}
+          ><InfoDot text="Not in this data version yet: {modWaits.join('; ')}" label="Monster mods that wait for game data" /></span
+        >{/if}
     </div>
   {/if}
 </section>
+
+<style>
+  .mod-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 1px 4px 1px 8px;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    font-size: var(--text-11);
+  }
+  .mod-remove {
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--color-text-3);
+    font: inherit;
+    cursor: pointer;
+  }
+  .mod-remove:hover {
+    color: var(--color-text);
+  }
+</style>

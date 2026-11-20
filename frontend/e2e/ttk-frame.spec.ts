@@ -7,25 +7,15 @@ import { measureBands, moved, type Box } from '../src/lib/ttk/frame/geometry';
 
 const BUILD = '0280-elementalist-fireball';
 
-const rowOf = (shell: Locator, key: string) => shell.locator(`[data-row="${key}"], [data-chip="${key}"]`);
-
-const unfold = async (shell: Locator) => {
-  const board = shell.locator('[data-board]');
-  if ((await board.getAttribute('data-folded')) === 'true') await board.locator('[data-fold]').click();
-};
+const rowOf = (shell: Locator, key: string) => shell.locator(`[data-card="${key}"]`);
 
 const addPick = async (shell: Locator, pick: string) => {
-  if (await shell.locator('[data-empty]').count()) await shell.locator(`[data-quick-pick="${pick}"]`).click();
-  else {
-    await unfold(shell);
-    await shell.locator('[data-add]').selectOption(pick);
-  }
+  await shell.locator(`[data-quick-pick="${pick}"]`).click();
   await expect(rowOf(shell, pick)).toHaveCount(1, { timeout: 30_000 });
 };
 
 const select = async (shell: Locator, pick: string) => {
-  await unfold(shell);
-  await shell.locator(`[data-row="${pick}"] [data-select]`).click();
+  await shell.locator(`[data-card="${pick}"] [data-select]`).click();
   await expect(shell.locator('section[data-headline]')).not.toHaveAttribute('data-headline', 'none');
 };
 
@@ -41,7 +31,7 @@ test('the TTK / TTL page: no band moves or resizes, and nothing overflows, at 19
   await tab.click();
   const shell = page.locator('[data-ttk-page]');
   await expect(shell).toBeVisible({ timeout: 30_000 });
-  await expect(shell.locator('[data-row]')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
+  await expect(shell.locator('[data-card]')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
 
   let base: Record<string, Box> = {};
   const record = async () => (base = (await page.evaluate(measureBands)).bands);
@@ -71,7 +61,7 @@ test('the TTK / TTL page: no band moves or resizes, and nothing overflows, at 19
       await t.click();
       await check(`${width}: tab ${await t.textContent()}`, fixed);
     }
-    await shell.locator('[data-edit-encounter]').click();
+    await shell.locator('[data-card][aria-current="true"] [data-edit-encounter]').click();
     await expect(shell.locator('[data-drawer]')).toBeVisible();
     await check(`${width}: drawer open`, fixed);
     await shell.locator('[data-drawer]').press('Escape');

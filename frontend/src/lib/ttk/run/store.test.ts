@@ -540,6 +540,45 @@ describe('the run store', () => {
     ]);
   });
 
+  it('asks no window of a run a build edit cancelled after its first phase showed', async () => {
+    const t = setup();
+    // the worker forgets a cancelled run, as the engine does
+    const asked: string[] = [];
+    Object.assign(t.fake.client, {
+      trace: (q: result.TraceQuery) => {
+        asked.push(q.Fight.Run);
+        return t.fake.cancelled.includes(q.Fight.Run) ? Promise.reject(new Error(`no such run "${q.Fight.Run}"`)) : Promise.resolve(undefined);
+      }
+    });
+    t.fake.boards.set('b1', board('b1', ['A']));
+    t.store.setActive(true);
+    await flush();
+    const call = t.fake.last();
+    const run = call.req.Run;
+    call.onUpdate!({
+      run,
+      progress: progress(run, 'sampled', 10, 200),
+      phases: 1,
+      done: false,
+      result: outcome(fp('b1', 'A'), {}),
+      summary: summary(fp('b1', 'A'), {})
+    });
+    await flush();
+    expect(t.rows()[0].run).toBe(run);
+
+    t.fake.boards.set('b2', board('b2', ['A']));
+    t.setCode('b2');
+    t.store.buildChanged();
+    await flush();
+    expect(t.fake.cancelled).toEqual([run]);
+    // the first phase stays on screen, dimmed, while the new run goes; its windows are no longer asked of the old run
+    expect(t.rows()[0].result).toBeDefined();
+    await expect(
+      t.store.trace('A', { Kind: 'averaged', Seed: 0, Ranged: '', Bound: '' }, { StartSeconds: 0, EndSeconds: 1, Columns: 9 })
+    ).resolves.toBeUndefined();
+    expect(asked).toEqual([]);
+  });
+
   it("ranks the selected row's run with progress, stops it, and reports an engine that cannot rank", async () => {
     const t = setup();
     let step: ((s: api.RankStepPlain) => void) | undefined;

@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { result } from '$lib/types';
-  import Button from '$lib/design/Button.svelte';
+  import Sourced from '../ui/Sourced.svelte';
   import { TTK_TITLE } from '../run/headline';
   import { damage, seconds } from '../account/format';
-  import { notSimulated } from './simulated';
+  import InfoDot from '../ui/InfoDot.svelte';
 
   type Props = {
     result: result.ResultPlain;
@@ -18,17 +18,19 @@
   const rowLabel = (cause: string) => r.Averaged?.Dead.Rows?.find((x) => x.Cause === cause)?.Label ?? cause;
   const value = (v: number, unit: string) => (unit === 'damage' ? damage(v) : `${v} ${unit}`);
   const runText = (s: result.RunSummaryPlain) => (s.Killed ? seconds(s.DeadSeconds) : 'not killed');
-  const simulated = $derived((r.Owned ?? []).filter((o) => o.Simulated));
-  const notYet = $derived(notSimulated(r.Owned ?? []));
-  const averaged = $derived(notYet.filter((n) => n.averaged));
-  const leftToConfig = $derived(notYet.filter((n) => !n.averaged));
-  const start = $derived(r.Encounter.Start);
 </script>
 
 <div class="flex flex-col gap-4 text-13" data-assumed-tab>
-  <section aria-labelledby="{uid}-ranged" class="flex flex-col gap-1.5">
-    <h3 id="{uid}-ranged" class="text-11 font-semibold tracking-caps text-text-3 uppercase">Ranged inputs</h3>
-    {#if inputs.length}
+  {#if inputs.length}
+    <section aria-labelledby="{uid}-ranged" class="flex flex-col gap-1.5">
+      <h3 id="{uid}-ranged" class="flex items-center gap-1 text-11 font-semibold tracking-caps text-text-3 uppercase">
+        Ranged inputs<span class="contents" data-swing-caption
+          ><InfoDot
+            text="Swings are measured one input at a time and do not add up to the total range ({runText(r.Ranged!.AllLow)} to {runText(
+              r.Ranged!.AllHigh
+            )}). Click an input to draw its low and high fights on the timeline."
+            label="About the swings" /></span>
+      </h3>
       <div class="overflow-x-auto">
         <table class="w-full" aria-label="Ranged inputs, largest swing first">
           <thead>
@@ -47,7 +49,7 @@
                   {#if onranged}
                     <button type="button" class="cell-link tone-text" onclick={() => onranged(i)} data-draw-ranged={i.ID}>{i.Label}</button>
                   {:else}{i.Label}{/if}
-                  <span class="block note-sm">{i.Why}. Settled by {i.Settle}.</span>
+                  <InfoDot text="{i.Why}. Settled by {i.Settle}." label="Why {i.Label} is a range" />
                 </th>
                 <td class="px-2 py-1 text-right font-mono">{value(i.LowValue, i.Unit)} to {value(i.HighValue, i.Unit)}</td>
                 <td class="px-2 py-1 text-right font-mono">{runText(i.Low)} to {runText(i.High)}</td>
@@ -63,70 +65,25 @@
           </tbody>
         </table>
       </div>
-      <p class="note-sm" data-swing-caption>
-        Swings are measured one input at a time and do not add up to the total range ({runText(r.Ranged!.AllLow)} to {runText(r.Ranged!.AllHigh)}). Click an
-        input to draw its low and high fights on the timeline.
-      </p>
-    {:else}
-      <p class="note" data-no-ranged>No input of this result is a range.</p>
-    {/if}
-  </section>
+    </section>
+  {/if}
 
   <section aria-labelledby="{uid}-assumed" class="flex flex-col gap-1.5">
     <h3 id="{uid}-assumed" class="text-11 font-semibold tracking-caps text-text-3 uppercase">Assumed from Config</h3>
     <ul class="m-0 flex list-none flex-col p-0">
       {#each r.Assumed ?? [] as a (a.ConfigOption)}
         <li class="flex items-center justify-between gap-2 border-b border-surface-2 py-1" data-assumed={a.ConfigOption}>
-          <span>{a.Label} <span class="font-mono text-text-2">{a.Value}</span></span>
-          {#if onconfig}<Button size="2xs" onclick={() => onconfig(a.ConfigOption)} data-config-link={a.ConfigOption}>Config</Button>{/if}
+          <span>{a.Label}</span>
+          {#if onconfig}<Sourced
+              source="Asserted on the Config page; this page does not simulate it."
+              go="Opens Config"
+              onclick={() => onconfig(a.ConfigOption)}><span class="font-mono" data-config-link={a.ConfigOption}>{a.Value}</span></Sourced
+            >{:else}<span class="font-mono">{a.Value}</span>{/if}
         </li>
       {:else}
-        <li class="note">Nothing is taken from Config.</li>
+        <li class="text-text-3" data-no-assumed>–</li>
       {/each}
     </ul>
-  </section>
-
-  <section aria-labelledby="{uid}-simulated" class="flex flex-col gap-1.5">
-    <h3 id="{uid}-simulated" class="text-11 font-semibold tracking-caps text-text-3 uppercase">Simulated here, Config value ignored</h3>
-    {#if start}
-      <p data-start={start}>
-        {#if start === 'cold'}This fight starts cold: every state simulated here starts off, or at zero stacks, and builds up as the fight goes; Config's value
-          for it is not used.
-        {:else}This fight starts warm: every state simulated here starts as Config asserts it, then follows the fight.{/if}
-      </p>
-    {/if}
-    <ul class="m-0 flex list-none flex-col p-0" data-simulated-list>
-      {#each simulated as o (o.ID)}
-        <li class="border-b border-surface-2 py-1" data-owned={o.ID} data-simulated="true">
-          {o.Label}{#if o.ConfigOption}<span class="note-sm"> · {o.ConfigOption}</span>{/if}: Config says
-          <span class="font-mono">{o.ConfigValue}</span>; here it {start === 'cold' ? 'starts off and is built up' : 'starts as Config says'} during the fight.
-        </li>
-      {/each}
-      {#if !simulated.length}<li class="note">This result simulates no state of its own.</li>{/if}
-    </ul>
-    {#if averaged.length}
-      <h4 class="text-12 font-semibold">Averaged, not simulated</h4>
-      <ul class="m-0 flex list-none flex-col p-0" data-averaged-list>
-        {#each averaged as n (n.state.ID)}
-          <li class="border-b border-surface-2 py-1 text-text-2" data-owned={n.state.ID} data-simulated="false" data-averaged="true">
-            {n.state.Label}{#if n.state.ConfigOption}<span class="note-sm"> · {n.state.ConfigOption}</span>{/if}: the fight uses
-            <span class="font-mono">{n.state.ConfigValue}</span>.{#if n.why}<span class="note-sm" data-why>&#32;{n.why}</span>{/if}
-          </li>
-        {/each}
-      </ul>
-    {/if}
-    {#if leftToConfig.length}
-      <h4 class="text-12 font-semibold">Left at Config's value for the whole fight</h4>
-      <ul class="m-0 flex list-none flex-col p-0" data-config-list>
-        {#each leftToConfig as n (n.state.ID)}
-          <li class="border-b border-surface-2 py-1 text-text-2" data-owned={n.state.ID} data-simulated="false" data-averaged="false">
-            {n.state.Label}{#if n.state.ConfigOption}<span class="note-sm"> · {n.state.ConfigOption}</span>{/if}: Config's
-            <span class="font-mono">{n.state.ConfigValue}</span>
-            is used{start === 'cold' ? ', even though the fight starts cold' : ''}.{#if n.why}<span class="note-sm" data-why>&#32;{n.why}</span>{/if}
-          </li>
-        {/each}
-      </ul>
-    {/if}
   </section>
 </div>
 

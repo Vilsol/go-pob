@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 
 vi.mock('$lib/go/worker', async () => {
@@ -78,19 +78,22 @@ const mount = () => {
   return { view, store };
 };
 
-// the board's rows, or its chips once it folds to a strip
-const rowKeys = (view: { container: HTMLElement }) =>
-  [...view.container.querySelectorAll<HTMLElement>('[data-row], [data-chip]')].map((r) => r.dataset.row ?? r.dataset.chip);
-
-const manager = () => within(screen.getByRole('dialog', { name: 'Manage Encounters' }));
+// the encounter strip's cards
+const cardKeys = (view: { container: HTMLElement }) => [...view.container.querySelectorAll<HTMLElement>('[data-card]')].map((r) => r.dataset.card);
+const cardOf = (view: { container: HTMLElement }, key: string) =>
+  [...view.container.querySelectorAll<HTMLElement>('[data-card]')].find((c) => c.dataset.card === key)!;
+const menu = async (view: { container: HTMLElement }, key: string, item: string) => {
+  await fireEvent.click(cardOf(view, key).querySelector('[data-card-menu]')!);
+  await fireEvent.click(within(document.body).getByRole('menuitem', { name: item }));
+};
 
 describe('the time-to-kill page writes encounters through the build', () => {
-  it('writes nothing on opening, then adds, edits, reorders, deletes and copies through Edit', async () => {
+  it('writes nothing on opening, then adds, edits, duplicates, renames, reorders and deletes through Edit, one write each', async () => {
     expect(get(currentBuild), 'the harness publishes the build').toBeDefined();
     const before = types.builds.SerializeBuild(build()).unwrap();
     const { view } = mount();
-    await vi.waitFor(() => expect(rowKeys(view)).toEqual(['']));
-    await vi.waitFor(() => expect(view.container.querySelector('[data-row]')?.getAttribute('data-state')).toBe('failed'));
+    await vi.waitFor(() => expect(cardKeys(view)).toEqual(['']));
+    await vi.waitFor(() => expect(cardOf(view, '').getAttribute('data-state')).toBe('failed'));
     expect(edit, 'opening the page issues no write').not.toHaveBeenCalled();
     // toEqual walks a serialised build element by element, so compare bytes
     const after = types.builds.SerializeBuild(build()).unwrap();
@@ -100,36 +103,43 @@ describe('the time-to-kill page writes encounters through the build', () => {
     await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare']));
     expect(edit).toHaveBeenCalledTimes(1);
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added encounter Tier 16 rare');
-    await vi.waitFor(() => expect(rowKeys(view)).toEqual(['Tier 16 rare']));
+    await vi.waitFor(() => expect(cardKeys(view)).toEqual(['Tier 16 rare']));
 
-    await fireEvent.click(view.container.querySelector('[data-edit-encounter]')!);
+    await fireEvent.click(cardOf(view, 'Tier 16 rare').querySelector('[data-edit-encounter]')!);
     const start = view.container.querySelector<HTMLElement>('[data-drawer] [data-start]')!;
     await fireEvent.click(within(start).getByText('Warm'));
     await vi.waitFor(() => expect(types.exposition.TtkEncounters(build().EncounterList(0)).unwrap()?.[0].Settings.Start).toBe('warm'));
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Edited encounter Tier 16 rare');
+    expect(edit).toHaveBeenCalledTimes(2);
+    await fireEvent.click(view.container.querySelector('[data-drawer] [data-done]')!);
 
-    await fireEvent.click(view.container.querySelector('[data-manage-encounters]')!);
-    await fireEvent.click(manager().getByText('Copy'));
-    const title = manager().getByRole('textbox');
-    await fireEvent.input(title, { target: { value: 'Uber Shaper' } });
-    await fireEvent.click(manager().getByText('Save'));
+    await menu(view, 'Tier 16 rare', 'Duplicate');
+    await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare', 'Tier 16 rare (2)']));
+    expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added encounter Tier 16 rare (2)');
+    expect(edit).toHaveBeenCalledTimes(3);
+
+    await vi.waitFor(() => expect(cardKeys(view)).toEqual(['Tier 16 rare', 'Tier 16 rare (2)']));
+    await menu(view, 'Tier 16 rare (2)', 'Rename');
+    const input = cardOf(view, 'Tier 16 rare (2)').querySelector<HTMLInputElement>('[data-rename]')!;
+    input.value = 'Uber Shaper';
+    await fireEvent.keyDown(input, { key: 'Enter' });
     await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare', 'Uber Shaper']));
-    expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added encounter Uber Shaper');
+    expect(edit).toHaveBeenCalledTimes(4);
+    expect(edit.mock.lastCall![1]).toContain('Uber Shaper');
 
-    await vi.waitFor(() => expect(manager().getByText('Move up')).toHaveProperty('disabled', false));
-    await fireEvent.click(manager().getByText('Move up'));
+    await vi.waitFor(() => expect(cardKeys(view)).toEqual(['Tier 16 rare', 'Uber Shaper']));
+    await fireEvent.keyDown(cardOf(view, 'Uber Shaper').querySelector('[data-select]')!, { key: 'ArrowLeft', altKey: true });
     await vi.waitFor(() => expect(names()).toEqual(['Uber Shaper', 'Tier 16 rare']));
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Moved encounter Uber Shaper');
+    expect(edit).toHaveBeenCalledTimes(5);
 
-    await vi.waitFor(() => expect(rowKeys(view)).toEqual(['Uber Shaper', 'Tier 16 rare']));
-    await fireEvent.click(manager().getByText('Uber Shaper'));
-    await fireEvent.click(manager().getByText('Delete'));
-    await fireEvent.click(manager().getByRole('button', { name: 'Delete' }));
+    await vi.waitFor(() => expect(cardKeys(view)).toEqual(['Uber Shaper', 'Tier 16 rare']));
+    await menu(view, 'Uber Shaper', 'Delete');
     await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare']));
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Deleted encounter Uber Shaper');
-    expect(edit).toHaveBeenCalledTimes(5);
+    expect(edit).toHaveBeenCalledTimes(6);
   });
-  it('copies another config set’s encounters into the active one', async () => {
+  it('copies another config set’s encounters into the active one, and an encounter to another set', async () => {
     const b = build();
     const second = b.NewConfigSet('Mapping');
     const line = types.exposition
@@ -143,24 +153,29 @@ describe('the time-to-kill page writes encounters through the build', () => {
     const calls = edit.mock.calls.length;
 
     const { view } = mount();
-    await vi.waitFor(() => expect(view.container.querySelector('[data-edit-encounter]')).not.toBeNull());
-    await fireEvent.click(view.container.querySelector('[data-edit-encounter]')!);
-    await vi.waitFor(() => expect(view.container.querySelector(`[data-copy-set="${second}"]`)).not.toBeNull());
-    const set = within(view.container.querySelector<HTMLElement>(`[data-copy-set="${second}"]`)!);
+    await vi.waitFor(() => expect(view.container.querySelector<HTMLButtonElement>('[data-copy-from-set]')!.disabled).toBe(false));
+    await fireEvent.click(view.container.querySelector('[data-copy-from-set]')!);
+    await vi.waitFor(() => expect(document.body.querySelector(`[data-copy-set="${second}"]`)).not.toBeNull());
+    const set = within(document.body.querySelector<HTMLElement>(`[data-copy-set="${second}"]`)!);
     await fireEvent.click(set.getByText('All'));
     await fireEvent.click(set.getByRole('button'));
     await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare', 'T16 rares']));
     expect(edit.mock.calls.length).toBe(calls + 1);
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Copied encounter T16 rares');
     expect(names(second), 'a copy leaves its source alone').toEqual(['T16 rares']);
+
+    await vi.waitFor(() => expect(cardKeys(view)).toEqual(['Tier 16 rare', 'T16 rares']));
+    await menu(view, 'Tier 16 rare', 'Mapping');
+    await vi.waitFor(() => expect(names(second)).toEqual(['T16 rares', 'Tier 16 rare']));
+    expect(edit.mock.calls.length).toBe(calls + 2);
+    expect(names(), 'a copy to another set leaves this one alone').toEqual(['Tier 16 rare', 'T16 rares']);
   });
 
   it('adds the standard map over the list, and marks the stock fights that wait before a click', async () => {
     const calls = edit.mock.calls.length;
     const { view } = mount();
-    await vi.waitFor(() => expect(view.container.querySelector('[data-add] option[value="Uber Elder"]')?.hasAttribute('disabled')).toBe(true));
-    const add = view.container.querySelector<HTMLSelectElement>('[data-add]')!;
-    await fireEvent.change(add, { target: { value: 'Standard map' } });
+    await vi.waitFor(() => expect(view.container.querySelector('[data-quick-pick="Uber Elder"]')?.hasAttribute('disabled')).toBe(true));
+    await fireEvent.click(view.container.querySelector('[data-quick-pick="Standard map"]')!);
     await vi.waitFor(() => expect(names()).toEqual(['Tier 16 rare', 'T16 rares', 'Tier 16 map boss', 'Standard map']));
     expect(edit.mock.calls.length).toBe(calls + 1);
     expect(edit).toHaveBeenLastCalledWith('TtkEncounters', 'Added map index Standard map');

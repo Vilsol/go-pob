@@ -78,6 +78,7 @@ const D = 'frontend/src/lib/design/';
 const SH = 'frontend/src/lib/shell/';
 const TTK = 'frontend/src/lib/ttk/';
 const TIMELINE = 'TTK / TTL timeline (with the plot focused)';
+const STRIP = 'TTK / TTL encounter cards';
 
 const INVENTORY: Row[] = [
   { file: `${SH}AppTopBar.svelte`, keys: ['F1'], help: [`${ALL}: F1`] },
@@ -168,6 +169,8 @@ const INVENTORY: Row[] = [
   { file: `${D}BuildPicker.svelte`, keys: ['Backspace'], why: 'goes up a folder in the Compare build picker; minor' },
   { file: `${TTK}board/Board.svelte`, keys: ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft', 'Escape'], why: GENERIC },
   { file: `${TTK}account/AccountBars.svelte`, keys: ['Escape'], why: GENERIC },
+  { file: `${TTK}strip/EncounterCard.svelte`, keys: ['ArrowLeft', 'ArrowRight'], help: [`${STRIP}: Alt+Left / Alt+Right`] },
+  { file: `${TTK}strip/EncounterCard.svelte`, keys: ['Enter', 'Escape'], why: 'commit or cancel a rename; the generic "Enter" and "Esc" lines' },
   { file: `${TTK}setup/Setup.svelte`, keys: ['Escape'], help: [`${ALL}: Esc`] },
   { file: `${TTK}timeline/Timeline.svelte`, keys: ['ArrowLeft', 'ArrowRight'], help: [`${TIMELINE}: Left / Right`] },
   { file: `${TTK}timeline/Timeline.svelte`, keys: ['Home', 'End'], help: [`${TIMELINE}: Home / End`] },

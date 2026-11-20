@@ -8,26 +8,8 @@
   const { Story } = defineMeta({ title: 'TTK/Board', component: Board, parameters: { layout: 'padded' } });
 
   const vp = (value: 'half' | 'min' | 'target' | 'phone') => ({ viewport: { value, isRotated: false } });
-  const memory = () => {
-    const m = new Map<string, string>();
-    return () => ({ getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) });
-  };
-  const unfolded = () => {
-    const s = memory();
-    s().setItem('ttk:board:folded', '0');
-    return s;
-  };
   const noop = () => {};
-  const events = {
-    onlink: noop,
-    onadd: noop,
-    onrun: noop,
-    onrunall: noop,
-    onautorun: noop,
-    onpickbaseline: noop,
-    onpin: noop,
-    onunpin: noop
-  };
+  const events = { onlink: noop, onadd: noop, onrun: noop };
   const baseline = { build: 'b0', label: '2 edits ago: Equip Mageblood, Allocate Heart of Flame', pinned: false };
   const status = {
     faster: 3,
@@ -73,66 +55,15 @@
     const table = c.getByRole('table');
     await expect(getComputedStyle(table).gridTemplateColumns.split(' ')).toHaveLength(10);
     await expect(within(table).getAllByRole('row')).toHaveLength(rows.length + 1);
-    await expect(c.getByText(status.sentence)).toBeVisible();
+    await expect(canvasElement.querySelector('[data-status]')).toHaveAttribute('title', status.sentence);
     await userEvent.click(within(table).getByRole('button', { name: 'TTK' }));
     await expect(within(table).getAllByRole('row')[1]).toHaveAttribute('data-row', FIXTURES['four-minute'].Result.Encounter.Name);
   }}>
-  <Board
-    {rows}
-    {selected}
-    configSetTitle="Default"
-    autoRun
-    {baseline}
-    {status}
-    choices={[{ build: 'b1', label: '1 edit ago: Equip Mageblood' }]}
-    storage={unfolded()}
-    onselect={(k: string) => (selected = k)}
-    onmove={move}
-    {...events} />
+  <Board {rows} {selected} configSetTitle="Default" autoRun {baseline} {status} onselect={(k: string) => (selected = k)} onmove={move} {...events} />
 </Story>
 
 <Story name="Row states" asChild globals={vp('min')}>
-  <Board rows={states()} selected={states()[0].key} configSetTitle="Mapping" autoRun={false} storage={unfolded()} onselect={noop} onmove={noop} {...events} />
-</Story>
-
-<Story
-  name="Empty build"
-  asChild
-  globals={vp('min')}
-  play={async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    await expect(c.getByRole('button', { name: 'Uber Elder' })).toBeVisible();
-    await expect(c.getByRole('button', { name: 'About this page' }).dataset.infoDot).toMatch(/nothing is saved to the build/);
-  }}>
-  <Board
-    rows={[fixtureRow('boss', { key: '', saved: false, state: 'idle', noResult: true })]}
-    configSetTitle="Default"
-    autoRun
-    storage={memory()}
-    onselect={noop}
-    onmove={noop}
-    {...events} />
-</Story>
-
-<Story
-  name="One encounter, folded"
-  asChild
-  globals={vp('min')}
-  play={async ({ canvasElement }) => {
-    const c = within(canvasElement);
-    await expect(c.queryByRole('table')).toBeNull();
-    await userEvent.click(c.getByRole('button', { name: 'Show board' }));
-    await expect(c.getByRole('table')).toBeVisible();
-  }}>
-  <Board
-    rows={[fixtureRow('boss', { improvedBy: 0.6 })]}
-    configSetTitle="Default"
-    autoRun
-    {baseline}
-    storage={memory()}
-    onselect={noop}
-    onmove={noop}
-    {...events} />
+  <Board rows={states()} selected={states()[0].key} configSetTitle="Mapping" autoRun={false} onselect={noop} onmove={noop} {...events} />
 </Story>
 
 <Story
@@ -147,17 +78,7 @@
       await expect(within(table).getByRole('button', { name, hidden: true })).not.toBeVisible();
     for (const name of ['TTK', 'TTL', 'Change']) await expect(within(table).getByRole('button', { name })).toBeVisible();
   }}>
-  <Board
-    rows={changed()}
-    selected={changed()[0].key}
-    configSetTitle="Default"
-    autoRun
-    {baseline}
-    {status}
-    storage={unfolded()}
-    onselect={noop}
-    onmove={noop}
-    {...events} />
+  <Board rows={changed()} selected={changed()[0].key} configSetTitle="Default" autoRun {baseline} {status} onselect={noop} onmove={noop} {...events} />
 </Story>
 
 <Story
@@ -174,15 +95,5 @@
     await expect(table.querySelector('[data-phone-head]')).not.toBeVisible();
     await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth + 1);
   }}>
-  <Board
-    rows={changed()}
-    selected={changed()[0].key}
-    configSetTitle="Default"
-    autoRun
-    {baseline}
-    {status}
-    storage={unfolded()}
-    onselect={noop}
-    onmove={noop}
-    {...events} />
+  <Board rows={changed()} selected={changed()[0].key} configSetTitle="Default" autoRun {baseline} {status} onselect={noop} onmove={noop} {...events} />
 </Story>

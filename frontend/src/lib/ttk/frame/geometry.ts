@@ -2,7 +2,8 @@ export type Box = { x: number; y: number; width: number; height: number };
 export type BandGeometry = {
   // each band's box in the frame's own box (a scroll of the page moves no band), keyed by its data-frame-band name
   bands: Record<string, Box>;
-  // elements wider than their band, or reaching past its sides, outside a scrolling container inside it
+  // elements wider than their band, or reaching past its sides, outside a scrolling container inside it; the strip
+  // scrolls sideways, so its content is not checked
   wide: string[];
   // how far the document scrolls sideways
   overflowX: number;
@@ -33,6 +34,8 @@ export function measureBands(root: ParentNode = document): BandGeometry {
     const b = band.getBoundingClientRect();
     const f = band.parentElement!.getBoundingClientRect();
     bands[band.dataset.frameBand!] = { x: b.x - f.x, y: b.y - f.y, width: b.width, height: b.height };
+    // the encounter strip scrolls sideways under the wheel: what lies past its sides is scrolled out, not overflowing
+    if (band.dataset.frameBand === 'strip') continue;
     for (const el of band.querySelectorAll('*')) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) continue;

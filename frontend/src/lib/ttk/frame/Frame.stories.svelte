@@ -42,7 +42,7 @@
         await userEvent.click(tab);
         await check(`tab ${tab.textContent}`);
       }
-      await userEvent.click(root.querySelector<HTMLElement>('[data-edit-encounter]')!);
+      await userEvent.click(root.querySelector<HTMLElement>('[data-card][aria-current="true"] [data-edit-encounter]')!);
       await waitFor(() => expect(root.querySelector('[data-drawer]')).not.toBeNull());
       await check('drawer open');
       if (fixed) {

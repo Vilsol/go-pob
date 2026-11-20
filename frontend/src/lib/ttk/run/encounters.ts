@@ -18,6 +18,8 @@ export type EncounterEditor = {
   move(from: number, to: number): Promise<api.EditPlain>;
   // all of a set's encounters, or those named, into the active set
   copyFrom(configSet: number, names?: string[]): Promise<api.EditPlain>;
+  // the active set's encounters named, into another set
+  copyTo(configSet: number, names: string[]): Promise<api.EditPlain>;
   // a map index over the list's first pack, rare and boss, adding those it lacks
   addStandardMap(): Promise<api.EditPlain>;
 };
@@ -26,11 +28,11 @@ export type EncounterEditor = {
 // line back; edits run one after another, so two quick ones never read the same list
 export const encounterEditor = (client: () => TtkClient | Promise<TtkClient>, build: EncounterAccess): EncounterEditor => {
   let chain: Promise<unknown> = Promise.resolve();
-  const apply = (op: (line: string) => EncounterOp | Promise<EncounterOp>): Promise<api.EditPlain> => {
+  const apply = (op: (line: string) => EncounterOp | Promise<EncounterOp>, configSet = 0): Promise<api.EditPlain> => {
     const next = chain.then(async () => {
-      const line = (await build.read(0)) ?? '';
+      const line = (await build.read(configSet)) ?? '';
       const edit = await (await client()).edit(await op(line));
-      if (!(await build.write(0, edit.Line))) throw new Error('the build has no active config set to save encounters in');
+      if (!(await build.write(configSet, edit.Line))) throw new Error('the build has no active config set to save encounters in');
       build.tick(edit.Action);
       return edit;
     });
@@ -43,6 +45,7 @@ export const encounterEditor = (client: () => TtkClient | Promise<TtkClient>, bu
     remove: (index) => apply((line) => ({ op: 'delete', line, index })),
     move: (from, to) => apply((line) => ({ op: 'move', line, from, to })),
     copyFrom: (configSet, names) => apply(async (to) => ({ op: 'copy', from: (await build.read(configSet)) ?? '', to, names })),
+    copyTo: (configSet, names) => apply(async (to) => ({ op: 'copy', from: (await build.read(0)) ?? '', to, names }), configSet),
     addStandardMap: () => apply((line) => ({ op: 'map', line }))
   };
 };

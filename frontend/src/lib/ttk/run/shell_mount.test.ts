@@ -213,7 +213,7 @@ describe('the time-to-kill page renders every form from a result (gate 12)', () 
     expect(Number(h.ttl)).toBe(r.Averaged!.LethalSeconds);
     near(num(q(c, '[data-plot] [data-marker="ttk"]'), 't'), fight.DeadSeconds);
     near(num(q(c, '[data-bar="end"]'), 'seconds'), fight.DeadSeconds);
-    expect(q(c, '[data-row], [data-chip]')!.dataset.state).toBe('fresh');
+    expect(q(c, '[data-card]')!.dataset.state).toBe('fresh');
   });
 
   it('a short kill: hits and one-shot chance lead, the plot stays with the hit ladder one switch away', async () => {
@@ -221,7 +221,7 @@ describe('the time-to-kill page renders every form from a result (gate 12)', () 
     const r = results[0];
     const h = q(c, 'section[data-headline]')!.dataset;
     expect(h.headline).toBe('hits');
-    expect(num(q(c, 'section[data-headline] [data-one-shot]'), 'oneShot')).toBe(r.Hits.OneShotFraction);
+    expect(num(q(c, 'section[data-headline] [data-slot="one-shot"]'), 'value')).toBe(r.Hits.OneShotFraction);
     expect(q(c, '[data-plot]')).not.toBeNull();
     expect(q(c, '[data-timeline]')!.dataset.alt).toBe('ladder');
   });
@@ -246,7 +246,7 @@ describe('the time-to-kill page renders every form from a result (gate 12)', () 
     const { c, results } = await mount('pack');
     const h = q(c, 'section[data-headline]')!.dataset;
     expect(h.headline).toBe('pack');
-    expect(num(q(c, 'section[data-headline] [data-kps]'), 'kps')).toBe(results[0].Pack!.KillsPerSecond);
+    expect(num(q(c, 'section[data-headline] [data-slot="kps"]'), 'value')).toBe(results[0].Pack!.KillsPerSecond);
   });
 
   it('not killed: its own headline state, the cap marker, the row marked', async () => {
@@ -254,16 +254,16 @@ describe('the time-to-kill page renders every form from a result (gate 12)', () 
     const r = results[0];
     expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('not-killed');
     near(num(q(c, '[data-plot] [data-marker="cap"]'), 't'), r.Status.CapSeconds);
-    expect(q(c, '[data-row], [data-chip]')!.dataset.state).toBe('not-killed');
+    expect(q(c, '[data-card]')!.dataset.state).toBe('not-killed');
   });
 });
 
 describe('the panels are tied together (section 7.2)', () => {
-  it('selecting a board row loads that fight into every panel below', async () => {
+  it('selecting an encounter card loads that fight into every panel below', async () => {
     const { c } = await mount('boss', 'two-hit');
     expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('boss');
     expect(q(c, '[data-plot]')).not.toBeNull();
-    const second = c.querySelectorAll<HTMLElement>('[data-row]')[1];
+    const second = c.querySelectorAll<HTMLElement>('[data-card]')[1];
     await fireEvent.click(q(second, '[data-select]')!);
     await vi.waitFor(() => expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('hits'));
     await vi.waitFor(() => expect(q(c, '[data-timeline]')!.dataset.alt).toBe('ladder'));
@@ -332,18 +332,27 @@ describe('the panels are tied together (section 7.2)', () => {
     await vi.waitFor(() => expect(q(c, '[data-reset]')).not.toBeNull());
   });
 
-  it('every board cell links to its panel: TTL opens the timeline at the lethal marker, TTK the bars', async () => {
+  it('every Compare cell links to its panel: TTL opens the timeline at the lethal marker, TTK the bars', async () => {
     const { c, results } = await mount('boss', 'two-hit');
+    await fireEvent.click(tabNamed(c, /Compare/));
     await fireEvent.click(q(c, '[data-row] [data-link="lethal"]')!);
     expect(q(c, '[data-ttk-page]')!.dataset.shown).toBe('timeline');
     await vi.waitFor(() => near(num(q(c, '[data-plot] [data-cursor]'), 't'), results[0].Averaged!.LethalSeconds));
-    await fireEvent.click(q(c, '[data-row] [data-link="bars"]')!);
-    expect(q(c, '[data-ttk-page]')!.dataset.shown).toBe('account');
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      await fireEvent.click(q(c, '[data-row] [data-link="bars"]')!);
+      expect(q(c, '[data-ttk-page]')!.dataset.shown).toBe('account');
+      // the TTK link goes to the fight panel's "where the time went" rows
+      expect(scrolled.mock.contexts).toContain(q(c, '[data-panel="timeline"] [data-account]'));
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
 
-  it('the setup drawer gets its catalogues from the worker', async () => {
+  it("the setup drawer opens from the card's pencil and gets its catalogues from the worker", async () => {
     const { c } = await mount('boss');
-    await fireEvent.click(q(c, '[data-edit-encounter]')!);
+    await fireEvent.click(q(c, '[data-card] [data-edit-encounter]')!);
     await vi.waitFor(() => expect(q(c, '[data-drawer]')!.textContent).toContain('Monster'));
   });
 
@@ -385,7 +394,7 @@ describe('the assembled page at three widths (section 7.12)', () => {
   for (const f of FORMS) {
     it(`at ${f.width} px: the board, the headline, the timeline in its ${f.form} form, the bars and the tabs`, async () => {
       const { c } = await mountResults(await Promise.all(['boss', 'two-hit'].map(fixture)), {}, { width: f.width, height: 1000 });
-      expect(c.querySelectorAll('[data-board] [data-row]').length).toBe(2);
+      expect(c.querySelectorAll('[data-frame-band="strip"] [data-card]').length).toBe(2);
       expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('boss');
       const tl = q(c, '[data-timeline]')!;
       expect(tl.dataset.width).toBe(f.form);
@@ -414,7 +423,7 @@ describe('packs, the map index and ranking (sections 7.9 and 7.13)', () => {
     expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('map');
     expect(q(c, '[data-panel="map"] [data-map-line="pack"]')!.dataset.selected).toBe('true');
     await vi.waitFor(() => expect(q(c, '[data-panel="timeline"]')).not.toBeNull());
-    expect(q(c, '[data-row][aria-current="true"]')!.dataset.row).toBe(indexed.Encounter.Name);
+    expect(q(c, '[data-card][aria-current="true"]')!.dataset.card).toBe(indexed.Encounter.Name);
     await fireEvent.click(q(c, '[data-panel="map"] [data-map-line="pack"] button')!);
     await vi.waitFor(() => expect(q(c, '[data-map-line-shown]')).toBeNull());
   });
@@ -433,6 +442,7 @@ describe('packs, the map index and ranking (sections 7.9 and 7.13)', () => {
     expect(asked.rank[0].Run).toMatch(/^ttk-/);
     const whatIf = ranking.Rows![0].WhatIf;
     await fireEvent.click(q(c, `[data-preview="${whatIf}"]`)!);
+    await fireEvent.click(tabNamed(c, /Compare/));
     await vi.waitFor(() => expect(q(c, '[data-head="preview"]')).not.toBeNull());
     expect(asked.preview[0].Encounters).toEqual([boss.Encounter.Name, two.Encounter.Name]);
     const cells = [...c.querySelectorAll<HTMLElement>('[data-col="preview"]')].map((x) => x.dataset.previewChange);
@@ -441,8 +451,8 @@ describe('packs, the map index and ranking (sections 7.9 and 7.13)', () => {
 
   it('the quick picks say which stock fights wait for game data before a click', async () => {
     const { c } = await mountResults(await Promise.all(['boss', 'two-hit'].map(fixture)), { waits: [{ ID: 'uber-elder-uber', Waits: ['MapDeviceRecipes'] }] });
-    await vi.waitFor(() => expect(q(c, '[data-add] option[value="Uber Elder"]')!.hasAttribute('disabled')).toBe(true));
-    expect(q(c, '[data-add] option[value="Tier 16 rare"]')!.hasAttribute('disabled')).toBe(false);
+    await vi.waitFor(() => expect(q(c, '[data-quick-pick="Uber Elder"]')!.hasAttribute('disabled')).toBe(true));
+    expect(q(c, '[data-quick-pick="Tier 16 rare"]')!.hasAttribute('disabled')).toBe(false);
   });
 });
 
@@ -524,19 +534,19 @@ describe('the run phases on screen (section 7.11)', () => {
     expect(q(c, '[data-timeline]')!.dataset.dimmed).toBe('true');
     await fireEvent.focus(q(c, '[data-caption] button')!);
     await vi.waitFor(() => expect(document.querySelector('[data-dimmed-note]')!.textContent).toContain('averaged fight'));
-    expect(q(c, '[data-row], [data-chip]')!.dataset.state).toBe('running');
+    expect(q(c, '[data-card]')!.dataset.state).toBe('running');
     expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('boss');
     runs[0].finish();
     await vi.waitFor(() => expect(q(c, '[data-timeline]')!.dataset.fight).toBe('sampled'));
     expect(q(c, '[data-timeline]')!.dataset.dimmed).toBeUndefined();
-    expect(q(c, '[data-row], [data-chip]')!.dataset.state).toBe('fresh');
+    expect(q(c, '[data-card]')!.dataset.state).toBe('fresh');
   });
 
   it('a build edit cancels the running run, and keeps the previous result on screen, dimmed, until the new one lands', async () => {
     const { c, runs, edit, r } = await phased();
     await vi.waitFor(() => expect(runs).toHaveLength(1));
     runs[0].finish();
-    await vi.waitFor(() => expect(q(c, '[data-row], [data-chip]')!.dataset.state).toBe('fresh'));
+    await vi.waitFor(() => expect(q(c, '[data-card]')!.dataset.state).toBe('fresh'));
     edit('b2');
     await vi.waitFor(() => expect(runs).toHaveLength(2));
     edit('b3');
@@ -553,7 +563,7 @@ describe('the run phases on screen (section 7.11)', () => {
     const { c, runs, edit, r } = await phased();
     await vi.waitFor(() => expect(runs).toHaveLength(1));
     runs[0].sampled(80);
-    const chip = () => q(c, '[data-row], [data-chip]')!;
+    const chip = () => q(c, '[data-card]')!;
     await vi.waitFor(() => expect(chip().dataset.state).toBe('running'));
     expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('boss');
     edit('b2');
@@ -573,7 +583,7 @@ describe('the run phases on screen (section 7.11)', () => {
     const { c, runs, store, edit } = await phased();
     await vi.waitFor(() => expect(runs).toHaveLength(1));
     runs[0].finish();
-    await vi.waitFor(() => expect(q(c, '[data-row], [data-chip]')!.dataset.state).toBe('fresh'));
+    await vi.waitFor(() => expect(q(c, '[data-card]')!.dataset.state).toBe('fresh'));
     store.setActive(false);
     edit('b2');
     store.setActive(true);

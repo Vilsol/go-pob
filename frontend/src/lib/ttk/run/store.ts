@@ -560,7 +560,10 @@ export class RunStore {
     this.cancelRun(run.run);
   }
 
+  // the worker forgets a cancelled run: a result still shown from it keeps no run to ask windows, seeds or holds of
   private cancelRun(id: string) {
+    for (const r of this.rows) if (r.run === id) r.run = undefined;
+    for (const c of this.cache.values()) if (c.run === id) c.run = undefined;
     void Promise.resolve(this.deps.client())
       .then((c) => c.cancel(id))
       .catch(() => {});

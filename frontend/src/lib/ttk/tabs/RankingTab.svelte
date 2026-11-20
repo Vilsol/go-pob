@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { result } from '$lib/types';
   import Button from '$lib/design/Button.svelte';
+  import InfoDot from '../ui/InfoDot.svelte';
   import { tone } from '$lib/design/tone';
   import { TTK_TITLE } from '../run/headline';
   import { percent, seconds, signedHits, signedSeconds } from '../account/format';
@@ -80,10 +81,11 @@
     {:else if onrank}
       <Button size="xs" variant="primary" onclick={onrank} data-ranking-start>{ranking ? 'Rank again' : 'Rank what-ifs'}</Button>
     {/if}
-    <span class="note">
-      Ranks what-ifs by the time they save on {r.Encounter.Name}'s averaged fight: every what-if is estimated from one calc, then the best are run on the
-      timeline.
-    </span>
+    <span class="contents" data-ranking-about
+      ><InfoDot
+        text="Ranks what-ifs by the time they save on {r.Encounter
+          .Name}'s averaged fight: every what-if is estimated from one calc, then the best are run on the timeline."
+        label="About the ranking" /></span>
   </div>
 
   {#if ranking?.Rows?.length}
@@ -101,12 +103,14 @@
         data-estimated={estimated.length}
         data-error={ranking.EstimateErrorSeconds}>
         <span
-          >{run.length} run on the timeline; {estimated.length} marked <span class="est">est.</span> are estimates from the Config state's calc, each within
-          about
-          <span class="font-mono text-text">{seconds(ranking.EstimateErrorSeconds)}</span> of its own run as far as the rows run both ways show.{running &&
-          queued
-            ? ` ${queued} waiting for a run.`
-            : ''}</span>
+          ><span class="font-mono text-text">{run.length}</span> run · <span class="font-mono text-text">{estimated.length}</span>
+          <span class="est">est.</span>
+          ±<span class="font-mono text-text">{seconds(ranking.EstimateErrorSeconds)}</span>{running && queued ? ` · ${queued} waiting` : ''}</span
+        ><InfoDot
+          text="Rows marked est. are estimates from the Config state's calc, each within about {seconds(
+            ranking.EstimateErrorSeconds
+          )} of its own run as far as the rows run both ways show; the others ran on the timeline."
+          label="About the estimates" />
         {#if onsimulate && !running}<Button size="2xs" onclick={() => onsimulate('all')} data-simulate-all>Run every estimate</Button>{/if}
       </p>
     {/if}
@@ -155,7 +159,7 @@
       </div>
     {/each}
   {:else if !running}
-    <p class="note" data-ranking-empty>Not ranked yet.</p>
+    <span class="text-text-3" data-ranking-empty>–</span>
   {/if}
 </div>
 

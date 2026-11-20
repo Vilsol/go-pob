@@ -5,11 +5,13 @@
 #USAGE flag "--out <out>" help="the directory for the PNGs; default page-shots/ in the system temp directory"
 #USAGE flag "--widths <widths>" default="1920,1280,390" help="comma-separated viewport widths"
 #USAGE flag "--picks <picks>" help="ttk only: comma-separated quick picks to add first, e.g. 'Tier 16 map boss,Tier 16 rare'"
+#USAGE flag "--select <name>" help="ttk only: the encounter card to select after the picks"
+#USAGE flag "--tab <tab>" help="ttk only: the detail tab to open, by its name, e.g. Compare"
 set -euo pipefail
 out="${usage_out:+$(realpath -m "$usage_out")}"
 build="${usage_build:-0280-elementalist-fireball}"
 [[ "$build" == *.xml ]] && build=$(realpath "$build")
 cd frontend
 node e2e/bundle.mjs without
-export SHOTS_ROUTE="${usage_route:-ttk}" SHOTS_BUILD="$build" SHOTS_WIDTHS="${usage_widths:-1920,1280,390}" SHOTS_OUT="$out" SHOTS_PICKS="${usage_picks:-}"
+export SHOTS_ROUTE="${usage_route:-ttk}" SHOTS_BUILD="$build" SHOTS_WIDTHS="${usage_widths:-1920,1280,390}" SHOTS_OUT="$out" SHOTS_PICKS="${usage_picks:-}" SHOTS_SELECT="${usage_select:-}" SHOTS_TAB="${usage_tab:-}"
 go run ../scripts/gopob nice npx playwright test -c e2e/support/page_shots.config.ts --reporter=line

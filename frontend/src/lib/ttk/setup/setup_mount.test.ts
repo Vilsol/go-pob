@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, within } from '@testing-library/svelte';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import type { enemy } from '$lib/types';
 import type { BoardRow } from '../run/store';
 import Setup from './Setup.svelte';
 import { FIXTURES, MODS, STOCK, fixtureRow, fixtureSets } from '../board/fixtures';
 import { SAMPLE_DERIVED } from './fixtures';
 import type { ViewStorage } from '../board/view_state';
+import { DrawerControl, drawerContext } from './drawer.svelte';
 
 afterEach(cleanup);
 const pageErrors: string[] = [];
@@ -24,7 +25,8 @@ const memory = (init: Record<string, string> = {}): (() => ViewStorage) => {
 };
 
 const mount = (row: BoardRow | undefined, extra: Record<string, unknown> = {}) => {
-  const on = { onedit: vi.fn(), oncopy: vi.fn(), onskills: vi.fn() };
+  const on = { onedit: vi.fn(), onskills: vi.fn() };
+  const control = new DrawerControl();
   const view = render(Setup, {
     props: {
       row,
@@ -37,12 +39,17 @@ const mount = (row: BoardRow | undefined, extra: Record<string, unknown> = {}) =
       storage: memory(),
       ...on,
       ...extra
-    }
+    },
+    context: drawerContext(control)
   });
-  const open = async () => fireEvent.click(view.container.querySelector('[data-edit-encounter]')!);
+  // the page opens the drawer from an encounter card's pencil
+  const open = async () => {
+    control.open = true;
+    await tick();
+  };
   const drawer = () => view.container.querySelector<HTMLElement>('[data-drawer]')!;
   const last = () => on.onedit.mock.lastCall![1] as enemy.Encounter;
-  return { view, on, open, drawer, last };
+  return { view, on, open, drawer, last, control };
 };
 
 const typeInto = async (input: HTMLInputElement, value: string) => {
@@ -54,39 +61,32 @@ const typeInto = async (input: HTMLInputElement, value: string) => {
   await fireEvent.blur(input);
 };
 
-describe('the encounter line and the drawer', () => {
-  it('states the encounter above the headline and opens the drawer on Edit encounter', async () => {
-    const row = fixtureRow('boss');
-    const { view, open, drawer } = mount(row);
-    const line = view.container.querySelector<HTMLElement>('[data-line]')!.dataset.line;
-    expect(line).toBe(`Uber Elder (toy) · L85 · 70% less taken · cold start · ${FIXTURES.boss.Result.Assumed!.length} assumed`);
+describe('the drawer', () => {
+  it('opens when the page says so, names the encounter, and Done or Escape closes it', async () => {
+    const { open, drawer, control, view } = mount(fixtureRow('boss'));
     expect(drawer()).toBeNull();
     await open();
-    expect(drawer()).not.toBeNull();
-    expect(view.container.querySelector('[data-setup]')!.getAttribute('data-pinned')).toBe('false');
+    expect(drawer().querySelector('h2')!.textContent).toBe('Edit · Uber Elder (toy)');
+    await fireEvent.click(drawer().querySelector('[data-done]')!);
+    expect(control.open).toBe(false);
+    expect(drawer()).toBeNull();
+    await open();
+    await fireEvent.keyDown(drawer(), { key: 'Escape' });
+    expect(drawer()).toBeNull();
+    expect(view.container.querySelector('[data-summary-line]'), 'the card says what the encounter is').toBeNull();
   });
 
-  it('pins beside the result and remembers it, and Escape closes it', async () => {
+  it('pins beside the result and remembers it', async () => {
     const storage = memory();
     const a = mount(fixtureRow('boss'), { storage });
     await a.open();
     await fireEvent.click(a.drawer().querySelector('[data-pin-drawer]')!);
     expect(a.view.container.querySelector('[data-setup]')!.getAttribute('data-pinned')).toBe('true');
-    cleanup();
-    const b = mount(fixtureRow('boss'), { storage });
-    expect(b.drawer()).not.toBeNull();
-    expect(b.view.container.querySelector('[data-setup]')!.getAttribute('data-pinned')).toBe('true');
-    await fireEvent.keyDown(b.drawer(), { key: 'Escape' });
-    expect(b.drawer()).toBeNull();
+    expect(storage().getItem('ttk:setup:pinned')).toBe('1');
   });
 
-  it('docked in a column, it is marked for the column to place and does not reopen from an earlier pin', async () => {
-    const storage = memory();
-    const a = mount(fixtureRow('boss'), { storage });
-    await a.open();
-    await fireEvent.click(a.drawer().querySelector('[data-pin-drawer]')!);
-    cleanup();
-    const b = mount(fixtureRow('boss'), { storage, docked: true });
+  it('docked in a column, it is marked for the column to place', async () => {
+    const b = mount(fixtureRow('boss'), { docked: true });
     expect(b.view.container.querySelector('[data-setup]')!.hasAttribute('data-docked')).toBe(true);
     expect(b.drawer()).toBeNull();
     await b.open();
@@ -95,9 +95,7 @@ describe('the encounter line and the drawer', () => {
 
   it('renders its children, the result panels, with or without an encounter', () => {
     const children = createRawSnippet(() => ({ render: () => '<p data-child>panels</p>' }));
-    const { view } = mount(undefined, { children });
-    expect(view.container.querySelector('[data-summary-line]')!.textContent).toContain('No encounter selected');
-    expect(view.container.querySelector('[data-child]')).not.toBeNull();
+    expect(mount(undefined, { children }).view.container.querySelector('[data-child]')).not.toBeNull();
     cleanup();
     expect(mount(fixtureRow('boss'), { children }).view.container.querySelector('[data-child]')).not.toBeNull();
   });
@@ -106,6 +104,15 @@ describe('the encounter line and the drawer', () => {
     const { on, open } = mount(fixtureRow('boss'));
     await open();
     for (const f of Object.values(on)) expect(f).not.toHaveBeenCalled();
+  });
+
+  it('is compact: a label on the left and the value right-aligned in every row', async () => {
+    const { open, drawer } = mount(fixtureRow('pack'));
+    await open();
+    const rows = [...drawer().querySelectorAll<HTMLElement>('.field')];
+    expect(rows.length).toBeGreaterThan(10);
+    for (const r of rows) expect(r.children.length, r.textContent!).toBe(2);
+    expect(drawer().querySelector('p'), 'no sentence in the drawer').toBeNull();
   });
 });
 
@@ -134,7 +141,7 @@ describe('the enemy', () => {
     await fireEvent.click(drawer().querySelector('[data-enemy-current]')!);
     const uber = drawer().querySelector<HTMLElement>('[data-pick="maven-uber"]')!;
     expect(uber.dataset.waits).toBe('MapDeviceRecipes');
-    expect(uber.textContent).toContain('waits for game data');
+    expect(uber.textContent).toContain('waits');
     expect(drawer().querySelector<HTMLElement>('[data-pick="maven"]')!.dataset.waits).toBeUndefined();
   });
 
@@ -152,9 +159,12 @@ describe('the enemy', () => {
     const life = drawer().querySelector<HTMLElement>('[data-value="Life"]')!;
     expect(Number(life.dataset.low)).toBe(96_400_000);
     expect(Number(life.dataset.high)).toBe(111_800_000);
-    expect(life.textContent).toContain('MonsterVarieties and the life table');
-    expect(life.querySelector('[data-unchecked]')).not.toBeNull();
-    expect(drawer().querySelector('[data-value="Armour"] [data-unchecked]')).toBeNull();
+    // the source sits behind the row's info dot
+    const tip = life.querySelector<HTMLElement>('[data-info-dot]')!.dataset.infoDot!;
+    expect(tip).toContain('MonsterVarieties and the life table');
+    expect(tip).toContain('Not checked in game.');
+    expect(life.dataset.unchecked).toBe('true');
+    expect(drawer().querySelector<HTMLElement>('[data-value="Armour"]')!.dataset.unchecked).toBeUndefined();
     const phases = [...drawer().querySelectorAll<HTMLElement>('[data-phase]')];
     expect(phases.map((p) => [p.dataset.phase, Number(p.dataset.immune)])).toEqual([
       ['Phase 1', 0],
@@ -166,7 +176,7 @@ describe('the enemy', () => {
     const row = fixtureRow('boss');
     const { open, drawer, last, view } = mount(row);
     await open();
-    expect(drawer().querySelector('[data-reset]')).toBeNull();
+    expect(drawer().querySelector<HTMLButtonElement>('[data-reset]')!.disabled).toBe(true);
     const input = within(drawer().querySelector<HTMLElement>('[data-value="Cold"]')!).getByRole<HTMLInputElement>('spinbutton');
     await typeInto(input, '75');
     expect(last().Enemy.Custom).toEqual({ Name: 'Uber Elder', Resistances: { Fire: 50, Cold: 75, Lightning: 50, Chaos: 30 } });
@@ -176,7 +186,7 @@ describe('the enemy', () => {
     await view.rerender({ row: forked });
     const cold = drawer().querySelector<HTMLElement>('[data-value="Cold"]')!;
     expect(cold.dataset.custom).toBe('75');
-    expect(cold.textContent).toContain('custom');
+    expect(cold.querySelector<HTMLElement>('[data-info-dot]')!.dataset.infoDot).toMatch(/^Custom; stock /);
     await fireEvent.click(drawer().querySelector('[data-reset]')!);
     expect(last().Enemy.Custom).toBeUndefined();
   });
@@ -184,8 +194,9 @@ describe('the enemy', () => {
   it('says when the stock values are not available, and still takes typed values', async () => {
     const { open, drawer } = mount(fixtureRow('boss'), { enemyStats: undefined });
     await open();
-    expect(drawer().querySelector('[data-no-derived]')).not.toBeNull();
-    expect(drawer().querySelector('[data-value="Life"] [data-no-source]')).not.toBeNull();
+    expect(drawer().querySelector<HTMLElement>('[data-derived]')!.dataset.derived).toBe('none');
+    expect(drawer().querySelector('[data-value="Life"] [data-info-dot]')).toBeNull();
+    expect(drawer().querySelector('[data-value="Life"] input')).not.toBeNull();
   });
 });
 
@@ -248,22 +259,5 @@ describe('the encounter settings', () => {
     await open();
     await fireEvent.click(within(drawer()).getByRole('button', { name: 'Warm' }));
     expect(on.onedit.mock.lastCall![0]).toBeUndefined();
-  });
-});
-
-describe('copy from config set', () => {
-  it('lists the other sets with encounters and copies the ticked ones into the active set', async () => {
-    const { open, drawer, on } = mount(fixtureRow('boss'));
-    await open();
-    const sets = [...drawer().querySelectorAll<HTMLElement>('[data-copy-set]')].map((s) => s.dataset.copySet);
-    expect(sets).toEqual(['2']);
-    const set = drawer().querySelector<HTMLElement>('[data-copy-set="2"]')!;
-    expect(set.querySelector<HTMLButtonElement>('[data-copy]')!.disabled).toBe(true);
-    await fireEvent.click(set.querySelector('[data-copy-name="The Maven"] input') ?? set.querySelector('[data-copy-name="The Maven"]')!);
-    await fireEvent.click(set.querySelector('[data-copy]')!);
-    expect(on.oncopy).toHaveBeenCalledWith(2, ['The Maven']);
-    await fireEvent.click(set.querySelector('[data-copy-all] input') ?? set.querySelector('[data-copy-all]')!);
-    await fireEvent.click(set.querySelector('[data-copy]')!);
-    expect(on.oncopy).toHaveBeenLastCalledWith(2, ['Uber Shaper', 'The Maven']);
   });
 });

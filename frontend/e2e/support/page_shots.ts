@@ -18,7 +18,9 @@ const picks = (env.SHOTS_PICKS || '')
   .map((p) => p.trim())
   .filter(Boolean);
 if (widths.some((w) => !Number.isInteger(w) || w < 320)) throw new Error(`REFUSING: --widths takes whole pixel widths of 320 or more, got ${env.SHOTS_WIDTHS}`);
-if (picks.length && route !== 'ttk') throw new Error('REFUSING: --picks adds quick-pick encounters, which only the ttk page has');
+const select = env.SHOTS_SELECT || '';
+const tab = env.SHOTS_TAB || '';
+if ((picks.length || select || tab) && route !== 'ttk') throw new Error('REFUSING: --picks, --select and --tab are for the ttk page only');
 
 const xmlOf = (b: string) => (b.endsWith('.xml') ? readFileSync(resolve(b), 'utf8') : buildXml(b));
 const heightOf = (w: number) => (w >= 1100 ? 1080 : w >= 640 ? 900 : 844);
@@ -30,7 +32,7 @@ const settled = async (page: Page) => {
     await page.locator('[data-ttk-page]').waitFor({ timeout: 60_000 });
     await page.waitForFunction(
       () => {
-        const rows = [...document.querySelectorAll<HTMLElement>('[data-ttk-page] [data-row], [data-ttk-page] [data-chip]')];
+        const rows = [...document.querySelectorAll<HTMLElement>('[data-ttk-page] [data-card]')];
         return rows.length > 0 && rows.every((r) => !['running', 'queued', 'stale'].includes(r.dataset.state ?? ''));
       },
       undefined,
@@ -59,15 +61,14 @@ test(`page shots of /${route}`, async ({ page }) => {
   await page.goto(`/?import=${encodeURIComponent(await go.encode(xmlOf(build)))}`);
   await page.waitForURL(/\/tree$/, { timeout: 120_000 });
   await openRoute(page);
+  // a pick adds one saved card (its name may differ from the pick's)
   for (const pick of picks) {
-    const board = page.locator('[data-board]');
-    if (await page.locator('[data-quick-pick]').count()) await page.locator(`[data-quick-pick="${pick}"]`).click();
-    else {
-      if ((await board.getAttribute('data-folded')) === 'true') await board.locator('[data-fold]').click();
-      await page.locator('[data-add]').selectOption(pick);
-    }
-    await page.locator(`[data-row="${pick}"], [data-chip="${pick}"]`).waitFor({ timeout: 60_000 });
+    const saved = await page.locator('[data-card][data-saved="true"]').count();
+    await page.locator(`[data-quick-pick="${pick}"]`).click();
+    await page.locator('[data-card][data-saved="true"]').nth(saved).waitFor({ timeout: 60_000 });
   }
+  if (select) await page.locator(`[data-card="${select}"] [data-select]`).click();
+  if (tab) await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
   for (const width of [...widths].sort((a, b) => b - a)) {
     await page.setViewportSize({ width, height: heightOf(width) });
     // crossing the phone breakpoint remounts the shell, and on a phone the page is reached from the More sheet
