@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/svelte';
+import { describe, expect, it } from 'vitest';
+import { fireEvent, render, within } from '@testing-library/svelte';
 import type { result } from '$lib/types';
 import WhereTimeWent from './WhereTimeWent.svelte';
 import type { WhereTimeWentProps } from './props';
 import { RESULTS } from './fixtures';
 import { guardMounts, near, num } from './mount';
+import { fightBounds } from '../timeline/scale';
 
 guardMounts();
 
@@ -60,27 +61,74 @@ describe('where the time went, from every fixture', () => {
 });
 
 describe('the bars, their groups and their edge cases', () => {
-  it('groups the rows by who can change them, in order, with time added and time removed apart', () => {
+  it('draws three cause groups apart, each with its subtotal, and the start, luck and the result outside them', () => {
     const r = RESULTS.boss;
     const { container } = mount({ result: r, fight: r.Median });
-    const heads = [...container.querySelectorAll<HTMLElement>('[data-group-head]')].map((h) => h.dataset.groupHead);
-    expect(heads).toEqual(['yours', 'encounter', 'settings', 'not-split']);
+    const groups = [...container.querySelectorAll<HTMLElement>('[data-cause-group]')];
+    expect(groups.map((g) => g.dataset.causeGroup)).toEqual(['yours', 'encounter']);
+    for (const g of groups) {
+      const rows = [...g.querySelectorAll<HTMLElement>('[data-bar]')];
+      near(
+        num(g.querySelector('[data-subtotal]')!, 'subtotal'),
+        rows.reduce((s, b) => s + num(b, 'seconds'), 0)
+      );
+    }
+    // the encounter's settings rows sit with the encounter's
+    expect(bar(container, 'delays').closest<HTMLElement>('[data-cause-group]')!.dataset.causeGroup).toBe('encounter');
+    for (const outside of ['start', 'luck', 'unsplit']) expect(bar(container, outside).closest('[data-cause-group]'), outside).toBeNull();
+    expect(endBar(container).closest('[data-cause-group]')).toBeNull();
     const luck = bar(container, 'luck');
     expect(num(luck, 'seconds')).toBeLessThan(0);
-    expect(luck.querySelector('[data-bar-fill]')!.className).toContain('tone-better');
-    expect(bar(container, 'immune').querySelector('[data-bar-fill]')!.className).toContain('tone-worse');
-    expect(bar(container, 'luck').dataset.group).toBe('luck');
+    expect(luck.querySelector('[data-bar-fill]')!.className).toContain('gain');
+    expect(bar(container, 'immune').querySelector('[data-bar-fill]')!.className).toContain('theirs');
+    expect(bar(container, 'stacks').querySelector('[data-bar-fill]')!.className).toContain('yours');
+    // alternate rows are striped
+    const rows = bars(container);
+    expect(rows.filter((b) => b.classList.contains('zebra')).length).toBe(Math.floor(rows.length / 2));
+  });
+
+  it('puts a row that takes time away from a cause group in "In your favour"', () => {
+    const r = RESULTS.boss;
+    const f = r.Averaged!;
+    const fight = { ...f, Dead: { ...f.Dead, Rows: f.Dead.Rows!.map((x) => (x.Cause === 'flask' ? { ...x, Seconds: -0.2 } : x)) } };
+    const { container } = mount({ result: r, fight });
+    const favour = container.querySelector<HTMLElement>('[data-cause-group="favour"]')!;
+    expect([...favour.querySelectorAll<HTMLElement>('[data-bar]')].map((b) => b.dataset.cause)).toEqual(['flask']);
+    expect(num(favour.querySelector('[data-subtotal]')!, 'subtotal')).toBe(-0.2);
+    expect(favour.querySelector('[data-group-head]')!.textContent).toContain('In your favour');
+  });
+
+  it('colours the bars by the change since the last run, the figure becoming the difference', async () => {
+    const r = RESULTS.boss;
+    const rows = r.Averaged!.Dead.Rows!;
+    const causes = rows.map((x) => ({ Cause: x.Cause, Seconds: x.Cause === 'immune' ? x.Seconds - 0.5 : x.Cause === 'stacks' ? x.Seconds + 0.25 : x.Seconds }));
+    const { container, getByRole } = mount({ result: r, fight: r.Averaged, baseline: { Causes: causes } as unknown as result.SummaryPlain });
+    await fireEvent.click(within(getByRole('group', { name: 'Colour' })).getByRole('button', { name: 'by change since last run' }));
+    expect(container.querySelector<HTMLElement>('[data-account]')!.dataset.colour).toBe('change');
+    near(num(bar(container, 'immune'), 'change'), 0.5);
+    near(num(bar(container, 'stacks'), 'change'), -0.25);
+    expect(bar(container, 'immune').querySelector('[data-bar-fill]')!.className).toContain('slower');
+    expect(bar(container, 'stacks').querySelector('[data-bar-fill]')!.className).toContain('faster');
+    expect(bar(container, 'flask').querySelector('[data-bar-fill]')!.className).toContain('same');
+    expect(bar(container, 'immune').querySelector('[data-figure]')!.textContent).toBe('+0.50');
+    expect(bar(container, 'stacks').querySelector('[data-figure]')!.textContent).toBe('\u22120.25');
+  });
+
+  it('offers the colour by change only with a last run to compare', () => {
+    const { queryByRole } = mount({ result: RESULTS.boss, fight: RESULTS.boss.Averaged });
+    expect(queryByRole('group', { name: 'Colour' })).toBeNull();
   });
 
   it('adds "Luck in this fight" for a sampled fight only, and says which fight the bars account for', () => {
     const r = RESULTS.boss;
     const avg = mount({ result: r, fight: r.Averaged });
     expect(avg.container.querySelector('[data-cause="luck"]')).toBeNull();
-    expect(avg.container.querySelector('[data-account-caption]')!.textContent).toContain('the averaged fight; removing one cause changes the others');
+    const about = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-account-caption] [data-info-dot]')!.dataset.infoDot;
+    expect(about(avg.container)).toContain('the averaged fight; removing one cause changes the others');
     avg.unmount();
     const med = mount({ result: r });
     expect(med.container.querySelector('[data-cause="luck"]')).not.toBeNull();
-    expect(med.container.querySelector('[data-account-caption]')!.textContent).toContain('one sampled fight (the median), luck included');
+    expect(about(med.container)).toContain('one sampled fight (the median), luck included');
   });
 
   it('writes a recurring cause as one row with its count', () => {
@@ -88,7 +136,7 @@ describe('the bars, their groups and their edge cases', () => {
     const { container } = mount({ result: r, fight: r.Averaged });
     const stacks = bar(container, 'stacks');
     expect(stacks.dataset.repeats).toBe('2');
-    expect(stacks.textContent).toContain('2 windows');
+    expect(stacks.textContent).toContain('×2');
   });
 
   it('keeps zero rows as one line without a bar, and folds more than three', async () => {
@@ -106,29 +154,28 @@ describe('the bars, their groups and their edge cases', () => {
     const tz = t.Averaged!.Dead.Rows!.filter((x) => x.Seconds === 0);
     expect(tz.length).toBeGreaterThan(3);
     const { container } = mount({ result: t, fight: t.Averaged });
-    await fireEvent.click(container.querySelector('[data-show-bars]')!);
     const folded = container.querySelector<HTMLElement>('[data-folded]')!;
     expect(num(folded, 'folded')).toBe(tz.length);
-    expect(folded.textContent).toContain(`${tz.length} causes had no effect`);
+    expect(folded.textContent).toContain(`${tz.length} with no effect`);
     expect(container.querySelectorAll('[data-zero]').length).toBe(0);
     await fireEvent.click(folded);
     expect(container.querySelectorAll('[data-zero]').length).toBe(tz.length);
   });
 
-  it('shares the timeline scale by default, and zooms to the gap when it is under a quarter of the total', async () => {
-    const boss = mount({ result: RESULTS.boss, fight: RESULTS.boss.Averaged, timeScale: { startSeconds: 0, endSeconds: 10, x: (s) => s / 10 } });
+  it('draws on the whole fight’s seconds, as the zoom strip does, and zooms to the gap when it is under a quarter of the total', async () => {
+    const f = RESULTS.boss.Averaged!;
+    const boss = mount({ result: RESULTS.boss, fight: f });
     const acc = boss.container.querySelector<HTMLElement>('[data-account]')!;
     expect(acc.dataset.scale).toBe('shared');
-    expect(bar(boss.container, 'start').querySelector<HTMLElement>('[data-bar-fill]')!.style.width).toBe(`${(5.454545454545454 / 10) * 100}%`);
-    expect(boss.container.querySelector('[data-zoom-caption]')).toBeNull();
+    const end = fightBounds(RESULTS.boss, f).end;
+    expect(parseFloat(bar(boss.container, 'start').querySelector<HTMLElement>('[data-bar-fill]')!.style.width)).toBeCloseTo((5.454545454545454 / end) * 100, 9);
+    expect(parseFloat(endBar(boss.container).querySelector<HTMLElement>('[data-bar-fill]')!.style.width)).toBeCloseTo((f.DeadSeconds / end) * 100, 9);
     boss.unmount();
 
     const r = RESULTS.pack;
     const { container } = mount({ result: r, fight: r.Averaged });
     const a = container.querySelector<HTMLElement>('[data-account]')!;
     expect(a.dataset.scale).toBe('gap');
-    expect(container.querySelector('[data-zoom-caption]')!.textContent).toContain('no longer line up with the timeline');
-    expect(num(container.querySelector('[data-axis-lo]')!, 'axisLo')).toBeCloseTo(r.Averaged!.Dead.Rows![0].Seconds, 9);
     expect(bar(container, 'start').querySelector('[data-break]')).not.toBeNull();
     expect(endBar(container).querySelector('[data-break]')).not.toBeNull();
     await fireEvent.click(container.querySelector('[aria-label="Scale"] button')!);
@@ -178,25 +225,20 @@ describe('the bars, their groups and their edge cases', () => {
     const { container } = mount({ result: r, fight: r.Averaged });
     expect(endBar(container).dataset.killed).toBe('false');
     expect(endBar(container).textContent).toContain('Not killed in 10:00');
-    expect(container.querySelector<HTMLButtonElement>('[aria-label="Explain"] button:last-child')!.disabled).toBe(true);
+    expect([...container.querySelectorAll('[aria-label="Explain"] button')].map((b) => b.textContent)).toEqual(['TTK']);
   });
 
   it('starts a pack at pack pool over DPS times targets per action', () => {
     const r = RESULTS.pack;
     const { container } = mount({ result: r, fight: r.Averaged });
-    expect(bar(container, 'start').textContent).toContain(`Pack pool / (DPS × ${r.Pack!.TargetsPerAction} targets per action)`);
+    expect(bar(container, 'start').textContent).toContain(`Pack pool / (DPS × ${r.Pack!.TargetsPerAction})`);
   });
 
-  it('shrinks a short kill to one sentence, with the bars one click away', async () => {
+  it('draws a short kill’s rows like any other encounter’s', () => {
     const r = RESULTS.twoHit;
     const { container } = mount({ result: r, fight: r.Averaged });
-    const sentence = container.querySelector('[data-exact-sentence]')!;
-    expect(sentence.textContent).toContain('0.11 s');
-    expect(sentence.textContent).toContain('0.23 s');
-    expect(sentence.textContent).toContain('whole hits +0.05 s');
-    expect(container.querySelector('[data-bars]')).toBeNull();
-    await fireEvent.click(container.querySelector('[data-show-bars]')!);
     expect(container.querySelector('[data-bars]')).not.toBeNull();
+    expect(container.querySelector('[data-exact-sentence]')).toBeNull();
   });
 });
 
@@ -214,7 +256,7 @@ describe('the two switches and the brushed window', () => {
     const r = RESULTS.boss;
     const { container } = mount({ result: r, fight: r.Averaged });
     await fireEvent.click(container.querySelector('[aria-label="Group"] button:last-child')!);
-    const heads = [...container.querySelectorAll<HTMLElement>('[data-group-head]')].map((h) => h.textContent);
+    const heads = [...container.querySelectorAll<HTMLElement>('[data-group-head] .name')].map((h) => h.textContent);
     expect(heads).toEqual(['Phase 1', 'Phase 2', 'Not split by phase']);
     const stacks = [...container.querySelectorAll<HTMLElement>('[data-bar][data-cause="stacks"]')].map((b) => num(b, 'seconds'));
     expect(stacks).toEqual(r.Averaged!.Dead.Rows!.find((x) => x.Cause === 'stacks')!.BucketSeconds!.filter((s) => s !== 0));
@@ -229,24 +271,22 @@ describe('the two switches and the brushed window', () => {
     expect(container.querySelector('[aria-label="Group"] button:last-child')!.textContent).toBe('By time');
   });
 
-  it('re-scopes to a brushed window on its own scale and says which window', async () => {
+  it('re-scopes to a selected window and says which window', async () => {
     const r = RESULTS.fourMinute;
     const f = r.Averaged!;
     const b = f.Buckets![1];
     const rows = f.Dead.Rows!.map((x) => ({ ...x, Seconds: x.BucketSeconds![1], BucketSeconds: undefined, Spans: undefined }));
     const account = { ...f.Dead, Basis: 'window', StartSeconds: b.StartSeconds, EndSeconds: b.EndSeconds, Rows: rows } as result.AccountPlain;
     const brushed = { StartSeconds: b.StartSeconds, EndSeconds: b.EndSeconds, Account: account } as unknown as result.WindowPlain;
-    const cleared: boolean[] = [];
-    const { container } = mount({ result: r, fight: f, brushed, onclearbrush: () => cleared.push(true) });
+    const { container } = mount({ result: r, fight: f, brushed });
     await showAll(container);
     const a = container.querySelector<HTMLElement>('[data-account]')!;
     expect(a.dataset.basis).toBe('window');
     expect(num(a, 'accountStart')).toBe(b.StartSeconds);
     sumsToEnd(container, account);
-    expect(container.querySelector('[data-account-caption]')!.textContent).toContain('59.8 s to 2:00 of the averaged fight, on their own scale');
+    expect(container.querySelector('[data-account-title]')!.textContent).toBe('Where 59.8 – 2:00 went');
+    expect(endBar(container).textContent).toContain('Window');
     expect(container.querySelector('[aria-label="Explain"]')).toBeNull();
-    await fireEvent.click(container.querySelector('[data-clear-brush]')!);
-    expect(cleared).toEqual([true]);
   });
 
   it("gives a brushed window's bars the baseline run's same window as ghosts", async () => {
@@ -269,7 +309,7 @@ describe('the two switches and the brushed window', () => {
 });
 
 describe('the links with the timeline and the cause panel', () => {
-  it('emits the spans of a hovered bar, lights a bar on request and zooms to a clicked one', async () => {
+  it('emits the spans of a hovered bar, pins a clicked one, lights a bar on request and zooms from the cause block', async () => {
     const r = RESULTS.boss;
     const hovered: (string | undefined)[] = [];
     const zoomed: [string, number][] = [];
@@ -283,9 +323,12 @@ describe('the links with the timeline and the cause panel', () => {
     await fireEvent.mouseLeave(bar(container, 'stacks'));
     expect(hovered).toEqual(['stacks:2', undefined]);
     await fireEvent.click(bar(container, 'immune'));
-    expect(zoomed).toEqual([['immune', 1]]);
+    expect(hovered.at(-1)).toBe('immune:1');
     expect(bar(container, 'immune').dataset.pinned).toBe('true');
     expect(container.querySelector<HTMLElement>('[data-cause-panel]')!.dataset.causePanel).toBe('immune');
+    expect(zoomed).toEqual([]);
+    await fireEvent.click(container.querySelector('[data-zoom-to="immune"]')!);
+    expect(zoomed).toEqual([['immune', 1]]);
     await rerender({ result: r, fight: r.Averaged, lit: 'flask' });
     expect(bar(container, 'flask').dataset.lit).toBe('true');
     expect(bar(container, 'stacks').dataset.lit).toBeUndefined();
@@ -306,7 +349,7 @@ describe('the links with the timeline and the cause panel', () => {
     expect(panel.querySelector<HTMLElement>('[data-part="deficit"]')!.dataset.seconds).toBe(
       String(r.Averaged!.Dead.Rows!.find((x) => x.Cause === 'stacks')!.Parts![0].Seconds)
     );
-    expect([...panel.querySelectorAll<HTMLElement>('[data-reason]')].map((e) => e.dataset.reason)).toEqual(['not-built-yet', 'reset-by-phase']);
+    expect(num(panel.querySelector('[data-spans]')!, 'spans')).toBe(2);
     expect(panel.querySelector('[data-lever="cap-poison"]')!.textContent).toBe('Poison stacks reaches 10 at 1.50 s');
     const hold = r.Holds!.find((h) => h.Cause === 'stacks')!;
     expect(num(panel.querySelector('[data-hold-saved]')!, 'holdSaved')).toBe(hold.SavedSeconds);
@@ -362,7 +405,9 @@ describe('the links with the timeline and the cause panel', () => {
   it('says levers use the averaged fight when the bars show a sampled one', () => {
     const r = RESULTS.boss;
     const { container } = mount({ result: r });
-    expect(container.querySelector('[data-averaged-note]')!.textContent).toContain('Levers and re-runs use the averaged fight');
+    expect(container.querySelector<HTMLElement>('[data-averaged-note] [data-info-dot]')!.dataset.infoDot).toContain(
+      'Levers and re-runs use the averaged fight'
+    );
   });
 
   it('is operable from the keyboard', async () => {
@@ -383,7 +428,7 @@ describe('the links with the timeline and the cause panel', () => {
   });
 });
 
-describe('the map index and the fold', () => {
+describe('the map index', () => {
   it('lists the packs, travel and boss of a map with a selectable line', async () => {
     const r = RESULTS.map;
     const picked: string[] = [];
@@ -398,28 +443,6 @@ describe('the map index and the fold', () => {
     await fireEvent.click(container.querySelector('[data-map-line="pack"] button')!);
     expect(picked).toEqual(['pack']);
     expect(container.querySelector('[data-map-line="travel"] button')).toBeNull();
-  });
-
-  it('remembers the fold per viewer, and works with storage blocked', async () => {
-    localStorage.clear();
-    const first = mount({ result: RESULTS.boss });
-    await fireEvent.click(first.container.querySelector('[data-fold]')!);
-    expect(localStorage.getItem('ttk:fold:account')).toBe('1');
-    first.unmount();
-    const again = mount({ result: RESULTS.boss });
-    expect(again.container.querySelector('[data-fold]')!.getAttribute('aria-expanded')).toBe('false');
-    again.unmount();
-    localStorage.clear();
-
-    const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    try {
-      const view = mount({ result: RESULTS.boss });
-      expect(view.container.querySelector('[data-bars]')).not.toBeNull();
-    } finally {
-      blocked.mockRestore();
-    }
   });
 });
 

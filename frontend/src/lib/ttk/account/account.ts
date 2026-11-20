@@ -32,15 +32,18 @@ export type Layout = {
   referenceSeconds: number;
 };
 
+// the three cause groups drawn apart, between the start row and the rows outside them: time a change to the build can
+// win back, time the encounter and its settings add, and time taken away in your favour
 const GROUPS: Record<string, string> = {
   start: 'Start',
   yours: 'Yours to change',
   encounter: 'Set by the encounter',
-  settings: 'Set by your settings',
+  favour: 'In your favour',
   'not-split': 'Not split',
   luck: 'Luck in this fight'
 };
 const ORDER = Object.keys(GROUPS);
+export const CAUSE_GROUPS = ['yours', 'encounter', 'favour'];
 
 export const groupLabel = (g: string) => GROUPS[g] ?? g;
 
@@ -48,9 +51,16 @@ const ZERO_LINES = 3;
 
 const rowsOf = (acc: result.AccountPlain) => acc.Rows ?? [];
 
+// a row of the three cause groups that takes time away goes to "In your favour"; a settings row is the encounter's
+export const groupOf = (r: result.CauseRowPlain): string => {
+  if (r.Group !== 'yours' && r.Group !== 'encounter' && r.Group !== 'settings') return r.Group;
+  if (r.Seconds < 0) return 'favour';
+  return r.Group === 'settings' ? 'encounter' : r.Group;
+};
+
 const byGroup = (rows: readonly result.CauseRowPlain[]) => {
-  const ids = [...ORDER, ...rows.map((r) => r.Group).filter((g) => !ORDER.includes(g))];
-  return [...new Set(ids)].map((id) => ({ id, label: groupLabel(id), rows: rows.filter((r) => r.Group === id) })).filter((g) => g.rows.length > 0);
+  const ids = [...ORDER, ...rows.map(groupOf).filter((g) => !ORDER.includes(g))];
+  return [...new Set(ids)].map((id) => ({ id, label: groupLabel(id), rows: rows.filter((r) => groupOf(r) === id) })).filter((g) => g.rows.length > 0);
 };
 
 const place = (groups: { id: string; label: string; rows: { key: string; row: result.CauseRowPlain; seconds: number }[] }[], start: number) => {

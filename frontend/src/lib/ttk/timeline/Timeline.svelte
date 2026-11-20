@@ -1,24 +1,26 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import Button from '$lib/design/Button.svelte';
-  import Menu from '$lib/design/Menu.svelte';
   import Segmented from '$lib/design/Segmented.svelte';
-  import { TTK_TITLE, TTL_TITLE } from '../run/headline';
+  import InfoDot from '../ui/InfoDot.svelte';
+  import Readout from '../inspector/Readout.svelte';
+  import { portal } from '../ui/tip';
   import FightPicker from './FightPicker.svelte';
+  import { captionOf } from './caption';
   import HitLadder from './HitLadder.svelte';
-  import HitTable from './HitTable.svelte';
   import Overview from './Overview.svelte';
   import Plot from './Plot.svelte';
-  import Readout from './Readout.svelte';
-  import Tracks from './Tracks.svelte';
-  import { resolutionText, timeText } from './format';
-  import { createTimeScale, fightBounds, presets, secondsPerPixel, span, timeToX, windowText, xToTime, zoomAbout, type TimeWindow } from './scale';
-  import { columnPath, eventTimes, nextEvent } from './series';
-  import { FOLD_KEY, GROUPS_KEY, readStored, writeStored } from './storage';
-  import { trackGroups } from './tracks';
-  import { usesLadder, widthForm, type TimelineProps } from './types';
-  import { portal } from '../ui/tip';
+  import TrackRow from './TrackRow.svelte';
+  import { fightAt, trackAt } from './at';
+  import { ticks } from './axis';
+  import { timeText } from './format';
+  import { createTimeScale, fightBounds, secondsPerPixel, span, timeToX, xToTime, zoomAbout, type TimeWindow } from './scale';
+  import { eventTimes, nextEvent } from './series';
+  import { trackRows } from './tracks';
+  import { altView, widthForm, type Selection, type TimelineProps } from './types';
 
+  // the upper part of the fight panel, on one time axis with the bars below it: the fight picker, the zoom strip, the
+  // plot (or the hit ladder or the pack's enemies in the plot's own box), the ticks and one row per track. One cursor
+  // runs through the plot and every track; the inspector's first block is rendered in the inspector column.
   let {
     result: r,
     fight: shown,
@@ -28,6 +30,8 @@
     scale,
     highlight,
     cursor = $bindable(),
+    selection = $bindable(),
+    brushed,
     dimmed = false,
     viewport,
     onwindow,
@@ -42,11 +46,9 @@
   let innerWidth = $state(1920);
   let innerHeight = $state(1080);
   const vp = $derived(viewport ?? { width: innerWidth, height: innerHeight });
-  const form = $derived(widthForm(vp.width));
-  const phone = $derived(form === 'phone');
+  const phone = $derived(widthForm(vp.width) === 'phone');
 
   const fight = $derived(shown ?? r.Median ?? r.Averaged);
-  const ladder = $derived(usesLadder(r));
   const own = createTimeScale();
   const ts = $derived(scale ?? own);
   const bounds = $derived(fight ? fightBounds(r, fight, baseline) : { start: 0, end: 1 });
@@ -57,13 +59,12 @@
   });
   $effect(() => ts.subscribe((w) => (view = w)));
 
-  // the plot's width in pixels: what the worker reduces every series to
-  let mainWidth = $state(0);
-  const labelWidth = $derived(form === 'narrow' ? 96 : phone ? 40 : 150);
-  const fallback = $derived(Math.min(vp.width, 1920) - (form === 'wide' ? 520 : 80));
-  const plotWidth = $derived(Math.max(120, Math.round((mainWidth || fallback) - labelWidth)));
-  const plotHeight = $derived(phone ? 140 : 200);
-  $effect(() => ts.setLayout({ gutter: labelWidth, width: plotWidth }));
+  // the plot's width in pixels: every row shares it, and the worker reduces every series to it
+  let cellWidth = $state(0);
+  const fallback = $derived(Math.max(160, Math.min(vp.width, 1920) - (vp.width >= 1100 ? 320 + 272 + 148 + 60 : vp.width >= 520 ? 96 + 60 : 72 + 48)));
+  const plotWidth = $derived(Math.max(120, Math.round(cellWidth || fallback)));
+  const plotHeight = $derived(phone ? 160 : 220);
+  $effect(() => ts.setLayout({ gutter: 0, width: plotWidth }));
 
   // a cursor set from outside, such as a board cell opening the timeline at TTL, is brought into view
   $effect(() => {
@@ -78,30 +79,13 @@
     if (trace && trace.StartSeconds <= view.start + eps && trace.EndSeconds >= Math.min(view.end, fight.EndSeconds) - eps) return trace;
     return fight.Overview;
   });
-  const tracks = $derived(fight && win ? trackGroups(r, fight, win, ladder) : { groups: [], constant: [] });
-  const rows = $derived(tracks.groups.flatMap((g) => g.rows));
+  const tracks = $derived(fight && win ? trackRows(r, fight, win) : { rows: [], constant: [] });
+  let showConstant = $state(false);
 
-  // fold state is a per-viewer convenience: browser storage, every read and write guarded
-  let folded = $state(readStored<boolean>(FOLD_KEY) ?? false);
-  const storedGroups = readStored<string[]>(GROUPS_KEY);
-  let collapsed = $state<string[]>(storedGroups ?? []);
-  let groupsTouched = storedGroups !== undefined;
-  $effect(() => {
-    const short = vp.height < 800;
-    const ids = tracks.groups.map((g) => g.id).filter((id) => id !== 'pace');
-    untrack(() => {
-      if (!groupsTouched) collapsed = short ? ids : [];
-    });
-  });
-  const toggleGroup = (id: string) => {
-    groupsTouched = true;
-    collapsed = collapsed.includes(id) ? collapsed.filter((g) => g !== id) : [...collapsed, id];
-    writeStored(GROUPS_KEY, collapsed);
-  };
-  const toggleFold = () => {
-    folded = !folded;
-    writeStored(FOLD_KEY, folded);
-  };
+  // a short kill offers its hit ladder and a pack its enemies, drawn in the plot's own box
+  const alt = $derived(altView(r));
+  let plotView = $state<'plot' | 'alt'>('plot');
+  const altShown = $derived(!!alt && plotView === 'alt');
 
   // a zoom asks for the window again at the plot's width; it never recomputes anything here
   let asked = '';
@@ -122,40 +106,51 @@
     return () => clearTimeout(timer);
   });
 
-  const presetList = $derived(fight && !ladder ? presets(fight, bounds) : []);
-  const presetNow = $derived(presetList.find((p) => Math.abs(p.window.start - view.start) < 1e-9 && Math.abs(p.window.end - view.end) < 1e-9)?.id ?? '');
-  const zoomed = $derived(span(view) < span(bounds) - 1e-9);
-
-  let brush = $state<TimeWindow | undefined>();
-  const setBrush = (w: TimeWindow | undefined) => {
-    brush = w;
-    onbrush?.(w);
+  // the selection: dragged on the plot or a track interval clicked; it re-scopes the bars and the ledger
+  let dragging = $state<TimeWindow | undefined>();
+  const brush = $derived(dragging ?? selection);
+  const setBrush = (w: Selection | undefined) => {
+    selection = w;
+    onbrush?.(w ? { start: w.start, end: w.end } : undefined);
   };
 
-  const timeAt = (px: number) => xToTime(px - labelWidth, view, plotWidth);
-  const clampTime = (t: number) => Math.min(bounds.end, Math.max(bounds.start, t));
-  const localX = (e: PointerEvent | WheelEvent | MouseEvent) => e.clientX - ((e.currentTarget as Element)?.getBoundingClientRect?.().left ?? 0);
+  // the cursor under the pointer while it is on the plot or a track; the bound cursor otherwise (keyboard, outside)
+  let scrub = $state<number>();
+  const shownCursor = $derived(scrub ?? cursor);
+  const near = $derived(secondsPerPixel(view, plotWidth) * 3);
+  const at = $derived(fight && win && shownCursor !== undefined ? fightAt(r, fight, win, shownCursor, near) : undefined);
+  const values = $derived(
+    at && fight && win ? new Map(tracks.rows.map((row) => [row.id, trackAt(row, { result: r, fight, win, t: at.t, near })] as const)) : undefined
+  );
+  const cursorX = $derived(
+    shownCursor !== undefined && shownCursor >= view.start && shownCursor <= view.end ? timeToX(shownCursor, view, plotWidth) : undefined
+  );
 
+  const timeAt = (px: number) => xToTime(px, view, plotWidth);
+  const clampTime = (t: number) => Math.min(bounds.end, Math.max(bounds.start, t));
   let plotEl = $state<HTMLElement>();
+  const plotX = (e: PointerEvent | WheelEvent | MouseEvent) => e.clientX - (plotEl?.getBoundingClientRect?.().left ?? 0);
+
   $effect(() => {
     const el = plotEl;
     if (!el) return;
     const wheel = (e: WheelEvent) => {
+      if (altShown) return;
       e.preventDefault();
-      const px = e.clientX - el.getBoundingClientRect().left;
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) ts.pan(e.deltaX * secondsPerPixel(view, plotWidth));
-      else if (e.deltaY) ts.zoomAbout(timeAt(px), e.deltaY > 0 ? 1.25 : 0.8);
+      else if (e.deltaY) ts.zoomAbout(timeAt(plotX(e)), e.deltaY > 0 ? 1.25 : 0.8);
     };
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);
   });
 
-  // pointer: a click puts the cursor, a drag brushes a window (scrubs on a phone), two pointers pinch the scale
+  // pointer: hovering scrubs, a drag selects a window (scrubs on a phone), two pointers pinch the scale
   const pointers = new Map<number, number>();
   let press: { x: number; brushing: boolean } | undefined;
   let pinch: { d: number; t: number; from: TimeWindow } | undefined;
   const down = (e: PointerEvent) => {
-    const px = localX(e);
+    if (altShown) return;
+    const px = plotX(e);
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     pointers.set(e.pointerId, px);
     if (pointers.size === 2) {
@@ -165,21 +160,24 @@
     } else press = { x: px, brushing: false };
   };
   const move = (e: PointerEvent) => {
-    if (!pointers.has(e.pointerId)) return;
-    const px = localX(e);
+    if (altShown) return;
+    const px = plotX(e);
+    if (!pointers.has(e.pointerId)) {
+      if (e.pointerType !== 'touch') scrub = clampTime(timeAt(px));
+      return;
+    }
     pointers.set(e.pointerId, px);
     if (pinch && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
       ts.set(zoomAbout(pinch.from, pinch.t, pinch.d / Math.max(1, Math.abs(a - b)), bounds));
     } else if (press && phone) {
-      // on a phone a drag scrubs the cursor and the readout follows in its sheet
+      // on a phone a drag scrubs the cursor and the inspector follows it
       press.x = px;
       cursor = clampTime(timeAt(px));
     } else if (press && (press.brushing || Math.abs(px - press.x) > 4)) {
       press.brushing = true;
-      const a = Math.max(view.start, timeAt(Math.min(px, press.x)));
-      const b = Math.min(view.end, timeAt(Math.max(px, press.x)));
-      brush = { start: a, end: b };
+      scrub = clampTime(timeAt(px));
+      dragging = { start: Math.max(view.start, timeAt(Math.min(px, press.x))), end: Math.min(view.end, timeAt(Math.max(px, press.x))) };
     }
   };
   const up = (e: PointerEvent) => {
@@ -188,14 +186,25 @@
       if (pointers.size < 2) pinch = undefined;
       return;
     }
-    if (press?.brushing && brush) setBrush(brush);
-    else if (press) cursor = clampTime(timeAt(press.x));
+    if (press?.brushing && dragging) setBrush(dragging);
+    else if (press && phone) cursor = clampTime(timeAt(press.x));
+    dragging = undefined;
     press = undefined;
   };
   const cancel = (e: PointerEvent) => {
     pointers.delete(e.pointerId);
     pinch = undefined;
     press = undefined;
+    dragging = undefined;
+  };
+  const leave = () => {
+    if (!press) scrub = undefined;
+  };
+  // the tracks share the plot's x: a pointer over any of them scrubs the same cursor
+  const trackMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch' || !plotEl) return;
+    const px = plotX(e);
+    scrub = px >= 0 && px <= plotWidth ? clampTime(timeAt(px)) : undefined;
   };
 
   const moveCursor = (t: number | undefined) => {
@@ -205,7 +214,7 @@
   };
   const keydown = (e: KeyboardEvent) => {
     if (!fight || !win) return;
-    const at = cursor ?? (view.start + view.end) / 2;
+    const about = cursor ?? (view.start + view.end) / 2;
     switch (e.key) {
       case 'ArrowRight':
       case 'ArrowLeft': {
@@ -228,16 +237,16 @@
         break;
       case '+':
       case '=':
-        ts.zoomAbout(at, 0.5);
+        ts.zoomAbout(about, 0.5);
         break;
       case '-':
-        ts.zoomAbout(at, 2);
+        ts.zoomAbout(about, 2);
         break;
       case '0':
         ts.reset();
         break;
       case 'Escape':
-        if (brush) setBrush(undefined);
+        if (selection) setBrush(undefined);
         else cursor = undefined;
         break;
       default:
@@ -246,16 +255,46 @@
     e.preventDefault();
   };
 
-  const readoutForm = $derived(readoutTarget ? 'outside' : phone ? 'sheet' : form === 'wide' ? 'panel' : 'strip');
-  const resolution = $derived(resolutionText(secondsPerPixel(view, plotWidth)));
+  const tickList = $derived(ticks(view, plotWidth));
+  const tickText = (t: number, i: number) => {
+    const text = span(view) >= 100 ? timeText(t) : String(Number(t.toFixed(3)));
+    return i === 0 && span(view) < 100 ? `${text} s` : text;
+  };
+  const selectionText = (w: Selection) => `${w.name ? `${w.name} · ` : ''}${timeText(w.start).replace(/ s$/, '')} – ${timeText(w.end)}`;
 
-  // the folded strip: a sparkline of the fight with its two markers
-  const STRIP_H = 48;
-  const stripX = (t: number) => timeToX(t, bounds, plotWidth + labelWidth);
-  const stripY = (v: number) => 4 + (1 - v / (fight?.PoolDamage || 1)) * (STRIP_H - 8);
+  const HELP_AXIS =
+    'Hover for the state at a time. Drag on the plot to select a window; double click or Esc clears it. Scroll on the plot, or drag on the strip above it, to zoom; double click the strip to see the whole fight.';
+  const HELP_TRACKS =
+    'What happened over time, on the same axis as the plot. Rows for skills, flasks, stacks and charges depend on the build. Pace, Enemy and the constant row are always here. Click an interval to select its span.';
+  const HELP: Record<string, string> = {
+    pace: 'How fast the enemy pool is falling compared with the flat rate, which is pool divided by sidebar DPS. Blue is faster than flat, orange is slower, hatched means no damage can land.',
+    enemy: "The enemy's own state over the fight: boss phases, immune or guarded windows (hatched), low life and the cull range."
+  };
 </script>
 
 <svelte:window bind:innerWidth bind:innerHeight />
+
+{#snippet trackRow(row: (typeof tracks.rows)[number], constant = false)}
+  {@const lit = highlight?.tracks?.includes(row.id) ?? false}
+  <div class="row" class:lit data-track={row.id} data-group={constant ? 'constant' : row.group} data-kind={row.kind} data-lit={lit || undefined}>
+    <span class="rl" title={row.label}
+      ><span class="name">{row.label}</span>{#if row.value}<span class="num" data-label-value={row.number}>{row.value}</span>{/if}{#if HELP[row.kind]}<InfoDot
+          text={HELP[row.kind]}
+          label="About the {row.label.toLowerCase()} track" />{/if}</span>
+    <TrackRow
+      {row}
+      result={r}
+      fight={fight!}
+      win={win!}
+      {view}
+      width={plotWidth}
+      spans={lit ? highlight?.spans : undefined}
+      cursorX={constant ? undefined : cursorX}
+      at={constant ? undefined : values?.get(row.id)}
+      {onhover}
+      onselect={(start, end, name) => setBrush({ start, end, name })} />
+  </div>
+{/snippet}
 
 {#if !fight || !win}
   <section class="timeline" aria-label="Timeline" data-timeline="empty">
@@ -266,250 +305,239 @@
     class="timeline"
     class:dimmed
     aria-label="Timeline"
-    data-timeline={ladder ? 'ladder' : 'plot'}
-    data-width={form}
+    data-timeline={altShown ? 'ladder' : 'plot'}
+    data-alt={alt}
+    data-width={widthForm(vp.width)}
     data-fight={fight.Kind}
     data-pick={fight.Pick || undefined}
-    data-folded={folded || undefined}
     data-dimmed={dimmed || undefined}
     data-view-start={view.start}
-    data-view-end={view.end}>
-    <header class="bar">
-      <h3 class="title">Timeline</h3>
-      <FightPicker result={r} {fight} {onfight} />
-      {#if !ladder && !folded}
-        {#if form === 'wide' || form === 'mid'}
-          <div class="presets" data-presets={presetList.length}>
-            <span class="label">Zoom</span>
-            <Segmented
-              label="Zoom presets"
-              chip
-              options={presetList.map((p) => ({ id: p.id, label: p.label }))}
-              value={presetNow}
-              onchange={(id) => ts.set(presetList.find((p) => p.id === id)!.window)} />
-          </div>
-        {:else}
-          <Menu
-            label="Zoom presets"
-            items={presetList.map((p) => ({ label: p.label, current: p.id === presetNow, onselect: () => ts.set(p.window) }))}
-            class="top-full mt-1 w-max">
-            {#snippet trigger(attrs)}<Button size="xs" {...attrs} data-presets={presetList.length}>Zoom</Button>{/snippet}
-          </Menu>
+    data-view-end={view.end}
+    data-plot-width={plotWidth}>
+    <div class="row toolbar-row">
+      <span class="label">Fight</span>
+      <div class="toolbar">
+        <FightPicker result={r} {fight} {onfight} />
+        {#if alt}
+          <Segmented
+            label="What the plot's box shows"
+            options={[
+              { id: 'plot', label: 'Plot' },
+              { id: 'alt', label: alt === 'ladder' ? 'Hit ladder' : 'Enemies' }
+            ]}
+            value={plotView}
+            onchange={(id) => (plotView = id as 'plot' | 'alt')} />
         {/if}
-        <span class="resolution" data-resolution={secondsPerPixel(view, plotWidth)}>{zoomed ? `${windowText(view)}, ` : ''}{resolution}</span>
-      {/if}
-      <Button size="2xs" variant="ghost" class="fold" aria-expanded={!folded} onclick={toggleFold} data-fold>{folded ? 'Unfold' : 'Fold'}</Button>
-    </header>
-
-    {#if dimmed}
-      <p class="note" data-dimmed-note>
-        {fight.Kind === 'averaged' && !r.Median ? 'The averaged fight, while the sampled fights run.' : 'The previous result, until the new run lands.'}
-      </p>
-    {/if}
-    {#if folded}
-      <svg
-        class="strip"
-        width={plotWidth + labelWidth}
-        height={STRIP_H}
-        viewBox="0 0 {plotWidth + labelWidth} {STRIP_H}"
-        role="img"
-        aria-label="The fight, folded"
-        data-strip>
-        <path class="strip-line" d={columnPath(fight.Overview, fight.Overview.PoolMinDamage, fight.Overview.PoolMaxDamage, stripX, stripY, bounds)} />
-        {#if fight.Killed}
-          <line
-            class="strip-mark ttl"
-            x1={stripX(fight.LethalSeconds)}
-            x2={stripX(fight.LethalSeconds)}
-            y1="0"
-            y2={STRIP_H}
-            data-marker="ttl"
-            data-t={fight.LethalSeconds}><title>{TTL_TITLE}: {timeText(fight.LethalSeconds)}</title></line>
-          <line
-            class="strip-mark"
-            x1={stripX(fight.DeadSeconds)}
-            x2={stripX(fight.DeadSeconds)}
-            y1="0"
-            y2={STRIP_H}
-            data-marker="ttk"
-            data-t={fight.DeadSeconds}><title>{TTK_TITLE}: {timeText(fight.DeadSeconds)}</title></line>
-        {:else}
-          <line
-            class="strip-mark cap"
-            x1={stripX(fight.EndSeconds)}
-            x2={stripX(fight.EndSeconds)}
-            y1="0"
-            y2={STRIP_H}
-            data-marker="cap"
-            data-t={fight.EndSeconds} />
+        <span class="spacer"></span>
+        {#if selection}
+          <button type="button" class="chip reset" onclick={() => setBrush(undefined)} data-reset data-start={selection.start} data-end={selection.end}
+            >{selectionText(selection)} selected · Reset</button>
         {/if}
-      </svg>
-    {:else}
-      {#if brush}
-        <p class="window-note" data-brushed data-start={brush.start} data-end={brush.end}>
-          Window {windowText(brush)}: the bars and the ledger describe it. <Button size="2xs" variant="ghost" onclick={() => setBrush(undefined)}
-            >Clear window</Button>
-        </p>
-      {/if}
-      <div class="body" class:side={readoutForm === 'panel'}>
-        <div class="main" bind:clientWidth={mainWidth}>
-          {#if !ladder && !phone}
-            <Overview {fight} {bounds} {view} width={plotWidth} gutter={labelWidth} onview={(w: TimeWindow) => ts.set(w)} />
-          {/if}
-          {#if ladder}
-            <HitLadder result={r} {fight} {view} width={plotWidth} gutter={labelWidth} />
-          {:else}
-            <div
-              class="plot-wrap"
-              bind:this={plotEl}
-              tabindex="0"
-              role="slider"
-              aria-label="Fight timeline cursor"
-              aria-valuemin={bounds.start}
-              aria-valuemax={bounds.end}
-              aria-valuenow={cursor ?? bounds.start}
-              aria-valuetext={cursor === undefined ? 'No cursor' : timeText(cursor)}
-              aria-describedby="{uid}-keys"
-              onkeydown={keydown}
-              onpointerdown={down}
-              onpointermove={move}
-              onpointerup={up}
-              onpointercancel={cancel}
-              ondblclick={() => ts.reset()}>
-              <p id="{uid}-keys" class="keys">
-                Left and right step event by event, Home and End go to the ends, [ and ] jump to TTL and TTK, plus and minus zoom, 0 resets, Escape clears.
-              </p>
-              <Plot
-                result={r}
-                {fight}
-                {win}
-                {view}
-                width={plotWidth}
-                gutter={labelWidth}
-                height={plotHeight}
-                {baseline}
-                {boundGhost}
-                {highlight}
-                {cursor}
-                {brush}
-                compact={phone}
-                {onhover} />
-            </div>
-          {/if}
-          {#if readoutForm === 'strip'}
-            {#if ladder}<HitTable result={r} {fight} form="strip" />{:else}<Readout result={r} {fight} {win} {rows} {cursor} form="strip" {onstate} />{/if}
-          {/if}
-          <div class="track-scroll" class:short={vp.height < 800}>
-            <Tracks
-              result={r}
-              {fight}
-              {win}
-              {view}
-              groups={tracks.groups}
-              constant={tracks.constant}
-              width={plotWidth}
-              {labelWidth}
-              list={phone}
-              {collapsed}
-              {highlight}
-              ontoggle={toggleGroup}
-              {onhover} />
-          </div>
-        </div>
-        {#if readoutForm === 'panel'}
-          {#if ladder}<HitTable result={r} {fight} />{:else}<Readout result={r} {fight} {win} {rows} {cursor} {onstate} />{/if}
-        {/if}
+        <span data-caption={fight.Kind}>
+          <InfoDot label="About the fight panel">
+            <p>{captionOf(r, fight)}</p>
+            <p class="mt-1">{HELP_AXIS}</p>
+            {#if dimmed}<p class="mt-1" data-dimmed-note>
+                {fight.Kind === 'averaged' && !r.Median ? 'The averaged fight, while the sampled fights run.' : 'The previous result, until the new run lands.'}
+              </p>{/if}
+          </InfoDot>
+        </span>
       </div>
-      {#if readoutForm === 'outside'}
-        <div class="readout-outside" use:portal={readoutTarget}>
-          {#if ladder}<HitTable result={r} {fight} />{:else}<Readout result={r} {fight} {win} {rows} {cursor} {onstate} />{/if}
-        </div>
-      {/if}
-      {#if readoutForm === 'sheet'}
-        {#if ladder}<HitTable result={r} {fight} form="sheet" />{:else if cursor !== undefined}<Readout
+    </div>
+
+    <div class="row">
+      <span class="rl unit">Whole fight</span>
+      <Overview {fight} {bounds} {view} width={plotWidth} onview={(w: TimeWindow) => ts.set(w)} />
+    </div>
+
+    <div class="row">
+      <span class="label">{altShown ? (alt === 'ladder' ? 'Hit ladder' : 'Enemies') : 'Enemy pool'}</span>
+      <div class="plot-cell" bind:clientWidth={cellWidth}>
+        <div
+          class="plot-box"
+          style:height="{plotHeight}px"
+          bind:this={plotEl}
+          tabindex="0"
+          role="slider"
+          aria-label="Fight timeline cursor"
+          aria-valuemin={bounds.start}
+          aria-valuemax={bounds.end}
+          aria-valuenow={cursor ?? bounds.start}
+          aria-valuetext={cursor === undefined ? 'No cursor' : timeText(cursor)}
+          aria-describedby="{uid}-keys"
+          onkeydown={keydown}
+          onpointerdown={down}
+          onpointermove={move}
+          onpointerup={up}
+          onpointercancel={cancel}
+          onpointerleave={leave}
+          ondblclick={() => !altShown && setBrush(undefined)}>
+          <p id="{uid}-keys" class="keys">
+            Left and right step event by event, Home and End go to the ends, [ and ] jump to TTL and TTK, plus and minus zoom, 0 resets, Escape clears.
+          </p>
+          <Plot
             result={r}
             {fight}
             {win}
-            {rows}
-            {cursor}
-            form="sheet"
-            {onstate}
-            onclose={() => (cursor = undefined)} />{/if}
+            {view}
+            width={plotWidth}
+            height={plotHeight}
+            {baseline}
+            {boundGhost}
+            {highlight}
+            cursor={shownCursor}
+            tip={phone ? undefined : at}
+            {brush}
+            {onhover} />
+          {#if altShown}
+            <div class="plot-alt" data-plot-alt={alt}>
+              <HitLadder result={r} {fight} view={bounds} width={Math.max(120, plotWidth - 32 - 64)} gutter={64} />
+            </div>
+          {/if}
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <span></span>
+      <div class="ticks" aria-hidden="true">
+        {#each tickList as t, i (t)}
+          {@const x = timeToX(t, view, plotWidth)}
+          <span class={['tick', x < 12 && 'first', x > plotWidth - 24 && 'last']} style:left="{x}px" data-tick={t}>{tickText(t, i)}</span>
+        {/each}
+      </div>
+    </div>
+
+    <div class="group-title"><span class="label">During the fight</span><InfoDot text={HELP_TRACKS} label="About the tracks" /></div>
+    <div class="tracks" role="group" aria-label="Tracks" onpointermove={trackMove} onpointerleave={leave} data-tracks data-track-count={tracks.rows.length}>
+      {#each tracks.rows as row (row.id)}{@render trackRow(row)}{/each}
+      {#if tracks.constant.length}
+        <div class="row" data-group="constant" data-constant data-count={tracks.constant.length}>
+          <span class="rl">
+            <button type="button" class="fold unit" aria-expanded={showConstant} onclick={() => (showConstant = !showConstant)} data-constant-toggle
+              >{tracks.constant.length} constant</button
+            ><InfoDot
+              text="Effects that never change during this fight, folded into one row so they do not take space. Open it to list them: {tracks.constant
+                .map((c) => c.label)
+                .join(', ')}."
+              label="About the constant row" />
+          </span>
+          <span></span>
+        </div>
+        {#if showConstant}
+          {#each tracks.constant as row (row.id)}{@render trackRow(row, true)}{/each}
+        {/if}
       {/if}
-    {/if}
+    </div>
+
+    <div class={['readout-home', readoutTarget && 'away']} use:portal={readoutTarget}>
+      <Readout result={r} {fight} {win} rows={tracks.rows} {at} {values} selection={dragging ? undefined : selection} {brushed} {onstate} />
+    </div>
   </section>
 {/if}
 
 <style>
   .timeline {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    display: grid;
+    gap: calc(var(--spacing) * 2);
+    align-content: start;
     min-width: 0;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-soft);
-    background: var(--color-surface-1);
     color: var(--color-text);
-    font-size: var(--text-12);
+    font-size: var(--text-13);
   }
   .timeline.dimmed {
     opacity: 0.55;
   }
-  .bar {
+  /* every row of the fight panel: the label column and the plot's width, so a time is one x everywhere */
+  .row {
+    display: grid;
+    grid-template-columns: var(--w-label) minmax(0, 1fr);
+    align-items: center;
+    column-gap: calc(var(--spacing) * 3);
+    min-width: 0;
+  }
+  .row.lit {
+    background: var(--color-hl);
+  }
+  .label {
+    overflow: hidden;
+    color: var(--color-text-3);
+    font-size: var(--text-11);
+    letter-spacing: 0.06em;
+    text-align: right;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  /* right-aligned by an auto margin, so a label too long for the column is cut at its end, never its start */
+  .rl {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-soft);
+    white-space: nowrap;
+  }
+  .rl > :first-child {
+    margin-left: auto;
+  }
+  .rl .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rl .num {
+    flex: none;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+  .unit {
+    color: var(--color-text-3);
+  }
+  .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 1rem;
-  }
-  .title {
-    color: var(--color-text-3);
-    font-size: var(--text-11);
-    font-weight: 600;
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-  }
-  .presets {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .label,
-  .resolution {
-    color: var(--color-text-3);
-  }
-  .resolution {
-    font-family: var(--font-mono);
-    font-size: var(--text-11);
-  }
-  .bar :global(.fold) {
-    margin-left: auto;
-  }
-  .body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    gap: calc(var(--spacing) * 2);
     min-width: 0;
   }
-  .body.side {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-  .main {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
+  .spacer {
     flex: 1;
+  }
+  .reset {
+    border-color: var(--color-ttk);
+    color: var(--color-ttk);
+    cursor: pointer;
+  }
+  .plot-cell {
     min-width: 0;
   }
-  .plot-wrap {
+  .plot-box {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-soft);
+    background: var(--color-well);
+    /* drawn inside, so a time is the same x here as on the tracks and the bars */
+    box-shadow: inset 0 0 0 1px var(--color-line);
     outline: none;
-    border-radius: var(--radius-xs);
-    touch-action: pan-y;
     cursor: crosshair;
+    touch-action: pan-y;
+    user-select: none;
   }
-  .plot-wrap:focus-visible {
-    box-shadow: 0 0 0 1px var(--color-accent);
+  .plot-box:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--color-ttk);
+  }
+  .plot-alt {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    overflow: auto;
+    padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+    border-radius: var(--radius-soft);
+    background: var(--color-well);
+    cursor: default;
   }
   .keys {
     position: absolute;
@@ -519,33 +547,68 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .track-scroll {
-    max-height: 40vh;
-    overflow-y: auto;
+  .ticks {
+    position: relative;
+    height: 1rem;
+    color: var(--color-text-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-11);
   }
-  .track-scroll.short {
-    max-height: 30vh;
+  .tick {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
   }
-  .window-note {
-    color: var(--color-text-2);
+  .tick.first {
+    transform: none;
+  }
+  .tick.last {
+    transform: translateX(-100%);
+  }
+  .group-title {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    margin-top: calc(var(--spacing) * 2);
+  }
+  .group-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--color-line);
+  }
+  .tracks {
+    display: grid;
+    gap: calc(var(--spacing) * 2);
+    cursor: crosshair;
+  }
+  .tracks .rl {
+    cursor: default;
+  }
+  .fold {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .fold:hover {
+    color: var(--color-text);
+  }
+  .readout-home.away {
+    display: contents;
   }
   .note {
     color: var(--color-text-3);
   }
-  .strip {
-    display: block;
-  }
-  .strip-line {
-    fill: none;
-    stroke: var(--color-text-2);
-  }
-  .strip-mark {
-    stroke: var(--color-text);
-  }
-  .strip-mark.ttl {
-    stroke: var(--color-accent);
-  }
-  .strip-mark.cap {
-    stroke: var(--color-worse);
+  @media (width < 32.5rem) {
+    .rl .num {
+      display: none;
+    }
   }
 </style>

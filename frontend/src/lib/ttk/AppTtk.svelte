@@ -7,8 +7,9 @@
   import Board, { type BoardLink } from './board/Board.svelte';
   import Headline from './headline/Headline.svelte';
   import Setup from './setup/Setup.svelte';
-  import Timeline from './timeline/Timeline.svelte';
   import WhereTimeWent from './account/WhereTimeWent.svelte';
+  import FightPanel from './fight/FightPanel.svelte';
+  import Inspector from './inspector/Inspector.svelte';
   import TtkTabs from './tabs/TtkTabs.svelte';
   import type { TabId } from './tabs/props';
   import { readStored, TAB_KEY } from './account/stored';
@@ -16,8 +17,8 @@
   import SetManager from '$lib/design/SetManager.svelte';
   import type { SetListOp } from '$lib/design/set_list';
   import { QUICK_PICKS, quickPicks } from './run/encounters';
-  import type { Explain, TimeScale as BarScale } from './account/account';
-  import { createTimeScale, fightBounds, timeToX, type TimeWindow } from './timeline/scale';
+  import type { Explain } from './account/account';
+  import { createTimeScale, type TimeWindow } from './timeline/scale';
   import type { FightPick, Highlight, HoverSpan, Viewport, WindowRequest } from './timeline/types';
   import type { RunStore } from './run/store';
   import type { EncounterEditor } from './run/encounters';
@@ -123,16 +124,8 @@
   const phaseOne = $derived(!!r && !r.Median && selected?.state === 'running');
   const dimmed = $derived(!!selected?.dimmed || phaseOne);
 
-  // one seconds scale for the timeline and the bars, shared while the timeline shows the whole fight
+  // one seconds scale for the plot and every track
   const scale = createTimeScale();
-  const scaleLayout = scale.layout;
-  const barScale = $derived.by((): BarScale | undefined => {
-    const w = $scale;
-    const b = r && fight ? fightBounds(r, fight, selected?.baseline) : undefined;
-    if (!b || w.start > b.start + 1e-9 || w.end < b.end - 1e-9) return undefined;
-    const px = $scaleLayout.width > 0 ? { ...$scaleLayout } : undefined;
-    return { startSeconds: w.start, endSeconds: w.end, x: (s) => timeToX(s, w, 1), px };
-  });
 
   const key = () => selected?.key ?? '';
   const sameRow = (k: string, id: string) => selected?.key === k && identity === id;
@@ -369,7 +362,7 @@
 
       {#if r && fight}
         <div bind:this={panels.timeline} data-panel="timeline">
-          <Timeline
+          <FightPanel
             result={r}
             {fight}
             {trace}
@@ -380,35 +373,26 @@
             bind:cursor
             {dimmed}
             {viewport}
-            {onwindow}
-            {onfight}
-            {onbrush}
-            onhover={onspanhover}
-            onstate={(i: number) => void (stateShown = i)}
-            readoutTarget={readoutAt} />
-        </div>
-      {/if}
-
-      {#if r && (fight || r.Map)}
-        <div bind:this={panels.account} data-panel="account">
-          <WhereTimeWent
-            result={r}
-            {fight}
-            timeScale={barScale}
             {brushed}
-            baseline={selected?.baseline}
+            {brushedBaseline}
             {lit}
             {holds}
             {holding}
             bind:explain
-            onhover={onbarhover}
+            {onwindow}
+            {onfight}
+            {onbrush}
+            {onspanhover}
+            {onbarhover}
             {onzoom}
             {onhold}
-            selectedLine={mapLine}
-            {onselectline}
-            {brushedBaseline}
-            onclearbrush={() => (brushed = brushedBaseline = undefined)}
+            onstate={(i: number) => void (stateShown = i)}
+            readoutTarget={readoutAt}
             causeTarget={causeAt} />
+        </div>
+      {:else if r?.Map}
+        <div bind:this={panels.account} data-panel="account">
+          <WhereTimeWent result={r} selectedLine={mapLine} {onselectline} />
         </div>
       {/if}
     {/snippet}
@@ -428,19 +412,9 @@
         {onedit}
         oncopy={(set: number, names: string[]) => write(editor.copyFrom(set, names))}
         onskills={() => void goto(`${base}/skills`)} />
-      <div class="contents" bind:this={readoutAt} data-inspector-slot="readout"></div>
-      {#if visited && r}
-        <aside class="flex flex-wrap items-center gap-3 text-13" aria-label="Visited state" data-visited-state={stateShown}>
-          <span class="font-semibold">State {(stateShown ?? 0) + 1} of {r.States?.length}</span>
-          {#each visited.Signature ?? [] as v (v.Owned)}<span data-owned={v.Owned}>{v.Owned}: {v.Value}</span>{/each}
-          <span data-calc-dps={visited.Calc.DPS}>DPS {visited.Calc.DPS.toFixed(0)}</span>
-          <span data-calc-hit={visited.Calc.HitDamage}>hit {visited.Calc.HitDamage.toFixed(0)}</span>
-          <span>crit {(visited.Calc.CritChanceFraction * 100).toFixed(1)}%</span>
-          <span>hit chance {(visited.Calc.HitChanceFraction * 100).toFixed(1)}%</span>
-          <button type="button" class="underline" onclick={() => (stateShown = undefined)}>Close</button>
-        </aside>
+      {#if r && fight}
+        <Inspector bind:readoutAt bind:causeAt {visited} {stateShown} states={r.States?.length} onclose={() => (stateShown = undefined)} />
       {/if}
-      <div class="contents" bind:this={causeAt} data-inspector-slot="cause"></div>
     {/snippet}
   </FightBand>
 

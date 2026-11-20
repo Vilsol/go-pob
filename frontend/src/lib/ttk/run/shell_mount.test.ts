@@ -7,6 +7,7 @@ import type { api, result } from '$lib/types';
 import type { TtkClient } from './client';
 import type { RunUpdate } from './core';
 import type { EncounterEditor } from './encounters';
+import { fightBounds } from '../timeline/scale';
 
 vi.mock('$lib/go/worker', () => ({ syncWrap: undefined, syncWorker: undefined }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
@@ -197,6 +198,7 @@ const mount = async (...names: string[]) => mountResults(await Promise.all(names
 
 const q = (c: Element, sel: string) => c.querySelector<HTMLElement>(sel);
 const num = (el: HTMLElement | null, attr: string) => Number(el!.dataset[attr]);
+const fightEnd = (r: result.ResultPlain, f: result.FightPlain) => fightBounds(r, f).end;
 const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1e-9 * Math.max(1, Math.abs(a), Math.abs(b)));
 const tabNamed = (c: Element, name: RegExp) => [...c.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => name.test(t.textContent ?? ''))!;
 
@@ -214,13 +216,14 @@ describe('the time-to-kill page renders every form from a result (gate 12)', () 
     expect(q(c, '[data-row], [data-chip]')!.dataset.state).toBe('fresh');
   });
 
-  it('a short kill: hits and one-shot chance lead, the hit ladder replaces the plot', async () => {
+  it('a short kill: hits and one-shot chance lead, the plot stays with the hit ladder one switch away', async () => {
     const { c, results } = await mount('two-hit');
     const r = results[0];
     const h = q(c, 'section[data-headline]')!.dataset;
     expect(h.headline).toBe('hits');
     expect(num(q(c, 'section[data-headline] [data-one-shot]'), 'oneShot')).toBe(r.Hits.OneShotFraction);
-    expect(q(c, '[data-plot]')).toBeNull();
+    expect(q(c, '[data-plot]')).not.toBeNull();
+    expect(q(c, '[data-timeline]')!.dataset.alt).toBe('ladder');
   });
 
   it('a four-minute kill: a figure instead of the strip', async () => {
@@ -263,17 +266,16 @@ describe('the panels are tied together (section 7.2)', () => {
     const second = c.querySelectorAll<HTMLElement>('[data-row]')[1];
     await fireEvent.click(q(second, '[data-select]')!);
     await vi.waitFor(() => expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('hits'));
-    await vi.waitFor(() => expect(q(c, '[data-plot]')).toBeNull());
-    expect(q(c, '[data-exact-sentence]')).not.toBeNull();
+    await vi.waitFor(() => expect(q(c, '[data-timeline]')!.dataset.alt).toBe('ladder'));
+    expect(q(c, '[data-plot]')).not.toBeNull();
   });
 
-  it("the bars share the timeline's seconds while it shows the whole fight", async () => {
-    const { c } = await mount('boss');
+  it("the bars share the timeline's seconds of the whole fight", async () => {
+    const { c, results } = await mount('boss');
     const tl = q(c, '[data-timeline]')!;
-    const axis = q(c, '[data-axis-lo]')!;
+    const fight = results[0].Median ?? results[0].Averaged!;
     expect(q(c, '[data-account]')!.dataset.scale).toBe('shared');
-    expect(num(axis, 'axisLo')).toBe(num(tl, 'viewStart'));
-    expect(num(axis, 'axisHi')).toBe(num(tl, 'viewEnd'));
+    expect(parseFloat(q(c, '[data-bar-fill="end"]')!.style.width)).toBeCloseTo((fight.DeadSeconds / num(tl, 'viewEnd')) * 100, 9);
   });
 
   for (const width of [1920, 1280, 390]) {
@@ -281,18 +283,16 @@ describe('the panels are tied together (section 7.2)', () => {
       const { c } = await mountResults([await fixture('boss')], {}, { width, height: 1000 });
       const account = q(c, '[data-account]')!;
       if (account.dataset.scale !== 'shared') await fireEvent.click([...account.querySelectorAll('button')].find((b) => b.textContent === 'Shared scale')!);
-      await vi.waitFor(() => expect(q(c, '[data-bars]')!.dataset.aligned).toBe('true'));
+      await vi.waitFor(() => expect(account.dataset.scale).toBe('shared'));
+      // the bars' cell and the plot share one width, so the end bar's end in pixels is the TTK marker's x
       const marker = q(c, '[data-plot] [data-marker="ttk"]');
       const end = q(c, '[data-bar-fill="end"]')!;
-      near(num(end, 'xEnd'), num(marker, 'x'));
-      // the track sits in the timeline's label column and spans the plot's width
-      const bars = q(c, '[data-bars]')!.style;
-      const px = (v: string) => Number(v.replace('px', ''));
-      expect(px(bars.getPropertyValue('--bar-gutter')) + px(bars.getPropertyValue('--bar-plot'))).toBe(Number(q(c, '[data-plot]')!.getAttribute('width')));
+      const plot = num(q(c, '[data-timeline]'), 'plotWidth');
+      expect(Math.abs(((parseFloat(end.style.left) + parseFloat(end.style.width)) / 100) * plot - num(marker, 'x'))).toBeLessThan(1e-6);
     });
   }
 
-  it('hovering a bar lights its spans on the timeline; clicking it zooms the timeline to them and asks for that window', async () => {
+  it('hovering a bar lights its spans on the timeline; its "Zoom to it" zooms the timeline to them and asks for that window', async () => {
     const { c, asked, results } = await mount('boss');
     const fight = results[0].Median ?? results[0].Averaged!;
     const row = fight.Dead.Rows!.find((x) => (x.Spans?.length ?? 0) > 0)!;
@@ -302,13 +302,15 @@ describe('the panels are tied together (section 7.2)', () => {
     await fireEvent.focus(bar);
     await vi.waitFor(() => expect(q(c, '[data-plot] [data-highlight]')).not.toBeNull());
     await fireEvent.click(bar);
+    await fireEvent.click(q(c, `[data-inspector] [data-zoom-to="${row.Cause}"]`)!);
     const lo = Math.min(...row.Spans!.map((s) => s.StartSeconds));
     const hi = Math.max(...row.Spans!.map((s) => s.EndSeconds));
     await vi.waitFor(() => expect([num(q(c, '[data-timeline]'), 'viewStart'), num(q(c, '[data-timeline]'), 'viewEnd')]).toEqual([lo, hi]));
     expect(q(c, '[data-ttk-page]')!.dataset.shown).toBe('timeline');
     await vi.waitFor(() => expect(asked.trace.some((t) => t.StartSeconds === lo && t.EndSeconds === hi && t.Columns > 0)).toBe(true));
-    const axis = q(c, '[data-axis-lo]')!;
-    expect([num(axis, 'axisLo'), num(axis, 'axisHi')]).not.toEqual([lo, hi]);
+    // the bars stay on the whole fight
+    expect(parseFloat(q(c, '[data-bar-fill="end"]')!.style.width)).toBeLessThan(100.0001);
+    expect(parseFloat(q(c, '[data-bar-fill="end"]')!.style.width)).toBeCloseTo((fight.DeadSeconds / fightEnd(results[0], fight)) * 100, 9);
   });
 
   it('hovering a span on the timeline lights the bar it feeds', async () => {
@@ -327,7 +329,7 @@ describe('the panels are tied together (section 7.2)', () => {
     await fireEvent.pointerUp(plot, { clientX: 450, pointerId: 1 });
     const b = q(c, '[data-brush]')!;
     await vi.waitFor(() => expect(asked.trace.some((t) => t.StartSeconds === num(b, 'start') && t.EndSeconds === num(b, 'end'))).toBe(true));
-    await vi.waitFor(() => expect(q(c, '[data-clear-brush]')).not.toBeNull());
+    await vi.waitFor(() => expect(q(c, '[data-reset]')).not.toBeNull());
   });
 
   it('every board cell links to its panel: TTL opens the timeline at the lethal marker, TTK the bars', async () => {
@@ -347,11 +349,15 @@ describe('the panels are tied together (section 7.2)', () => {
 
   it('"if this were gone" and a fight from the distribution are asked of the row\'s own run', async () => {
     const { c, asked, results } = await mount('boss');
-    const req = q(c, '[data-hold-request]');
-    if (req) {
-      await fireEvent.click(req);
-      await vi.waitFor(() => expect(asked.hold.map((h) => [h.Run.startsWith('ttk-'), h.Cause])).toEqual([[true, req.dataset.holdRequest]]));
-    }
+    // pinning a row the result has no re-run for offers one
+    const fight = results[0].Median ?? results[0].Averaged!;
+    const free = fight.Dead.Rows!.find(
+      (x) => ['yours', 'encounter'].includes(x.Group) && x.Seconds > 0 && !results[0].Holds?.some((h) => h.Cause === x.Cause)
+    )!;
+    await fireEvent.click(q(c, `[data-bar="${free.Cause}"]`)!);
+    const req = q(c, '[data-hold-request]')!;
+    await fireEvent.click(req);
+    await vi.waitFor(() => expect(asked.hold.map((h) => [h.Run.startsWith('ttk-'), h.Cause])).toEqual([[true, free.Cause]]));
     await fireEvent.click(tabNamed(c, /Distribution/));
     const bin = [...c.querySelectorAll<HTMLButtonElement>('button[data-bin]')].find((b) => !b.disabled)!;
     await fireEvent.click(bin);
@@ -370,11 +376,11 @@ describe('the panels are tied together (section 7.2)', () => {
 });
 
 describe('the assembled page at three widths (section 7.12)', () => {
-  // the readout sits in the fight band's inspector column at every width, in its panel form
+  // the inspector's two blocks sit in the fight band's inspector column at every width
   const FORMS = [
-    { width: 1920, form: 'wide', readout: 'panel', presets: 'segmented', list: false, plotHeight: '200' },
-    { width: 1280, form: 'mid', readout: 'panel', presets: 'segmented', list: false, plotHeight: '200' },
-    { width: 390, form: 'phone', readout: 'panel', presets: 'none', list: true, plotHeight: undefined }
+    { width: 1920, form: 'wide', plotHeight: '220px' },
+    { width: 1280, form: 'mid', plotHeight: '220px' },
+    { width: 390, form: 'phone', plotHeight: '160px' }
   ] as const;
   for (const f of FORMS) {
     it(`at ${f.width} px: the board, the headline, the timeline in its ${f.form} form, the bars and the tabs`, async () => {
@@ -383,13 +389,10 @@ describe('the assembled page at three widths (section 7.12)', () => {
       expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('boss');
       const tl = q(c, '[data-timeline]')!;
       expect(tl.dataset.width).toBe(f.form);
-      expect(q(tl, 'aside[data-readout]')).toBeNull();
-      expect(q(c, '[data-frame-band="fight"] [data-inspector] aside[data-readout]')?.dataset.form).toBe(f.readout);
+      expect(q(tl, 'section[data-readout]')).toBeNull();
+      expect(q(c, '[data-frame-band="fight"] [data-inspector] section[data-readout]')?.dataset.readout).toBe('totals');
       expect(q(c, '[data-frame-band="fight"] [data-inspector] [data-cause-panel]')).not.toBeNull();
-      expect(!!q(tl, 'div.presets[data-presets]')).toBe(f.presets === 'segmented');
-      expect(q(tl, '[data-tracks]')!.dataset.list === 'true').toBe(f.list);
-      if (f.plotHeight) expect(q(tl, '[data-plot]')!.getAttribute('height')).not.toBe('140');
-      else if (q(tl, '[data-plot]')) expect(Number(q(tl, '[data-plot]')!.getAttribute('height'))).toBeLessThanOrEqual(200);
+      expect(q(tl, '[role="slider"][aria-label="Fight timeline cursor"]')!.style.height).toBe(f.plotHeight);
       expect(q(c, '[data-account] [data-bars]')).not.toBeNull();
       expect(q(c, '[data-panel="tabs"] [role="tablist"]')).not.toBeNull();
       expect(q(c, '[data-edit-encounter]')).not.toBeNull();
@@ -519,7 +522,8 @@ describe('the run phases on screen (section 7.11)', () => {
     const { c, runs } = await phased();
     await vi.waitFor(() => expect(q(c, '[data-timeline]')?.dataset.fight).toBe('averaged'));
     expect(q(c, '[data-timeline]')!.dataset.dimmed).toBe('true');
-    expect(q(c, '[data-dimmed-note]')!.textContent).toContain('averaged fight');
+    await fireEvent.focus(q(c, '[data-caption] button')!);
+    await vi.waitFor(() => expect(document.querySelector('[data-dimmed-note]')!.textContent).toContain('averaged fight'));
     expect(q(c, '[data-row], [data-chip]')!.dataset.state).toBe('running');
     expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('boss');
     runs[0].finish();

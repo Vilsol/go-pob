@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { result } from '$lib/types';
-  import { tone } from '$lib/design/tone';
   import { rovingIndex } from '$lib/design/keys';
-  import { draw, type Axis, type BarRow, type Layout } from './account';
+  import { CAUSE_GROUPS, draw, type Axis, type BarRow, type Layout } from './account';
   import type { EndBar, Tail } from './props';
   import { seconds, signedSeconds } from './format';
 
+  // one row per cause on the plot's time axis: the start row, the three cause groups each with its rail, header and
+  // subtotal, the rows outside them, and the result. Bars are coloured by kind, or by the change since the last run
   type Props = {
     layout: Layout;
     axis: Axis;
@@ -13,24 +14,22 @@
     ghosts: ReadonlyMap<string, number>;
     tails: ReadonlyMap<string, Tail>;
     labelOf: (row: result.CauseRowPlain) => string;
-    leverOf: (row: result.CauseRowPlain) => string | undefined;
+    colour?: 'kind' | 'change';
     pinned?: string;
     lit?: string;
     onenter: (key: string, row?: result.CauseRowPlain) => void;
     onleave: () => void;
     onpick: (key: string, row?: result.CauseRowPlain) => void;
     onunpin: () => void;
-    // the timeline's label column and plot width in pixels: the track is drawn where the plot is
-    align?: { gutter: number; width: number };
   };
-  let { layout, axis, end, ghosts, tails, labelOf, leverOf, pinned, lit, onenter, onleave, onpick, onunpin, align }: Props = $props();
+  let { layout, axis, end, ghosts, tails, labelOf, colour = 'kind', pinned, lit, onenter, onleave, onpick, onunpin }: Props = $props();
 
-  // aligned with the plot, a bar's value is written beside its segment: after its end, else before its start, else inside
-  const valueAt = (d: { left: number; width: number }) => {
+  // a bar's figure sits after its end, else before its start, else inside it
+  const figureAt = (d: { left: number; width: number }) => {
     const to = d.left + d.width;
-    if (to <= 82) return { left: `calc(${to}% + 0.25rem)`, inside: false };
-    if (d.left >= 18) return { right: `calc(${100 - d.left}% + 0.25rem)`, inside: false };
-    return { right: `calc(${100 - to}% + 0.25rem)`, inside: true };
+    if (to <= 86) return { left: `${to}%` };
+    if (d.left >= 14) return { right: `${100 - d.left}%`, before: true };
+    return { right: `${100 - to}%`, inside: true };
   };
 
   let showFolded = $state(false);
@@ -54,56 +53,50 @@
     buttons[keys[to]]?.focus();
   };
 
-  // time added in the worse tone, time removed in the better one; the reference is neutral
-  const toneOf = (b: BarRow) => (b.row.Group === 'start' ? '' : tone(b.seconds > 0 ? 'down' : b.seconds < 0 ? 'up' : 'muted'));
-  const fillOf = (b: BarRow) => (b.row.Group === 'start' ? 'bg-text-3' : `bg-(--tone) ${toneOf(b)}`);
+  // the change since the last run: the row's seconds less the baseline's, when the baseline has the row
+  const changeOf = (b: BarRow) => {
+    const g = ghosts.get(b.key);
+    return g === undefined ? undefined : b.seconds - g;
+  };
+  const EPS = 0.005;
+  const kindOf = (b: BarRow) =>
+    b.row.Group === 'start'
+      ? 'base'
+      : b.seconds < 0
+        ? 'gain'
+        : b.row.Group === 'encounter' || b.row.Group === 'settings'
+          ? 'theirs'
+          : b.seconds > 0
+            ? 'yours'
+            : 'plain';
+  const changeClass = (d: number | undefined) => (d === undefined || Math.abs(d) < EPS ? 'same' : d < 0 ? 'faster' : 'slower');
+  const figureOf = (b: BarRow) => {
+    if (colour === 'change') {
+      const d = changeOf(b);
+      return d === undefined ? '–' : Math.abs(d) < EPS ? '0' : signedSeconds(d).replace(/ s$/, '');
+    }
+    return (b.row.Group === 'start' ? seconds(b.seconds) : signedSeconds(b.seconds)).replace(/ s$/, '');
+  };
+  const toneOf = (b: BarRow) => {
+    if (colour === 'change') return changeClass(changeOf(b)) === 'faster' ? 'better' : changeClass(changeOf(b)) === 'slower' ? 'worse' : '';
+    return b.row.Group === 'start' ? '' : b.seconds < 0 ? 'better' : b.seconds > 0 ? 'worse' : '';
+  };
+  const subtotal = (rows: BarRow[]) => rows.reduce((s, b) => s + b.seconds, 0);
 
-  // the row's layout lives in this component's style, so it holds wherever the page's utilities are generated
-  const ROW = 'bar-row';
-  const BTN = 'cursor-pointer rounded border-0 bg-transparent px-2 py-1 text-left font-sans text-13 text-text hover:bg-row-hover';
-  const NAME = 'bar-name truncate';
-  const TRACK = 'bar-track';
-  const VALUE = 'bar-value text-right font-mono';
-  const LEVER = 'bar-lever text-11 text-text-2 truncate';
+  const flat = $derived(layout.groups.flatMap((g) => g.rows));
+  const zebra = (key: string) => flat.findIndex((b) => b.key === key) % 2 === 1;
 </script>
 
-{#snippet segValue(d: { left: number; width: number }, text: string)}
-  {#if align}
-    {@const at = valueAt(d)}
-    <span class={['seg-value', at.inside && 'inside']} style:left={at.left} style:right={at.right} data-seg-value>{text}</span>
-  {/if}
-{/snippet}
-
-{#snippet track(from: number, to: number, cls: string, key: string, ghost?: number, tail?: Tail, text = '')}
-  {@const d = draw(axis, from, to)}
-  <span class={TRACK} aria-hidden="true">
-    {#if ghost !== undefined}
-      {@const g = draw(axis, from, from + ghost)}
-      <span class="ghost" style:left="{g.left}%" style:width="{g.width}%" data-ghost-bar></span>
-    {/if}
-    <span
-      class={['fill', cls]}
-      style:left="{d.left}%"
-      style:width="{d.width}%"
-      data-bar-fill={key}
-      data-broken={d.broken || undefined}
-      data-clipped={d.clipped || undefined}></span>
-    {#if d.broken}<span class="break" data-break>//</span>{/if}
-    {#if tail}
-      {@const t = draw(axis, from + tail.low, from + tail.high)}
-      <span class="tail" style:left="{t.left}%" style:width="{t.width}%" data-tail></span>
-    {/if}
-    {@render segValue(d, text)}
-  </span>
-{/snippet}
-
 {#snippet bar(b: BarRow, zero: boolean)}
-  {@const lever = zero ? undefined : leverOf(b.row)}
   {@const tail = tails.get(b.row.Cause)}
+  {@const d = draw(axis, b.from, b.to)}
+  {@const fig = figureAt(d)}
+  {@const ghost = ghosts.get(b.key)}
+  {@const change = changeOf(b)}
   <button
     bind:this={buttons[b.key]}
     type="button"
-    class={[ROW, BTN]}
+    class={['row', 'bars-row', zebra(b.key) && 'zebra', pinned === b.key && 'is-pinned', lit === b.row.Cause && 'is-lit']}
     tabindex={current === b.key ? 0 : -1}
     aria-pressed={pinned === b.key}
     data-bar={b.key}
@@ -114,7 +107,8 @@
     data-to={b.to}
     data-zero={zero || undefined}
     data-repeats={b.row.Repeats || undefined}
-    data-ghost={ghosts.get(b.key)}
+    data-ghost={ghost}
+    data-change={change}
     data-range-low={tail?.low}
     data-range-high={tail?.high}
     data-pinned={pinned === b.key || undefined}
@@ -125,47 +119,59 @@
     onblur={onleave}
     onclick={() => onpick(b.key, b.row)}
     onkeydown={(e) => onkeydown(e, b.key)}>
-    <span class={NAME}
-      >{labelOf(b.row)}{#if b.row.Repeats > 1}<span class="ml-1.5 text-11 text-text-2" data-each={b.row.EachSeconds || undefined}
-          >{b.row.Repeats} windows{b.row.EachSeconds ? `, ${seconds(b.row.EachSeconds)} each` : ''}</span
-        >{/if}{#if tail}<span class="ml-1.5 note-sm">ranged</span>{/if}</span>
-    {#if !zero}{@render track(
-        b.from,
-        b.to,
-        fillOf(b),
-        b.key,
-        ghosts.get(b.key),
-        tail,
-        b.row.Group === 'start' ? seconds(b.seconds) : signedSeconds(b.seconds)
-      )}{/if}
-    <span class={[VALUE, 'toned', toneOf(b)]}>{b.row.Group === 'start' ? seconds(b.seconds) : signedSeconds(b.seconds)}</span>
-    {#if lever}<span class={LEVER}>{lever}</span>{/if}
+    <span class="rl"
+      ><span class="name">{labelOf(b.row)}</span>{#if b.row.Repeats > 1}<span class="num" data-each={b.row.EachSeconds || undefined}>×{b.row.Repeats}</span
+        >{/if}{#if tail}<span class="unit">ranged</span>{/if}</span>
+    <span class="bar" aria-hidden="true">
+      {#if !zero}
+        {#if ghost !== undefined && colour === 'kind'}
+          {@const g = draw(axis, b.from, b.from + ghost)}
+          <i class="ghost" style:left="{g.left}%" style:width="{g.width}%" data-ghost-bar></i>
+        {/if}
+        <i
+          class={['fill', colour === 'change' ? changeClass(change) : kindOf(b), pinned === b.key && 'pinned']}
+          style:left="{d.left}%"
+          style:width="{d.width}%"
+          data-bar-fill={b.key}
+          data-broken={d.broken || undefined}
+          data-clipped={d.clipped || undefined}></i>
+        {#if d.broken}<span class="break" data-break>//</span>{/if}
+        {#if tail}
+          {@const t = draw(axis, b.from + tail.low, b.from + tail.high)}
+          <i class="tail" style:left="{t.left}%" style:width="{t.width}%" data-tail></i>
+        {/if}
+      {/if}
+      <b class={['figure', toneOf(b), fig.inside && 'inside', fig.before && 'before']} style:left={fig.left} style:right={fig.right} data-figure
+        >{figureOf(b)}</b>
+    </span>
   </button>
 {/snippet}
 
-<div
-  class={['flex flex-col', align && 'aligned']}
-  role="group"
-  aria-label="Rows of the account"
-  style:--bar-gutter={align ? `${align.gutter}px` : undefined}
-  style:--bar-plot={align ? `${align.width}px` : undefined}
-  data-bars
-  data-aligned={!!align}>
+<div class="bars" role="group" aria-label="Rows of the account" data-bars data-colour={colour}>
   {#each layout.groups as g (g.id)}
-    {#if g.id !== 'start' && g.id !== 'luck'}
-      <div class="mt-1 px-2 pt-1 text-11 font-semibold tracking-caps text-text-3 uppercase" data-group-head={g.id}>{g.label}</div>
+    {#if CAUSE_GROUPS.includes(g.id) || g.id.startsWith('bucket-') || g.id === 'whole'}
+      <div class="cause-group g-{CAUSE_GROUPS.includes(g.id) ? g.id : 'phase'}" data-cause-group={g.id}>
+        <div class="row group-head" data-group-head={g.id}>
+          <span class="rl"><span class="name">{g.label}</span></span>
+          <span class="gh-line"
+            ><span class="unit">{g.rows.length} {g.rows.length === 1 ? 'cause' : 'causes'}</span><b class="num" data-subtotal={subtotal(g.rows)}
+              >{signedSeconds(subtotal(g.rows))}</b
+            ></span>
+        </div>
+        {#each g.rows as b (b.key)}{@render bar(b, b.seconds === 0)}{/each}
+      </div>
+    {:else}
+      {#each g.rows as b (b.key)}{@render bar(b, b.seconds === 0)}{/each}
     {/if}
-    {#each g.rows as b (b.key)}
-      {@render bar(b, b.seconds === 0)}
-    {/each}
   {/each}
   {#if layout.folded.length}
-    <button
-      type="button"
-      class="mt-1 cursor-pointer self-start rounded border-0 bg-transparent px-2 py-1 font-sans text-12 text-text-3 hover:text-text"
-      aria-expanded={showFolded}
-      data-folded={layout.folded.length}
-      onclick={() => (showFolded = !showFolded)}>{layout.folded.length} causes had no effect{showFolded ? '' : ' (show)'}</button>
+    <div class="row">
+      <span class="rl">
+        <button type="button" class="fold unit" aria-expanded={showFolded} data-folded={layout.folded.length} onclick={() => (showFolded = !showFolded)}
+          >{layout.folded.length} with no effect</button>
+      </span>
+      <span></span>
+    </div>
     {#if showFolded}
       {#each layout.folded as b (b.key)}{@render bar(b, true)}{/each}
     {/if}
@@ -173,7 +179,7 @@
   <button
     bind:this={buttons.end}
     type="button"
-    class={[ROW, BTN, 'result-row font-semibold']}
+    class={['row', 'bars-row', 'total', end.label === 'TTL' ? 'ttl' : end.killed ? 'ttk' : 'cap']}
     tabindex={current === 'end' ? 0 : -1}
     aria-pressed={pinned === 'end'}
     data-bar="end"
@@ -192,150 +198,242 @@
     onblur={onleave}
     onclick={() => onpick('end')}
     onkeydown={(e) => onkeydown(e, 'end')}>
-    <span class={NAME}>= <abbr title={end.title} class="no-underline">{end.label}</abbr></span>
-    <span class={TRACK} aria-hidden="true">
-      <span
-        class="fill bg-text-3"
-        style:left="{endDrawn.left}%"
-        style:width="{endDrawn.width}%"
-        data-bar-fill="end"
-        data-x-end={align ? align.gutter + axis.x(end.to) * align.width : undefined}
-        data-broken={endDrawn.broken || undefined}></span>
+    <span class="rl"><abbr title={end.title} class="name">{end.label}</abbr></span>
+    <span class="bar" aria-hidden="true">
+      <i class="fill end" style:left="{endDrawn.left}%" style:width="{endDrawn.width}%" data-bar-fill="end" data-broken={endDrawn.broken || undefined}></i>
       {#if endDrawn.broken}<span class="break" data-break>//</span>{/if}
       {#if end.low !== undefined && end.high !== undefined}
         {@const t = draw(axis, end.low, end.high)}
-        <span class="tail" style:left="{t.left}%" style:width="{t.width}%" data-tail></span>
+        <i class="tail" style:left="{t.left}%" style:width="{t.width}%" data-tail></i>
       {/if}
       {#if end.lethal !== undefined}
-        <span class="lethal" style:left="{Math.max(0, Math.min(100, axis.x(end.lethal) * 100))}%" data-lethal-mark></span>
+        <i class="lethal" style:left="{Math.max(0, Math.min(100, axis.x(end.lethal) * 100))}%" data-lethal-mark></i>
       {/if}
-      {@render segValue(endDrawn, seconds(end.seconds))}
+      <b class={['figure', 'end-figure', figureAt(endDrawn).inside && 'inside']} style:right="0" data-figure>{seconds(end.seconds)}</b>
     </span>
-    <span class={[VALUE]}>{seconds(end.seconds)}</span>
   </button>
 </div>
 
 <style>
-  .bar-row {
+  .bars {
     display: grid;
-    width: 100%;
-    grid-template-columns: 13rem minmax(0, 1fr) 5.5rem;
+    gap: calc(var(--spacing) * 2);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: var(--w-label) minmax(0, 1fr);
     align-items: center;
-    column-gap: 0.625rem;
-    row-gap: 0.125rem;
-  }
-  .bar-row:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
-  }
-  .bar-row[data-pinned] {
-    background: var(--color-row-selected);
-  }
-  .bar-row[data-lit] {
-    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  }
-  .result-row {
-    margin-top: 0.25rem;
-    border-top: 1px solid var(--color-line);
-  }
-  .bar-name {
-    grid-area: 1 / 1;
+    column-gap: calc(var(--spacing) * 3);
     min-width: 0;
   }
-  .bar-track {
-    grid-area: 1 / 2;
+  .bars-row {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .bars-row.zebra {
+    background: color-mix(in srgb, var(--color-text) 4.5%, transparent);
+  }
+  .bars-row:hover,
+  .bars-row.is-lit {
+    background: var(--color-hl);
+  }
+  .bars-row:focus-visible {
+    outline: 2px solid var(--color-ttk);
+    outline-offset: -2px;
+  }
+  .bars-row.is-pinned .name {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+  .rl {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-soft);
+    white-space: nowrap;
+  }
+  .rl > :first-child {
+    margin-left: auto;
+  }
+  .rl .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-decoration: none;
+  }
+  .num {
+    flex: none;
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+  .unit {
+    color: var(--color-text-3);
+    font-weight: 400;
+  }
+  .bar {
     position: relative;
-    height: 0.875rem;
+    height: 16px;
   }
-  .bar-value {
-    grid-area: 1 / 3;
-  }
-  .bar-lever {
-    grid-area: 2 / 1 / 3 / 4;
-  }
-  .fill,
-  .ghost,
-  .tail {
+  .bar > i {
     position: absolute;
-    border-radius: var(--radius-hair);
+    top: 2px;
+    bottom: 2px;
+    border-radius: 2px;
   }
-  .fill {
-    top: 0.125rem;
-    bottom: 0.125rem;
+  .fill.base,
+  .fill.end {
+    background: var(--color-line-strong);
   }
-  .ghost {
-    top: 0;
-    bottom: 0;
+  .fill.plain,
+  .fill.same {
+    background: var(--color-track);
+  }
+  .fill.yours {
+    background: var(--color-worse);
+  }
+  .fill.theirs {
+    border: 1px solid var(--color-worse);
+    background: repeating-linear-gradient(135deg, var(--color-worse) 0 3px, transparent 3px 6px);
+  }
+  .fill.gain,
+  .fill.faster {
+    background: var(--color-better);
+  }
+  .fill.slower {
+    background: color-mix(in srgb, var(--color-worse) 70%, var(--color-tile));
+  }
+  .fill.pinned {
+    outline: 2px solid var(--color-text);
+    outline-offset: 1px;
+  }
+  .bar > i.ghost {
     border: 1px dashed var(--color-text-3);
+    background: none;
   }
-  .tail {
-    top: 0;
-    bottom: 0;
+  .bar > i.tail {
     background: repeating-linear-gradient(135deg, var(--color-text-3) 0 2px, transparent 2px 5px);
     opacity: 0.8;
+  }
+  .bar > i.lethal {
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--color-ttl);
   }
   .break {
     position: absolute;
     top: 0;
     left: -0.125rem;
-    font-family: var(--font-mono);
-    font-size: var(--text-10);
-    line-height: 1;
     color: var(--color-text-2);
-  }
-  .lethal {
-    position: absolute;
-    top: -0.125rem;
-    bottom: -0.125rem;
-    width: 0.125rem;
-    background: var(--color-accent);
-  }
-  /* on the timeline's scale: the name in the timeline's label column, the track exactly under the plot */
-  .aligned .bar-row {
-    grid-template-columns: calc(var(--bar-gutter) - 0.5rem) var(--bar-plot) minmax(0, 1fr);
-    column-gap: 0;
-  }
-  .aligned .bar-value {
-    display: none;
-  }
-  .seg-value {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
     font-family: var(--font-mono);
     font-size: var(--text-11);
+    line-height: 16px;
+  }
+  .figure {
+    position: absolute;
+    top: 0;
+    padding: 0 0.375rem;
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: var(--text-11);
+    font-weight: 600;
+    line-height: 16px;
     white-space: nowrap;
-    color: var(--color-text-2);
   }
-  .seg-value.inside {
-    color: var(--color-surface-1);
+  .figure.inside {
+    z-index: 1;
+    color: var(--color-accent-ink);
   }
-  /* phones: name and value, then the bar, then the lever */
-  @media (width < 40rem) {
-    .aligned .bar-row {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .aligned .bar-value {
-      display: block;
-    }
-    .aligned .bar-track {
-      margin-left: calc(var(--bar-gutter) - 0.5rem);
-      width: var(--bar-plot);
-    }
-    .seg-value {
-      display: none;
-    }
-    .bar-row {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .bar-value {
-      grid-area: 1 / 2;
-    }
-    .bar-track {
-      grid-area: 2 / 1 / 3 / 3;
-    }
-    .bar-lever {
-      grid-area: 3 / 1 / 4 / 3;
-    }
+  .figure.better {
+    color: var(--color-better);
+  }
+  .figure.worse {
+    color: var(--color-worse);
+  }
+  .total .name,
+  .total .end-figure {
+    font-weight: 600;
+  }
+  .total.ttk .name,
+  .total.ttk .end-figure {
+    color: var(--color-ttk);
+  }
+  .total.ttl .name,
+  .total.ttl .end-figure {
+    color: var(--color-ttl);
+  }
+  .total.cap .name,
+  .total.cap .end-figure {
+    color: var(--color-worse);
+  }
+  .total .end-figure {
+    padding-right: 0.25rem;
+    background: color-mix(in srgb, var(--color-tile) 80%, transparent);
+  }
+  /* the cause groups: a coloured rail, a header in that colour with the group's subtotal, and space between groups */
+  .cause-group {
+    display: grid;
+    gap: calc(var(--spacing) * 2);
+    margin-top: calc(var(--spacing) * 2);
+    margin-left: -10px;
+    padding-left: 7px;
+    border-left: 3px solid var(--g);
+    border-radius: 2px;
+  }
+  .g-yours {
+    --g: var(--color-worse);
+  }
+  .g-encounter {
+    --g: var(--color-proposal);
+  }
+  .g-favour {
+    --g: var(--color-better);
+  }
+  .g-phase {
+    --g: var(--color-line-strong);
+  }
+  .group-head > .rl {
+    color: var(--g);
+    font-size: var(--text-11);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .gh-line {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    color: var(--g);
+  }
+  .gh-line::before {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: color-mix(in srgb, var(--g) 35%, transparent);
+  }
+  .gh-line .unit {
+    font-size: var(--text-11);
+  }
+  .cause-group + .row {
+    margin-top: calc(var(--spacing) * 2);
+  }
+  .fold {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .fold:hover {
+    color: var(--color-text);
   }
 </style>

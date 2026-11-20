@@ -104,7 +104,7 @@ const lastBarUnderMarker = async (shell: Locator, width: number) => {
   // the readout and the cause panel sit in the fight band's inspector column: beside the plot and the bars from 1100 px,
   // under them below; the board's spread column only from 1200 px
   const plot = (await timeline.locator('[data-plot]').boundingBox())!;
-  const readout = (await shell.locator('[data-inspector] aside[data-readout]').boundingBox())!;
+  const readout = (await shell.locator('[data-inspector] section[data-readout]').boundingBox())!;
   const cause = (await shell.locator('[data-inspector] [data-cause-panel]').first().boundingBox())!;
   const bars = (await shell.locator('[data-bars]').boundingBox())!;
   if (width >= 1100) {
@@ -306,15 +306,16 @@ test('a whole-tree ranking runs to its end, its estimated rows marked', async ({
 
 // the benchmark build's Full DPS schedules five skills, and the exact hits-to-kill table convolves one skill's hits
 // only, so its short kills never draw the ladder; a one-skill build one-shots a tier 16 rare
-test('a one-shot of a stock rare draws the hit ladder from the real engine', async ({ page }) => {
+test('a one-shot of a stock rare keeps its plot and draws the hit ladder in the plot’s box from the real engine', async ({ page }) => {
   const xml = readFileSync(resolve(import.meta.dirname, '../../testdata/many-builds/10.xml'), 'utf8');
   const { app, shell } = await openPage(page, xml, 'one-skill-frost-blades');
   await addPick(shell, 'Tier 16 rare');
   await expect(rowOf(shell, 'Tier 16 rare')).toHaveAttribute('data-state', 'fresh', { timeout: 120_000 });
   const timeline = shell.locator('[data-timeline]');
+  await expect(timeline).toHaveAttribute('data-timeline', 'plot');
+  await timeline.getByRole('group', { name: "What the plot's box shows" }).getByRole('button', { name: 'Hit ladder' }).click();
   await expect(timeline).toHaveAttribute('data-timeline', 'ladder');
-  await expect(timeline.locator('[data-ladder="single"] [data-ladder-summary]')).toBeVisible();
-  await expect(shell.locator('[data-exact-sentence]')).toBeVisible();
+  await expect(timeline.locator('[data-plot-alt] [data-ladder="single"] [data-ladder-summary]')).toBeVisible();
   app.assertNoErrors();
 });
 

@@ -1,17 +1,15 @@
 import type { result } from '$lib/types';
-import type { Explain, TimeScale } from './account';
+import type { Explain } from './account';
 
 export type WhereTimeWentProps = {
   result: result.ResultPlain;
   /** the fight the timeline shows; defaults to the median sampled fight, else the averaged one */
   fight?: result.FightPlain;
-  /** the timeline's seconds scale while it shows the whole fight */
-  timeScale?: TimeScale;
-  /** a window brushed on the timeline, answered with its Account (and Ledgers) */
+  /** a window selected on the timeline, answered with its Account (and Ledgers) */
   brushed?: result.WindowPlain;
-  /** the baseline run's summary, for the ghosts of the bars */
+  /** the baseline run's summary, for the ghosts of the bars and the colour by change */
   baseline?: result.SummaryPlain;
-  /** the baseline run's averaged fight over the brushed window, for the ghosts of the window's bars */
+  /** the baseline run's averaged fight over the selected window, for the ghosts of the window's bars */
   brushedBaseline?: result.WindowPlain;
   /** the cause whose time spans are hovered on the timeline */
   lit?: string;
@@ -26,8 +24,7 @@ export type WhereTimeWentProps = {
   onzoom?: (cause: string, spans: readonly result.SpanPlain[]) => void;
   onhold?: (cause: string) => void;
   onselectline?: (line: result.MapLinePlain) => void;
-  onclearbrush?: () => void;
-  // an element elsewhere on the page that holds the cause panel; the bars then take the whole width
+  // the inspector's second block, rendered there: the hovered or pinned cause
   causeTarget?: HTMLElement;
 };
 

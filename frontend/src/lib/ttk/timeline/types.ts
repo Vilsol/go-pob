@@ -15,6 +15,9 @@ export type Highlight = { spans?: readonly { StartSeconds: number; EndSeconds: n
 
 export type Viewport = { width: number; height: number };
 
+// a selected window: dragged on the plot, or one track interval clicked and named after its track
+export type Selection = TimeWindow & { name?: string };
+
 export type TimelineProps = {
   result: result.ResultPlain;
   // the fight shown; result.Median when it exists, else result.Averaged
@@ -30,6 +33,10 @@ export type TimelineProps = {
   highlight?: Highlight;
   // the cursor's time, bindable: the shell sets it to open the timeline at a marker
   cursor?: number;
+  // the selected window, bindable
+  selection?: Selection;
+  // the worker's answer for the selected window: its account, ledgers and series, summed up in the inspector
+  brushed?: result.WindowPlain;
   // the previous result kept on screen while a new one runs
   dimmed?: boolean;
   // the window size; read from the browser when not passed
@@ -40,7 +47,7 @@ export type TimelineProps = {
   onhover?: (span: HoverSpan | undefined) => void;
   // "State n of m": the visited state's index into result.States
   onstate?: (state: number) => void;
-  // an element elsewhere on the page that holds the readout, in its panel form at every width
+  // the inspector's first block, rendered there: the state at the cursor, the selection's totals or the whole fight's
   readoutTarget?: HTMLElement;
 };
 
@@ -49,9 +56,5 @@ export type WidthForm = 'wide' | 'mid' | 'narrow' | 'phone';
 // the widths of section 7.12, on the app's breakpoints
 export const widthForm = (width: number): WidthForm => (width < 640 ? 'phone' : width < 1200 ? 'narrow' : width < 1500 ? 'mid' : 'wide');
 
-// short kills switch the plot to the hit ladder when the engine says it used the exact distribution; a pack does so
-// when every kind's distribution is exact
-export const usesLadder = (r: result.ResultPlain) => {
-  if (r.Pack) return (r.Pack.Kinds?.length ?? 0) > 0 && r.Pack.Kinds!.every((k) => k.Hits.Exact);
-  return r.Hits.Exact;
-};
+// a short kill whose engine used the exact distribution offers its hit ladder beside the plot; a pack offers its enemies
+export const altView = (r: result.ResultPlain): 'ladder' | 'enemies' | undefined => (r.Pack ? 'enemies' : r.Hits.Exact ? 'ladder' : undefined);

@@ -143,7 +143,7 @@ Left / Right	Step to the previous / next event
 Home / End	Go to the start / end of the fight
 [ / ]	Jump to TTL / TTK
 + / - / 0	Zoom in / out / show the whole fight
-Esc	Clear the brushed window, then the cursor
+Esc	Clear the selected window, then the cursor
 
 Notes (while typing):
 Ctrl+B / Ctrl+I / Ctrl+U	Bold / italic / underline
