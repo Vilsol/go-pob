@@ -155,7 +155,7 @@ func TestPerHitFullDPSKind(t *testing.T) {
 				if kind != "rollup" {
 					t.Errorf("%s: total %s %q is kind %q", file, prefix, entry.Name, kind)
 				}
-			case !slices.Contains([]string{"minion", "mirage", "totem", "trap", "mine", "triggered", "player"}, kind):
+			case !slices.Contains([]string{"minion", "mirage", "totem", "trap", "mine", "triggered", "brand", "player"}, kind):
 				t.Errorf("%s: %s %q has kind %q", file, prefix, entry.Name, kind)
 			}
 		}

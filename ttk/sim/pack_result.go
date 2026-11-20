@@ -147,6 +147,13 @@ func newPackBuilder(req *PackRequest) *builder {
 	ref.ConfigDPS *= k
 	ref.RotationDPS *= k
 	ref.CulledRotationDPS *= k
+	ref.MainHitDPS *= k
+	ref.FullPreCullDPS *= k
+	ref.Gaps = append([]rateGap(nil), ref.Gaps...)
+
+	for i := range ref.Gaps {
+		ref.Gaps[i].dps *= k
+	}
 
 	b := newBuilder(&first.Scenario, &packLookup{kinds: lookups, empty: &Outputs{Skill: first.Skill, CullMultiplier: 1}}, ref, req.Columns, first.Skill, first.Skills)
 	b.dims = append(b.dims, dim{

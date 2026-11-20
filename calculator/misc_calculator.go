@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/Vilsol/go-pob/data"
 	"github.com/Vilsol/go-pob/mod"
 	"github.com/Vilsol/go-pob/pob"
 )
@@ -264,6 +265,7 @@ var fullDPSTimingKeys = []string{
 	"Speed", "HitSpeed", "Time", "HitTime", "Cooldown", "StoredUses", "SkillTriggerRate", "TriggerRateCap", "EffectiveSourceRate",
 	"TrapThrowingTime", "TrapThrowCount", "TrapCooldown", "ActiveTrapLimit", "MineLayingTime", "MineThrowCount", "ActiveMineLimit",
 	"TotemPlacementTime", "ActiveTotemLimit", "TotemsSummoned", "StagesMax", "StageCount",
+	"Duration", "AttachedBrandCount", "ActiveBrandLimit", "BrandTicks",
 	"SacredWispsCastChance", "SacredWispsMaxCount", "SacredWispsSummoned", "GeneralsCryCooldown", "GeneralsCryMirageCount", "GeneralsCryMirageSpawnTime",
 }
 
@@ -287,7 +289,8 @@ func (o *CalcOverride) fullDPSTimings(env *Environment, i int, out map[string]fl
 }
 
 // fullDPSKind names who uses a player entry of the Full DPS list: General's Cry's mirages (CalcMirages.lua:362), the
-// totem, trap or mine the skill flags place, a trigger (CalcOffence.lua:518-521), or the player's own action.
+// totem, trap or mine the skill flags place, a trigger (CalcOffence.lua:518-521), a brand the player casts that then
+// activates on its own (CalcOffence.lua:1460-1468), or the player's own action.
 func fullDPSKind(activeSkill *ActiveSkill) string {
 	switch {
 	case activeSkill.SkillCfg != nil && activeSkill.SkillCfg.SkillCond["usedByMirage"]:
@@ -300,6 +303,8 @@ func fullDPSKind(activeSkill *ActiveSkill) string {
 		return "mine"
 	case activeSkill.SkillFlags[SkillFlagTriggered]:
 		return "triggered"
+	case activeSkill.SkillTypes[data.SkillTypeBrand]:
+		return "brand"
 	}
 	return "player"
 }

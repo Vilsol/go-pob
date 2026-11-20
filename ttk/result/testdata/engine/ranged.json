@@ -5,7 +5,7 @@
   "Encounter": "8bcfee6248c3febd",
   "Enemy": "a99e2dcf404268cf",
   "Data": "3.30",
-  "Engine": "1"
+  "Engine": "2"
  },
  "Encounter": {
   "Name": "Custom boss, life known as a range",
@@ -45,7 +45,9 @@
    "ActionSeconds": 0,
    "StoredUses": 0,
    "CalcDPS": 0,
-   "ScheduledDPS": 0
+   "ScheduledDPS": 0,
+   "ActionShareFraction": 0,
+   "AttachedSeconds": 0
   }
  ],
  "States": [

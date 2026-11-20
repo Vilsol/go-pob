@@ -19,6 +19,14 @@ type Reference struct {
 	// CulledRotationDPS is R with the calc's cull multiplier, as PoB reports the main skill.
 	CulledRotationDPS float64
 	Shared            bool
+	// CastFraction is the share of the rotation's time brands' casts take from the main skill, whose hits' rate in
+	// the Config state is MainHitDPS.
+	CastFraction float64
+	MainHitDPS   float64
+	// Gaps are the other reasons the rotation's rate differs from Full DPS, before cull; FullPreCullDPS is Full DPS
+	// before its cull.
+	Gaps           []rateGap
+	FullPreCullDPS float64
 }
 
 func (r Reference) result() result.ReferenceRates {
@@ -113,8 +121,9 @@ type builder struct {
 	columns  int
 	rawLimit int
 	skill    string
-	// names are the rotation's skills, the main one first.
+	// names are the rotation's skills, the main one first; brands the entries of them that are brands.
 	names  []string
+	brands []int
 	splits int
 	// reactionDead and reactionLethal are what the reaction time before cooldown skills costs the averaged fight's
 	// dead and lethal times: the "Delays you set" row takes them from "Whole hits".
@@ -129,11 +138,17 @@ func newBuilder(sc *Scenario, lookup Lookup, ref Reference, columns int, skill s
 	names := make([]string, 1, 1+len(others))
 	names[0] = skill
 
+	var brands []int
+
 	for _, o := range others {
 		names = append(names, o.Name)
+
+		if o.Role == RoleBrand {
+			brands = append(brands, len(names)-1)
+		}
 	}
 
-	return &builder{sc: sc, dims: sc.dims(), lookup: lookup, ref: ref, index: map[State]int{}, columns: columns, rawLimit: 200, skill: skill, names: names}
+	return &builder{sc: sc, dims: sc.dims(), lookup: lookup, ref: ref, index: map[State]int{}, columns: columns, rawLimit: 200, skill: skill, names: names, brands: brands}
 }
 
 // name is rotation entry i's label; an entry the builder was not told of is named by its index.
@@ -388,7 +403,40 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 			label = "The priority rotation against Full DPS's sum of every skill used all the time"
 		}
 
-		row(CauseRotation, result.GroupYours, "Skills share action time").add(label, result.TermRotation, shareSec, shareB, "")
+		rot := row(CauseRotation, result.GroupYours, "Skills share action time")
+
+		// Each reason the rotation's rate falls short of Full DPS, as a rate with Full DPS's cull: a part of the row in
+		// proportion; what they leave is the rest.
+		gaps := []rateGap{{"Brand casts take the main skill's action time", b.ref.MainHitDPS * b.ref.CastFraction}}
+		if len(b.names) > 1 {
+			gaps = append(gaps, b.ref.Gaps...)
+		}
+
+		culled := 1.0
+		if pre := b.ref.FullPreCullDPS; pre > 0 {
+			culled = b.ref.ConfigDPS / pre
+		}
+
+		for _, g := range gaps {
+			if g.dps == 0 || len(b.names) < 2 {
+				continue
+			}
+
+			gB := make([]float64, nb)
+			for k := range nb {
+				gB[k] = removedB[k] * g.dps * culled / (rc * b.ref.ConfigDPS)
+			}
+
+			gSec := removed * g.dps * culled / (rc * b.ref.ConfigDPS)
+			rot.add(g.label, result.TermRotation, gSec, gB, "")
+			shareSec, shareB = shareSec-gSec, diff(shareB, gB)
+		}
+
+		if len(rot.row.Parts) > 0 {
+			label = "The rest: cull and Full DPS's other sums"
+		}
+
+		rot.add(label, result.TermRotation, shareSec, shareB, "")
 	}
 
 	for _, d := range b.dims {
@@ -1132,6 +1180,48 @@ func (b *builder) annotations(tr *Trace) []result.Annotation {
 
 func skillTrackID(i int) string { return fmt.Sprintf("skill:%d", i) }
 
+// Tracks of a brand at rotation entry i: the times a copy is attached, and its casts.
+func attachedTrackID(i int) string { return fmt.Sprintf("skill:%d:attached", i) }
+func castTrackID(i int) string     { return fmt.Sprintf("skill:%d:cast", i) }
+
+// brandIntervals are brand entry i's attached times and casts, a cast carrying why it was needed: the first,
+// after the brand came off, or a refresh while attached (no reason).
+func (b *builder) brandIntervals(tr *Trace, i int) ([]result.Interval, []result.Interval) {
+	var attached, casts []result.Interval
+
+	for _, sp := range tr.attached {
+		if sp.skill+1 == i && sp.end > sp.start {
+			attached = append(attached, result.Interval{StartSeconds: sp.start, EndSeconds: math.Min(sp.end, tr.EndSeconds), ProbabilityFraction: 1, Label: b.name(i) + " attached"})
+		}
+	}
+
+	for _, c := range tr.casts {
+		if c.skill+1 == i && c.end > c.start {
+			casts = append(casts, result.Interval{StartSeconds: c.start, EndSeconds: c.end, ProbabilityFraction: 1, Label: b.name(i) + " cast", Reason: c.reason})
+		}
+	}
+
+	sort.SliceStable(attached, func(x, y int) bool { return attached[x].StartSeconds < attached[y].StartSeconds })
+
+	return attached, casts
+}
+
+// covered is the time intervals cover, overlaps counted once, over end.
+func covered(ivs []result.Interval, end float64) float64 {
+	on, reach := 0.0, 0.0
+
+	for _, iv := range ivs {
+		lo := math.Max(iv.StartSeconds, reach)
+		if iv.EndSeconds > lo {
+			on += iv.EndSeconds - lo
+		}
+
+		reach = math.Max(reach, iv.EndSeconds)
+	}
+
+	return on / math.Max(end, eps)
+}
+
 func (b *builder) tracks(tr *Trace) []result.Track {
 	out := make([]result.Track, 0, len(b.names)+len(b.sc.Toggles))
 	uses := make([]int, len(b.names))
@@ -1148,6 +1238,14 @@ func (b *builder) tracks(tr *Trace) []result.Track {
 			ID: skillTrackID(i), Group: result.TrackActions, Kind: result.TrackMarks, Label: b.name(i), Skill: i,
 			RatePerSecond: float64(uses[i]) / math.Max(tr.EndSeconds, eps), Constant: uses[i] == 0,
 		})
+	}
+
+	for _, i := range b.brands {
+		attached, casts := b.brandIntervals(tr, i)
+		up, busy := covered(attached, tr.EndSeconds), covered(casts, tr.EndSeconds)
+		out = append(out,
+			result.Track{ID: attachedTrackID(i), Group: result.TrackBuffs, Kind: result.TrackIntervals, Label: b.name(i) + " attached", Owned: CauseRotation, UptimeFraction: math.Min(1, up), Constant: up >= 1-1e-12 || up <= 1e-12},
+			result.Track{ID: castTrackID(i), Group: result.TrackBuffs, Kind: result.TrackIntervals, Label: b.name(i) + " casts", Owned: CauseRotation, UptimeFraction: math.Min(1, busy), Constant: busy <= 1e-12})
 	}
 
 	for i, t := range b.sc.Toggles {
@@ -1514,6 +1612,11 @@ func (b *builder) window(tr *Trace, gi []int, a, c float64, columns int, account
 		}
 
 		w.Tracks = append(w.Tracks, tw)
+	}
+
+	for _, i := range b.brands {
+		attached, casts := b.brandIntervals(tr, i)
+		w.Tracks = append(w.Tracks, intervalWindow(attachedTrackID(i), attached, a, c, n, w.ColumnSeconds, w.RawLimit), intervalWindow(castTrackID(i), casts, a, c, n, w.ColumnSeconds, w.RawLimit))
 	}
 
 	for k, r := range b.sc.Recent {

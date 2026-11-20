@@ -396,9 +396,23 @@ func (p *packRun) loop(capSeconds float64) error {
 	burn(targets)
 
 	begin := func() error {
+		wait := 0.0
+
+		// A brand's cast is weighed against the main skill's action on the lead target.
+		if e.hasBrands() {
+			p.use(p.live()[0])
+
+			lead, err := e.moment()
+			if err != nil {
+				return err
+			}
+
+			wait = e.actionSeconds(lead) + e.sc.ActionDelaySeconds
+		}
+
 		p.use(-1)
 
-		acting = e.pick()
+		acting = e.pick(wait)
 		if acting >= 0 {
 			nextHit = e.t + e.skills[acting].ActionSeconds
 
@@ -595,6 +609,12 @@ func (p *packRun) act(acting int) error {
 	e := p.e
 	p.use(-1)
 
+	if acting >= 0 && e.skills[acting].Role == RoleBrand {
+		e.attach(acting)
+
+		return nil
+	}
+
 	if acting >= 0 {
 		e.usedOther(acting)
 
@@ -658,6 +678,7 @@ func (p *packRun) finish() *PackTrace {
 	mt.Killed = p.allDead()
 	mt.Actions = pl.Actions
 	mt.Toggles, mt.Expiries, mt.Refills, mt.Recent, mt.waits, mt.Folded = pl.Toggles, pl.Expiries, pl.Refills, pl.Recent, pl.waits, pl.Folded
+	mt.casts, mt.attached = pl.casts, pl.attached
 	mt.FirstDotSeconds = pl.FirstDotSeconds
 	mt.Stacks = make([][]result.Step, len(p.req.Kinds[0].Request.Scenario.Stacks))
 	mt.StackCaps = make([]float64, len(mt.Stacks))

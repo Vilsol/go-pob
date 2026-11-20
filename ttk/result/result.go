@@ -123,6 +123,10 @@ type RotationEntry struct {
 	// Config state, which the entries sum to RotationDPS.
 	CalcDPS      float64
 	ScheduledDPS float64
+	// ActionShareFraction is the share of the scheduled rotation's time a brand's casts take; 0 for other roles.
+	ActionShareFraction float64
+	// AttachedSeconds is how long a brand stays attached after its cast lands; 0 when it stays until it is replaced.
+	AttachedSeconds float64
 }
 
 type SkillRole string
@@ -135,6 +139,8 @@ const (
 	RoleIndependent SkillRole = "independent"
 	// RoleSpam competes with the main skill for action time without a cooldown, so the list never reaches it.
 	RoleSpam SkillRole = "spam"
+	// RoleBrand takes action time to cast and refresh, and activates on its own clock while attached.
+	RoleBrand SkillRole = "brand"
 )
 
 type VisitedState struct {

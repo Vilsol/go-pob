@@ -11,6 +11,9 @@ type rates struct {
 	// ail is each instanced ailment's rate; others each rotation skill's besides the main one, in total.
 	ail    [ailmentKinds]float64
 	others []float64
+	// casts is the share of the main skill's window each brand's casts took; t0 and t1 bound that window.
+	casts  []float64
+	t0, t1 float64
 	o      *Outputs
 }
 
@@ -62,9 +65,15 @@ func measure(sc Scenario, lookup Lookup, s State, seconds float64) (rates, error
 		}
 	}
 
-	r := rates{o: o, others: make([]float64, len(o.Skills))}
+	r := rates{o: o, others: make([]float64, len(o.Skills)), casts: make([]float64, len(o.Skills))}
 
 	for k, hs := range others {
+		if o.Skills[k].Role == RoleBrand {
+			r.others[k] = brandRate(hs)
+
+			continue
+		}
+
 		if len(hs) > 1 {
 			d := 0.0
 			for _, h := range hs[1:] {
@@ -78,16 +87,29 @@ func measure(sc Scenario, lookup Lookup, s State, seconds float64) (rates, error
 	tr.hits = mains
 	main, err := mainRates(tr, o, ramp)
 
-	// A cooldown skill's uses bound whole periods of a priority schedule: the main skill is measured between them.
+	// A cooldown skill's uses, or else a brand's casts, bound whole periods of a priority schedule: the main skill is
+	// measured between them.
+	bound := false
+
 	for k, hs := range others {
 		if o.Skills[k].Role == RoleCooldown && len(hs) > 2 && err == nil {
-			main = window(tr, o, hs[1].t, hs[len(hs)-1].t)
+			main, bound = window(tr, o, hs[1].t, hs[len(hs)-1].t), true
 
 			break
 		}
 	}
 
-	r.hits, r.total, r.ail = main.hits, main.total, main.ail
+	if casts := brandCasts(tr); !bound && len(casts) > 2 && err == nil {
+		main = window(tr, o, casts[1].end, casts[len(casts)-1].end)
+	}
+
+	for _, c := range tr.casts {
+		if lo, hi := math.Max(c.start, main.t0), math.Min(c.end, main.t1); hi > lo && main.t1 > main.t0 {
+			r.casts[c.skill] += (hi - lo) / (main.t1 - main.t0)
+		}
+	}
+
+	r.hits, r.total, r.ail, r.t0, r.t1 = main.hits, main.total, main.ail, main.t0, main.t1
 
 	for _, v := range r.others {
 		r.total += v
@@ -150,7 +172,58 @@ func mainRates(tr *Trace, o *Outputs, ramp float64) (rates, error) {
 		}
 	}
 
-	return rates{hits: hits / (t1 - t0), total: (hits + dot) / (t1 - t0), ail: ail, o: o}, nil
+	return rates{hits: hits / (t1 - t0), total: (hits + dot) / (t1 - t0), ail: ail, o: o, t0: t0, t1: t1}, nil
+}
+
+// brandRate is a brand's rate over its activations: each copy's damage between its first and last activation,
+// after the first, summed over the copies.
+func brandRate(hs []hitRec) float64 {
+	var byUnit [][]hitRec
+
+	for _, h := range hs {
+		for len(byUnit) <= h.unit {
+			byUnit = append(byUnit, nil)
+		}
+
+		byUnit[h.unit] = append(byUnit[h.unit], h)
+	}
+
+	rate := 0.0
+
+	for _, us := range byUnit {
+		if len(us) < 2 {
+			continue
+		}
+
+		d := 0.0
+		for _, h := range us[1:] {
+			d += h.damage
+		}
+
+		rate += d / (us[len(us)-1].t - us[0].t)
+	}
+
+	return rate
+}
+
+// brandCasts are the casts of the copy of a brand recast most often in the trace: its refreshes repeat the schedule.
+func brandCasts(tr *Trace) []brandCast {
+	type copyOf struct{ skill, unit int }
+
+	by := map[copyOf][]brandCast{}
+
+	var most copyOf
+
+	for _, c := range tr.casts {
+		k := copyOf{c.skill, c.unit}
+		by[k] = append(by[k], c)
+
+		if len(by[k]) > len(by[most]) {
+			most = k
+		}
+	}
+
+	return by[most]
 }
 
 // window is the trace's main skill and damage over time between t0 and t1, hits counted when t0 < t <= t1.
@@ -176,5 +249,5 @@ func window(tr *Trace, o *Outputs, t0, t1 float64) rates {
 		}
 	}
 
-	return rates{hits: hits / (t1 - t0), total: (hits + dot) / (t1 - t0), ail: ail, o: o}
+	return rates{hits: hits / (t1 - t0), total: (hits + dot) / (t1 - t0), ail: ail, o: o, t0: t0, t1: t1}
 }

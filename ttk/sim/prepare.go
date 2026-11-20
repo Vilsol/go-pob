@@ -214,7 +214,7 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 	if len(rotation) > 0 {
 		cullOwned = append(cullOwned,
 			result.OwnedState{
-				ID: "rotation", Label: "Full DPS skills on a priority list: cooldown skills when ready, else the main skill; triggered skills, totems, traps, mines, minions and mirages on their own clock, by the kind the calc gives each",
+				ID: "rotation", Label: "Full DPS skills on a priority list: cooldown skills when ready, a brand when it would come off, else the main skill; triggered skills, totems, traps, mines, minions, mirages and attached brands on their own clock, by the kind the calc gives each",
 				Simulated: true, ConfigValue: "Full DPS adds every skill as if used all the time",
 			},
 			result.OwnedState{
@@ -222,6 +222,25 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 				ConfigValue: "Full DPS's per-skill figures",
 				Why:         "the timeline schedules each use of these skills but takes its damage from the skill's own calc, which averages it",
 			})
+	}
+
+	for _, u := range cfg.Skills {
+		if u.Role != RoleBrand {
+			continue
+		}
+
+		st := result.OwnedState{
+			ID: "rotation:brand:" + u.Name, Simulated: true, ConfigValue: "Full DPS counts each attached brand as always attached",
+			Label: fmt.Sprintf("%s: %g attached, each placed by a %.3g s cast and recast before it comes off after %.3g s; it activates every %.3g s while attached, keeping its count through a recast",
+				u.Name, u.Brands, u.ActionSeconds, u.DurationSeconds, u.interval()),
+		}
+
+		if u.DurationSeconds <= 0 {
+			st.Label = fmt.Sprintf("%s: %g attached, each placed once by a %.3g s cast, since the calc keeps it attached without end; it activates every %.3g s",
+				u.Name, u.Brands, u.ActionSeconds, u.interval())
+		}
+
+		cullOwned = append(cullOwned, st)
 	}
 
 	if cfg.CullCriticalFraction > cfg.CullRegularFraction {

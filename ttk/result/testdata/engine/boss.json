@@ -5,7 +5,7 @@
   "Encounter": "f13997f34c57e44b",
   "Enemy": "4b51b76f2af47606",
   "Data": "3.30",
-  "Engine": "1"
+  "Engine": "2"
  },
  "Encounter": {
   "Name": "Custom boss with two phases",
@@ -44,7 +44,9 @@
    "ActionSeconds": 0,
    "StoredUses": 0,
    "CalcDPS": 0,
-   "ScheduledDPS": 0
+   "ScheduledDPS": 0,
+   "ActionShareFraction": 0,
+   "AttachedSeconds": 0
   }
  ],
  "States": [

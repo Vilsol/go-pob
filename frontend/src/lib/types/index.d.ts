@@ -4508,12 +4508,13 @@ export declare namespace result {
     readonly Seed: number;
     readonly Columns: number;
   }
-  type SkillRole = "main" | "cooldown" | "independent" | "spam";
+  type SkillRole = "main" | "cooldown" | "independent" | "spam" | "brand";
   const SkillRole: {
     readonly RoleMain: "main";
     readonly RoleCooldown: "cooldown";
     readonly RoleIndependent: "independent";
     readonly RoleSpam: "spam";
+    readonly RoleBrand: "brand";
   };
   type SpreadForm = "hits" | "histogram" | "figure";
   const SpreadForm: {
@@ -4934,6 +4935,8 @@ export declare namespace result {
     readonly StoredUses: number;
     readonly CalcDPS: number;
     readonly ScheduledDPS: number;
+    readonly ActionShareFraction: number;
+    readonly AttachedSeconds: number;
   }
   interface RunSummaryPlain {
     readonly Fight: result.FightRef;

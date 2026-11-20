@@ -802,6 +802,7 @@ func init() {
 		"RoleCooldown":    "cooldown",
 		"RoleIndependent": "independent",
 		"RoleSpam":        "spam",
+		"RoleBrand":       "brand",
 	})
 	crystallineNamespace("go-pob", "result").Set("Pick", map[string]any{
 		"PickNone":   "",
@@ -58013,6 +58014,10 @@ func crystallineAppendResultRotationEntry(b []byte, v *result.RotationEntry, ok 
 	b = crystallineAppendNumber(b, float64(v.CalcDPS), ok)
 	b = append(b, ",\"ScheduledDPS\":"...)
 	b = crystallineAppendNumber(b, float64(v.ScheduledDPS), ok)
+	b = append(b, ",\"ActionShareFraction\":"...)
+	b = crystallineAppendNumber(b, float64(v.ActionShareFraction), ok)
+	b = append(b, ",\"AttachedSeconds\":"...)
+	b = crystallineAppendNumber(b, float64(v.AttachedSeconds), ok)
 
 	return append(b, '}')
 }
@@ -62051,6 +62056,8 @@ func crystallinePlainResultRotationEntry(v *result.RotationEntry) any {
 	out.Set("StoredUses", float64(v.StoredUses))
 	out.Set("CalcDPS", float64(v.CalcDPS))
 	out.Set("ScheduledDPS", float64(v.ScheduledDPS))
+	out.Set("ActionShareFraction", float64(v.ActionShareFraction))
+	out.Set("AttachedSeconds", float64(v.AttachedSeconds))
 
 	return out
 }

@@ -191,6 +191,8 @@ func reference(sc *Scenario, states map[State]*Outputs) simref.Fight {
 				o.Start = u.PlacementSeconds + o.Every
 			case RoleSpam:
 				o.Uses = 0
+			case RoleBrand:
+				o.Brand, o.Copies, o.Attached, o.Every = true, int(u.Brands), u.DurationSeconds, u.Brands/u.UsesPerSecond
 			}
 
 			f.Others = append(f.Others, o)

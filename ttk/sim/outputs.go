@@ -119,6 +119,18 @@ type Outputs struct {
 	ImpaleStacksMax float64
 	// Skills are the Full DPS skills besides the main one, in the calc's order; none without Full DPS.
 	Skills []SkillUse
+	// RollUps are Full DPS's ailment and damage over time totals; MainOutsideFullDPS is set when the main skill's
+	// socket group is not in Full DPS; FullPreCullDPS is Full DPS before its cull.
+	RollUps            []RollUp
+	MainOutsideFullDPS bool
+	FullPreCullDPS     float64
+}
+
+// RollUp is one of Full DPS's totals of ailments or damage over time, and the part of it the main skill's own
+// figures deal on the timeline.
+type RollUp struct {
+	Name, Source   string
+	DPS, Delivered float64
 }
 
 // cullAt is the cull a landed hit of this kind has, a share of maximum life: the regular cull on any hit and the

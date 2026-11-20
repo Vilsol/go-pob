@@ -10,7 +10,7 @@ import (
 )
 
 // EngineVersion keys results with the engine that produced them.
-const EngineVersion = "1"
+const EngineVersion = "2"
 
 // Defaults for a request that leaves them unset.
 const (

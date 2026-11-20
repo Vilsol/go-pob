@@ -315,3 +315,49 @@ func TestCooldownReactionIsADelayYouSet(t *testing.T) {
 
 	t.Fatal("no delays row")
 }
+
+// "Skills share action time" names each entry the rotation delivers less of than Full DPS sums: the spam skill the
+// main skill keeps from action time is a part of the row in proportion to its rate, pool x 3000 / (R x Full DPS),
+// and what the cooldown skill takes from the main skill is the rest.
+func TestRotationRowNamesWhatIsNotDelivered(t *testing.T) {
+	lk := &StaticLookup{Default: rotationOutputs()}
+	req := request(Scenario{PoolDamage: 3e5, LifeDamage: 3e5, CapSeconds: 600, Rotation: true}, lk)
+	cfg := rotationOutputs()
+	full := cfg.DPS() + 2500 + 1200 + 3000
+	req.Reference.SidebarDPS, req.Reference.ConfigDPS, req.Reference.Shared = full, full, true
+
+	entries, err := scheduleRotation(&req.Scenario, lk, cfg, &req.Reference, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req.Rotation, req.Skills = entries, cfg.Skills
+	f := mustSimulate(t, req).Result().Averaged
+	r := req.Reference.RotationDPS
+
+	for _, row := range f.Dead.Rows {
+		if row.Cause != CauseRotation {
+			continue
+		}
+
+		parts := map[string]float64{}
+		for _, p := range row.Parts {
+			parts[p.Label] = p.Seconds
+		}
+
+		t.Logf("R %v, parts %v", r, parts)
+
+		removed := f.Dead.StartPoolDamage - f.Dead.EndPoolDamage
+		if want := removed * 3000 / (r * full); !near(parts["Dash never gets action time: the main skill takes it"], want, 1e-9) {
+			t.Errorf("the spam skill's part %v s, want %v s", parts["Dash never gets action time: the main skill takes it"], want)
+		}
+
+		if want := removed * 1000 / (r * full); !near(parts["The rest: cull and Full DPS's other sums"], want, 1e-9) {
+			t.Errorf("the rest %v s, want the main skill's quarter to the cooldown skill, %v s", parts["The rest: cull and Full DPS's other sums"], want)
+		}
+
+		return
+	}
+
+	t.Fatal("no rotation row")
+}

@@ -142,8 +142,9 @@ type hitRec struct {
 	culled   float64
 	pending  float64
 	action   int
-	// skill is the rotation entry that dealt the hit: 0 the main skill.
+	// skill is the rotation entry that dealt the hit: 0 the main skill; unit the copy of a brand that activated.
 	skill int
+	unit  int
 	mix   []share
 }
 
@@ -213,6 +214,9 @@ type Trace struct {
 	adds   []addRec
 	// waits are the reaction times before a cooldown skill whose use is back is pressed.
 	waits []result.Span
+	// casts are the brands' casts and attached the times each copy of a brand was attached.
+	casts    []brandCast
+	attached []brandSpan
 }
 
 // BandSpan is a time the enemy spent in one life band.
@@ -1509,7 +1513,7 @@ func (e *engine) loop() error {
 	acting := -1
 
 	begin := func() {
-		acting = e.pick()
+		acting = e.pick(e.actionSeconds(m) + e.sc.ActionDelaySeconds)
 		if acting >= 0 {
 			nextHit = e.t + e.skills[acting].ActionSeconds
 		} else {
@@ -1621,9 +1625,13 @@ func (e *engine) loop() error {
 			}
 
 			var dead bool
-			if acting >= 0 {
+
+			switch {
+			case acting >= 0 && e.skills[acting].Role == RoleBrand:
+				e.attach(acting)
+			case acting >= 0:
 				dead = e.useOther(m, acting)
-			} else {
+			default:
 				dead = e.hit(m, e.tr.Actions)
 			}
 
@@ -1680,8 +1688,10 @@ func (e *engine) finishFoe() {
 	e.closeTimed()
 }
 
-// finishPlayer closes the toggles' and recently conditions' intervals at the clock.
+// finishPlayer closes the toggles', recently conditions' and brands' intervals at the clock.
 func (e *engine) finishPlayer() {
+	e.closeBrands()
+
 	for i := range e.tg {
 		e.closeInterval(i)
 	}

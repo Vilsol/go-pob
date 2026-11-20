@@ -64,9 +64,17 @@ type State struct {
 // Other is a skill besides the main one: on its own clock every Every seconds from Start, or, with Every 0, used
 // in place of the main skill whenever one of its Uses is back, taking Action seconds; a use comes back Cooldown
 // seconds after the use that spent it started, one at a time.
+//
+// A Brand is Copies brands, each put on the enemy by its own Action-long cast in place of the main skill. One stays
+// on for Attached seconds after its cast lands (0: for good) and goes off every Every seconds while on, counted from
+// when it went on; a cast that lands while it is still on extends it and keeps that count. A copy is cast when it is
+// off, or when it would come off before a cast begun after the main skill's next action could land.
 type Other struct {
 	Every, Start           float64
 	Action, Cooldown, Uses float64
+	Brand                  bool
+	Copies                 int
+	Attached               float64
 }
 
 // Flask is an owned on-or-off state with charges.
@@ -189,6 +197,9 @@ type sim struct {
 	nextEnd float64
 	// Each other skill's next use on its own clock, stored uses, next use back and when it may be pressed.
 	nextUse, uses, useBack, pressAt []float64
+	// Each brand's copies: on until offAt, next going off at goesOff; placing the copy the cast under way puts on.
+	offAt, goesOff [][]float64
+	placing        []int
 	// lastOn is when each recently condition was last turned on; critLast whether the last action crit.
 	lastOn           []float64
 	landed, critLast bool
@@ -198,10 +209,11 @@ type sim struct {
 	foldOn             []bool
 }
 
-// choose is the skill an action starting at at uses: the first other skill with a use back, else -1.
-func (s *sim) choose(at float64) int {
+// choose is the skill an action starting at at uses: the first other skill with a use back or brand to cast,
+// else -1. next is when the main skill's action, if it took this one, would let the following one start.
+func (s *sim) choose(at, next float64) int {
 	for k, o := range s.f.Others {
-		if o.Every > 0 {
+		if o.Every > 0 || o.Brand {
 			continue
 		}
 
@@ -221,7 +233,7 @@ func (s *sim) choose(at float64) int {
 	}
 
 	for k, o := range s.f.Others {
-		if o.Every == 0 && s.uses[k] >= 1-1e-9 && at >= s.pressAt[k]-1e-12 {
+		if !o.Brand && o.Every == 0 && s.uses[k] >= 1-1e-9 && at >= s.pressAt[k]-1e-12 {
 			if s.uses[k] >= o.Uses-1e-9 {
 				s.useBack[k] = at + o.Cooldown
 			}
@@ -230,9 +242,42 @@ func (s *sim) choose(at float64) int {
 
 			return k
 		}
+
+		if !o.Brand {
+			continue
+		}
+
+		pick := -1
+
+		for j, off := range s.offAt[k] {
+			if off < next+o.Action-1e-12 && (pick < 0 || off < s.offAt[k][pick]) {
+				pick = j
+			}
+		}
+
+		if pick >= 0 {
+			s.placing[k] = pick
+
+			return k
+		}
 	}
 
 	return -1
+}
+
+// place puts brand k's copy on at at, when its cast lands.
+func (s *sim) place(k int, at float64) {
+	o := s.f.Others[k]
+	j := s.placing[k]
+
+	if s.offAt[k][j] < at-1e-12 {
+		s.goesOff[k][j] = at + o.Every
+	}
+
+	s.offAt[k][j] = math.Inf(1)
+	if o.Attached > 0 {
+		s.offAt[k][j] = at + o.Attached
+	}
 }
 
 // strike lands an other skill's use at at; it reports a death.
@@ -794,11 +839,27 @@ func (s *sim) run() Outcome {
 	n := len(f.Others)
 	s.nextUse, s.uses, s.useBack, s.pressAt = make([]float64, n), make([]float64, n), make([]float64, n), make([]float64, n)
 
+	s.offAt, s.goesOff, s.placing = make([][]float64, n), make([][]float64, n), make([]int, n)
+
 	for k, o := range f.Others {
 		s.nextUse[k], s.useBack[k] = math.Inf(1), math.Inf(1)
-		if o.Every > 0 {
+
+		switch {
+		case o.Brand:
+			s.offAt[k], s.goesOff[k] = make([]float64, o.Copies), make([]float64, o.Copies)
+
+			for j := range o.Copies {
+				s.offAt[k][j], s.goesOff[k][j] = math.Inf(-1), math.Inf(1)
+				if f.Warm {
+					s.offAt[k][j], s.goesOff[k][j] = math.Inf(1), o.Every
+					if o.Attached > 0 {
+						s.offAt[k][j] = o.Attached
+					}
+				}
+			}
+		case o.Every > 0:
 			s.nextUse[k] = o.Start
-		} else {
+		default:
 			s.uses[k] = o.Uses
 		}
 	}
@@ -806,7 +867,12 @@ func (s *sim) run() Outcome {
 	s.foldNext, s.foldLeft, s.foldOn = make([]float64, len(f.Folded)), make([]float64, len(f.Folded)), make([]bool, len(f.Folded))
 
 	begin := func(at float64) {
-		acting = s.choose(at)
+		next := at
+		if hasHands {
+			next += s.actionTime(&st) + f.Delay
+		}
+
+		acting = s.choose(at, next)
 		if acting >= 0 {
 			hitAt = at + f.Others[acting].Action
 		} else {
@@ -890,6 +956,19 @@ func (s *sim) run() Outcome {
 
 				st = f.State(s.now())
 			}
+
+			for j := range s.goesOff[k] {
+				for now >= s.goesOff[k][j] && s.goesOff[k][j] <= s.offAt[k][j]+1e-12 {
+					at := s.goesOff[k][j]
+					s.goesOff[k][j] += f.Others[k].Every
+
+					if s.strike(&st, k, at) {
+						return Outcome{Killed: true, Seconds: at, Actions: s.actions}
+					}
+
+					st = f.State(s.now())
+				}
+			}
 		}
 
 		// Actions keep their own schedule so a late tick does not push the next one.
@@ -902,7 +981,9 @@ func (s *sim) run() Outcome {
 		if now >= hitAt && acting >= 0 {
 			at := hitAt
 
-			if s.strike(&st, acting, at) {
+			if f.Others[acting].Brand {
+				s.place(acting, at)
+			} else if s.strike(&st, acting, at) {
 				return Outcome{Killed: true, Seconds: at, Actions: s.actions}
 			}
 
