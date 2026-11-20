@@ -22,9 +22,14 @@
   import type { RunStore } from './run/store';
   import type { EncounterEditor } from './run/encounters';
   import { releasePageClient, ttkEditor, ttkStore } from './run/page';
+  import Frame from './frame/Frame.svelte';
+  import StripBand from './frame/StripBand.svelte';
+  import HeadlineBand from './frame/HeadlineBand.svelte';
+  import FightBand from './frame/FightBand.svelte';
+  import DetailBand from './frame/DetailBand.svelte';
 
   // the page's shell: it owns the store and the encounter writes, ties the panels together (section 7.2) and hands them
-  // plain values; it computes nothing a panel shows
+  // plain values; it computes nothing a panel shows. The panels sit in the four bands of the frame.
   let {
     store = ttkStore(),
     editor = ttkEditor(),
@@ -217,6 +222,9 @@
 
   // every board cell links to the panel or tab that explains it
   const panels: Record<string, HTMLElement | undefined> = $state({});
+  // the inspector column's slots, which hold the timeline's readout and the cause panel
+  let readoutAt = $state<HTMLElement>();
+  let causeAt = $state<HTMLElement>();
   let shown = $state<string>();
   const show = (panel: string) => {
     shown = panel;
@@ -302,90 +310,126 @@
   const visited = $derived(stateShown === undefined ? undefined : r?.States?.[stateShown]);
 </script>
 
-<section class="flex flex-col gap-3" data-ttk-page data-config-set={$view.configSet} data-shown={shown}>
-  {#if $view.error}<p class="note" role="alert" data-ttk-error>{$view.error}</p>{/if}
-
-  <Board
-    {rows}
-    selected={board?.key}
-    configSetTitle={$view.configSetTitle}
-    autoRun={$view.autoRun}
-    baseline={$view.baseline}
-    status={$view.status}
-    choices={$view.choices}
-    onselect={(k: string) => store.select(k)}
-    {onlink}
-    onmove={(from: number, to: number) => write(editor.move(from, to))}
-    onadd={(e: enemy.Encounter) => write(editor.create(e))}
-    onaddmap={() => write(editor.addStandardMap())}
-    quickPicks={quickPicks(stock.EnemyWaits)}
-    preview={$view.preview}
-    onrun={(k: string) => store.run(k)}
-    onrunall={() => store.runAll()}
-    onautorun={(on: boolean) => store.setAutoRun(on)}
-    onpickbaseline={(b: string | undefined) => store.pick(b)}
-    onpin={() => store.pin()}
-    onunpin={() => store.unpin()} />
-  {#if saved.length}
-    <div class="flex items-center gap-2 text-13">
-      <Button size="2xs" variant="ghost" onclick={() => (managing = true)} data-manage-encounters>Manage encounters</Button>
+<Frame data-ttk-page data-config-set={$view.configSet} data-shown={shown}>
+  <StripBand>
+    {#if $view.error}<p class="note" role="alert" data-ttk-error>{$view.error}</p>{/if}
+    <div class="strip-content">
+      <Board
+        {rows}
+        selected={board?.key}
+        configSetTitle={$view.configSetTitle}
+        autoRun={$view.autoRun}
+        baseline={$view.baseline}
+        status={$view.status}
+        choices={$view.choices}
+        onselect={(k: string) => store.select(k)}
+        {onlink}
+        onmove={(from: number, to: number) => write(editor.move(from, to))}
+        onadd={(e: enemy.Encounter) => write(editor.create(e))}
+        onaddmap={() => write(editor.addStandardMap())}
+        quickPicks={quickPicks(stock.EnemyWaits)}
+        preview={$view.preview}
+        onrun={(k: string) => store.run(k)}
+        onrunall={() => store.runAll()}
+        onautorun={(on: boolean) => store.setAutoRun(on)}
+        onpickbaseline={(b: string | undefined) => store.pick(b)}
+        onpin={() => store.pin()}
+        onunpin={() => store.unpin()} />
+      {#if saved.length}
+        <div class="flex items-center gap-2 text-13">
+          <Button size="2xs" variant="ghost" onclick={() => (managing = true)} data-manage-encounters>Manage encounters</Button>
+        </div>
+        <SetManager
+          bind:open={managing}
+          title="Manage Encounters"
+          noun="encounter"
+          sets={saved.map((x) => x.encounter.Name)}
+          current={Math.max(
+            0,
+            saved.findIndex((x) => x.key === board?.key)
+          )}
+          movable
+          onactivate={(i: number) => saved[i] && store.select(saved[i].key)}
+          onop={onmanage} />
+      {/if}
     </div>
-    <SetManager
-      bind:open={managing}
-      title="Manage Encounters"
-      noun="encounter"
-      sets={saved.map((x) => x.encounter.Name)}
-      current={Math.max(
-        0,
-        saved.findIndex((x) => x.key === board?.key)
-      )}
-      movable
-      onactivate={(i: number) => saved[i] && store.select(saved[i].key)}
-      onop={onmanage} />
-  {/if}
+  </StripBand>
 
-  <Setup
-    row={board}
-    stock={[...(stock.Enemies ?? [])]}
-    stockWaits={[...(stock.Waits ?? [])]}
-    enemyWaits={[...(stock.EnemyWaits ?? [])]}
-    mods={[...(mods.Mods ?? [])]}
-    modWaits={[...(mods.Waits ?? [])]}
-    sets={$view.sets}
-    configSet={$view.configSet}
-    configSetTitle={$view.configSetTitle}
-    {onedit}
-    oncopy={(set: number, names: string[]) => write(editor.copyFrom(set, names))}
-    onskills={() => void goto(`${base}/skills`)}>
+  <HeadlineBand flash={board?.key}>
     <Headline row={board} baselineLabel={$view.baseline?.label} {bound} onbound={(b: 'low' | 'high') => void (bound = b)} />
+  </HeadlineBand>
 
-    {#if lineRow && board?.result?.Map}
-      <div data-panel="map">
-        <WhereTimeWent result={board.result} selectedLine={mapLine} {onselectline} />
-      </div>
-      <p class="note-sm" data-map-line-shown={mapLine}>Below: {mapLine}, a line of the map's table.</p>
-    {/if}
+  <FightBand flash={selected?.key}>
+    {#snippet axis()}
+      {#if lineRow && board?.result?.Map}
+        <div data-panel="map" data-map-line-shown={mapLine}>
+          <WhereTimeWent result={board.result} selectedLine={mapLine} {onselectline} />
+        </div>
+      {/if}
 
-    {#if r && fight}
-      <div bind:this={panels.timeline} data-panel="timeline">
-        <Timeline
-          result={r}
-          {fight}
-          {trace}
-          baseline={selected?.baseline}
-          boundGhost={r.Ranged ? boundGhost : undefined}
-          {scale}
-          {highlight}
-          bind:cursor
-          {dimmed}
-          {viewport}
-          {onwindow}
-          {onfight}
-          {onbrush}
-          onhover={onspanhover}
-          onstate={(i: number) => void (stateShown = i)} />
-      </div>
-      {#if visited}
+      {#if r && fight}
+        <div bind:this={panels.timeline} data-panel="timeline">
+          <Timeline
+            result={r}
+            {fight}
+            {trace}
+            baseline={selected?.baseline}
+            boundGhost={r.Ranged ? boundGhost : undefined}
+            {scale}
+            {highlight}
+            bind:cursor
+            {dimmed}
+            {viewport}
+            {onwindow}
+            {onfight}
+            {onbrush}
+            onhover={onspanhover}
+            onstate={(i: number) => void (stateShown = i)}
+            readoutTarget={readoutAt} />
+        </div>
+      {/if}
+
+      {#if r && (fight || r.Map)}
+        <div bind:this={panels.account} data-panel="account">
+          <WhereTimeWent
+            result={r}
+            {fight}
+            timeScale={barScale}
+            {brushed}
+            baseline={selected?.baseline}
+            {lit}
+            {holds}
+            {holding}
+            bind:explain
+            onhover={onbarhover}
+            {onzoom}
+            {onhold}
+            selectedLine={mapLine}
+            {onselectline}
+            {brushedBaseline}
+            onclearbrush={() => (brushed = brushedBaseline = undefined)}
+            causeTarget={causeAt} />
+        </div>
+      {/if}
+    {/snippet}
+
+    {#snippet inspector()}
+      <Setup
+        row={board}
+        stock={[...(stock.Enemies ?? [])]}
+        stockWaits={[...(stock.Waits ?? [])]}
+        enemyWaits={[...(stock.EnemyWaits ?? [])]}
+        mods={[...(mods.Mods ?? [])]}
+        modWaits={[...(mods.Waits ?? [])]}
+        sets={$view.sets}
+        configSet={$view.configSet}
+        configSetTitle={$view.configSetTitle}
+        docked
+        {onedit}
+        oncopy={(set: number, names: string[]) => write(editor.copyFrom(set, names))}
+        onskills={() => void goto(`${base}/skills`)} />
+      <div class="contents" bind:this={readoutAt} data-inspector-slot="readout"></div>
+      {#if visited && r}
         <aside class="flex flex-wrap items-center gap-3 text-13" aria-label="Visited state" data-visited-state={stateShown}>
           <span class="font-semibold">State {(stateShown ?? 0) + 1} of {r.States?.length}</span>
           {#each visited.Signature ?? [] as v (v.Owned)}<span data-owned={v.Owned}>{v.Owned}: {v.Value}</span>{/each}
@@ -396,28 +440,12 @@
           <button type="button" class="underline" onclick={() => (stateShown = undefined)}>Close</button>
         </aside>
       {/if}
-    {/if}
+      <div class="contents" bind:this={causeAt} data-inspector-slot="cause"></div>
+    {/snippet}
+  </FightBand>
 
+  <DetailBand>
     {#if r && (fight || r.Map)}
-      <div bind:this={panels.account} data-panel="account">
-        <WhereTimeWent
-          result={r}
-          {fight}
-          timeScale={barScale}
-          {brushed}
-          baseline={selected?.baseline}
-          {lit}
-          {holds}
-          {holding}
-          bind:explain
-          onhover={onbarhover}
-          {onzoom}
-          {onhold}
-          selectedLine={mapLine}
-          {onselectline}
-          {brushedBaseline}
-          onclearbrush={() => (brushed = brushedBaseline = undefined)} />
-      </div>
       <div bind:this={panels.tabs} data-panel="tabs">
         <TtkTabs
           result={r}
@@ -439,5 +467,16 @@
         {#if $view.preview?.error}<p class="note text-13" data-preview-error>{$view.preview.error}</p>{/if}
       </div>
     {/if}
-  </Setup>
-</section>
+  </DetailBand>
+</Frame>
+
+<style>
+  .strip-content {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+    max-width: 100%;
+  }
+</style>

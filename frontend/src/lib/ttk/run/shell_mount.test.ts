@@ -370,11 +370,11 @@ describe('the panels are tied together (section 7.2)', () => {
 });
 
 describe('the assembled page at three widths (section 7.12)', () => {
+  // the readout sits in the fight band's inspector column at every width, in its panel form
   const FORMS = [
     { width: 1920, form: 'wide', readout: 'panel', presets: 'segmented', list: false, plotHeight: '200' },
-    { width: 1280, form: 'mid', readout: 'strip', presets: 'segmented', list: false, plotHeight: '200' },
-    // on a phone the readout is a bottom sheet that opens with the cursor
-    { width: 390, form: 'phone', readout: undefined, presets: 'none', list: true, plotHeight: undefined }
+    { width: 1280, form: 'mid', readout: 'panel', presets: 'segmented', list: false, plotHeight: '200' },
+    { width: 390, form: 'phone', readout: 'panel', presets: 'none', list: true, plotHeight: undefined }
   ] as const;
   for (const f of FORMS) {
     it(`at ${f.width} px: the board, the headline, the timeline in its ${f.form} form, the bars and the tabs`, async () => {
@@ -383,7 +383,9 @@ describe('the assembled page at three widths (section 7.12)', () => {
       expect(q(c, 'section[data-headline]')!.dataset.headline).toBe('boss');
       const tl = q(c, '[data-timeline]')!;
       expect(tl.dataset.width).toBe(f.form);
-      expect(q(tl, 'aside[data-readout]')?.dataset.form).toBe(f.readout);
+      expect(q(tl, 'aside[data-readout]')).toBeNull();
+      expect(q(c, '[data-frame-band="fight"] [data-inspector] aside[data-readout]')?.dataset.form).toBe(f.readout);
+      expect(q(c, '[data-frame-band="fight"] [data-inspector] [data-cause-panel]')).not.toBeNull();
       expect(!!q(tl, 'div.presets[data-presets]')).toBe(f.presets === 'segmented');
       expect(q(tl, '[data-tracks]')!.dataset.list === 'true').toBe(f.list);
       if (f.plotHeight) expect(q(tl, '[data-plot]')!.getAttribute('height')).not.toBe('140');

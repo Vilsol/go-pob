@@ -422,3 +422,20 @@ describe('the map index and the fold', () => {
     }
   });
 });
+
+describe('the cause panel held elsewhere on the page', () => {
+  it('renders in the given element, follows a hovered bar there, and leaves with the panel', async () => {
+    const r = RESULTS.boss;
+    const target = document.body.appendChild(document.createElement('div'));
+    const { container, unmount } = mount({ result: r, fight: r.Averaged, causeTarget: target });
+    await showAll(container);
+    expect(container.querySelector('[data-cause-panel]')).toBeNull();
+    expect(target.querySelector<HTMLElement>('[data-cause-panel]')?.dataset.causePanel).toBe('largest');
+    const first = bars(container)[0];
+    await fireEvent.mouseEnter(first);
+    expect(target.querySelector<HTMLElement>('[data-cause-panel]')?.dataset.causePanel).not.toBe('largest');
+    unmount();
+    expect(target.children.length).toBe(0);
+    target.remove();
+  });
+});

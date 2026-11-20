@@ -17,6 +17,7 @@
   import { FOLD_KEY, GROUPS_KEY, readStored, writeStored } from './storage';
   import { trackGroups } from './tracks';
   import { usesLadder, widthForm, type TimelineProps } from './types';
+  import { portal } from '../ui/tip';
 
   let {
     result: r,
@@ -33,7 +34,8 @@
     onfight,
     onbrush,
     onhover,
-    onstate
+    onstate,
+    readoutTarget
   }: TimelineProps = $props();
 
   const uid = $props.id();
@@ -244,7 +246,7 @@
     e.preventDefault();
   };
 
-  const readoutForm = $derived(phone ? 'sheet' : form === 'wide' ? 'panel' : 'strip');
+  const readoutForm = $derived(readoutTarget ? 'outside' : phone ? 'sheet' : form === 'wide' ? 'panel' : 'strip');
   const resolution = $derived(resolutionText(secondsPerPixel(view, plotWidth)));
 
   // the folded strip: a sparkline of the fight with its two markers
@@ -418,6 +420,11 @@
           {#if ladder}<HitTable result={r} {fight} />{:else}<Readout result={r} {fight} {win} {rows} {cursor} {onstate} />{/if}
         {/if}
       </div>
+      {#if readoutForm === 'outside'}
+        <div class="readout-outside" use:portal={readoutTarget}>
+          {#if ladder}<HitTable result={r} {fight} />{:else}<Readout result={r} {fight} {win} {rows} {cursor} {onstate} />{/if}
+        </div>
+      {/if}
       {#if readoutForm === 'sheet'}
         {#if ladder}<HitTable result={r} {fight} form="sheet" />{:else if cursor !== undefined}<Readout
             result={r}

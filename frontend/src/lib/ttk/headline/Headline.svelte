@@ -5,6 +5,7 @@
   import Notice from '$lib/design/Notice.svelte';
   import Segmented from '$lib/design/Segmented.svelte';
   import ChangeCell from '../board/ChangeCell.svelte';
+  import InfoDot from '../ui/InfoDot.svelte';
   import { amountText, deltaText, expectedHitsText, hitsText, percentText, rateText, ratioText, timeText, TTK_TITLE, TTL_TITLE } from '../board/format';
 
   // the headline of the selected fight (section 7.4): every number is a field of the result or its board summary
@@ -29,13 +30,26 @@
   const flat = $derived(s && s.FlatSeconds > 0 ? s.FlatSeconds : undefined);
   const long = $derived((fight?.EndSeconds ?? 0) > 60);
   const p = $derived(sampled?.Percentiles);
+  // movement is not modelled: said behind an info dot on the leading time tile, more firmly over a long fight
+  const movement = $derived.by(() => {
+    if (!r || form === 'failed') return undefined;
+    if (long || form === 'not-killed')
+      return {
+        kind: 'prominent',
+        text: 'Movement and dodging are not modelled. Over a fight this long, time spent moving and dodging outweighs any single cause below.'
+      };
+    return { kind: 'plain', text: 'Movement and dodging are not modelled.' };
+  });
   const at = (v: number) => (p && p.P95Seconds > p.P5Seconds ? ((v - p.P5Seconds) / (p.P95Seconds - p.P5Seconds)) * 100 : 50);
 </script>
 
 {#snippet tile(id: string, label: string, title: string | undefined, big: Snippet, sub?: Snippet)}
   <div class="flex min-w-0 flex-col gap-0.5 rounded-md border border-line px-3 py-2" data-tile={id}>
-    <span class="text-11 font-semibold text-text-2 uppercase"
-      >{#if title}<abbr {title}>{label}</abbr>{:else}{label}{/if}</span>
+    <span class="flex items-center gap-1 text-11 font-semibold text-text-2 uppercase"
+      >{#if title}<abbr {title}>{label}</abbr>{:else}{label}{/if}{#if movement && (id === 'ttk' || id === 'not-killed' || id === 'map')}<span
+          class="contents"
+          data-movement-notice={movement.kind}><InfoDot text={movement.text} label="Movement and dodging" /></span
+        >{/if}</span>
     <span class="font-mono text-18 leading-tight font-semibold">{@render big()}</span>
     {#if sub}<span class="flex flex-wrap items-center gap-x-1.5 text-12 text-text-2">{@render sub()}</span>{/if}
   </div>
@@ -182,15 +196,6 @@
             onchange={(id) => onbound?.(id as 'low' | 'high')} />
           <span class="text-text-2">bound; the other is a ghost line.</span>
         </div>
-      {/if}
-    {/if}
-
-    {#if form !== 'failed'}
-      {#if long || form === 'not-killed'}
-        <Notice kind="warn" size="sm" title="Movement and dodging are not modelled"
-          ><span data-movement-notice="prominent">Over a fight this long, time spent moving and dodging outweighs any single cause below.</span></Notice>
-      {:else}
-        <p class="note-sm" data-movement-notice="plain">Movement and dodging are not modelled.</p>
       {/if}
     {/if}
   {/if}

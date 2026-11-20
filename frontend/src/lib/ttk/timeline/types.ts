@@ -40,6 +40,8 @@ export type TimelineProps = {
   onhover?: (span: HoverSpan | undefined) => void;
   // "State n of m": the visited state's index into result.States
   onstate?: (state: number) => void;
+  // an element elsewhere on the page that holds the readout, in its panel form at every width
+  readoutTarget?: HTMLElement;
 };
 
 export type WidthForm = 'wide' | 'mid' | 'narrow' | 'phone';

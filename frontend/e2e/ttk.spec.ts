@@ -27,7 +27,8 @@ const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqu
 
 test('the TTK / TTL page opens from the top bar with the empty state, runs the Config enemy and writes nothing', { tag: '@smoke' }, async ({ page }) => {
   const { app, shell } = await openPage(page);
-  await expect(shell.locator('[data-empty]')).toContainText('time to kill');
+  // the first-open explanation sits behind the info dot beside the quick picks
+  await expect(shell.locator('[data-empty] [data-info-dot]').first()).toHaveAttribute('data-info-dot', /time to kill/);
   await expect(shell.locator('[data-quick-pick]')).toHaveCount(7);
   const row = shell.locator('[data-row]');
   await expect(row).toHaveCount(1, { timeout: 60_000 });
@@ -100,17 +101,18 @@ const lastBarUnderMarker = async (shell: Locator, width: number) => {
   console.log(`width ${width}: TTK marker at ${markerX.toFixed(1)} px, last bar ends at ${barEnd.toFixed(1)} px`);
   expect(Math.abs(markerX - barEnd)).toBeLessThanOrEqual(1.5);
 
-  // section 7.12 at this width, on the page's own boxes: the readout beside the plot from 1500 px, under it below; the
-  // cause panel under the bars that line up with the plot; the board's spread column only from 1200 px
+  // the readout and the cause panel sit in the fight band's inspector column: beside the plot and the bars from 1100 px,
+  // under them below; the board's spread column only from 1200 px
   const plot = (await timeline.locator('[data-plot]').boundingBox())!;
-  const readout = timeline.locator('aside[data-readout]');
-  if (width >= 1500) expect((await readout.boundingBox())!.x).toBeGreaterThanOrEqual(plot.x + plot.width);
-  else if (width >= 640) expect((await readout.boundingBox())!.y).toBeGreaterThanOrEqual(plot.y + plot.height);
-  else await expect(readout).toHaveCount(0);
-  if (width >= 640) {
-    const bars = (await shell.locator('[data-bars]').boundingBox())!;
-    const cause = (await shell.locator('[data-cause-panel], [data-largest]').first().boundingBox())!;
-    expect(cause.y).toBeGreaterThanOrEqual(bars.y + bars.height - 1);
+  const readout = (await shell.locator('[data-inspector] aside[data-readout]').boundingBox())!;
+  const cause = (await shell.locator('[data-inspector] [data-cause-panel]').first().boundingBox())!;
+  const bars = (await shell.locator('[data-bars]').boundingBox())!;
+  if (width >= 1100) {
+    expect(readout.x).toBeGreaterThanOrEqual(plot.x + plot.width);
+    expect(cause.x).toBeGreaterThanOrEqual(bars.x + bars.width);
+  } else {
+    expect(readout.y).toBeGreaterThanOrEqual(bars.y + bars.height - 1);
+    expect(cause.y).toBeGreaterThanOrEqual(readout.y + readout.height - 1);
   }
   const board = shell.locator('[data-board]');
   if ((await board.getAttribute('data-folded')) === 'true') await board.locator('[data-fold]').click();

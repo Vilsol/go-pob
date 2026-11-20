@@ -102,7 +102,7 @@
   play={async ({ canvasElement }) => {
     const c = within(canvasElement);
     await expect(c.getByRole('button', { name: 'Uber Elder' })).toBeVisible();
-    await expect(c.getByText(/nothing is saved to the build/)).toBeVisible();
+    await expect(c.getByRole('button', { name: 'About this page' }).dataset.infoDot).toMatch(/nothing is saved to the build/);
   }}>
   <Board
     rows={[fixtureRow('boss', { key: '', saved: false, state: 'idle', noResult: true })]}

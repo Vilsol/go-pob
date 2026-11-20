@@ -80,6 +80,19 @@ describe('the encounter line and the drawer', () => {
     expect(b.drawer()).toBeNull();
   });
 
+  it('docked in a column, it is marked for the column to place and does not reopen from an earlier pin', async () => {
+    const storage = memory();
+    const a = mount(fixtureRow('boss'), { storage });
+    await a.open();
+    await fireEvent.click(a.drawer().querySelector('[data-pin-drawer]')!);
+    cleanup();
+    const b = mount(fixtureRow('boss'), { storage, docked: true });
+    expect(b.view.container.querySelector('[data-setup]')!.hasAttribute('data-docked')).toBe(true);
+    expect(b.drawer()).toBeNull();
+    await b.open();
+    expect(b.drawer()).not.toBeNull();
+  });
+
   it('renders its children, the result panels, with or without an encounter', () => {
     const children = createRawSnippet(() => ({ render: () => '<p data-child>panels</p>' }));
     const { view } = mount(undefined, { children });

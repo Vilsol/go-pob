@@ -16,6 +16,7 @@
   import Popover from '$lib/design/Popover.svelte';
   import { Reorder, reorderState } from '$lib/design/reorder';
   import Spread from './Spread.svelte';
+  import InfoDot from '../ui/InfoDot.svelte';
   import ChangeCell from './ChangeCell.svelte';
   import { deltaText, hitsText, percentText, rateText, ratioText, timeText, TTK_TITLE, TTL_TITLE } from './format';
   import { BOARD_FOLDED_KEY, browserStorage, readFlag, writeFlag, type ViewStorage } from './view_state';
@@ -303,10 +304,11 @@
       <Checkbox checked={autoRun} onchange={(e: Event) => onautorun((e.currentTarget as HTMLInputElement).checked)} data-auto-run
         >Auto-run while this page is open</Checkbox>
       {#if !autoRun}<Button size="2xs" onclick={onrunall} data-run-all>Run all</Button>{/if}
-      <span class="ml-auto flex items-center gap-1.5">
+      <span class="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-1.5">
         <span class="text-text-2">Change against</span>
         <Select
           size="xs"
+          class="max-w-full min-w-0"
           aria-label="Change against"
           value={baseline?.pinned ? baseline.build : ''}
           disabled={!baseline && choices.length === 0}
@@ -589,25 +591,17 @@
   {/if}
 
   {#if empty}
-    <div class="flex flex-col gap-1.5 text-13" data-empty>
-      <p>
-        How long this build takes to kill an enemy: <abbr title={TTK_TITLE}>TTK</abbr>, time to kill, until it is dead, and
-        <abbr title={TTL_TITLE}>TTL</abbr>, time to lethal, until enough damage is committed that it will die. The row above is the Config page's enemy; nothing
-        is saved to the build until you add an encounter.
-      </p>
-      <div class="flex flex-wrap items-center gap-1.5" data-quick-picks>
-        <span class="text-text-2">Quick picks:</span>
-        {#each quickPicks as pick (pick.label)}
-          <Button size="xs" disabled={!!pick.waits} title={pick.waits} onclick={() => addPick(pick)} data-quick-pick={pick.label} data-waits={pick.waits}
-            >{pick.label}</Button>
-        {/each}
-      </div>
-      {#if quickPicks.some((p) => p.waits)}<p class="note-sm" data-quick-pick-waits>
-          {quickPicks
-            .filter((p) => p.waits)
-            .map((p) => p.label)
-            .join(', ')} wait for game data go-pob does not have yet.
-        </p>{/if}
+    {@const about = `How long this build takes to kill an enemy: TTK, time to kill, until it is dead, and TTL, time to lethal, until enough damage is committed that it will die. The row above is the Config page's enemy; nothing is saved to the build until you add an encounter.`}
+    {@const waiting = quickPicks.filter((p) => p.waits).map((p) => p.label)}
+    <div class="flex flex-wrap items-center gap-1.5 text-13" data-empty={about} data-quick-picks>
+      <span class="text-text-2">Quick picks</span><InfoDot text={about} label="About this page" />
+      {#each quickPicks as pick (pick.label)}
+        <Button size="xs" disabled={!!pick.waits} title={pick.waits} onclick={() => addPick(pick)} data-quick-pick={pick.label} data-waits={pick.waits}
+          >{pick.label}</Button>
+      {/each}
+      {#if waiting.length}<span class="contents" data-quick-pick-waits={waiting.join(', ')}
+          ><InfoDot text="{waiting.join(', ')} wait for game data go-pob does not have yet." label="Quick picks that wait for game data" /></span
+        >{/if}
     </div>
   {:else if !folded}
     <div class="flex items-center gap-1.5 text-12">

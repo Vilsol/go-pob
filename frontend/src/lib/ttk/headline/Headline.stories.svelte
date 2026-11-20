@@ -20,7 +20,7 @@
   play={async ({ canvasElement }) => {
     const c = within(canvasElement as HTMLElement);
     await expect(c.getByText(/^median of \d+ fights/)).toBeVisible();
-    await expect(c.getByText('Movement and dodging are not modelled.')).toBeVisible();
+    await expect(c.getByRole('button', { name: 'Movement and dodging' })).toHaveAttribute('data-info-dot', 'Movement and dodging are not modelled.');
   }}>
   <Headline row={fixtureRow('boss', { improvedBy: 0.6 })} baselineLabel={label} />
 </Story>

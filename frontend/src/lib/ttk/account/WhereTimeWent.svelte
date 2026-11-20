@@ -11,6 +11,7 @@
   import { leversOf, REASONS } from './levers';
   import { seconds, signedSeconds } from './format';
   import { FOLD_KEYS, readStored, writeStored } from './stored';
+  import { portal } from '../ui/tip';
 
   let {
     result: r,
@@ -28,7 +29,8 @@
     onzoom,
     onhold,
     onselectline,
-    onclearbrush
+    onclearbrush,
+    causeTarget
   }: WhereTimeWentProps = $props();
 
   const uid = $props.id();
@@ -220,7 +222,7 @@
     {:else if !layout || !axis || !end || !account}
       <p class="note" data-account-empty>No fight to account for yet.</p>
     {:else}
-      <div class={['account-grid', aligned && 'aligned']} data-account-grid data-cause-below={!!aligned || undefined}>
+      <div class={['account-grid', (aligned || causeTarget) && 'aligned']} data-account-grid data-cause-below={(!!aligned && !causeTarget) || undefined}>
         <div class="flex min-w-0 flex-col gap-1.5">
           {#if exactSentence}
             {@const reference = layout.groups.find((g) => g.id === 'start')?.rows[0]}
@@ -271,11 +273,17 @@
               >{/if}
           </p>
         </div>
-        <Dock active title={focus ? focus.label : 'Largest levers'} controls="{uid}-cause" bind:folded={sheetFolded}>
-          <div id="{uid}-cause" class="cause-sheet">
+        {#if causeTarget}
+          <div class="cause-outside" use:portal={causeTarget}>
             <CausePanel result={r} fight={shown} {account} {focus} {labelOf} {holds} {holding} {onhold} />
           </div>
-        </Dock>
+        {:else}
+          <Dock active title={focus ? focus.label : 'Largest levers'} controls="{uid}-cause" bind:folded={sheetFolded}>
+            <div id="{uid}-cause" class="cause-sheet">
+              <CausePanel result={r} fight={shown} {account} {focus} {labelOf} {holds} {holding} {onhold} />
+            </div>
+          </Dock>
+        {/if}
       </div>
     {/if}
   </div>

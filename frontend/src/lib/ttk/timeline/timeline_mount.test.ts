@@ -596,3 +596,18 @@ describe('a fight from the spread', () => {
     expect(picks).toEqual([{ pick: 'bin', seed: bin.Seed }]);
   });
 });
+
+describe('the readout held elsewhere on the page', () => {
+  it('renders in the given element in its panel form at every width, and leaves with the timeline', async () => {
+    const r = await fixture('boss');
+    for (const width of [1920, 1280, 390]) {
+      const target = document.body.appendChild(document.createElement('div'));
+      const { container, unmount } = render(Timeline, { props: { result: r, viewport: { width, height: 1000 }, readoutTarget: target } });
+      expect(q(container, 'aside[data-readout]'), `${width}`).toBeNull();
+      expect(q(target, 'aside[data-readout]')?.dataset.form, `${width}`).toBe('panel');
+      unmount();
+      expect(target.children.length, `${width}`).toBe(0);
+      target.remove();
+    }
+  });
+});

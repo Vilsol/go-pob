@@ -148,26 +148,29 @@
 
     {@render slotStrip(slots, '')}
 
-    <table class="outcomes" data-outcomes={outcomes.length}>
-      <caption class="sr-only">Hits to kill, exact</caption>
-      <thead
-        ><tr
-          ><th scope="col">Hits</th><th scope="col">Time</th><th scope="col">Chance</th><th scope="col"><span class="sr-only">Bar</span></th><th scope="col"
-            >What it takes</th
-          ></tr
-        ></thead>
-      <tbody>
-        {#each showAll ? outcomes : slots.map((s) => s.o) as o (o.Hits)}
-          <tr data-outcome={o.Hits} data-t={o.Seconds} data-p={o.ProbabilityFraction}>
-            <td>{hitsText(o.Hits)} {o.Hits === 1 ? 'hit' : 'hits'}</td>
-            <td class="num">{timeText(o.Seconds)}</td>
-            <td class="num">{percentText(o.ProbabilityFraction)}</td>
-            <td><span class="pbar"><span style:width="{o.ProbabilityFraction * 100}%"></span></span></td>
-            <td class="cond">{o.Condition}</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div class="outcomes-scroll" role="region" aria-label="Hits to kill" tabindex="0">
+      <table class="outcomes" data-outcomes={outcomes.length}>
+        <caption class="sr-only">Hits to kill, exact</caption>
+        <thead
+          ><tr
+            ><th scope="col">Hits</th><th scope="col">Time</th><th scope="col">Chance</th><th scope="col"><span class="sr-only">Bar</span></th><th scope="col"
+              >What it takes</th
+            ></tr
+          ></thead>
+        <tbody>
+          {#each showAll ? outcomes : slots.map((s) => s.o) as o (o.Hits)}
+            <tr data-outcome={o.Hits} data-t={o.Seconds} data-p={o.ProbabilityFraction}>
+              <td>{hitsText(o.Hits)} {o.Hits === 1 ? 'hit' : 'hits'}</td>
+              <td class="num">{timeText(o.Seconds)}</td>
+              <td class="num">{percentText(o.ProbabilityFraction)}</td>
+              <td><span class="pbar"><span style:width="{o.ProbabilityFraction * 100}%"></span></span></td>
+              <td class="cond">{o.Condition}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
     {#if rest.length}
       <button class="more" onclick={() => (showAll = !showAll)} data-tail={rest.length} data-tail-p={restP}
         >{showAll ? 'Fewer outcomes' : `${rest.length} more outcomes, together ${percentText(restP)}`}</button>
@@ -315,6 +318,11 @@
   .slot-label,
   .axis-label {
     fill: var(--color-text-3);
+  }
+  /* a column narrower than the table scrolls it sideways */
+  .outcomes-scroll {
+    max-width: 100%;
+    overflow-x: auto;
   }
   .outcomes {
     border-collapse: collapse;

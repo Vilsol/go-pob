@@ -34,6 +34,8 @@
     onedit: (index: number | undefined, encounter: enemy.Encounter) => void;
     oncopy: (configSet: number, names: string[]) => void;
     onskills: () => void;
+    // from 1100 px wide the drawer covers its positioned container (the page's inspector column) instead of the window
+    docked?: boolean;
     children?: Snippet;
   };
   let {
@@ -51,11 +53,12 @@
     onedit,
     oncopy,
     onskills,
+    docked = false,
     children
   }: Props = $props();
 
   let pinned = $state(readFlag(storage, SETUP_PINNED_KEY) ?? false);
-  let open = $state(readFlag(storage, SETUP_PINNED_KEY) ?? false);
+  let open = $state(!docked && (readFlag(storage, SETUP_PINNED_KEY) ?? false));
   let drawer = $state<HTMLElement>();
 
   const setPinned = (on: boolean) => {
@@ -85,7 +88,7 @@
   const edit = (next: enemy.Encounter) => row && onedit(row.saved ? row.index : undefined, next);
 </script>
 
-<div class="setup-layout" data-setup data-open={open} data-pinned={open && pinned}>
+<div class="setup-layout" data-setup data-open={open} data-pinned={open && pinned} data-docked={docked || undefined}>
   <div class="flex min-w-0 flex-col gap-3">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-13" data-summary-line>
       {#if row}
@@ -163,18 +166,33 @@
       border-radius: 0.75rem 0.75rem 0 0;
     }
   }
+  /* docked, from 1100 px wide the drawer takes its container's box and needs no backdrop or pin */
+  @media (width >= 68.75rem) {
+    .setup-layout[data-docked] .drawer {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      max-height: none;
+      border-width: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .setup-layout[data-docked] .setup-backdrop {
+      display: none;
+    }
+  }
   /* at 1500 px and wider a pinned drawer sits beside the result */
   @media (width >= 93.75rem) {
-    .drawer :global(.pin-toggle) {
+    .setup-layout:not([data-docked]) .drawer :global(.pin-toggle) {
       display: inline-flex;
     }
-    .setup-layout[data-pinned='true'] {
+    .setup-layout[data-pinned='true']:not([data-docked]) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 26rem;
       align-items: start;
       gap: 1rem;
     }
-    .setup-layout[data-pinned='true'] .drawer {
+    .setup-layout[data-pinned='true']:not([data-docked]) .drawer {
       position: sticky;
       top: 0;
       max-height: 100vh;
@@ -183,7 +201,7 @@
       border-radius: 0.5rem;
       box-shadow: none;
     }
-    .setup-layout[data-pinned='true'] .setup-backdrop {
+    .setup-layout[data-pinned='true']:not([data-docked]) .setup-backdrop {
       display: none;
     }
   }

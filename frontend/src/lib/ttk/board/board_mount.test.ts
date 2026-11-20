@@ -380,8 +380,10 @@ describe('the status sentence, the folded strip and the empty build', () => {
   it('shows the unsaved Config enemy row and quick picks, and writes nothing until the user adds one', async () => {
     const unsaved = fixtureRow('boss', { key: '', saved: false, state: 'idle', noResult: true });
     const { view, on, row } = mount([unsaved]);
-    expect(view.container.querySelector('[data-empty]')!.textContent).toContain('time to kill');
-    expect(view.container.querySelector('[data-empty]')!.textContent).toContain('time to lethal');
+    // the explanation sits behind the info dot beside the quick picks
+    const about = view.container.querySelector<HTMLElement>('[data-empty] [data-info-dot]')!;
+    expect(about.dataset.infoDot).toContain('time to kill');
+    expect(about.dataset.infoDot).toContain('time to lethal');
     expect(row('').dataset.saved).toBe('false');
     expect(row('').dataset.state).toBe('idle');
     const picks = [...view.container.querySelectorAll<HTMLElement>('[data-quick-pick]')].map((b) => b.dataset.quickPick);
@@ -402,7 +404,7 @@ describe('the status sentence, the folded strip and the empty build', () => {
     expect(uber.disabled).toBe(true);
     expect(uber.dataset.waits).toContain('MapDeviceRecipes');
     expect(view.container.querySelector<HTMLButtonElement>('[data-quick-pick="Uber Shaper"]')!.disabled).toBe(false);
-    expect(view.container.querySelector('[data-quick-pick-waits]')!.textContent).toContain('Uber Elder');
+    expect(view.container.querySelector<HTMLElement>('[data-quick-pick-waits] [data-info-dot]')!.dataset.infoDot).toContain('Uber Elder');
     await fireEvent.click(uber);
     expect(on.onadd).not.toHaveBeenCalled();
     await fireEvent.click(view.container.querySelector('[data-quick-pick="Standard map"]')!);

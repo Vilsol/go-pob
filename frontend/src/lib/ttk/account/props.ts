@@ -27,6 +27,8 @@ export type WhereTimeWentProps = {
   onhold?: (cause: string) => void;
   onselectline?: (line: result.MapLinePlain) => void;
   onclearbrush?: () => void;
+  // an element elsewhere on the page that holds the cause panel; the bars then take the whole width
+  causeTarget?: HTMLElement;
 };
 
 export type EndBar = {

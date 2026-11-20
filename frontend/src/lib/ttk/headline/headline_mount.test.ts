@@ -48,6 +48,8 @@ describe('the headline, from the fixtures', () => {
     expect(num(tile('sampled'), 'median')).toBe(p.P50Seconds);
     expect(tile('ttk')!.textContent).toContain('no ranged input');
     expect(head.querySelector<HTMLElement>('[data-movement-notice]')!.dataset.movementNotice).toBe('plain');
+    // said behind the info dot on the TTK tile, not as a line of its own
+    expect(tile('ttk')!.querySelector<HTMLElement>('[data-movement-notice] [data-info-dot]')!.dataset.infoDot).toBe('Movement and dodging are not modelled.');
     expect(head.querySelector('[data-bound]')).toBeNull();
   });
 
@@ -67,6 +69,9 @@ describe('the headline, from the fixtures', () => {
     expect(tile('sampled')!.querySelector('[data-strip]')).toBeNull();
     expect(num(tile('sampled'), 'std-dev')).toBe(f.Result.Sampled!.StdDevSeconds);
     expect(head.querySelector<HTMLElement>('[data-movement-notice]')!.dataset.movementNotice).toBe('prominent');
+    expect(tile('ttk')!.querySelector<HTMLElement>('[data-movement-notice] [data-info-dot]')!.dataset.infoDot).toMatch(
+      /^Movement and dodging are not modelled\. Over a fight this long/
+    );
     expect(tile('hits')!.textContent).toContain('one-shot -');
   });
 
