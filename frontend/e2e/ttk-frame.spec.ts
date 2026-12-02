@@ -70,6 +70,8 @@ test('the TTK / TTL page: no band moves or scrolls inside, and nothing overflows
     }
     expect(now.wide, step).toEqual([]);
     expect(now.overflowX, step).toBe(0);
+    expect(now.axis, step).toEqual([]);
+    expect(now.cut, step).toEqual([]);
   };
 
   await record();

@@ -52,7 +52,7 @@ const oneAxis = async (shell: Locator, width: number) => {
   );
   expect(Math.abs(marker - (track!.x + track!.width))).toBeLessThanOrEqual(1);
   expect(Math.abs(marker - (end.x + end.width))).toBeLessThanOrEqual(1);
-  expect(Math.abs(ttl - lethal.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(ttl - centre(lethal))).toBeLessThanOrEqual(1);
   // every cause row's bar area spans exactly the plot's width
   const plot = (await shell.getByRole('slider', { name: 'Fight timeline cursor' }).boundingBox())!;
   const rows = await shell.locator('[data-bars] .bars-row .bar').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]));
@@ -97,8 +97,12 @@ test('the fight panel: one time axis, one cursor, a selection with its totals, a
   // the page scrolls, not the fight band: scrolled into the band, the inspector stays at the top of the scrolled area
   // and is never taller than it
   await page.setViewportSize({ width: 1920, height: 600 });
-  const mainEl = page.locator('main');
+  // leaving the phone width remounts the page in the desktop frame: until it has, the main element found is the phone's,
+  // on its way out, and its padding reads as nothing
+  const mainEl = page.locator('main.page-main', { has: page.locator('[data-frame-band="fight"]') });
+  await expect(mainEl.locator('[data-inspector-scroll]')).toBeVisible({ timeout: WORKER });
   const padding = await mainEl.evaluate((m) => parseFloat(getComputedStyle(m).paddingTop));
+  expect(padding).toBeGreaterThanOrEqual(0);
   await mainEl.evaluate((m) => {
     const band = m.querySelector('[data-frame-band="fight"]')!;
     m.scrollTop += band.getBoundingClientRect().top - m.getBoundingClientRect().top + 100;

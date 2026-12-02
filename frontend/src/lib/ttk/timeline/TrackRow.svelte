@@ -83,7 +83,7 @@
   const hover = (start: number, end: number) => onhover?.({ track: row.id, startSeconds: start, endSeconds: end });
   const pick = (e: MouseEvent, start: number, end: number) => {
     e.stopPropagation();
-    onselect?.(start, end, row.label);
+    onselect?.(start, end, row.full ?? row.label);
   };
   const flip = $derived(cursorX !== undefined && cursorX > width * 0.8);
 </script>
@@ -193,7 +193,7 @@
                 onpointerenter={() => hover(iv.StartSeconds, iv.EndSeconds)}
                 onpointerleave={() => onhover?.(undefined)}
                 onclick={(e) => pick(e, iv.StartSeconds, iv.EndSeconds)}
-                ><title>{row.label}{iv.Label ? ` · ${iv.Label}` : ''} {timeText(iv.StartSeconds)} – {timeText(iv.EndSeconds)}</title></rect>
+                ><title>{row.full ?? row.label}{iv.Label ? ` · ${iv.Label}` : ''} {timeText(iv.StartSeconds)} – {timeText(iv.EndSeconds)}</title></rect>
             {/each}
           {:else if intervalForm === 'coverage'}
             {#each coverageRuns(win, s!.CoverageFraction!, view) as run, i (i)}

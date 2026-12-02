@@ -96,6 +96,9 @@ describe('the bars, their groups and their edge cases', () => {
     expect([...favour.querySelectorAll<HTMLElement>('[data-bar]')].map((b) => b.dataset.cause)).toEqual(['flask']);
     expect(num(favour.querySelector('[data-subtotal]')!, 'subtotal')).toBe(-0.2);
     expect(favour.querySelector('[data-group-head]')!.textContent).toContain('In your favour');
+    // it is drawn first, straight after the start row, so the running total goes down before it goes up
+    expect([...container.querySelectorAll<HTMLElement>('[data-cause-group]')].map((g) => g.dataset.causeGroup)).toEqual(['favour', 'yours', 'encounter']);
+    near(num(bar(container, 'flask'), 'from'), num(bar(container, 'start'), 'to'));
   });
 
   it('colours the bars by the change since the last run, the figure becoming the difference', async () => {

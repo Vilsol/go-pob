@@ -83,9 +83,48 @@
   let copying = $state(false);
   let changeAt = $state<HTMLElement>();
   let changing = $state(false);
+
+  // where the cards give way to the picks: which sides hold more cards than are shown, and the selected card kept in view
+  let cardsEl = $state<HTMLElement>();
+  let more = $state<{ left: boolean; right: boolean }>({ left: false, right: false });
+  const edges = () => {
+    const c = cardsEl;
+    if (c) more = { left: c.scrollLeft > 1, right: c.scrollLeft + c.clientWidth < c.scrollWidth - 1 };
+  };
+  // the selected card is brought into view when it is picked and whenever the strip changes width
+  const keep = () => {
+    const c = cardsEl;
+    const card = c?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (c && card) {
+      const from = card.getBoundingClientRect().left - c.getBoundingClientRect().left + c.scrollLeft;
+      const to = from + card.offsetWidth;
+      if (from < c.scrollLeft) c.scrollLeft = from;
+      else if (to > c.scrollLeft + c.clientWidth) c.scrollLeft = to - c.clientWidth;
+    }
+    edges();
+  };
+  $effect(() => {
+    const c = cardsEl;
+    if (!c || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(keep);
+    ro.observe(c);
+    return () => ro.disconnect();
+  });
+  $effect(() => {
+    void selected;
+    keep();
+  });
 </script>
 
-<div class="cards" role="list" aria-label="Encounters" data-cards>
+<div
+  class="cards"
+  role="list"
+  aria-label="Encounters"
+  bind:this={cardsEl}
+  onscroll={edges}
+  data-cards
+  data-more-left={more.left || undefined}
+  data-more-right={more.right || undefined}>
   {#each rows as r (r.key)}
     {@const order = r.saved && saved.length > 1 ? saved.indexOf(r) : undefined}
     <div role="listitem" class="contents">
@@ -252,6 +291,24 @@
     gap: 4px calc(var(--spacing) * 3);
     margin-left: auto;
     padding-left: calc(var(--spacing) * 4);
+  }
+  /* while the strip has a fixed height the picks and the settings keep their place and the cards give way, moved by the
+     wheel when they do not fit */
+  @media (width >= 68.75rem) {
+    .cards {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow-x: hidden;
+    }
+    .cards[data-more-right] {
+      mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    }
+    .cards[data-more-left] {
+      mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+    }
+    .cards[data-more-left][data-more-right] {
+      mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+    }
   }
   /* pinned to the right end while the strip has a fixed height; narrower, hidden */
   @media (width < 68.75rem) {

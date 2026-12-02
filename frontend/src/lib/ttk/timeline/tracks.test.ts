@@ -91,3 +91,22 @@ describe('pace as runs', () => {
     expect(paceRuns(cols(pace), pace, view(pace.length), x, 0, 2)).toHaveLength(4);
   });
 });
+
+describe("a skill's own tracks", () => {
+  it('follow the skill, named by what they add, with the full name kept', async () => {
+    const r = JSON.parse(await readFile(`${import.meta.dirname}/../../../../../ttk/result/testdata/engine/brand-map-boss.json`, 'utf8')) as result.ResultPlain;
+    const f = r.Averaged!;
+    const { rows } = trackRows(r, f, f.Overview);
+    const at = rows.findIndex((x) => x.id === 'skill:5');
+    expect(rows.slice(at, at + 3).map((x) => [x.id, x.label, x.full, x.parent])).toEqual([
+      ['skill:5', 'Penance Brand', undefined, undefined],
+      ['skill:5:attached', 'attached', 'Penance Brand attached', 'skill:5'],
+      ['skill:5:cast', 'casts', 'Penance Brand casts', 'skill:5']
+    ]);
+    // a flask or any other buff between them would not split the skill from its tracks
+    const moved = { ...f, Tracks: [f.Tracks!.find((t) => t.ID === 'skill:5:cast')!, ...f.Tracks!.filter((t) => t.ID !== 'skill:5:cast')] };
+    const again = trackRows(r, moved, f.Overview).rows;
+    const i = again.findIndex((x) => x.id === 'skill:5');
+    expect(again.slice(i, i + 3).map((x) => x.id)).toEqual(['skill:5', 'skill:5:cast', 'skill:5:attached']);
+  });
+});

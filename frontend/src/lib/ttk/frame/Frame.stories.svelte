@@ -50,6 +50,8 @@
         }
         await expect(now.wide, step).toEqual([]);
         await expect(now.overflowX, step).toBe(0);
+        await expect(now.axis, step).toEqual([]);
+        await expect(now.cut, step).toEqual([]);
       };
       await check('first render');
       // inside one encounter: a hover, a zoom, a selection and the view switch move nothing

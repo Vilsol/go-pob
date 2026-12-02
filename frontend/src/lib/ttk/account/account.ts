@@ -32,18 +32,19 @@ export type Layout = {
   referenceSeconds: number;
 };
 
-// the three cause groups drawn apart, between the start row and the rows outside them: time a change to the build can
-// win back, time the encounter and its settings add, and time taken away in your favour
+// the three cause groups drawn apart, between the start row and the rows outside them: time taken away in your favour,
+// time a change to the build can win back, and time the encounter and its settings add. Time taken away comes first, so
+// the running total goes down before it goes up and stays inside the fight when the rows sum to its end
 const GROUPS: Record<string, string> = {
   start: 'Start',
+  favour: 'In your favour',
   yours: 'Yours to change',
   encounter: 'Set by the encounter',
-  favour: 'In your favour',
   'not-split': 'Not split',
   luck: 'Luck in this fight'
 };
 const ORDER = Object.keys(GROUPS);
-export const CAUSE_GROUPS = ['yours', 'encounter', 'favour'];
+export const CAUSE_GROUPS = ['favour', 'yours', 'encounter'];
 
 export const groupLabel = (g: string) => GROUPS[g] ?? g;
 
@@ -88,7 +89,11 @@ export const layoutAccount = (acc: result.AccountPlain, grouping: Grouping, buck
     groups = buckets.map((b, i) => ({
       id: `bucket-${i}`,
       label: b.Label,
-      rows: shown.filter((r) => phased(r) && r.BucketSeconds![i] !== 0).map((r) => ({ key: `${r.Cause}@${i}`, row: r, seconds: r.BucketSeconds![i] }))
+      // within a phase too, the rows that take time away come first
+      rows: shown
+        .filter((r) => phased(r) && r.BucketSeconds![i] !== 0)
+        .map((r) => ({ key: `${r.Cause}@${i}`, row: r, seconds: r.BucketSeconds![i] }))
+        .sort((p, q) => Number(q.seconds < 0) - Number(p.seconds < 0))
     }));
     groups.push({
       id: 'whole',
@@ -140,11 +145,12 @@ export const axisOf = (layout: Layout, mode: ScaleMode, extra: number[], shared?
 
 export type Drawn = { left: number; width: number; broken: boolean; clipped: boolean };
 
-// a bar between two times as CSS percentages; broken when it starts before the axis, clipped when it runs past it
+// a bar between two times as CSS percentages, cut to the axis; broken when it starts before the axis, clipped when it
+// runs past it
 export const draw = (axis: Axis, a: number, b: number): Drawn => {
   const [p, q] = [axis.x(Math.min(a, b)), axis.x(Math.max(a, b))];
-  const left = Math.max(0, p);
-  const right = Math.min(1, q);
+  const left = Math.min(1, Math.max(0, p));
+  const right = Math.max(left, Math.min(1, q));
   return { left: left * 100, width: Math.max(0, right - left) * 100, broken: p < -1e-9, clipped: q > 1 + 1e-9 };
 };
 

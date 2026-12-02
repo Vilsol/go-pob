@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import type { BoardRow } from '../run/store';
 import Headline from './Headline.svelte';
 import { FIXTURES, fixtureRow } from '../board/fixtures';
+import { timeText } from '../board/format';
 
 afterEach(cleanup);
 const pageErrors: string[] = [];
@@ -47,10 +48,11 @@ describe('the headline: one row of six figures', () => {
     const p = f.Result.Sampled!.Percentiles;
     const range = slot('spread').querySelector<HTMLElement>('[data-p5]')!;
     expect([Number(range.dataset.p5), Number(range.dataset.p95)]).toEqual([p.P5Seconds, p.P95Seconds]);
-    // no tile says there is nothing: an empty slot is a dash
-    expect(head.textContent).not.toMatch(/no ranged input|no earlier run/);
-    expect(sub('ttk')).toBe('–');
+    // without a range TTK names the fight it is; without a baseline Change says so under its dash
+    expect(head.textContent).not.toMatch(/no ranged input/);
+    expect(sub('ttk')).toBe('averaged fight');
     expect(value('change')).toBe('–');
+    expect(sub('change')).toBe('no earlier run');
     expect(slot('ttk').dataset.movementNotice).toBe('plain');
     expect(slot('ttk').querySelector<HTMLElement>('[data-info-dot]')!.dataset.infoDot).toContain('Movement and dodging are not modelled.');
     expect(head.querySelector('[data-bound]')).toBeNull();
@@ -164,6 +166,30 @@ describe('the headline: one row of six figures', () => {
     expect(head.dataset.dim).toBe('true');
     expect(Number(head.dataset.ttk)).toBe(FIXTURES.boss.Result.Averaged!.DeadSeconds);
     expect(value('change')).toBe('–');
+  });
+
+  // the benchmark brand fight: hits not exact, every sampled fight ending at once, nothing in flight at the kill
+  it('a short, steady kill: no lone dash, no solid strip, and TTL is the kill, not a death', () => {
+    const row = fixtureRow('boss');
+    const r = row.result!;
+    const a = r.Averaged!;
+    const p = r.Sampled!.Percentiles;
+    const at = p.P50Seconds;
+    const result = {
+      ...r,
+      Averaged: { ...a, LethalSeconds: a.DeadSeconds },
+      Hits: { ...r.Hits, Exact: false, OneShotFraction: 0 },
+      Rotation: [{ ...r.Rotation![0], Skill: 'Flame Surge', Role: 'main' as const }],
+      Sampled: { ...r.Sampled!, StdDevSeconds: 0, Percentiles: { P5Seconds: at, P25Seconds: at, P50Seconds: at, P75Seconds: at, P95Seconds: at } }
+    };
+    const { head, slot, value, sub } = mount({ ...row, result });
+    expect(sub('ttl')).toBe('same as TTK');
+    expect(head.textContent).not.toMatch(/death/);
+    expect(sub('hits')).toBe('Flame Surge');
+    expect(slot('spread').querySelector('[data-spark]')).toBeNull();
+    expect(value('spread')).toBe('±0.00 s');
+    expect(sub('spread')).toBe(`${r.Sampled!.Runs} fights, all ${timeText(at)}`);
+    for (const id of ['ttk', 'ttl', 'flat', 'hits', 'spread', 'change']) expect(sub(id), id).not.toBe('–');
   });
 
   it('before a result, six dashed slots hold the space', () => {

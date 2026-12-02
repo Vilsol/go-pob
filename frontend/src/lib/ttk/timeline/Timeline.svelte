@@ -305,8 +305,9 @@
     data-lit={lit || undefined}
     data-fold={row.members ? row.members.length : undefined}
     data-open={row.members ? open : undefined}
-    data-member={member || undefined}>
-    <span class="rl" title="{row.label}{row.value ? ` ${row.value}` : ''}"
+    data-member={member || undefined}
+    data-parent={row.parent}>
+    <span class="rl" title="{row.full ?? row.label}{row.value ? ` ${row.value}` : ''}"
       >{#if row.members}<button
           type="button"
           class="fold name"
@@ -651,6 +652,7 @@
     padding: 0;
     border: 0;
     background: none;
+    color: inherit;
     font: inherit;
     cursor: pointer;
   }
@@ -660,6 +662,7 @@
   .caret {
     color: var(--color-text-3);
   }
+  .row[data-parent] .rl .name,
   .member .rl .name {
     color: var(--color-text-3);
   }

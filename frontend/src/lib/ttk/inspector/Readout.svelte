@@ -105,7 +105,7 @@
       {#each rows.filter((x) => x.kind !== 'pace') as row (row.id)}
         {@const v = values?.get(row.id)}
         <div data-item="track:{row.id}" data-value={v?.data}>
-          <dt>{row.label}</dt>
+          <dt>{row.full ?? row.label}</dt>
           <dd>
             {#if sourceOf(row)}<Sourced source={sourceOf(row)}>{@render value(v)}</Sourced>{:else}{@render value(v)}{/if}
           </dd>
@@ -152,7 +152,7 @@
         {/if}
         {#each summary.tracks as t (t.row.id)}
           <div data-item="track:{t.row.id}" data-value={t.value}>
-            <dt>{t.row.label}{t.kind === 'uptime' ? ' up' : ', peak'}</dt>
+            <dt>{t.row.full ?? t.row.label}{t.kind === 'uptime' ? ' up' : ', peak'}</dt>
             <dd>
               {#if sourceOf(t.row)}<Sourced source={sourceOf(t.row)}
                   ><span class="num">{t.kind === 'uptime' ? percentText(t.value) : hitsText(t.value)}</span></Sourced

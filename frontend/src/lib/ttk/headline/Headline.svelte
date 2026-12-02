@@ -52,6 +52,9 @@
     return `now ${c.to === 'killed' ? 'killed' : 'not killed'}`;
   });
   const oneHit = $derived(r?.Hits.Outcomes?.find((o) => o.Hits === 1));
+  const mainSkill = $derived(r?.Rotation?.find((e) => e.Role === 'main')?.Skill);
+  // every sampled fight ended at the same time, as written: no strip to draw
+  const still = $derived(!!p && timeText(p.P5Seconds) === timeText(p.P95Seconds));
 
   // movement is not modelled: said behind the time slot's info dot, more firmly over a long fight
   const movement = $derived(
@@ -119,7 +122,7 @@
     <span class="num" data-actions={fight.Actions}>{fight.Actions}</span> {fight.Actions === 1 ? 'action' : 'actions'}
   {:else if form === 'pack' && r}
     {r.Encounter.Start} start
-  {:else}{@render dash()}{/if}
+  {:else if fight}averaged fight{:else}{@render dash()}{/if}
 {/snippet}
 {#snippet ttkSlot(label: string)}
   {@const [num, unit] = split(timeText(fight?.DeadSeconds ?? 0))}
@@ -128,7 +131,7 @@
     value={num}
     {unit}
     tone="ttk"
-    info="{TTK_TITLE}. {movement}"
+    info="{TTK_TITLE}. The averaged fight's time, whichever fight the timeline shows. {movement}"
     source="The averaged fight: every hit deals its expected damage.{r?.Median && sampled
       ? ` The timeline shows one sampled fight, the median of ${sampled.Runs}.`
       : ''}"
@@ -144,7 +147,7 @@
   {#if form === 'pack' && r?.Pack}
     <span class="num">{r.Pack.TargetsPerAction}</span> per action
   {:else if fight && fight.DeadSeconds > fight.LethalSeconds}<span class="num" data-before={fight.DeadSeconds - fight.LethalSeconds}
-      >{deltaText(fight.DeadSeconds - fight.LethalSeconds).replace('+', '')}</span> before death{:else}at death{/if}
+      >{deltaText(fight.DeadSeconds - fight.LethalSeconds).replace('+', '')}</span> before the kill{:else if fight}same as TTK{:else}{@render dash()}{/if}
 {/snippet}
 {#snippet ttlSlot(label: string)}
   {@const [num, unit] = split(timeText(fight?.LethalSeconds ?? 0))}
@@ -153,7 +156,7 @@
     value={num}
     {unit}
     tone="ttl"
-    info={TTL_TITLE}
+    info="{TTL_TITLE}. The same as TTK when nothing is still on its way to the enemy at the kill."
     source="When the damage already committed is enough to finish the enemy with no further action. Simulated in this fight."
     go={GO.simulated}
     onsource={go('simulated')}
@@ -187,15 +190,15 @@
 {/snippet}
 
 {#snippet hitsSub()}
-  one-shot {#if exact && r}<span class="num" data-one-shot={r.Hits.OneShotFraction}
+  {#if exact && r}one-shot <span class="num" data-one-shot={r.Hits.OneShotFraction}
       >{r.Hits.OneShotFraction > 0 ? percentText(r.Hits.OneShotFraction) : 'never'}</span
-    >{:else}{@render dash()}{/if}
+    >{:else}<span data-main-skill>{mainSkill ?? 'main skill'}</span>{/if}
 {/snippet}
 {#snippet hitsSlot()}
   <Stat
     label="Hits to kill"
     value={r ? (exact ? expectedHitsText(r.Hits.ExpectedHits) : hitsText(r.Hits.ExpectedHits)) : DASH}
-    info="The main skill's hits to kill, and the chance of a one-shot. Other skills' hits, minions' included, are not counted."
+    info="The main skill's hits to kill, and the chance of a one-shot when the hits are exact. Other skills' hits, minions' included, are not counted."
     source="The main skill's hits in the averaged fight, the last one counted by the part of it that was needed."
     go={GO.distribution}
     onsource={go('distribution')}
@@ -206,7 +209,7 @@
 
 {#snippet spreadValue()}
   {#if !sampled || !p}{@render dash()}
-  {:else if r?.Spread === 'figure' || bins.length === 0}±{timeText(sampled.StdDevSeconds)}
+  {:else if r?.Spread === 'figure' || bins.length === 0 || still}±{timeText(sampled.StdDevSeconds)}
   {:else}
     <span class="spark" role="img" aria-label="Kill times of {sampled.Runs} sampled fights" data-spark>
       {#each bins as b, i (i)}<i class={[i === medianBin && 'mid']} style:height="{(b.Runs / tallest) * 100}%" data-bin={i} data-runs={b.Runs}></i>{/each}
@@ -214,7 +217,9 @@
   {/if}
 {/snippet}
 {#snippet spreadSub()}
-  {#if p}<Sourced source="5th to 95th percentile of {sampled?.Runs} sampled fights." go={GO.distribution} onclick={go('distribution')}
+  {#if p && still}<Sourced source="All {sampled?.Runs} sampled fights ended at the same time." go={GO.distribution} onclick={go('distribution')}
+      ><span class="num" data-still={p.P50Seconds}>{sampled?.Runs}</span> fights, all <span class="num">{timeText(p.P50Seconds)}</span></Sourced
+    >{:else if p}<Sourced source="5th to 95th percentile of {sampled?.Runs} sampled fights." go={GO.distribution} onclick={go('distribution')}
       ><span class="num" data-p5={p.P5Seconds} data-p95={p.P95Seconds}>{timeText(p.P5Seconds).replace(/ s$/, '')} – {timeText(p.P95Seconds)}</span></Sourced
     >{:else if row?.state === 'running'}sampling…{:else}{@render dash()}{/if}
 {/snippet}
@@ -238,7 +243,7 @@
     <span class="num">{timeText(row.baseline.DeadSeconds)}</span>{:else if change?.form === 'inside' && row?.baseline}inside its range · was <span class="num"
       >{timeText(row.baseline.DeadSeconds)}</span
     >{:else if change?.form === 'hits' && row?.baseline}hits · was <span class="num">{expectedHitsText(row.baseline.ExpectedHits)}</span
-    >{:else}{@render dash()}{/if}
+    >{:else if !row?.baseline && !row?.dimmed}<span data-no-baseline>no earlier run</span>{:else}{@render dash()}{/if}
 {/snippet}
 {#snippet changeSlot()}
   <Stat

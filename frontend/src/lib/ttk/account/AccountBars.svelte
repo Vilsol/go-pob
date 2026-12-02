@@ -24,12 +24,27 @@
   };
   let { layout, axis, end, ghosts, tails, labelOf, colour = 'kind', pinned, lit, onenter, onleave, onpick, onunpin }: Props = $props();
 
-  // a bar's figure sits after its end, else before its start, else inside it
-  const figureAt = (d: { left: number; width: number }) => {
+  // the axis box's width in pixels, read from the result's row: a figure is placed where it fits
+  let track = $state(0);
+  const measure = (el: HTMLElement) => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => (track = el.clientWidth));
+    ro.observe(el);
+    return { destroy: () => ro.disconnect() };
+  };
+  // a figure's width: monospace glyphs at the figure's 11 px, plus its padding
+  const figureWidth = (text: string) => text.length * 0.6 * 11 + 12;
+  // the furthest a figure can start from either side and still end inside the axis box
+  const room = (text: string) => `calc(100% - ${text.length}ch - 0.75rem)`;
+  // a bar's figure sits after its end, else before its start, else inside it, else as near its end as fits; never
+  // outside the axis box
+  const figureAt = (d: { left: number; width: number }, text: string) => {
+    const w = track > 0 ? (figureWidth(text) / track) * 100 : 14;
     const to = d.left + d.width;
-    if (to <= 86) return { left: `${to}%` };
-    if (d.left >= 14) return { right: `${100 - d.left}%`, before: true };
-    return { right: `${100 - to}%`, inside: true };
+    if (to + w <= 100) return { left: `min(${to}%, ${room(text)})` };
+    if (d.left >= w) return { right: `min(${100 - d.left}%, ${room(text)})`, before: true };
+    if (d.width >= w) return { right: `${100 - to}%`, inside: true };
+    return { left: `max(0px, min(${to}%, ${room(text)}))` };
   };
 
   let showFolded = $state(false);
@@ -90,7 +105,8 @@
 {#snippet bar(b: BarRow, zero: boolean)}
   {@const tail = tails.get(b.row.Cause)}
   {@const d = draw(axis, b.from, b.to)}
-  {@const fig = figureAt(d)}
+  {@const text = figureOf(b)}
+  {@const fig = figureAt(d, text)}
   {@const ghost = ghosts.get(b.key)}
   {@const change = changeOf(b)}
   <button
@@ -126,7 +142,7 @@
       {#if !zero}
         {#if ghost !== undefined && colour === 'kind'}
           {@const g = draw(axis, b.from, b.from + ghost)}
-          <i class="ghost" style:left="{g.left}%" style:width="{g.width}%" data-ghost-bar></i>
+          {#if g.width > 0}<i class="ghost" style:left="{g.left}%" style:width="{g.width}%" data-ghost-bar data-clipped={g.clipped || undefined}></i>{/if}
         {/if}
         <i
           class={['fill', colour === 'change' ? changeClass(change) : kindOf(b), pinned === b.key && 'pinned']}
@@ -138,11 +154,10 @@
         {#if d.broken}<span class="break" data-break>//</span>{/if}
         {#if tail}
           {@const t = draw(axis, b.from + tail.low, b.from + tail.high)}
-          <i class="tail" style:left="{t.left}%" style:width="{t.width}%" data-tail></i>
+          <i class="tail" style:left="{t.left}%" style:width="{t.width}%" data-tail data-clipped={t.clipped || undefined}></i>
         {/if}
       {/if}
-      <b class={['figure', toneOf(b), fig.inside && 'inside', fig.before && 'before']} style:left={fig.left} style:right={fig.right} data-figure
-        >{figureOf(b)}</b>
+      <b class={['figure', toneOf(b), fig.inside && 'inside', fig.before && 'before']} style:left={fig.left} style:right={fig.right} data-figure>{text}</b>
     </span>
   </button>
 {/snippet}
@@ -199,7 +214,7 @@
     onclick={() => onpick('end')}
     onkeydown={(e) => onkeydown(e, 'end')}>
     <span class="rl"><abbr title={end.title} class="name">{end.label}</abbr></span>
-    <span class="bar" aria-hidden="true">
+    <span class="bar" aria-hidden="true" use:measure>
       <i class="fill end" style:left="{endDrawn.left}%" style:width="{endDrawn.width}%" data-bar-fill="end" data-broken={endDrawn.broken || undefined}></i>
       {#if endDrawn.broken}<span class="break" data-break>//</span>{/if}
       {#if end.low !== undefined && end.high !== undefined}
@@ -207,9 +222,9 @@
         <i class="tail" style:left="{t.left}%" style:width="{t.width}%" data-tail></i>
       {/if}
       {#if end.lethal !== undefined}
-        <i class="lethal" style:left="{Math.max(0, Math.min(100, axis.x(end.lethal) * 100))}%" data-lethal-mark></i>
+        <i class="lethal" style:left="clamp(1px, {Math.max(0, Math.min(100, axis.x(end.lethal) * 100))}%, calc(100% - 1px))" data-lethal-mark></i>
       {/if}
-      <b class={['figure', 'end-figure', figureAt(endDrawn).inside && 'inside']} style:right="0" data-figure>{seconds(end.seconds)}</b>
+      <b class={['figure', 'end-figure', figureAt(endDrawn, seconds(end.seconds)).inside && 'inside']} style:right="0" data-figure>{seconds(end.seconds)}</b>
     </span>
   </button>
 </div>
@@ -301,7 +316,7 @@
     background: var(--color-worse);
   }
   .fill.theirs {
-    border: 1px solid var(--color-worse);
+    box-shadow: inset 0 0 0 1px var(--color-worse);
     background: repeating-linear-gradient(135deg, var(--color-worse) 0 3px, transparent 3px 6px);
   }
   .fill.gain,
@@ -315,8 +330,10 @@
     outline: 2px solid var(--color-text);
     outline-offset: 1px;
   }
+  /* an outline, not a border: a ghost at the axis's end keeps its box inside the axis */
   .bar > i.ghost {
-    border: 1px dashed var(--color-text-3);
+    outline: 1px dashed var(--color-text-3);
+    outline-offset: -1px;
     background: none;
   }
   .bar > i.tail {
@@ -327,12 +344,13 @@
     top: 0;
     bottom: 0;
     width: 2px;
+    transform: translateX(-50%);
     background: var(--color-ttl);
   }
   .break {
     position: absolute;
     top: 0;
-    left: -0.125rem;
+    left: 0;
     color: var(--color-text-2);
     font-family: var(--font-mono);
     font-size: var(--text-11);
@@ -398,11 +416,13 @@
   .g-favour {
     --g: var(--color-better);
   }
+  /* a phase's rail is a line; its header is text and keeps a text colour */
   .g-phase {
     --g: var(--color-line-strong);
+    --g-ink: var(--color-text-2);
   }
   .group-head > .rl {
-    color: var(--g);
+    color: var(--g-ink, var(--g));
     font-size: var(--text-11);
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -412,7 +432,7 @@
     display: flex;
     align-items: center;
     gap: calc(var(--spacing) * 2);
-    color: var(--g);
+    color: var(--g-ink, var(--g));
   }
   .gh-line::before {
     content: '';

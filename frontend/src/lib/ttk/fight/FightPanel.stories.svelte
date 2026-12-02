@@ -6,6 +6,10 @@
   import twoHit from '../../../../../ttk/result/testdata/two-hit.json';
   import pack from '../../../../../ttk/result/testdata/pack.json';
   import notKilled from '../../../../../ttk/result/testdata/not-killed.json';
+  import fourMinute from '../../../../../ttk/result/testdata/four-minute.json';
+  import ranged from '../../../../../ttk/result/testdata/ranged.json';
+  import brandMapBoss from '../../../../../ttk/result/testdata/engine/brand-map-boss.json';
+  import brandConfigEnemy from '../../../../../ttk/result/testdata/engine/brand-config-enemy.json';
   import FightPanel from './FightPanel.svelte';
 
   const { Story } = defineMeta({ title: 'TTK/Fight panel', component: FightPanel, parameters: { layout: 'fullscreen' } });
@@ -15,13 +19,27 @@
     boss: boss as unknown as result.ResultPlain,
     twoHit: twoHit as unknown as result.ResultPlain,
     pack: pack as unknown as result.ResultPlain,
-    notKilled: notKilled as unknown as result.ResultPlain
+    notKilled: notKilled as unknown as result.ResultPlain,
+    fourMinute: fourMinute as unknown as result.ResultPlain,
+    ranged: ranged as unknown as result.ResultPlain,
+    brandMapBoss: brandMapBoss as unknown as result.ResultPlain,
+    brandConfigEnemy: brandConfigEnemy as unknown as result.ResultPlain
   };
   const ghost = {
     GhostEndSeconds: fx.boss.Median!.EndSeconds + 0.6,
     GhostPoolDamage: fx.boss.Median!.Overview.PoolMinDamage,
     Causes: fx.boss.Median!.Dead.Rows!.map((r) => ({ Cause: r.Cause, Seconds: r.Seconds * (r.Cause === 'immune' ? 0.8 : 1.1) }))
   } as unknown as result.SummaryPlain;
+
+  // a last run whose rows took longer, ending where this fight ends: its outlines reach past the rows drawn now
+  const slower = (r: result.ResultPlain) => {
+    const f = r.Median ?? r.Averaged!;
+    return {
+      GhostEndSeconds: f.EndSeconds,
+      GhostPoolDamage: f.Overview.PoolMinDamage,
+      Causes: f.Dead.Rows!.map((c) => ({ Cause: c.Cause, Seconds: c.Seconds > 0 ? c.Seconds * 1.4 : c.Seconds }))
+    } as unknown as result.SummaryPlain;
+  };
 
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const box = (el: Element | null) => el!.getBoundingClientRect();
@@ -61,10 +79,56 @@
     const ttl = box(q(el, '[data-plot] [data-marker="ttl"] line'));
     const ttlX = ttl.x + ttl.width / 2;
     await expect(Math.abs(ttlX - box(q(el, '[data-overview] [data-flag="ttl"]')).x)).toBeLessThanOrEqual(1);
-    await expect(Math.abs(ttlX - box(q(el, '[data-lethal-mark]')).x)).toBeLessThanOrEqual(1);
+    const lethal = box(q(el, '[data-lethal-mark]'));
+    await expect(Math.abs(ttlX - (lethal.x + lethal.width / 2))).toBeLessThanOrEqual(1);
     const phase = box(q(el, '[data-plot] [data-phase-boundary]'));
     const strip = box(q(el, '[data-track="enemy"] [data-phase-boundary]'));
     await expect(Math.abs(phase.x + phase.width / 2 - (strip.x + strip.width / 2))).toBeLessThanOrEqual(1);
+  };
+
+  // every bar, figure and mark of the cause rows lies inside its row's axis box, in every account, grouping and scale
+  const rowsInside = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const el = canvasElement;
+    await waitFor(() => expect(q(el, '[data-bars]')).not.toBeNull());
+    const account = q(el, '[data-account]')!;
+    const pick = async (group: string, name: RegExp) => {
+      const b = within(account)
+        .queryAllByRole('group', { name: group })
+        .flatMap((g) => within(g).queryAllByRole('button', { name }));
+      if (!b.length) return false;
+      await userEvent.click(b[0]);
+      await frame();
+      return true;
+    };
+    let checked = 0;
+    const out: string[] = [];
+    for (const basis of [/^TTK$/, /^TTL$/])
+      for (const grouping of [/^By cause$/, /^By (time|phase)$/])
+        for (const scale of [/^Shared scale$/, /^Zoom to gap$/]) {
+          if (!(await pick('Explain', basis)) || !(await pick('Group', grouping)) || !(await pick('Scale', scale))) continue;
+          const step = `${basis.source} ${grouping.source} ${scale.source}`;
+          for (const bar of el.querySelectorAll<HTMLElement>('[data-bars] .bars-row .bar')) {
+            const a = box(bar);
+            for (const c of bar.querySelectorAll<HTMLElement>('*')) {
+              const r = box(c);
+              if (r.left < a.left - 0.5 || r.right > a.right + 0.5)
+                out.push(
+                  `${step}: ${bar.closest<HTMLElement>('[data-bar]')!.dataset.bar} ${c.classList[0]} ${r.left.toFixed(1)}..${r.right.toFixed(1)} in ${a.left}..${a.right}`
+                );
+            }
+          }
+          // time taken away is drawn first, so no row runs past the end of the fight
+          for (const f of el.querySelectorAll<HTMLElement>('[data-bars] [data-bar-fill][data-clipped]'))
+            out.push(`${step}: ${f.dataset.barFill} runs past the axis`);
+          checked++;
+        }
+    await expect(out).toEqual([]);
+    await expect(checked).toBeGreaterThanOrEqual(2);
+    // and no track's name is cut in the label column
+    const cut = [...el.querySelectorAll<HTMLElement>('[data-tracks] [data-track]:not([data-member]) .rl .name')].filter(
+      (n) => n.scrollWidth > n.clientWidth + 1
+    );
+    await expect(cut.map((n) => n.textContent)).toEqual([]);
   };
 
   // the plot's box keeps its size for every encounter and both of its views
@@ -152,4 +216,28 @@
 
 <Story name="Boss · colour by change" asChild globals={vp('min')}>
   <FightHarness result={fx.boss} baseline={ghost} />
+</Story>
+
+<Story name="Brand map boss · rows inside the axis at 1920" asChild globals={vp('target')} play={rowsInside}>
+  <FightHarness result={fx.brandMapBoss} baseline={slower(fx.brandMapBoss)} />
+</Story>
+
+<Story name="Brand map boss · rows inside the axis at 1280" asChild globals={vp('min')} play={rowsInside}>
+  <FightHarness result={fx.brandMapBoss} baseline={slower(fx.brandMapBoss)} />
+</Story>
+
+<Story name="Brand map boss · rows inside the axis on a phone" asChild globals={vp('phone')} play={rowsInside}>
+  <FightHarness result={fx.brandMapBoss} baseline={slower(fx.brandMapBoss)} />
+</Story>
+
+<Story name="Brand on the Config enemy · rows by phase inside the axis on a phone" asChild globals={vp('phone')} play={rowsInside}>
+  <FightHarness result={fx.brandConfigEnemy} />
+</Story>
+
+<Story name="Four minutes · rows inside the axis on a phone" asChild globals={vp('phone')} play={rowsInside}>
+  <FightHarness result={fx.fourMinute} baseline={slower(fx.fourMinute)} />
+</Story>
+
+<Story name="Ranged · rows and spread tails inside the axis on a phone" asChild globals={vp('phone')} play={rowsInside}>
+  <FightHarness result={fx.ranged} />
 </Story>

@@ -33,6 +33,9 @@ export type Row = {
   skills?: number[];
   // an enemy track with nothing to draw in this fight
   bare?: boolean;
+  // a track of one skill's own, shown under that skill's row: the skill's row, and the name in full
+  parent?: string;
+  full?: string;
 };
 
 // the folded skills' kind, by how the rotation uses them
@@ -117,6 +120,18 @@ const fold = (r: result.ResultPlain, rows: Row[]): Row[] => {
   return out;
 };
 
+// a skill's own tracks (a brand attached, its casts) name the skill once: each follows the skill's row and keeps only
+// what it adds to the name
+const nest = (rows: Row[]): Row[] => {
+  const parentOf = (x: Row) => rows.find((p) => p !== x && x.id.startsWith(`${p.id}:`) && x.label.startsWith(`${p.label} `));
+  const under = new Map<Row, Row[]>();
+  for (const x of rows) {
+    const p = parentOf(x);
+    if (p) under.set(p, [...(under.get(p) ?? []), { ...x, label: x.label.slice(p.label.length + 1), full: x.label, parent: p.id }]);
+  }
+  return rows.flatMap((x) => (parentOf(x) ? [] : [x, ...(under.get(x) ?? [])]));
+};
+
 const phasesOf = (fight: result.FightPlain) => (fight.Annotations ?? []).filter((a) => a.Kind === 'phase').length;
 
 // the rows and the constant fold for one fight; every encounter keeps its tracks, a short kill and a pack included
@@ -145,5 +160,5 @@ export const trackRows = (r: result.ResultPlain, fight: result.FightPlain, w: re
     .map((x, i) => [x, i] as const)
     .sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1])
     .map(([x]) => x);
-  return { rows: fold(r, sorted), constant };
+  return { rows: nest(fold(r, sorted)), constant };
 };

@@ -2,7 +2,8 @@
   import type { Snippet } from 'svelte';
 
   // band 1: the saved encounters, the quick picks and the page's settings in one row; no scroll bar, the wheel moves it
-  // sideways when it overflows. Its content fits its height.
+  // (or, where the picks and settings keep their place, its cards) sideways when it overflows. Its content fits its
+  // height.
   type Props = { children: Snippet };
   let { children }: Props = $props();
 
@@ -11,9 +12,11 @@
     const strip = el;
     if (!strip) return;
     const wheel = (e: WheelEvent) => {
-      const sideways = strip.scrollWidth > strip.clientWidth;
-      if (!sideways || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      strip.scrollLeft += e.deltaY;
+      const sideways = (box: Element | null) => !!box && box.scrollWidth > box.clientWidth;
+      const cards = strip.querySelector('[data-cards]');
+      const target = sideways(strip) ? strip : sideways(cards) ? cards! : undefined;
+      if (!target || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      target.scrollLeft += e.deltaY;
       e.preventDefault();
     };
     strip.addEventListener('wheel', wheel, { passive: false });
