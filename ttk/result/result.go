@@ -172,6 +172,9 @@ type OwnedState struct {
 	Track        string
 	// Why is why a state that is not simulated is not; empty for a simulated one.
 	Why string
+	// SimulatedMeanValue is a simulated count's mean over the averaged fight, to set beside ConfigValue; nil for
+	// a state that is not a count the fight runs by rule.
+	SimulatedMeanValue *float64
 }
 
 type AssumedState struct {

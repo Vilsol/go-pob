@@ -14,10 +14,11 @@ const (
 	maxToggles = 16
 	bandShift  = 16
 	bandBits   = 2
-	stackShift = 20
-	stackBits  = 8
-	// MaxStackTypes is how many stack ramps one state can carry.
-	MaxStackTypes = 3
+	stackShift = bandShift + bandBits
+	stackBits  = 6
+	// MaxStackTypes is how many counts one state can carry; MaxStackCount the most one count can be.
+	MaxStackTypes = 4
+	MaxStackCount = 1<<stackBits - 1
 	timedShift    = stackShift + MaxStackTypes*stackBits
 	// MaxTimed is how many timed enemy states one state can carry.
 	MaxTimed = 12

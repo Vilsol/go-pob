@@ -10,7 +10,7 @@ import (
 )
 
 // EngineVersion keys results with the engine that produced them.
-const EngineVersion = "2"
+const EngineVersion = "3"
 
 // Defaults for a request that leaves them unset.
 const (
@@ -126,7 +126,7 @@ func Simulate(req *Request, opt Options) (*Session, error) {
 		Status:      result.Status{CapSeconds: req.Scenario.CapSeconds},
 		Reference:   req.Reference.result(),
 		Rotation:    req.rotation(),
-		Owned:       req.Owned,
+		Owned:       append([]result.OwnedState(nil), req.Owned...),
 		Assumed:     req.Assumed,
 	}
 	s.res = res
@@ -152,6 +152,8 @@ func Simulate(req *Request, opt Options) (*Session, error) {
 	if err := s.measureReaction(tr); err != nil {
 		return fail(err)
 	}
+
+	ruledMeans(&req.Scenario, tr, res.Owned)
 
 	avg := s.b.fight(tr, result.FightAveraged)
 	res.Averaged = &avg

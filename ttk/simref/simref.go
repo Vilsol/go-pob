@@ -101,6 +101,8 @@ type Now struct {
 	Recent []bool
 	// Folded says which folded effects empower the action under way.
 	Folded []bool
+	// Counts are the ruled counts; the expected run's may be fractional.
+	Counts []float64
 }
 
 // Folded is an effect the calc averages over its uptime: from time 0, a use every Cycle seconds empowers the main
@@ -128,6 +130,24 @@ type Ramp struct {
 	Cap, Warm, PerLanded float64
 }
 
+// Count is a count with a rule, kept apart from Ramps: each landed hit, crit, non-crit and use of the main skill adds its
+// Per figure with its Chance, at most once every LandedCooldown seconds for landed hits, and PerSecond adds
+// steadily; it never passes Cap nor falls below Floor. With Duration > 0 it expires: each gain separately when
+// Each, else all at once Duration after the last gain. With DecayRate > 0 it falls at that rate once DecayDelay
+// passes without a gain. The averaged run adds expected gains, and counts a gain as made, for expiry and decay,
+// once the chances since the last one sum to one.
+type Count struct {
+	Cap, Floor, Warm                    float64
+	PerLanded, PerCrit, PerUse          float64
+	LandedChance, CritChance, UseChance float64
+	PerNonCrit, NonCritChance           float64
+	LandedCooldown                      float64
+	PerSecond                           float64
+	Duration                            float64
+	Each                                bool
+	DecayDelay, DecayRate               float64
+}
+
 // Fight is one encounter. State maps the moment to what the skill does.
 type Fight struct {
 	Pool, Life, Cap, Delay, Reaction float64
@@ -146,6 +166,7 @@ type Fight struct {
 	Others []Other
 	Recent []Recently
 	Folded []Folded
+	Counts []Count
 	State  func(now Now) State
 }
 
@@ -207,7 +228,18 @@ type sim struct {
 	// empowers the action under way.
 	foldNext, foldLeft []float64
 	foldOn             []bool
+	counts             []countRun
+	critsLast          float64
 }
+
+type countRun struct {
+	v, acc           float64
+	gains            []gained
+	gainedAt, chance float64
+	landedBack       float64
+}
+
+type gained struct{ at, n float64 }
 
 // choose is the skill an action starting at at uses: the first other skill with a use back or brand to cast,
 // else -1. next is when the main skill's action, if it took this one, would let the following one start.
@@ -336,7 +368,16 @@ func (s *sim) now() Now {
 		recent[k] = s.clockNow < t+4-1e-9
 	}
 
-	return Now{Up: out, Band: s.band, Stacks: append([]float64(nil), s.stacks...), Timed: append([]bool(nil), s.on...), Recent: recent, Folded: append([]bool(nil), s.foldOn...)}
+	var counts []float64
+	for k := range s.counts {
+		if counts == nil {
+			counts = make([]float64, len(s.counts))
+		}
+
+		counts[k] = s.counts[k].v
+	}
+
+	return Now{Up: out, Band: s.band, Stacks: append([]float64(nil), s.stacks...), Timed: append([]bool(nil), s.on...), Recent: recent, Folded: append([]bool(nil), s.foldOn...), Counts: counts}
 }
 
 // tickTimed switches cycles at now and brings broken guards back.
@@ -706,6 +747,7 @@ func (s *sim) swing(st *State) ([]float64, []float64) {
 
 	s.turn++
 	s.landed, s.critLast = false, false
+	s.critsLast = 0
 
 	if s.rng == nil {
 		sum := 0.0
@@ -717,6 +759,7 @@ func (s *sim) swing(st *State) ([]float64, []float64) {
 			s.critLast = s.critLast || h.HitChance*h.CritChance >= 1
 
 			sum += h.AverageHit * h.HitChance * h.HitsPerAction
+			s.critsLast += h.HitsPerAction * h.HitChance * h.CritChance
 			s.critCharges(h.HitsPerAction * h.HitChance * h.CritChance * st.ChargeOnCrit)
 			s.inflict(h, s.clock, false, 0.5, h.HitsPerAction*h.HitChance)
 		}
@@ -746,6 +789,10 @@ func (s *sim) swing(st *State) ([]float64, []float64) {
 			s.landed = true
 			crit := s.roll() < h.CritChance
 			s.critLast = s.critLast || crit
+
+			if crit {
+				s.critsLast++
+			}
 			d, at := s.hitDamage(h, crit)
 			out = append(out, d)
 			culls = append(culls, s.cullOf(st, true, crit))
@@ -818,6 +865,17 @@ func (s *sim) run() Outcome {
 		s.lastOn[k] = math.Inf(-1)
 		if f.Warm && r.Warm {
 			s.lastOn[k] = 0
+		}
+	}
+
+	s.counts = make([]countRun, len(f.Counts))
+	for k, c := range f.Counts {
+		s.counts[k].v = c.Floor
+		if f.Warm {
+			s.counts[k].v = c.Warm
+			if c.Each && c.Warm > c.Floor {
+				s.counts[k].gains = []gained{{0, c.Warm - c.Floor}}
+			}
 		}
 	}
 
@@ -943,6 +1001,7 @@ func (s *sim) run() Outcome {
 
 		s.flaskTick(now)
 		s.tickTimed(now)
+		s.tickCounts(now)
 		st = f.State(s.now())
 
 		for k := range s.nextUse {
@@ -1028,7 +1087,10 @@ func (s *sim) run() Outcome {
 
 				s.build(s.landedLast)
 				s.remember(at)
+				s.countHit(at, s.landedLast, s.critsLast)
 			}
+
+			s.countUse(at)
 
 			s.lifeBand()
 			s.flaskTick(now)
@@ -1051,6 +1113,130 @@ func (s *sim) remember(at float64) {
 	for k, r := range s.f.Recent {
 		if (r.OnCrit && s.critLast) || (!r.OnCrit && !r.OnKill && s.landed) {
 			s.lastOn[k] = at
+		}
+	}
+}
+
+// give adds n to count k at at; p is how much of a whole gain it was.
+func (s *sim) give(k int, at, n, p float64) {
+	c := &s.counts[k]
+	f := s.f.Counts[k]
+
+	if n <= 0 {
+		return
+	}
+
+	if f.Each {
+		c.gains = append(c.gains, gained{at, n})
+		c.v = s.liveCount(k, at)
+	} else {
+		c.v = math.Min(f.Cap, c.v+n)
+	}
+
+	c.chance += p
+	if c.chance >= 1-1e-9 {
+		c.gainedAt = at
+		c.chance -= math.Floor(c.chance + 1e-9)
+	}
+}
+
+func (s *sim) liveCount(k int, at float64) float64 {
+	f := s.f.Counts[k]
+	n := 0.0
+
+	for _, g := range s.counts[k].gains {
+		if at < g.at+f.Duration-1e-9 {
+			n += g.n
+		}
+	}
+
+	return math.Min(f.Cap, f.Floor+n)
+}
+
+// trial is what times events with chance p of per each give, and how much of a whole gain that was: the
+// expected parts, or rolls.
+func (s *sim) trial(per, p, times float64) (float64, float64) {
+	if s.rng == nil {
+		return per * p * times, p * times * math.Min(1, per)
+	}
+
+	got := 0.0
+	for range int(math.Round(times)) {
+		if s.roll() < p {
+			got += per
+		}
+	}
+
+	return got, got
+}
+
+// countHit gives every count what an action that landed landed hits and crits crits gives.
+func (s *sim) countHit(at, landed, crits float64) {
+	for k, f := range s.f.Counts {
+		c := &s.counts[k]
+
+		if f.PerLanded > 0 && landed > 0 && at >= c.landedBack-1e-12 {
+			times := landed
+			if f.LandedCooldown > 0 {
+				times = math.Min(1, landed)
+				if s.rng != nil {
+					times = 1
+				}
+			}
+
+			n, p := s.trial(f.PerLanded, f.LandedChance, times)
+			if f.LandedCooldown > 0 && (s.rng == nil || n > 0) {
+				c.landedBack = at + f.LandedCooldown
+			}
+
+			s.give(k, at, n, p)
+		}
+
+		if f.PerCrit > 0 && crits > 0 {
+			n, p := s.trial(f.PerCrit, f.CritChance, crits)
+			s.give(k, at, n, p)
+		}
+
+		if f.PerNonCrit > 0 && landed-crits > 0 {
+			n, p := s.trial(f.PerNonCrit, f.NonCritChance, landed-crits)
+			s.give(k, at, n, p)
+		}
+	}
+}
+
+func (s *sim) countUse(at float64) {
+	for k, f := range s.f.Counts {
+		if f.PerUse > 0 {
+			n, p := s.trial(f.PerUse, f.UseChance, 1)
+			s.give(k, at, n, p)
+		}
+	}
+}
+
+// tickCounts moves every count over the step that ends at now.
+func (s *sim) tickCounts(now float64) {
+	for k, f := range s.f.Counts {
+		c := &s.counts[k]
+
+		if f.PerSecond > 0 {
+			if c.acc += f.PerSecond * s.step; c.acc >= 1-1e-9 {
+				whole := math.Floor(c.acc + 1e-9)
+				c.acc -= whole
+				s.give(k, now, whole, whole)
+			}
+		}
+
+		if f.DecayRate > 0 && now > c.gainedAt+f.DecayDelay {
+			lost := f.DecayRate * math.Min(s.step, now-c.gainedAt-f.DecayDelay)
+			c.v = math.Max(f.Floor, c.v-lost)
+		}
+
+		switch {
+		case f.Duration > 0 && f.Each:
+			c.v = s.liveCount(k, now)
+		case f.Duration > 0 && now >= c.gainedAt+f.Duration-1e-9:
+			c.v = f.Floor
+			c.chance = 0
 		}
 	}
 }

@@ -49,6 +49,8 @@ func PreparePack(b *pob.PathOfBuilding, st Setup, members []PackMember, targets 
 			return nil, fmt.Errorf("%s: %w", m.Label, err)
 		}
 
+		holdRuled(kr)
+
 		if len(kr.Scenario.Timed) > 0 || len(kr.Ranged) > 0 {
 			return nil, fmt.Errorf("%w: %q has timed or ranged monster mods, which a pack does not run", ErrPackSetup, m.Label)
 		}

@@ -744,10 +744,15 @@ func (b *builder) account(tr *Trace, gi []int, a, c float64, basis result.Basis,
 					continue
 				}
 
-				if n := len(rr.row.Spans); n > 0 && rr.row.Spans[n-1].EndSeconds >= lo-eps {
+				reason := result.ReasonNotBuilt
+				if rs := tr.StackReasons; d.stack < len(rs) && j < len(rs[d.stack]) && rs[d.stack][j] != result.ReasonNone {
+					reason = rs[d.stack][j]
+				}
+
+				if n := len(rr.row.Spans); n > 0 && rr.row.Spans[n-1].EndSeconds >= lo-eps && rr.row.Spans[n-1].Reason == reason {
 					rr.row.Spans[n-1].EndSeconds = hi
 				} else {
-					rr.row.Spans = append(rr.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi, Reason: result.ReasonNotBuilt})
+					rr.row.Spans = append(rr.row.Spans, result.Span{StartSeconds: lo, EndSeconds: hi, Reason: reason})
 				}
 			}
 

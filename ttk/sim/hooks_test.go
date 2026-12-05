@@ -148,7 +148,7 @@ func TestNotSimulatedStatesSayWhy(t *testing.T) {
 
 	for option, why := range map[string]string{
 		"multiplierWitheredStackCount": "not the rate a hit or cast applies one",
-		"multiplierRage":               "only as a flag, with no rate",
+		"multiplierRage":               "Config's count, 100, is past the 63 a state can carry",
 		"usePowerCharges":              "no source that gains a charge",
 	} {
 		found := false

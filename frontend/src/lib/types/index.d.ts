@@ -4794,6 +4794,7 @@ export declare namespace result {
     readonly ConfigValue: string;
     readonly Track: string;
     readonly Why: string;
+    readonly SimulatedMeanValue?: number;
   }
   interface OwnedValuePlain {
     readonly Owned: string;

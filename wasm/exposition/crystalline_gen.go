@@ -57465,6 +57465,12 @@ func crystallineAppendResultOwnedState(b []byte, v *result.OwnedState, ok *bool)
 	b = crystallineAppendString(b, string(v.Track))
 	b = append(b, ",\"Why\":"...)
 	b = crystallineAppendString(b, string(v.Why))
+	b = append(b, ",\"SimulatedMeanValue\":"...)
+	if v.SimulatedMeanValue == nil {
+		b = append(b, "null"...)
+	} else {
+		b = crystallineAppendNumber(b, float64((*v.SimulatedMeanValue)), ok)
+	}
 
 	return append(b, '}')
 }
@@ -61342,6 +61348,13 @@ func crystallinePlainResultOwnedState(v *result.OwnedState) any {
 	out.Set("ConfigValue", string(v.ConfigValue))
 	out.Set("Track", string(v.Track))
 	out.Set("Why", string(v.Why))
+	out.Set("SimulatedMeanValue", func() any {
+		if v.SimulatedMeanValue == nil {
+			return nil
+		}
+
+		return float64((*v.SimulatedMeanValue))
+	}())
 
 	return out
 }

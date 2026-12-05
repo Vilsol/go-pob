@@ -5,7 +5,7 @@
   "Encounter": "8bcfee6248c3febd",
   "Enemy": "a99e2dcf404268cf",
   "Data": "3.30",
-  "Engine": "2"
+  "Engine": "3"
  },
  "Encounter": {
   "Name": "Custom boss, life known as a range",
@@ -554,7 +554,8 @@
    "ConfigOption": "Flask 1",
    "ConfigValue": "always on",
    "Track": "flask:Flask 1",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "flask:Flask 2",
@@ -563,7 +564,8 @@
    "ConfigOption": "Flask 2",
    "ConfigValue": "always on",
    "Track": "flask:Flask 2",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "flask:Flask 3",
@@ -572,7 +574,8 @@
    "ConfigOption": "Flask 3",
    "ConfigValue": "always on",
    "Track": "flask:Flask 3",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "flask:Flask 4",
@@ -581,7 +584,8 @@
    "ConfigOption": "Flask 4",
    "ConfigValue": "always on",
    "Track": "flask:Flask 4",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "flask:Flask 5",
@@ -590,7 +594,8 @@
    "ConfigOption": "Flask 5",
    "ConfigValue": "always on",
    "Track": "flask:Flask 5",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "life-bands:conditionEnemyFullLife",
@@ -599,7 +604,8 @@
    "ConfigOption": "conditionEnemyFullLife",
    "ConfigValue": "default",
    "Track": "enemy:full-life",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "life-bands:conditionEnemyLowLife",
@@ -608,7 +614,8 @@
    "ConfigOption": "conditionEnemyLowLife",
    "ConfigValue": "default",
    "Track": "enemy:low-life",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "ailments:multiplierPoisonOnEnemy",
@@ -617,7 +624,8 @@
    "ConfigOption": "multiplierPoisonOnEnemy",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "the stack count a mod reads is the calc's, from Config"
+   "Why": "the stack count a mod reads is the calc's, from Config",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "ailments:multiplierBleedsOnEnemy",
@@ -626,7 +634,8 @@
    "ConfigOption": "multiplierBleedsOnEnemy",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "the stack count a mod reads is the calc's, from Config"
+   "Why": "the stack count a mod reads is the calc's, from Config",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "ailments:overrideBleedStackPotential",
@@ -635,7 +644,8 @@
    "ConfigOption": "overrideBleedStackPotential",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "the stack count a mod reads is the calc's, from Config"
+   "Why": "the stack count a mod reads is the calc's, from Config",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "stacks:multiplierWitheredStackCount",
@@ -644,16 +654,8 @@
    "ConfigOption": "multiplierWitheredStackCount",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one"
-  },
-  {
-   "ID": "stacks:multiplierRage",
-   "Label": "Rage",
-   "Simulated": false,
-   "ConfigOption": "multiplierRage",
-   "ConfigValue": "50",
-   "Track": "",
-   "Why": "Path of Building has rage on hit, kill or crit only as a flag, with no rate"
+   "Why": "Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one; the build does not wither, or Config asserts none",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "recently:conditionHitRecently",
@@ -662,7 +664,8 @@
    "ConfigOption": "conditionHitRecently",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "turning it on or off changes nothing in this build's calc"
+   "Why": "turning it on or off changes nothing in this build's calc",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "recently:conditionKilledRecently",
@@ -671,7 +674,8 @@
    "ConfigOption": "conditionKilledRecently",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "turning it on or off changes nothing in this build's calc"
+   "Why": "turning it on or off changes nothing in this build's calc",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "recently:conditionUsedSkillRecently",
@@ -680,7 +684,8 @@
    "ConfigOption": "conditionUsedSkillRecently",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "the fight does not turn it on from its own skill uses in this version"
+   "Why": "the fight does not turn it on from its own skill uses in this version",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "charges:usePowerCharges",
@@ -689,7 +694,8 @@
    "ConfigOption": "usePowerCharges",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "Path of Building models no source that gains a charge, so the count is Config's"
+   "Why": "Path of Building models no source that gains a charge, so the count is Config's; Config does not assert them above their least in this build",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "charges:useFrenzyCharges",
@@ -698,7 +704,8 @@
    "ConfigOption": "useFrenzyCharges",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "Path of Building models no source that gains a charge, so the count is Config's"
+   "Why": "Path of Building models no source that gains a charge, so the count is Config's; Config does not assert them above their least in this build",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "charges:useEnduranceCharges",
@@ -707,7 +714,8 @@
    "ConfigOption": "useEnduranceCharges",
    "ConfigValue": "default",
    "Track": "",
-   "Why": "Path of Building models no source that gains a charge, so the count is Config's"
+   "Why": "Path of Building models no source that gains a charge, so the count is Config's; Config does not assert them above their least in this build",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "stages",
@@ -716,7 +724,8 @@
    "ConfigOption": "",
    "ConfigValue": "as Config asserts",
    "Track": "",
-   "Why": "Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version leaves every stage count at Config's"
+   "Why": "Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version runs stages by rule where the skill's own stats give the interval, and the main skill has none, or Config asserts its first",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "buffs",
@@ -725,7 +734,8 @@
    "ConfigOption": "",
    "ConfigValue": "as Config asserts",
    "Track": "",
-   "Why": "Path of Building's calc has no duration and refresh model for them"
+   "Why": "Path of Building's calc has no duration and refresh model for them",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "averaged",
@@ -734,7 +744,18 @@
    "ConfigOption": "",
    "ConfigValue": "as Config asserts",
    "Track": "",
-   "Why": "averaged over their uptime as the calc folds them; for warcry buffs the calc reports a buff's uptime, not its duration and cooldown"
+   "Why": "averaged over their uptime as the calc folds them; for warcry buffs the calc reports a buff's uptime, not its duration and cooldown",
+   "SimulatedMeanValue": null
+  },
+  {
+   "ID": "stacks:multiplierRage",
+   "Label": "Rage",
+   "Simulated": false,
+   "ConfigOption": "multiplierRage",
+   "ConfigValue": "40",
+   "Track": "",
+   "Why": "Path of Building has rage on hit, kill or crit only as a flag, with no rate; the build has no source of it that this version reads and that acts in a fight against one enemy",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "recent:crit",
@@ -743,7 +764,8 @@
    "ConfigOption": "conditionCritRecently",
    "ConfigValue": "true",
    "Track": "recent:crit",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "ailment:ignite",
@@ -752,7 +774,8 @@
    "ConfigOption": "",
    "ConfigValue": "the calc's steady stack count",
    "Track": "ailment:ignite",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   },
   {
    "ID": "cull:critical",
@@ -761,7 +784,8 @@
    "ConfigOption": "",
    "ConfigValue": "the calc's fold by the chance of a crit in a second",
    "Track": "",
-   "Why": ""
+   "Why": "",
+   "SimulatedMeanValue": null
   }
  ],
  "Assumed": [

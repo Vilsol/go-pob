@@ -266,6 +266,12 @@ func (l *CalcLookup) override(s State) calculator.CalcOverride {
 	}
 
 	for i, r := range l.stacks {
+		if r.Assert != nil {
+			r.Assert(s.Stack(i), &ov)
+
+			continue
+		}
+
 		if s.Stack(i) == 0 {
 			ov.ZeroCounts = append(ov.ZeroCounts, r.Option)
 

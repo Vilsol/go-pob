@@ -7,6 +7,8 @@ import (
 	"math/rand/v2"
 	"sort"
 
+	"github.com/Vilsol/go-pob/calculator"
+	"github.com/Vilsol/go-pob/ttk/gains"
 	"github.com/Vilsol/go-pob/ttk/result"
 )
 
@@ -75,6 +77,13 @@ type StackRamp struct {
 	PerLanded float64
 	// Source is the rest source the stacks deal.
 	Source string
+	// Rule, when set, says when the count changes in place of PerLanded; Player marks a count on the player.
+	Rule   *gains.Rule
+	Player bool
+	// Floor is the least the count is: a cold start begins there.
+	Floor int
+	// Assert, when set, tells the calc count n in place of Option.
+	Assert func(n int, ov *calculator.CalcOverride)
 }
 
 type Mode int
@@ -199,6 +208,8 @@ type Trace struct {
 	// Stacks is each stack ramp's count as steps; StackCaps when it reached its cap, 0 if it did not.
 	Stacks    [][]result.Step
 	StackCaps []float64
+	// StackReasons gives each step of a ruled count why it is where it is.
+	StackReasons [][]result.Reason
 	// Phases as the fight ran them; Added is pool the enemy recovered; PhaseReset is committed ailment
 	// damage phases ended before it was dealt.
 	Phases     []PhaseSpan
@@ -299,6 +310,7 @@ type foe struct {
 	// slideLife, when above 0, is the threshold life rests at: the lower band's recovery stops there.
 	slideLife float64
 	stacks    []float64
+	cnt       []counterRun
 
 	phase       int
 	immuneUntil float64
@@ -495,9 +507,11 @@ func (e *engine) moment() (*moment, error) {
 
 // landed adds hits that landed to every stack ramp, up to its cap.
 func (e *engine) landed(n float64) {
+	defer e.counterEvent(gains.OnLanded, n)
+
 	for k := range e.stacks {
 		r := &e.sc.Stacks[k]
-		if e.sc.HoldMask.Stack(k) != 0 || e.stacks[k] >= float64(r.Cap) {
+		if r.ruled() || e.sc.HoldMask.Stack(k) != 0 || e.stacks[k] >= float64(r.Cap) {
 			continue
 		}
 
@@ -586,6 +600,7 @@ func (e *engine) startFoe() {
 	e.stacks = make([]float64, len(e.sc.Stacks))
 	e.tr.Stacks = make([][]result.Step, len(e.sc.Stacks))
 	e.tr.StackCaps = make([]float64, len(e.sc.Stacks))
+	e.tr.StackReasons = make([][]result.Reason, len(e.sc.Stacks))
 
 	for k, r := range e.sc.Stacks {
 		switch {
@@ -597,6 +612,15 @@ func (e *engine) startFoe() {
 
 		if !e.light {
 			e.tr.Stacks[k] = []result.Step{{TimeSeconds: 0, Value: e.stacks[k]}}
+		}
+	}
+
+	e.startCounters()
+
+	for k := range e.sc.Stacks {
+		if !e.light {
+			e.tr.Stacks[k][0].Value = e.stacks[k]
+			e.tr.StackReasons[k] = []result.Reason{e.cnt[k].reason}
 		}
 	}
 }
@@ -1305,6 +1329,10 @@ func (e *engine) hit(m *moment, action int) bool {
 		e.recentHit(landed, crit)
 	}
 
+	if !dead {
+		e.counterEvent(gains.OnUse, 1)
+	}
+
 	return dead
 }
 
@@ -1365,6 +1393,12 @@ func (e *engine) strike(m *moment, turn, action int) (bool, float64, float64) {
 		}
 
 		e.landed(float64(n))
+	}
+
+	if !immune {
+		crits := critsLanded(e.mode, m, hits, turn)
+		e.counterEvent(gains.OnCrit, crits)
+		e.counterEvent(gains.OnNonCrit, hitsLanded(e.mode, m, hits, turn)-crits)
 	}
 
 	dead := e.land(m, hits, expected, commit, func(o *Outputs) float64 { return o.ExpectedTurnDamage(turn) }, action, 0)
@@ -1555,6 +1589,7 @@ func (e *engine) loop() error {
 		next = math.Min(next, math.Min(bandAt, e.nextExpiry()))
 		next = math.Min(next, math.Min(e.nextTimed(), e.guardAt(e.dotRate(m))))
 		next = math.Min(next, math.Min(e.nextOther(), e.nextRecent()))
+		next = math.Min(next, e.nextCounter())
 
 		if e.immune() {
 			next = math.Min(next, e.immuneUntil)
@@ -1563,6 +1598,7 @@ func (e *engine) loop() error {
 		t0 := e.t
 		died := e.advance(next, m, inDelay)
 		e.gain(e.t - t0)
+		e.tickCounters(t0)
 
 		if died {
 			e.tr.Killed = true

@@ -779,3 +779,8 @@ ttk/sim/folded.go                   GO-NATIVE  effects the calc averages over th
 ttk/sim/ghost.go                    GO-NATIVE  a brushed window's ghost lines from a baseline time-to-kill run; PoB has no time-to-kill calculation
 ttk/api/ranking.go                  GO-NATIVE  steps a time-to-kill ranking a slice at a time and runs estimated rows on request; PoB has no time-to-kill calculation
 ttk/enemy/published.go              GO-NATIVE  map areas, map device recipes, per-level life tables and ailment thresholds from game tables for time to kill; PoB has no counterpart
+ttk/sim/counters.go                 GO-NATIVE  ruled counts (charges, rage, wither stacks, skill stages) gained and lost on the time-to-kill timeline by hand-written rules; PoB has no gain rate for them
+ttk/gains/gains.go                  GO-NATIVE  the hand-written rules that say when a counted state gains or loses a count in a time-to-kill fight, from the game's own stats; PoB has no gain rate for them
+ttk/gains/read.go                   GO-NATIVE  reads a build's mod lines and main-skill gem stats for the time-to-kill gain rules; PoB has no gain rate for counted states
+ttk/gains/rules.go                  GO-NATIVE  hand-written gain and loss rules for charges, rage, withered stacks and skill stages from the build's lines and gem stats; PoB has no gain rate for them
+ttk/sim/ruled.go                    GO-NATIVE  turns a build's gain rules into the time-to-kill fight's ruled counts and their simulated-or-not rows; PoB has no time-to-kill calculation

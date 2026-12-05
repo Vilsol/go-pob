@@ -145,6 +145,10 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		st.CapSeconds = DefaultCapSeconds
 	}
 
+	stacks := stackRamps(b, base.Player.Output)
+	ruled, ruledOwned := ruledCounts(b, misc, figures, MaxStackTypes-len(stacks))
+	stacks = append(stacks, ruled...)
+
 	sc := Scenario{
 		PoolDamage:         enemy.LifeDamage + enemy.EnergyShieldDamage,
 		LifeDamage:         enemy.LifeDamage,
@@ -156,7 +160,7 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		LowLifeFraction:    data.LowPoolThreshold,
 		Bands:              true,
 		ConfigBand:         configBand(b),
-		Stacks:             stackRamps(b, base.Player.Output),
+		Stacks:             stacks,
 		Phases:             st.Phases,
 		RegenPerSecond:     regen,
 		Timed:              mm.timedLow,
@@ -265,7 +269,7 @@ func Prepare(b *pob.PathOfBuilding, st Setup) (*Request, error) {
 		Seed:        st.Seed,
 		Samples:     st.Samples,
 		Columns:     st.Columns,
-		Owned:       append(append(append(append(owned(b, toggles, skipped, sc.Stacks, sc.Recent), recentOwned(sc.Recent)...), ailmentsOwned(checks)...), modsOwned(mm, sc.Timed)...), append(foldedOwned(folded, foldedSkipped), cullOwned...)...),
+		Owned:       append(append(append(append(append(owned(b, toggles, skipped, sc.Stacks, sc.Recent, ruledOwned), ruledOwned...), recentOwned(sc.Recent)...), ailmentsOwned(checks)...), modsOwned(mm, sc.Timed)...), append(foldedOwned(folded, foldedSkipped), cullOwned...)...),
 		Ailments:    checks,
 		Assumed:     assumed(b),
 		EnemyDiffs:  enemyDifferences(b, st.Enemy),
@@ -378,12 +382,12 @@ var notSimulated = []struct {
 	options        []string
 }{
 	{"ailments", "Damaging ailment stacks as mods count them", "the stack count a mod reads is the calc's, from Config", []string{"multiplierPoisonOnEnemy", "multiplierBleedsOnEnemy", "overrideBleedStackPotential"}},
-	{"stacks", "Wither stacks", "Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one", []string{"multiplierWitheredStackCount"}},
-	{"stacks", "Rage", "Path of Building has rage on hit, kill or crit only as a flag, with no rate", []string{"multiplierRage"}},
+	{"stacks", "Wither stacks", "Path of Building gives the effect of a stack and the most there can be, not the rate a hit or cast applies one; the build does not wither, or Config asserts none", []string{"multiplierWitheredStackCount"}},
+	{"stacks", "Rage", "Path of Building has rage on hit, kill or crit only as a flag, with no rate; the build has no rage, or Config asserts none", []string{"multiplierRage"}},
 	{"recently", "\"Recently\" conditions", "turning it on or off changes nothing in this build's calc", []string{"conditionHitRecently", "conditionCritRecently", "conditionKilledRecently"}},
 	{"recently", "Used a skill recently", "the fight does not turn it on from its own skill uses in this version", []string{"conditionUsedSkillRecently"}},
-	{"charges", "Charges", "Path of Building models no source that gains a charge, so the count is Config's", []string{"usePowerCharges", "useFrenzyCharges", "useEnduranceCharges"}},
-	{"stages", "Skill stages", "Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version leaves every stage count at Config's", nil},
+	{"charges", "Charges", "Path of Building models no source that gains a charge, so the count is Config's; Config does not assert them above their least in this build", []string{"usePowerCharges", "useFrenzyCharges", "useEnduranceCharges"}},
+	{"stages", "Skill stages", "Path of Building has a stage gain rate only for Blight and Penance Brand of Dissipation, from their speed and duration in their sustained part, and none for any other staged skill; this version runs stages by rule where the skill's own stats give the interval, and the main skill has none, or Config asserts its first", nil},
 	{"buffs", "Buffs with a duration", "Path of Building's calc has no duration and refresh model for them", nil},
 	{"averaged", "Warcry buffs, repeats, pulses, Sacred Wisps and General's Cry, and folded effects a build has not scheduled", "averaged over their uptime as the calc folds them; for warcry buffs the calc reports a buff's uptime, not its duration and cooldown", nil},
 }
@@ -500,10 +504,17 @@ var lifeBandOptions = []struct{ option, label, track string }{
 	{"conditionEnemyLowLife", "Enemy on low life", TrackLowLife},
 }
 
-func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []StackRamp, recent []Recent) []result.OwnedState {
+func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []StackRamp, recent []Recent, ruled []result.OwnedState) []result.OwnedState {
 	simulated := map[string]bool{}
 	for _, r := range recent {
 		simulated[r.Option] = true
+	}
+
+	stagesRuled := false
+
+	for _, r := range ruled {
+		simulated[r.ConfigOption] = true
+		stagesRuled = stagesRuled || r.ID == RuledTrack("stages")
 	}
 
 	var out []result.OwnedState
@@ -519,6 +530,10 @@ func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []
 	inputs := configInputs(b)
 
 	for _, r := range stacks {
+		if r.ruled() {
+			continue
+		}
+
 		v, ok := inputs[r.Option]
 		if !ok {
 			v = "default"
@@ -537,6 +552,10 @@ func owned(b *pob.PathOfBuilding, toggles []Toggle, skipped []Skipped, stacks []
 	}
 
 	for _, n := range notSimulated {
+		if n.id == "stages" && stagesRuled {
+			continue
+		}
+
 		if len(n.options) == 0 {
 			out = append(out, result.OwnedState{ID: n.id, Label: n.label, ConfigValue: "as Config asserts", Why: n.why})
 
