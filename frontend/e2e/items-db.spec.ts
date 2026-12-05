@@ -97,12 +97,17 @@ test('Equip, Add, open and the tooltip of a DB item (0280)', async ({ page }) =>
   await filters.getByRole('searchbox', { name: 'Search uniques' }).fill("kaom's heart");
   const list = page.getByRole('table', { name: 'Unique list' });
   const name = "Kaom's Heart, Glorious Plate";
+  const [text] = await m.exposition.ItemDBText('UNIQUE', name);
+  const armour = text.split('\n').find((l) => l.startsWith('Armour: '));
+  expect(armour, 'vacuity: the entered item carries no armour').toBeDefined();
 
   // ItemDBControl.lua:320-328
   await list.getByRole('button', { name: "Kaom's Heart", exact: true }).hover();
   const tip = page.getByRole('tooltip');
   await expect(tip).toContainText('Variant: Current (3 variants)');
   await expect(tip).toContainText('Equipping this item in Body Armour will give you');
+  // Main.lua:168, ItemsTab.lua:1785: the list item and the item it enters the build as both carry quality 20
+  await expect(tip).toContainText(armour!);
 
   await app.act(
     'db-equip',
@@ -141,7 +146,6 @@ test('Equip, Add, open and the tooltip of a DB item (0280)', async ({ page }) =>
   await filters.getByRole('searchbox', { name: 'Search uniques' }).fill("kaom's heart");
 
   await list.getByRole('button', { name: "Kaom's Heart", exact: true }).dblclick();
-  const [text] = await m.exposition.ItemDBText('UNIQUE', name);
   await expect(page.getByRole('textbox', { name: /Item text/ })).toHaveValue(text);
   await expect(board(page).getByRole('button', { name: /^Body Armour: / })).toHaveAccessibleName("Body Armour: Kaom's Heart");
   app.assertNoErrors();

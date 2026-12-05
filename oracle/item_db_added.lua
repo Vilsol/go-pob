@@ -8,6 +8,8 @@ for _, db in ipairs({ main.uniqueDB, main.rareDB }) do
 	for name, item in pairs(db.list) do
 		local newItem = construct("Item", item.raw)
 		newItem:NormaliseQuality()
+		-- ItemsTab.lua:1785: AddItem rebuilds the mod list before the item is ever saved
+		newItem:BuildModList()
 		result[name] = { name = newItem.name, explicits = #newItem.explicitModLines, quality = newItem.quality or -1, raw = newItem:BuildRaw() }
 	end
 end

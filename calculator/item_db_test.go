@@ -335,6 +335,10 @@ func TestItemDBTextAgainstPoB(t *testing.T) {
 			if text == pob.Raw {
 				same++
 			}
+			// ItemsTab.lua:1785: AddItem rebuilds the mod list after NormaliseQuality, so defences carry the normalised quality
+			if o, p := itemTextDefenceLines(text), itemTextDefenceLines(pob.Raw); !slices.Equal(o, p) {
+				t.Errorf("%s defences: ours %q, PoB %q", item.Name, o, p)
+			}
 			n++
 		}
 	}
@@ -350,9 +354,21 @@ func TestItemDBTextAgainstPoB(t *testing.T) {
 	}
 }
 
+var itemTextDefenceRe = regexp.MustCompile(`^(Armour|Evasion|Energy Shield|Ward|Quality): `)
+
+func itemTextDefenceLines(text string) []string {
+	var out []string
+	for line := range strings.SplitSeq(text, "\n") {
+		if itemTextDefenceRe.MatchString(line) {
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
 const (
 	itemDBTextLineCeiling = 23
-	itemDBTextSameFloor   = 769
+	itemDBTextSameFloor   = 1374
 )
 
 // PoB's BuildRaw writes Selected Variant before the variant base lines (Item.lua:1977-1984), so its own text
@@ -749,6 +765,36 @@ func TestSharedItems(t *testing.T) {
 	added, ok = AddSharedItem(build, shared, "Body Armour")
 	if !ok || func() bool { set, _ := setItems(build); return setSlotItemID(set, "Body Armour") != added }() {
 		t.Fatalf("dropped on Body Armour: %v %d", ok, added)
+	}
+}
+
+// TestNormalisedQualityRebuildsDefences: ItemsTab.lua:1785,2023-2024: the quality NormaliseQuality raises reaches the
+// defences the saved and displayed text carries. The wanted texts are the pin's BuildRaw after that rebuild.
+func TestNormalisedQualityRebuildsDefences(t *testing.T) {
+	initItemsTabData(t)
+	cases := []struct{ slot, raw, want string }{
+		{"Body Armour", "Rarity: RARE\nDoom Shell\nGlorious Plate\nArmour: 892\n+50 to maximum Life",
+			"Rarity: RARE\nDoom Shell\nGlorious Plate\nArmour: 1070\nArmourBasePercentile: 1\nQuality: 20\nSockets: R-R-R-R-R-R\nLevelReq: 68\nImplicits: 0\n+50 to maximum Life"},
+		{"Helmet", "Rarity: RARE\nGale Crown\nHubris Circlet\nQuality: +10%\nEnergy Shield: 200\n+50 to maximum Life",
+			"Rarity: RARE\nGale Crown\nHubris Circlet\nEnergy Shield: 110\nEnergyShieldBasePercentile: 1\nQuality: 20\nSockets: B-B-B-B\nLevelReq: 69\nImplicits: 0\n+50 to maximum Life"},
+	}
+	build := loadCorpusBuild(t, itemList0339)
+	shared := SharedItemSet{Title: "Normalised", Slots: map[string]string{}}
+	for _, c := range cases {
+		shared.Slots[c.slot] = c.raw
+		if got := NormaliseDisplayItem(build, c.raw, false); got != c.want {
+			t.Errorf("display item:\n ours %q\n PoB  %q", got, c.want)
+		}
+		id, ok := AddSharedItem(build, c.raw, "")
+		if got, _ := buildItemText(build, id); !ok || got != c.want {
+			t.Errorf("dropped on the list:\n ours %q\n PoB  %q", got, c.want)
+		}
+	}
+	set := ImportSharedItemSet(build, shared)
+	for _, c := range cases {
+		if got, _ := buildItemText(build, build.SetSlotItemID(set, c.slot)); got != c.want {
+			t.Errorf("shared set %s:\n ours %q\n PoB  %q", c.slot, got, c.want)
+		}
 	}
 }
 

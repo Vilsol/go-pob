@@ -456,6 +456,8 @@ func ItemDBText(kind ItemDBKind, name string) (string, bool) {
 	}
 	newItem := ParseItem(item.Raw)
 	newItem.NormaliseQuality()
+	//pob:block:src/Classes/ItemsTab.lua:1785
+	newItem.BuildModList()
 	return buildRawText(newItem), true
 }
 

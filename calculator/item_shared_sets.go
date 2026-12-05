@@ -42,6 +42,8 @@ func ImportSharedItemSet(build *pob.PathOfBuilding, shared SharedItemSet) int {
 		}
 		item := ParseItem(text)
 		item.NormaliseQuality()
+		//pob:block:src/Classes/ItemsTab.lua:1785
+		item.BuildModList()
 		build.SetSetSlotItem(setID, s.name, build.AddItem(buildRawText(item)))
 	}
 	PopulateSlots(build)
@@ -80,6 +82,8 @@ func AddSharedItem(build *pob.PathOfBuilding, text string, slotName string) (int
 		return 0, false
 	}
 	item.NormaliseQuality()
+	//pob:block:src/Classes/ItemsTab.lua:1785
+	item.BuildModList()
 	id := build.AddItem(buildRawText(item))
 	if slotName != "" {
 		build.SetSlotItem(slotName, id)
@@ -139,6 +143,7 @@ func NormaliseDisplayItem(build *pob.PathOfBuilding, text string, copyEldritchIm
 	}
 	CopyAnointsAndEldritchImplicits(build, newItem, copyEldritchImplicits, false, "")
 	newItem.NormaliseQuality()
+	newItem.BuildModList()
 	newItem.stripStrayCatalystQuality()
 	return buildRawText(newItem)
 }
