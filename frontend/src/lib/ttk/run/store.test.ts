@@ -342,6 +342,51 @@ describe('the run store', () => {
     expect(t.fake.calls.map((c) => c.saved)).toEqual(['A', 'B']);
   });
 
+  it('an added encounter selected before its debounce ends is fresh once its run lands, not left queued', async () => {
+    const t = setup();
+    t.fake.boards.set('b1', board('b1', ['A']));
+    t.store.setActive(true);
+    await flush();
+    t.fake.finish(t.fake.last(), fp('b1', 'A'));
+    await flush();
+    t.fake.boards.set('added', board('b1', ['A', 'B']));
+    t.setCode('added');
+    t.store.buildChanged();
+    await flush();
+    t.store.select('B');
+    await flush();
+    expect(t.fake.last().saved).toBe('B');
+    // the debounce's time passes while B runs
+    await vi.advanceTimersByTimeAsync(SETUP_DEBOUNCE_MS);
+    expect(t.rows()[1].state).toBe('running');
+    t.fake.finish(t.fake.last(), fp('b1', 'B'));
+    await flush();
+    expect(t.fake.calls.map((c) => c.saved)).toEqual(['A', 'B']);
+    expect(t.rows().map((r) => r.state)).toEqual(['fresh', 'fresh']);
+  });
+
+  it('selecting an encounter already running in full queues no second run, and it is fresh once that run lands', async () => {
+    const t = setup();
+    t.fake.boards.set('b1', board('b1', ['A']));
+    t.store.setActive(true);
+    await flush();
+    t.fake.finish(t.fake.last(), fp('b1', 'A'));
+    await flush();
+    t.fake.boards.set('added', board('b1', ['A', 'B']));
+    t.setCode('added');
+    t.store.buildChanged();
+    await flush();
+    t.store.select('B');
+    await vi.advanceTimersByTimeAsync(SETUP_DEBOUNCE_MS);
+    t.store.select('B');
+    await flush();
+    expect(t.rows()[1].state).toBe('running');
+    t.fake.finish(t.fake.last(), fp('b1', 'B'));
+    await flush();
+    expect(t.fake.calls.map((c) => c.saved)).toEqual(['A', 'B']);
+    expect(t.rows().map((r) => r.state)).toEqual(['fresh', 'fresh']);
+  });
+
   it('shows a cached result at once when undo returns to its build state', async () => {
     const t = setup();
     t.fake.boards.set('b1', board('b1', ['A']));

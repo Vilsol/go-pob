@@ -206,7 +206,7 @@ export class RunStore {
   select(key: string) {
     this.selected = key;
     const row = this.rows.find((r) => r.key === key);
-    if (row && this.active && this.needsRun(row, true)) {
+    if (row && this.active && this.needsRun(row, true) && !this.runningInFull(key)) {
       this.queue = [key, ...this.queue.filter((k) => k !== key)];
       this.pump();
     }
@@ -217,7 +217,7 @@ export class RunStore {
   show(key: string) {
     this.shown.add(key);
     const row = this.rows.find((r) => r.key === key);
-    if (row && this.active && this.needsRun(row, true)) {
+    if (row && this.active && this.needsRun(row, true) && !this.runningInFull(key)) {
       this.queue = [key, ...this.queue.filter((k) => k !== key)];
       this.pump();
     }
@@ -589,7 +589,15 @@ export class RunStore {
     }
   }
 
+  // a row already running in full needs no second run; queued behind itself it would show queued once it lands
+  private runningInFull(key: string) {
+    return this.running?.key === key && this.running.full;
+  }
+
   private start(row: BoardRow) {
+    // a run started before its setup edit's debounce ends is that edit's run: the timer would queue it again behind itself
+    clearTimeout(this.timers.get(row.key));
+    this.timers.delete(row.key);
     const full = this.full(row.key);
     const run = `ttk-${++this.runSeq}`;
     const job = (this.deps.startJob ?? activityJob)('ttk', `TTK / TTL: ${row.encounter.Name}`).phase(PHASE_LABELS.averaged);

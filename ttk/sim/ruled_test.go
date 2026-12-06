@@ -197,3 +197,61 @@ func TestRuledStagesRampAtTheSkillsInterval(t *testing.T) {
 
 	t.Fatal("no stage count")
 }
+
+// countingLookup notes the states asked for while on.
+type countingLookup struct {
+	Lookup
+	seen map[State]bool
+	on   bool
+	new  int
+}
+
+func (l *countingLookup) Outputs(s State) (*Outputs, error) {
+	if !l.seen[s] {
+		l.seen[s] = true
+
+		if l.on {
+			l.new++
+		}
+	}
+
+	return l.Lookup.Outputs(s)
+}
+
+// The 200 sampled fights of a run pay at most one calc per state no earlier fight of the run visited: a count's
+// states are calculated once per run, through the run's cache, however many fights visit them.
+func TestRuledCountsPayOneCalcPerStatePerRun(t *testing.T) {
+	for _, name := range []string{"11.xml", "16.xml", "13.xml"} {
+		cache := NewCache()
+
+		req, err := Prepare(loadBuild(t, committedBuild(name)), Setup{
+			Encounter: result.Encounter{Name: "Test boss", Start: result.StartCold}, Enemy: testBoss(3e7),
+			Mode: result.ModeFull, Seed: 7, Samples: 200, Columns: 120, Cache: cache,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		lk := &countingLookup{Lookup: req.Lookup, seen: map[State]bool{}}
+		req.Lookup = lk
+
+		var start, end int
+
+		if _, err := Simulate(req, Options{Progress: func(p result.Progress) {
+			switch {
+			case p.Phase == result.PhaseAveraged:
+				lk.on, start = true, cache.Calcs()
+			case p.Phase == result.PhaseSampled && p.SamplesDone == p.SamplesTotal && lk.on:
+				lk.on, end = false, cache.Calcs()
+			}
+		}}); err != nil {
+			t.Fatal(err)
+		}
+
+		t.Logf("%s: the sampled fights visited %d new states and paid %d calcs", name, lk.new, end-start)
+
+		if end-start > lk.new {
+			t.Errorf("%s: %d calcs for %d new states", name, end-start, lk.new)
+		}
+	}
+}

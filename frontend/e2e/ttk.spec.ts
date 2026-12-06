@@ -181,6 +181,21 @@ test('a build edit on another page makes the row stale, kept with its numbers, a
   app.assertNoErrors();
 });
 
+// a build whose rage runs by rule: the fight's count changes often, and a card selected while its addition still waits
+// to run lands its sampled result, then shows fresh rather than queued
+test('a rage build: an encounter selected as it is added lands its sampled fight, with rage simulated', async ({ page }) => {
+  const RAGE = '0018-berserker-heavy-strike';
+  const { app, shell } = await openPage(page, buildXml(RAGE), RAGE);
+  await addPick(shell, 'Tier 16 map boss');
+  const row = rowOf(shell, 'Tier 16 map boss');
+  await row.locator('[data-select]').click();
+  await expect(row).toHaveAttribute('data-state', 'fresh', { timeout: RUN });
+  await expect(shell.locator('[data-timeline]')).toHaveAttribute('data-fight', 'sampled');
+  await shell.getByRole('tab', { name: /^Simulated/ }).click();
+  await expect(shell.locator('[data-owned="stacks:rage"]')).toHaveAttribute('data-simulated', 'true');
+  app.assertNoErrors();
+});
+
 test('a pack: kills per second on the board and in the headline agree, with its ladder or plot and per-enemy ledger', async ({ page }) => {
   const { app, shell } = await openPage(page);
   const t0 = Date.now();
