@@ -501,6 +501,7 @@ export declare namespace exposition {
     SetMainActiveSkill(index: number): void;
     SetMainActiveSkillCalcs(index: number): Result<void>;
     SetMainSocketGroup(index: number): void;
+    SetNotes(text: string): void;
     SetPartyBuffer(name: string, text: string): void;
     SetPartyMemberActive(i: number, active: boolean): void;
     SetPartyOptions(destination: string, appendMode: boolean, showAdvanceTools: boolean): void;

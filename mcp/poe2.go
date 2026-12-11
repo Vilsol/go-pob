@@ -10,7 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/Vilsol/go-pob/data/tree2"
+	"github.com/Vilsol/go-pob/data/poe2"
 	exposition2 "github.com/Vilsol/go-pob/wasm2/exposition"
 )
 
@@ -155,17 +155,19 @@ func (s *Server) poe2Route(name string, args json.RawMessage) (toolFunc, *ToolEr
 
 func poe2Tools() map[string]toolFunc {
 	return map[string]toolFunc{
-		"new_build":      (*Server).newBuild2,
-		"get_build":      (*Server).getBuild2,
-		"get_stats":      (*Server).getStats2,
-		"search_data":    (*Server).searchData2,
-		"edit_tree":      (*Server).editTree2,
-		"edit_items":     (*Server).editItems2,
-		"edit_skills":    (*Server).editSkills2,
-		"edit_build":     (*Server).editBuild2,
-		"compare_builds": (*Server).compareBuilds2,
-		"revert_build":   (*Server).revertBuild2,
-		"export_build":   (*Server).exportBuild,
+		"new_build":       (*Server).newBuild2,
+		"get_build":       (*Server).getBuild2,
+		"get_stats":       (*Server).getStats2,
+		"search_data":     (*Server).searchData2,
+		"edit_tree":       (*Server).editTree2,
+		"edit_items":      (*Server).editItems2,
+		"edit_skills":     (*Server).editSkills2,
+		"edit_build":      (*Server).editBuild2,
+		"compare_builds":  (*Server).compareBuilds2,
+		"revert_build":    (*Server).revertBuild2,
+		"export_build":    (*Server).exportBuild,
+		"rank_candidates": (*Server).rankCandidates2,
+		"scan_build":      (*Server).scanBuild2,
 	}
 }
 
@@ -264,7 +266,7 @@ func (h *handle) working() (*poe2Calc, *ToolError) {
 }
 
 func versions2(c *exposition2.Calculator, buildTree string) map[string]any {
-	v := map[string]any{"game": "poe2", "tree": tree2.LatestTreeVersion}
+	v := map[string]any{"game": "poe2", "game_data": poe2.DataVersion, "tree": treeVersion2(c)}
 	if buildTree != "" {
 		v["build_tree"] = buildTree
 	}

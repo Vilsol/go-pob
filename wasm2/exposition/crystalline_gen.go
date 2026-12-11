@@ -4326,7 +4326,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 				switch field {
 				}
 			},
-			[]string{"AddDBItem", "AddDisplayItem", "AddGem", "AddPartyMember", "AddSkillsUndoState", "AllocateAttributeNode", "BuildItemCompare", "BuildPlannerExport", "BuildPlannerExportAll", "BuildPlannerLoadouts", "BuildPlannerSets", "BuySimilar", "BuySimilarURL", "CalcsBreakdownModList", "CalcsBreakdowns", "CalcsCompareModRows", "CalcsInputs", "CalcsModSection", "CalcsMods", "CalcsOutputs", "CalcsSectionCollapsed", "Calculate", "ChangeTreeAscendancy", "ChangeTreeClass", "ClearParty", "ClickNode", "ClickNodeConnectPath", "CloseDisplayItem", "CompareEquipItem", "CompareItemCards", "CompareItems", "CompareModsEqual", "CompareSkillBreakdown", "ConfigCompare", "ConfigPlaceholders", "ConfigRelevance", "ConfigSets", "ConvertAllTreeSpecs", "ConvertTreeSpec", "CopyCompareItem", "CopyCompareSpec", "CopyConfigSet", "CopyItemSet", "CopySkillSet", "CopySocketGroup", "CopyTreeSpec", "CraftDisplayItem", "CraftItemCompare", "CustomModGroupCompare", "CustomModifierBlocks", "DBItemCompare", "DeleteAllSocketGroups", "DeleteConfigSet", "DeleteItem", "DeleteItemSet", "DeleteSkillSet", "DeleteSocketGroup", "DeleteTreeSpec", "DisablePartyEffects", "DisplayItemAffixRoll", "DisplayItemAffixes", "DisplayItemCompare", "DisplayItemRanges", "EditDisplayItemText", "EditItem", "EquippedItems", "ExportCode", "ExportParty", "ExportTreeLink", "GemOptions", "GemSortCache", "GemSortDPS", "HoverNode", "ImportParty", "ImportTreeLink", "ItemDBRows", "ItemText", "ItemsPage", "MoveConfigSet", "MoveItemSet", "MoveSocketGroup", "MoveTreeSpec", "NewComparePowerBuilder", "NewConfigSet", "NewItemSet", "NewSkillSet", "NewSocketGroup", "NewTreeSpec", "NodeCompare", "NodePower", "NodePowerReport", "NodeTip", "Notes", "OpenDBItem", "PartyBuffers", "PartyEffectsApplied", "PartyEffectsDisabled", "PartyExports", "PartyImpact", "PartyMembers", "PartyOptions", "PartySummaries", "PasteItem", "PasteSocketGroup", "RebuildParty", "Redo", "RemoveGem", "RemovePartyMember", "RenameConfigSet", "RenameItemSet", "RenameSkillSet", "RenameTreeSpec", "ResetTree", "RichNotesDoc", "RichNotesStatus", "SelectDisplayItemAffix", "Serialize", "SerializeWithStats", "SetActiveConfigSet", "SetActiveItemSet", "SetActiveSkillSet", "SetActiveTreeSpec", "SetCalcsBuffMode", "SetCalcsSectionCollapsed", "SetCalcsShowMinion", "SetCalcsSkillNumber", "SetCharacterLevelAutoMode", "SetCharacterRune", "SetCompareCalcsMinion", "SetConfigInput", "SetCustomModifierBlocks", "SetDisplayItemAffixRange", "SetDisplayItemQuality", "SetDisplayItemRangeLine", "SetDisplayItemRune", "SetDisplayItemSocketCount", "SetExportParty", "SetGem", "SetGemCorruption", "SetGemCount", "SetGemEnabled", "SetGemLevel", "SetGemOptions", "SetGemQuality", "SetLevel", "SetMainActiveSkill", "SetMainActiveSkillCalcs", "SetMainSocketGroup", "SetPartyBuffer", "SetPartyMemberActive", "SetPartyOptions", "SetRichNotes", "SetSkillMineCount", "SetSkillMinion", "SetSkillMinionSkill", "SetSkillMinionSkillStatSet", "SetSkillStageCount", "SetSkillStatSet", "SetSlotActive", "SetSlotItem", "SetSocketGroupCount", "SetSocketGroupEnabled", "SetSocketGroupIncludeInFullDPS", "SetSocketGroupLabel", "SetSocketGroupWeaponSet", "SetTreeNodeNote", "SetUseSecondWeaponSet", "SidebarBreakdownKey", "SidebarBreakdowns", "SidebarModSection", "SkillGroups", "SkillSets", "SkillsUndo", "StartNodePower", "StepNodePower", "SyncCalcsSkillSelection", "TraceNode", "TreeConversion", "TreeNodeNote", "TreeSpecAlloc", "TreeSpecRows", "TreeSpecs", "TreeState", "Undo"},
+			[]string{"AddDBItem", "AddDisplayItem", "AddGem", "AddPartyMember", "AddSkillsUndoState", "AllocateAttributeNode", "BuildItemCompare", "BuildPlannerExport", "BuildPlannerExportAll", "BuildPlannerLoadouts", "BuildPlannerSets", "BuySimilar", "BuySimilarURL", "CalcsBreakdownModList", "CalcsBreakdowns", "CalcsCompareModRows", "CalcsInputs", "CalcsModSection", "CalcsMods", "CalcsOutputs", "CalcsSectionCollapsed", "Calculate", "ChangeTreeAscendancy", "ChangeTreeClass", "ClearParty", "ClickNode", "ClickNodeConnectPath", "CloseDisplayItem", "CompareEquipItem", "CompareItemCards", "CompareItems", "CompareModsEqual", "CompareSkillBreakdown", "ConfigCompare", "ConfigPlaceholders", "ConfigRelevance", "ConfigSets", "ConvertAllTreeSpecs", "ConvertTreeSpec", "CopyCompareItem", "CopyCompareSpec", "CopyConfigSet", "CopyItemSet", "CopySkillSet", "CopySocketGroup", "CopyTreeSpec", "CraftDisplayItem", "CraftItemCompare", "CustomModGroupCompare", "CustomModifierBlocks", "DBItemCompare", "DeleteAllSocketGroups", "DeleteConfigSet", "DeleteItem", "DeleteItemSet", "DeleteSkillSet", "DeleteSocketGroup", "DeleteTreeSpec", "DisablePartyEffects", "DisplayItemAffixRoll", "DisplayItemAffixes", "DisplayItemCompare", "DisplayItemRanges", "EditDisplayItemText", "EditItem", "EquippedItems", "ExportCode", "ExportParty", "ExportTreeLink", "GemOptions", "GemSortCache", "GemSortDPS", "HoverNode", "ImportParty", "ImportTreeLink", "ItemDBRows", "ItemText", "ItemsPage", "MoveConfigSet", "MoveItemSet", "MoveSocketGroup", "MoveTreeSpec", "NewComparePowerBuilder", "NewConfigSet", "NewItemSet", "NewSkillSet", "NewSocketGroup", "NewTreeSpec", "NodeCompare", "NodePower", "NodePowerReport", "NodeTip", "Notes", "OpenDBItem", "PartyBuffers", "PartyEffectsApplied", "PartyEffectsDisabled", "PartyExports", "PartyImpact", "PartyMembers", "PartyOptions", "PartySummaries", "PasteItem", "PasteSocketGroup", "RebuildParty", "Redo", "RemoveGem", "RemovePartyMember", "RenameConfigSet", "RenameItemSet", "RenameSkillSet", "RenameTreeSpec", "ResetTree", "RichNotesDoc", "RichNotesStatus", "SelectDisplayItemAffix", "Serialize", "SerializeWithStats", "SetActiveConfigSet", "SetActiveItemSet", "SetActiveSkillSet", "SetActiveTreeSpec", "SetCalcsBuffMode", "SetCalcsSectionCollapsed", "SetCalcsShowMinion", "SetCalcsSkillNumber", "SetCharacterLevelAutoMode", "SetCharacterRune", "SetCompareCalcsMinion", "SetConfigInput", "SetCustomModifierBlocks", "SetDisplayItemAffixRange", "SetDisplayItemQuality", "SetDisplayItemRangeLine", "SetDisplayItemRune", "SetDisplayItemSocketCount", "SetExportParty", "SetGem", "SetGemCorruption", "SetGemCount", "SetGemEnabled", "SetGemLevel", "SetGemOptions", "SetGemQuality", "SetLevel", "SetMainActiveSkill", "SetMainActiveSkillCalcs", "SetMainSocketGroup", "SetNotes", "SetPartyBuffer", "SetPartyMemberActive", "SetPartyOptions", "SetRichNotes", "SetSkillMineCount", "SetSkillMinion", "SetSkillMinionSkill", "SetSkillMinionSkillStatSet", "SetSkillStageCount", "SetSkillStatSet", "SetSlotActive", "SetSlotItem", "SetSocketGroupCount", "SetSocketGroupEnabled", "SetSocketGroupIncludeInFullDPS", "SetSocketGroupLabel", "SetSocketGroupWeaponSet", "SetTreeNodeNote", "SetUseSecondWeaponSet", "SidebarBreakdownKey", "SidebarBreakdowns", "SidebarModSection", "SkillGroups", "SkillSets", "SkillsUndo", "StartNodePower", "StepNodePower", "SyncCalcsSkillSelection", "TraceNode", "TreeConversion", "TreeNodeNote", "TreeSpecAlloc", "TreeSpecRows", "TreeSpecs", "TreeState", "Undo"},
 			func(v *Calculator, method int, args []js.Value) any {
 				switch method {
 				case 0:
@@ -7695,6 +7695,19 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 
 					return nil
 				case 148:
+					if len(args) != 1 {
+						return crystallineFail("SetNotes: expected 1 arguments, got " + strconv.Itoa(len(args)))
+					}
+
+					a0, err := crystallineToString(args[0])
+					if err != nil {
+						return crystallineFail(err.Error())
+					}
+
+					v.SetNotes(a0)
+
+					return nil
+				case 149:
 					if len(args) != 2 {
 						return crystallineFail("SetPartyBuffer: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7712,7 +7725,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					v.SetPartyBuffer(a0, a1)
 
 					return nil
-				case 149:
+				case 150:
 					if len(args) != 2 {
 						return crystallineFail("SetPartyMemberActive: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7730,7 +7743,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					v.SetPartyMemberActive(a0, a1)
 
 					return nil
-				case 150:
+				case 151:
 					if len(args) != 3 {
 						return crystallineFail("SetPartyOptions: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7753,7 +7766,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					v.SetPartyOptions(a0, a1, a2)
 
 					return nil
-				case 151:
+				case 152:
 					if len(args) != 2 {
 						return crystallineFail("SetRichNotes: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7771,7 +7784,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					v.SetRichNotes(a0, a1)
 
 					return nil
-				case 152:
+				case 153:
 					if len(args) != 2 {
 						return crystallineFail("SetSkillMineCount: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7793,7 +7806,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 153:
+				case 154:
 					if len(args) != 2 {
 						return crystallineFail("SetSkillMinion: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7815,7 +7828,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 154:
+				case 155:
 					if len(args) != 2 {
 						return crystallineFail("SetSkillMinionSkill: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7837,7 +7850,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 155:
+				case 156:
 					if len(args) != 2 {
 						return crystallineFail("SetSkillMinionSkillStatSet: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7859,7 +7872,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 156:
+				case 157:
 					if len(args) != 2 {
 						return crystallineFail("SetSkillStageCount: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7881,7 +7894,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 157:
+				case 158:
 					if len(args) != 2 {
 						return crystallineFail("SetSkillStatSet: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7903,7 +7916,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 158:
+				case 159:
 					if len(args) != 2 {
 						return crystallineFail("SetSlotActive: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7925,7 +7938,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 159:
+				case 160:
 					if len(args) != 2 {
 						return crystallineFail("SetSlotItem: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7947,7 +7960,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 160:
+				case 161:
 					if len(args) != 2 {
 						return crystallineFail("SetSocketGroupCount: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7969,7 +7982,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 161:
+				case 162:
 					if len(args) != 2 {
 						return crystallineFail("SetSocketGroupEnabled: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -7991,7 +8004,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 162:
+				case 163:
 					if len(args) != 2 {
 						return crystallineFail("SetSocketGroupIncludeInFullDPS: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8013,7 +8026,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 163:
+				case 164:
 					if len(args) != 2 {
 						return crystallineFail("SetSocketGroupLabel: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8035,7 +8048,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 164:
+				case 165:
 					if len(args) != 3 {
 						return crystallineFail("SetSocketGroupWeaponSet: expected 3 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8062,7 +8075,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 165:
+				case 166:
 					if len(args) != 2 {
 						return crystallineFail("SetTreeNodeNote: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8080,7 +8093,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					v.SetTreeNodeNote(a0, a1)
 
 					return nil
-				case 166:
+				case 167:
 					if len(args) != 1 {
 						return crystallineFail("SetUseSecondWeaponSet: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8097,7 +8110,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(nil)
-				case 167:
+				case 168:
 					if len(args) != 5 {
 						return crystallineFail("SidebarBreakdownKey: expected 5 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8139,7 +8152,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}, func() any {
 						return crystallineMarshalExpositionSidebarBreakdownRef(&r0)
 					}))
-				case 168:
+				case 169:
 					if len(args) != 0 {
 						return crystallineFail("SidebarBreakdowns: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8184,7 +8197,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 							return out
 						}()
 					}))
-				case 169:
+				case 170:
 					if len(args) != 1 {
 						return crystallineFail("SidebarModSection: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8231,7 +8244,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 							return out
 						}()
 					}))
-				case 170:
+				case 171:
 					if len(args) != 0 {
 						return crystallineFail("SkillGroups: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8273,7 +8286,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 							return out
 						}()
 					}))
-				case 171:
+				case 172:
 					if len(args) != 0 {
 						return crystallineFail("SkillSets: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8286,7 +8299,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}, func() any {
 						return crystallineMarshalExpositionSkillSetsView(&r0)
 					})
-				case 172:
+				case 173:
 					if len(args) != 1 {
 						return crystallineFail("SkillsUndo: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8303,7 +8316,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}
 
 					return crystallineOk(bool(r0))
-				case 173:
+				case 174:
 					if len(args) != 2 {
 						return crystallineFail("StartNodePower: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8332,7 +8345,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 							return crystallineMarshalExpositionPowerProgress(r0)
 						}))
 					})
-				case 174:
+				case 175:
 					if len(args) != 1 {
 						return crystallineFail("StepNodePower: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8356,7 +8369,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 							return crystallineMarshalExpositionPowerProgress(r0)
 						}))
 					})
-				case 175:
+				case 176:
 					if len(args) != 0 {
 						return crystallineFail("SyncCalcsSkillSelection: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8364,7 +8377,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					v.SyncCalcsSkillSelection()
 
 					return nil
-				case 176:
+				case 177:
 					if len(args) != 2 {
 						return crystallineFail("TraceNode: expected 2 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8391,7 +8404,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}, func() any {
 						return crystallineMarshalExpositionTraceView(r0)
 					}))
-				case 177:
+				case 178:
 					if len(args) != 0 {
 						return crystallineFail("TreeConversion: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8408,7 +8421,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}, func() any {
 						return crystallineMarshalExpositionTreeConversionView(&r0)
 					}))
-				case 178:
+				case 179:
 					if len(args) != 1 {
 						return crystallineFail("TreeNodeNote: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8421,7 +8434,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					r0 := v.TreeNodeNote(a0)
 
 					return string(r0)
-				case 179:
+				case 180:
 					if len(args) != 1 {
 						return crystallineFail("TreeSpecAlloc: expected 1 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8450,7 +8463,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 
 						return out
 					}())
-				case 180:
+				case 181:
 					if len(args) != 0 {
 						return crystallineFail("TreeSpecRows: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8492,7 +8505,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 							return out
 						}()
 					}))
-				case 181:
+				case 182:
 					if len(args) != 0 {
 						return crystallineFail("TreeSpecs: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8505,7 +8518,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}, func() any {
 						return crystallineMarshalExpositionTreeSpecsView(&r0)
 					})
-				case 182:
+				case 183:
 					if len(args) != 0 {
 						return crystallineFail("TreeState: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}
@@ -8522,7 +8535,7 @@ func crystallineMarshalExpositionCalculator(v *Calculator) any {
 					}, func() any {
 						return crystallineMarshalExpositionTreeState(r0)
 					}))
-				case 183:
+				case 184:
 					if len(args) != 0 {
 						return crystallineFail("Undo: expected 0 arguments, got " + strconv.Itoa(len(args)))
 					}

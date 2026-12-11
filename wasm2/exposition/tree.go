@@ -472,3 +472,35 @@ func writeSpec(s *pob2.Spec, spec *tree2.PassiveSpec) {
 	}
 	s.Overrides.AttributeOverrides = []pob2.AttributeOverride{{StrNodes: save.StrNodes, DexNodes: save.DexNodes, IntNodes: save.IntNodes}}
 }
+
+// TreeNode is one node PassiveTreeJSON draws, without its position, connections or art.
+type TreeNode struct {
+	ID                int
+	Type              string
+	Name              string
+	Stats             []string
+	Ascendancy        string
+	IsAttribute       bool
+	IsAscendancyStart bool
+}
+
+// TreeNodes is the nodes of treeVersion's tree a spec holds, by id.
+func TreeNodes(treeVersion string) ([]TreeNode, error) {
+	t, err := loadTree(treeVersion)
+	if err != nil {
+		return nil, err
+	}
+	spec := tree2.NewPassiveSpec(t)
+	ids := make([]int, 0, len(spec.Nodes))
+	for id := range spec.Nodes {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	out := make([]TreeNode, 0, len(ids))
+	for _, id := range ids {
+		n := spec.Nodes[id].Node
+		out = append(out, TreeNode{ID: n.ID, Type: n.Type, Name: n.Dn, Stats: n.Sd, Ascendancy: n.AscendancyName,
+			IsAttribute: n.IsAttribute, IsAscendancyStart: n.IsAscendancyStart})
+	}
+	return out, nil
+}

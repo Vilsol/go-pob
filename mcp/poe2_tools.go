@@ -12,13 +12,13 @@ import (
 	exposition2 "github.com/Vilsol/go-pob/wasm2/exposition"
 )
 
-func classRows2() []exposition2.TreeClassRow {
-	rows, _ := exposition2.TreeClassList(tree2.LatestTreeVersion)
+func classRows2(version string) []exposition2.TreeClassRow {
+	rows, _ := exposition2.TreeClassList(version)
 	return rows
 }
 
-func classNames2() []string {
-	rows := classRows2()
+func classNames2(version string) []string {
+	rows := classRows2(version)
 	out := make([]string, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, r.Label)
@@ -27,8 +27,8 @@ func classNames2() []string {
 }
 
 // resolveClass2 finds a class by its name or one of its ascendancies'; asc is that ascendancy's index, 0 for none.
-func resolveClass2(name string) (exposition2.TreeClassRow, int, *ToolError) {
-	rows := classRows2()
+func resolveClass2(version, name string) (exposition2.TreeClassRow, int, *ToolError) {
+	rows := classRows2(version)
 	if r, ok, _ := resolveName(name, rows, func(r exposition2.TreeClassRow) string { return r.Label }, nil); ok {
 		return r, 0, nil
 	}
@@ -40,7 +40,7 @@ func resolveClass2(name string) (exposition2.TreeClassRow, int, *ToolError) {
 		}
 	}
 	e := errf(CodeInvalidValue, "No Path of Exile 2 class named %q.", name)
-	e.Allowed = toAny(classNames2())
+	e.Allowed = toAny(classNames2(version))
 	return exposition2.TreeClassRow{}, 0, e
 }
 
@@ -56,8 +56,8 @@ func resolveAscendancy2(row exposition2.TreeClassRow, name string) (int, *ToolEr
 	return 0, e
 }
 
-func classRowByName(name string) (exposition2.TreeClassRow, bool) {
-	for _, r := range classRows2() {
+func classRowByName(version, name string) (exposition2.TreeClassRow, bool) {
+	for _, r := range classRows2(version) {
 		if r.Label == name {
 			return r, true
 		}
@@ -112,7 +112,7 @@ func (s *Server) newBuild2(args json.RawMessage) (any, *ToolError) {
 		source = fmt.Sprintf("a copy of %s revision %d, which came from %s", h.id, h.cur, h.source)
 	} else {
 		if in.Class == "" {
-			return nil, invalidArg("class is required.", classNames2())
+			return nil, invalidArg("class is required.", classNames2(tree2.LatestTreeVersion))
 		}
 		var err error
 		if c, err = exposition2.NewBuild(90, 0); err != nil {
@@ -127,12 +127,12 @@ func (s *Server) newBuild2(args json.RawMessage) (any, *ToolError) {
 		asc := 0
 		if in.Class != "" {
 			var e *ToolError
-			if row, asc, e = resolveClass2(in.Class); e != nil {
+			if row, asc, e = resolveClass2(treeVersion2(c), in.Class); e != nil {
 				return nil, e
 			}
 		} else if st, err := c.TreeState(); err == nil {
 			var ok bool
-			if row, ok = classRowByName(st.ClassName); !ok {
+			if row, ok = classRowByName(treeVersion2(c), st.ClassName); !ok {
 				return nil, errf(CodeInternal, "the build's class %q is not on the tree", st.ClassName)
 			}
 		}
@@ -188,21 +188,31 @@ func (s *Server) importBuild2(in importIn, src, xml, kind string) (any, *ToolErr
 	if e := s.poe2Ready(); e != nil {
 		return nil, e
 	}
-	if in.ConvertTree != nil && !*in.ConvertTree {
-		return nil, poe2Unsupported("import_build convert_tree:false", "Drop convert_tree: PoE2 builds always calculate on tree "+tree2.LatestTreeVersion+", as the PoE2 app does.")
-	}
 	c, err := exposition2.ParseBuild(xml)
 	if err != nil {
 		e := errf(CodeParseError, "The build does not parse: %v", err)
 		e.Hint = "Pass the full PoB export code or XML."
 		return nil, e
 	}
+	// the build keeps its own tree, as the PoE2 app opens it; convert_tree:true is the tree page's Convert
+	buildTree := ""
+	if in.ConvertTree != nil && *in.ConvertTree {
+		if e := recalc(c); e != nil {
+			return nil, e
+		}
+		if v := treeVersion2(c); v != tree2.LatestTreeVersion {
+			if msg, err := c.ConvertTreeSpec(tree2.LatestTreeVersion, true); err != nil || msg != "" {
+				return nil, errf(CodeInternal, "tree conversion failed: %v %s", err, msg)
+			}
+			buildTree = v
+		}
+	}
 	source, again := "the "+map[string]string{"code": "PoB code", "xml": "build XML"}[kind]+" passed to import_build", ""
 	if kind == "file" || kind == "url" {
 		source = src
 		again = "import_build source=" + src
 	}
-	h, e := s.addHandle2(c, in.Name, source, again, versions2(c, ""))
+	h, e := s.addHandle2(c, in.Name, source, again, versions2(c, buildTree))
 	if e != nil {
 		return nil, e
 	}
@@ -370,7 +380,8 @@ func (s *Server) getBuild2(args json.RawMessage) (any, *ToolError) {
 
 func treeSection2(res map[string]any, p *poe2Calc, detail bool) {
 	st := p.treeState()
-	index := tree2Nodes()
+	version := treeVersion2(p.c)
+	index := tree2Nodes(version)
 	var keystones, notables, asc, jewels, all []any
 	small, attributes := 0, 0
 	jewelAt := map[int]string{}
@@ -428,7 +439,7 @@ func treeSection2(res map[string]any, p *poe2Calc, detail bool) {
 	res["jewel_sockets"] = nonNil(jewels)
 	res["small_node_count"] = small
 	res["attribute_node_count"] = attributes
-	res["tree_version"] = tree2.LatestTreeVersion
+	res["tree_version"] = version
 	if detail {
 		res["node_ids"] = all
 	}
@@ -741,7 +752,7 @@ func (s *Server) compareBuilds2(args json.RawMessage) (any, *ToolError) {
 }
 
 func structureDiff2(a, b *poe2Calc) map[string]any {
-	index := tree2Nodes()
+	treeA, treeB := tree2Nodes(treeVersion2(a.c)), tree2Nodes(treeVersion2(b.c))
 	alloc := func(p *poe2Calc) map[int]bool {
 		out := map[int]bool{}
 		if st := p.treeState(); st != nil {
@@ -753,7 +764,10 @@ func structureDiff2(a, b *poe2Calc) map[string]any {
 	}
 	inA, inB := alloc(a), alloc(b)
 	name := func(id int) string {
-		if n, ok := index.byID[id]; ok {
+		if n, ok := treeB.byID[id]; ok {
+			return n.Name
+		}
+		if n, ok := treeA.byID[id]; ok {
 			return n.Name
 		}
 		return strconv.Itoa(id)

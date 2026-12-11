@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Vilsol/go-pob/calculator2"
+	"github.com/Vilsol/go-pob/data/tree2"
 	exposition2 "github.com/Vilsol/go-pob/wasm2/exposition"
 )
 
@@ -166,7 +167,11 @@ func searchNodes2(in searchIn, p *poe2Calc) []hit {
 		}
 	}
 	var out []hit
-	for _, n := range tree2Nodes().list {
+	version := tree2.LatestTreeVersion
+	if p != nil {
+		version = treeVersion2(p.c)
+	}
+	for _, n := range tree2Nodes(version).list {
 		k := n.kind()
 		if k == "start" || in.Kind == "keystone" && k != "keystone" {
 			continue

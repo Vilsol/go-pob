@@ -54,6 +54,13 @@ func (c *Calculator) SetRichNotes(plain string, doc string) {
 	n.Kids = []*pob2.Node{{Text: doc}}
 }
 
+// SetNotes sets the notes text Save writes and leaves any rich document, which RichNotesStatus then reports stale.
+//
+//pob2:src/Classes/NotesTab.lua:84-88
+func (c *Calculator) SetNotes(text string) {
+	c.build.Notes.Text = strings.Trim(text, notesEdgeSpace)
+}
+
 // RichNotesStatus is "none" without a rich document, "mismatch" when the notes text changed since it was written,
 // and "match" otherwise.
 func (c *Calculator) RichNotesStatus() string {

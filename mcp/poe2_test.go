@@ -299,13 +299,12 @@ func TestPoE2UnsupportedAnswerNamedError(t *testing.T) {
 	h := importPoE2(t, s)
 	p1 := importFixture(t, s)
 	for name, args := range map[string]map[string]any{
-		"rank_candidates": {"handle": h, "kind": "nodes"},
+		"rank_candidates": {"handle": h, "kind": "supports", "stat": "OffenceDefence"},
 		"optimize":        {"handle": h},
-		"scan_build":      {"handle": h},
+		"scan_build":      {"handle": h, "parts": []string{"affixes"}},
 		"price_build":     {"handle": h},
 		"get_build":       {"handle": h, "section": "sockets"},
 		"compare_builds":  {"a": h, "b": p1},
-		"import_build":    {"source": poe2Fixture(t), "convert_tree": false},
 	} {
 		e := callErr(t, s, name, args)
 		if e.Code != CodeUnsupportedForPoE2 || e.Game != "poe2" || e.Unsupported == "" {

@@ -14,13 +14,13 @@ import (
 )
 
 type tree2Node struct {
-	ID          int      `json:"id"`
-	Type        string   `json:"type"`
-	Name        string   `json:"name"`
-	Stats       []string `json:"stats"`
-	Ascendancy  string   `json:"ascendancy"`
-	IsAttribute bool     `json:"isAttribute"`
-	AscStart    bool     `json:"isAscendancyStart"`
+	ID          int
+	Type        string
+	Name        string
+	Stats       []string
+	Ascendancy  string
+	IsAttribute bool
+	AscStart    bool
 }
 
 // kind is the node's type in the PoE1 tools' words, plus "attribute" for PoE2's attribute nodes.
@@ -49,26 +49,39 @@ type tree2IndexT struct {
 	byID map[int]tree2Node
 }
 
-// tree2Nodes is the tree the PoE2 app draws, read once from the app's own tree document.
-var tree2Nodes = sync.OnceValue(func() tree2IndexT {
+var (
+	tree2IndexMu sync.Mutex
+	tree2Indexes = map[string]tree2IndexT{}
+)
+
+// tree2Nodes is the nodes of the tree version the PoE2 app draws, read once per version.
+func tree2Nodes(version string) tree2IndexT {
+	tree2IndexMu.Lock()
+	defer tree2IndexMu.Unlock()
+	if idx, ok := tree2Indexes[version]; ok {
+		return idx
+	}
 	idx := tree2IndexT{byID: map[int]tree2Node{}}
-	text, err := exposition2.PassiveTreeJSON(tree2.LatestTreeVersion)
+	nodes, err := exposition2.TreeNodes(version)
 	if err != nil {
 		return idx
 	}
-	var doc struct {
-		Nodes []tree2Node `json:"nodes"`
-	}
-	_ = json.Unmarshal([]byte(text), &doc)
-	for _, n := range doc.Nodes {
+	for _, t := range nodes {
+		n := tree2Node{ID: t.ID, Type: t.Type, Name: t.Name, Stats: t.Stats, Ascendancy: t.Ascendancy, IsAttribute: t.IsAttribute, AscStart: t.IsAscendancyStart}
 		if n.kind() == "" || n.Name == "" {
 			continue
 		}
 		idx.list = append(idx.list, n)
 		idx.byID[n.ID] = n
 	}
+	tree2Indexes[version] = idx
 	return idx
-})
+}
+
+// treeVersion2 is the tree the build's active spec calculates on.
+func treeVersion2(c *exposition2.Calculator) string {
+	return c.TreeSpecs().Version
+}
 
 func sidebarModSection(modNames []string) calculator2.ModSectionData {
 	return calculator2.ModSectionData{ModName: modNames}
@@ -162,7 +175,7 @@ func (s *Server) runEdit2(handleID string, dryRun bool, watch []string, n int, a
 // resolveNode2 finds a node by id or name; among same-named nodes an unallocated one with the shortest path wins,
 // or an allocated one when allocated is set.
 func resolveNode2(c *exposition2.Calculator, raw json.RawMessage, allocated bool) (tree2Node, *ToolError) {
-	idx := tree2Nodes()
+	idx := tree2Nodes(treeVersion2(c))
 	var id int
 	var name string
 	if err := json.Unmarshal(raw, &id); err != nil {
@@ -337,9 +350,9 @@ func applyTreeOp2(ec *edit2Ctx, op treeOp) *ToolError {
 		ec.note(fmt.Sprintf("deallocate %s (id %d) and %d dependent nodes", n.Name, n.ID, removed))
 	case "set_class":
 		if op.Class == "" {
-			return invalidArg("set_class needs class.", classNames2())
+			return invalidArg("set_class needs class.", classNames2(treeVersion2(ec.c)))
 		}
-		row, asc, e := resolveClass2(op.Class)
+		row, asc, e := resolveClass2(treeVersion2(ec.c), op.Class)
 		if e != nil {
 			return e
 		}
@@ -362,7 +375,7 @@ func applyTreeOp2(ec *edit2Ctx, op treeOp) *ToolError {
 		}
 		ec.note(line)
 	case "set_ascendancy":
-		row, ok := classRowByName(ec.out.ClassName)
+		row, ok := classRowByName(treeVersion2(ec.c), ec.out.ClassName)
 		if !ok {
 			return errf(CodeInternal, "the build's class %q is not on the tree", ec.out.ClassName)
 		}

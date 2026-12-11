@@ -662,14 +662,18 @@ run = [
 ]
 
 [tasks.mcp-data]
-description = "Regenerate the MCP server's config option and display stat lists (mcp/*.json) from the pinned PoB"
+description = "Regenerate the MCP server's config option and display stat lists (mcp/*.json) from the pinned PoB and PoB-PoE2"
 usage = '''
 flag "--pob-dir <dir>" env="POB_DIR" default="{{vars.POB_DEFAULT}}"
+flag "--pob2-dir <dir>" env="POB2_DIR" default="{{vars.POB2_DEFAULT}}"
 '''
 run = [
   '{{vars.NICE}} mise x --cd {{usage.pob_dir}}/src -- luajit {{config_root}}/oracle/config_options.lua {{config_root}}/mcp/config_options.json',
   '''{{vars.NICE}} mise x --cd {{usage.pob_dir}}/src -- luajit {{config_root}}/oracle/display_stats.lua | sed -n '/^\[/,$p' > {{config_root}}/mcp/display_stats.json''',
   '''{{vars.NICE}} mise x --cd {{usage.pob_dir}}/src -- luajit {{config_root}}/oracle/display_stats.lua minion | sed -n '/^\[/,$p' > {{config_root}}/mcp/minion_display_stats.json''',
+  '{{vars.NICE}} mise x --cd {{usage.pob2_dir}}/src -- luajit {{config_root}}/oracle/config_options.lua {{config_root}}/mcp/config_options_poe2.json',
+  '''{{vars.NICE}} mise x --cd {{usage.pob2_dir}}/src -- luajit {{config_root}}/oracle/display_stats.lua | sed -n '/^\[/,$p' > {{config_root}}/mcp/display_stats_poe2.json''',
+  '''{{vars.NICE}} mise x --cd {{usage.pob2_dir}}/src -- luajit {{config_root}}/oracle/display_stats.lua minion | sed -n '/^\[/,$p' > {{config_root}}/mcp/minion_display_stats_poe2.json''',
 ]
 
 [tasks.config-ui-oracles-poe2]

@@ -37,6 +37,26 @@ func loadTree(treeVersion string) (*tree2.PassiveTree, error) {
 	return t, nil
 }
 
+// RegisterTree loads doc as treeVersion's tree and lists the version before the others, as if go-pob-data published
+// it, so a build saved on a tree go-pob-data no longer serves can be held; the func it returns undoes both.
+func RegisterTree(treeVersion string, doc []byte) (func(), error) {
+	t, err := tree2.Load(treeVersion, doc)
+	if err != nil {
+		return nil, err
+	}
+	list := tree2.TreeVersionList
+	tree2.TreeVersionList = append([]string{treeVersion}, list...)
+	treeMu.Lock()
+	trees[treeVersion] = t
+	treeMu.Unlock()
+	return func() {
+		tree2.TreeVersionList = list
+		treeMu.Lock()
+		delete(trees, treeVersion)
+		treeMu.Unlock()
+	}, nil
+}
+
 // specCalcVersion is the tree the idx-th spec loads on: PassiveSpec:Init's main:LoadTree(treeVersion), or the latest
 // tree when go-pob-data publishes none for the spec's version.
 //

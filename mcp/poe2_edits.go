@@ -588,7 +588,7 @@ func applyBuildOp2(ec *edit2Ctx, op buildOp) *ToolError {
 				text = notes + "\n" + text
 			}
 		}
-		if e := ec.do(func() error { ec.c.SetRichNotes(text, ""); return nil }); e != nil {
+		if e := ec.do(func() error { ec.c.SetNotes(text); return nil }); e != nil {
 			return e
 		}
 		ec.note(op.Op)
