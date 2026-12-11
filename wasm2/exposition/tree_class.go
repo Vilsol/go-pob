@@ -13,8 +13,8 @@ type TreeClassRow struct {
 }
 
 //pob2:src/Modules/Build.lua:1519-1540
-func TreeClassList() ([]TreeClassRow, error) {
-	t, err := loadTree()
+func TreeClassList(treeVersion string) ([]TreeClassRow, error) {
+	t, err := loadTree(treeVersion)
 	if err != nil {
 		return nil, err
 	}

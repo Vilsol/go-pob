@@ -18,6 +18,7 @@
   import { logError } from '$lib/utils';
   import PobText from '$lib/design/PobText.svelte';
   import type { Poe2TreeCalc } from '$lib/go/engine_poe2_tree_calc.svelte';
+  import type { Poe2TreeModel } from '$lib/go/engine_poe2_tree.svelte';
   import PowerReport from '$lib/design/PowerReport.svelte';
   import { showPowerRows, type PowerFilter, type PowerSort, type ShownPowerRow } from '$lib/design/tree';
   import { displayStats2 } from '$lib/display/stats2';
@@ -34,6 +35,9 @@
   const model: TreeModel | undefined = make();
   // stat differences, pathing lines, Shift tracing, socket jewels and node power
   const calc = (model as { calc?: Poe2TreeCalc } | undefined)?.calc;
+  // TreeTab.lua:163-181, 588-626 (PoB-PoE2): the Version dropdown and Convert, offered once there is a tree to convert to
+  const versioned = model as Partial<Pick<Poe2TreeModel, 'versions' | 'latest' | 'convert' | 'convertAll'>> | undefined;
+  const convertible = $derived((versioned?.versions?.length ?? 0) > 1);
 
   let treeData = $state.raw<Tree2 | undefined>();
   let tree2 = $state<{
@@ -58,11 +62,20 @@
       })
       .catch(fail);
   });
-  void poe2Worker()
-    .then((w) => w.TreeData())
-    // the tree mounts in a task of its own, not in the one that received the tree's data
-    .then((d) => setTimeout(() => (treeData = d)))
-    .catch(fail);
+  // PassiveSpec.lua:45-47 (PoB-PoE2): the active spec is drawn on its own tree
+  $effect(() => {
+    const version = model?.version;
+    if (!version) return;
+    void poe2Worker()
+      .then((w) => w.TreeData(version))
+      // the tree mounts in a task of its own, not in the one that received the tree's data
+      .then((d) =>
+        setTimeout(() => {
+          if (model?.version === version) treeData = d;
+        })
+      )
+      .catch(fail);
+  });
 
   const byId = $derived(new Map((treeData?.nodes ?? []).map((n) => [n.id, n])));
   const allocSet = $derived(new Set(view?.tree?.alloc ?? []));
@@ -152,7 +165,7 @@
   ];
 
   const tree = $derived<TreeFixture>({
-    version: model?.version ?? '0_5',
+    version: model?.version ?? '',
     classes: model?.classes ?? [],
     ascendancies: model?.ascendancies ?? ['None'],
     specs: model?.specs ?? [],
@@ -298,8 +311,11 @@
         hint="Click: allocate / deallocate · Alt+Wheel: weapon set · Drag: pan · Wheel: zoom"
         {search}
         searchHelp={{ rows: SEARCH_HELP2 }}
-        versions={[{ value: m.version, label: m.version }]}
+        versions={versioned?.versions?.length ? versioned.versions : [{ value: m.version, label: m.version }]}
         specVersion={m.version}
+        latestVersion={versioned?.latest || undefined}
+        onconvert={convertible ? (v: string, replace: boolean) => versioned?.convert?.(v, replace) ?? Promise.resolve('') : undefined}
+        onconvertall={convertible ? (v: string) => versioned?.convertAll?.(v) ?? Promise.resolve('') : undefined}
         spec={m.active}
         specDetails={m.specDetails}
         onspec={(i: number) => m.setSpec(i)}
@@ -403,25 +419,29 @@
         {#snippet canvas(api: CanvasApi)}
           <div class="absolute inset-0 flex" role="presentation" onpointerleave={() => hover(api, undefined)} oncontextmenucapture={noteKey}>
             {#if treeData && view.tree}
-              <SkillTree2
-                bind:this={tree2}
-                data={treeData}
-                spec={view.tree}
-                {busy}
-                onclick={treeClick}
-                onattribute={treeAttribute}
-                onhover={(id: number, allocMode: number, trace?: number[]) => {
-                  hover(api, id, trace);
-                  return treeHover(id, allocMode);
-                }}
-                ontrace={treeTrace}
-                onunhover={() => hover(api, undefined)}
-                onconnect={treeConnect}
-                onundo={treeUndo && (() => treeUndo(false))}
-                onredo={treeUndo && (() => treeUndo(true))}
-                matches={api.matches}
-                {compared}
-                {power} />
+              <!-- the renderer is built for one tree when the view mounts; a spec on another tree mounts a new view -->
+              {#key treeData}
+                <SkillTree2
+                  bind:this={tree2}
+                  data={treeData}
+                  artBase={treeData.artBase}
+                  spec={view.tree}
+                  {busy}
+                  onclick={treeClick}
+                  onattribute={treeAttribute}
+                  onhover={(id: number, allocMode: number, trace?: number[]) => {
+                    hover(api, id, trace);
+                    return treeHover(id, allocMode);
+                  }}
+                  ontrace={treeTrace}
+                  onunhover={() => hover(api, undefined)}
+                  onconnect={treeConnect}
+                  onundo={treeUndo && (() => treeUndo(false))}
+                  onredo={treeUndo && (() => treeUndo(true))}
+                  matches={api.matches}
+                  {compared}
+                  {power} />
+              {/key}
               {#if powerOpen && powerHover !== undefined}
                 {@const p = tree2?.project(powerHover)}
                 {#if p}

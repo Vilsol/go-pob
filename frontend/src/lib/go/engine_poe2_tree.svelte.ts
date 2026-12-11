@@ -11,7 +11,11 @@ const fail = (err: unknown) => poe2Error.set(err instanceof Error ? err.message 
 
 // TreeTab.lua, PassiveSpecListControl.lua, Build.lua:246-299 (PoB-PoE2) over the open PoE2 build
 class Poe2Tree implements TreeModel {
-  version = '0_5';
+  // the tree the active spec is drawn and calculated on (PassiveSpec.lua:45-47, PoB-PoE2)
+  version = $state('');
+  // TreeTab.lua:163-171 (PoB-PoE2): the Version dropdown and latestTreeVersion
+  versions = $state.raw<{ value: string; label: string }[]>([]);
+  latest = $state('');
   classes = $state<string[]>([]);
   ascendancies = $state<string[]>(['None']);
   className = $state('');
@@ -41,20 +45,65 @@ class Poe2Tree implements TreeModel {
           this.levelAuto = !!calc?.tree?.levelAuto;
           this.specs = calc?.treeSpecs?.labels ?? [];
           this.active = (calc?.treeSpecs?.active ?? 1) - 1;
+          const version = calc?.treeSpecs?.version;
+          if (version && version !== this.version) {
+            this.version = version;
+            this.readClassList(version);
+          }
           this.ascendancies = this.ascendanciesOf(this.className);
           this.rows = undefined;
           if (this.specDetails.length) this.readSpecRows();
         })
       )
     );
+    if (!this.version) this.readClassList(undefined);
     void poe2Worker()
-      .then((w) => w.TreeClassList())
+      .then((w) => w.TreeVersionOptions())
+      .then((v) => {
+        this.versions = v.options;
+        this.latest = v.latest;
+        this.version ||= v.latest;
+      })
+      .catch(fail);
+  }
+
+  // Build.lua:1519-1540 (PoB-PoE2): UpdateClassDropdowns(treeVersion) reads the spec's own tree's classes; undefined is
+  // the latest tree
+  private classRead = 0;
+  private readClassList(version: string | undefined) {
+    const read = ++this.classRead;
+    void poe2Worker()
+      .then((w) => w.TreeClassList(version))
       .then((list) => {
+        if (read !== this.classRead) return;
         this.classList = list;
         this.classes = list.map((c) => c.label);
         this.ascendancies = this.ascendanciesOf(this.className);
       })
       .catch(fail);
+  }
+
+  // TreeTab.lua:588-626 (PoB-PoE2): the message is the popup's, empty on success
+  async convert(version: string, replace: boolean): Promise<string> {
+    return (
+      (
+        await poe2Run(
+          (w) => w.ConvertTreeSpec(version, replace),
+          (r) => r.calc
+        )
+      )?.msg ?? ''
+    );
+  }
+
+  async convertAll(version: string): Promise<string> {
+    return (
+      (
+        await poe2Run(
+          (w) => w.ConvertAllTreeSpecs(version),
+          (r) => r.calc
+        )
+      )?.msg ?? ''
+    );
   }
 
   private ascendanciesOf(className: string) {
@@ -154,3 +203,4 @@ class Poe2Tree implements TreeModel {
 }
 
 export const poe2TreeModel = () => new Poe2Tree();
+export type Poe2TreeModel = Poe2Tree;

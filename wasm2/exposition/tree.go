@@ -47,6 +47,8 @@ type treeGroupJSON struct {
 }
 
 type treeJSON struct {
+	Version    string          `json:"version"`
+	ArtBase    string          `json:"artBase"`
 	Nodes      []treeNodeJSON  `json:"nodes"`
 	Groups     []treeGroupJSON `json:"groups"`
 	OrbitRadii []float64       `json:"orbitRadii"`
@@ -62,8 +64,8 @@ type treeJSON struct {
 }
 
 // TreeClasses is the tree's class names in class id order (PassiveTree.lua:104 keys them by integerId).
-func TreeClasses() ([]string, error) {
-	t, err := loadTree()
+func TreeClasses(treeVersion string) ([]string, error) {
+	t, err := loadTree(treeVersion)
 	if err != nil {
 		return nil, err
 	}
@@ -80,14 +82,15 @@ func TreeClasses() ([]string, error) {
 }
 
 // PassiveTreeJSON is the tree the view draws, as one JSON document: the nodes a spec holds (PassiveSpec:Init's
-// filter) with their positions, names, stat lines and connections, the group centres and the orbit radii.
-func PassiveTreeJSON() (string, error) {
-	t, err := loadTree()
+// filter) with their positions, names, stat lines and connections, the group centres and the orbit radii, of
+// treeVersion's tree; ArtBase is where its art loads from.
+func PassiveTreeJSON(treeVersion string) (string, error) {
+	t, err := loadTree(treeVersion)
 	if err != nil {
 		return "", err
 	}
 	spec := tree2.NewPassiveSpec(t)
-	out := treeJSON{OrbitRadii: t.OrbitRadii, MinX: t.MinX, MinY: t.MinY, MaxX: t.MaxX, MaxY: t.MaxY}
+	out := treeJSON{Version: treeVersion, ArtBase: tree2.DataRoot(treeVersion), OrbitRadii: t.OrbitRadii, MinX: t.MinX, MinY: t.MinY, MaxX: t.MaxX, MaxY: t.MaxY}
 	for _, r := range t.JewelRadius {
 		out.JewelRadius = append(out.JewelRadius, jewelRadiusJSON{
 			Inner: r.Inner * tree2.PassiveTreeJewelDistanceMultiplier, Outer: r.Outer * tree2.PassiveTreeJewelDistanceMultiplier,
@@ -126,7 +129,7 @@ func PassiveTreeJSON() (string, error) {
 			out.Groups = append(out.Groups, treeGroupJSON{ID: n.GroupID, X: n.Group.X, Y: n.Group.Y})
 		}
 	}
-	if art, err := treeArtJSON(); err == nil {
+	if art, err := treeArtJSON(treeVersion); err == nil {
 		out.Art = art
 	} else {
 		slog.Warn("the passive tree's art is unavailable", slog.Any("error", err))

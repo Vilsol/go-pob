@@ -80,7 +80,8 @@ const calc = (over: Record<string, unknown> = {}) => ({
 const w2 = vi.hoisted(() => ({
   SetMainActiveSkill: vi.fn(),
   TreeData: vi.fn(() => new Promise(() => {})),
-  TreeClassList: vi.fn(() => Promise.resolve([{ label: 'Sorceress', classId: 7, ascendancies: ['None', 'Stormweaver'] }]))
+  TreeClassList: vi.fn(() => Promise.resolve([{ label: 'Sorceress', classId: 7, ascendancies: ['None', 'Stormweaver'] }])),
+  TreeVersionOptions: vi.fn(() => Promise.resolve({ options: [{ value: '0_5', label: '0_5' }], latest: '0_5' }))
 }));
 vi.mock('$lib/go/worker2', () => ({ poe2Worker: () => Promise.resolve(w2) }));
 

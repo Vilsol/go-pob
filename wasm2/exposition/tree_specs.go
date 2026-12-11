@@ -10,16 +10,15 @@ import (
 	"github.com/Vilsol/go-pob/pob2"
 )
 
-// TreeSpecsView is the tree list: TreeTab:GetSpecList's labels and the active spec's 1-based index.
+// TreeSpecsView is the tree list: TreeTab:GetSpecList's labels and the active spec's 1-based index. Version is the tree
+// the active spec is drawn and calculated on.
 type TreeSpecsView struct {
-	Labels []string
-	Active int
+	Labels  []string
+	Active  int
+	Version string
 }
 
-// treeVersionDisplay is treeVersions[v].display, which GameVersions.lua sets to the version key itself.
-//
-//pob2:block:src/GameVersions.lua:18-39
-func treeVersionDisplay(v string) string { return v }
+func treeVersionDisplay(v string) string { return tree2.TreeVersionDisplay(v) }
 
 func specTitle(s *pob2.Spec) string {
 	if s.Title == nil {
@@ -30,23 +29,18 @@ func specTitle(s *pob2.Spec) string {
 
 func specTreeVersion(s *pob2.Spec) string {
 	if s.TreeVersion == nil {
-		return defaultTreeVersion
+		return tree2.DefaultTreeVersion
 	}
 	return *s.TreeVersion
 }
 
-// defaultTreeVersion is the version Load gives a <Spec> without a treeVersion.
-//
-//pob2:block:src/GameVersions.lua:15
-const defaultTreeVersion = "0_1"
-
 //pob2:src/Classes/TreeTab.lua:485-491
 func (c *Calculator) TreeSpecs() TreeSpecsView {
-	out := TreeSpecsView{Active: c.activeSpecIndex()}
+	out := TreeSpecsView{Active: c.activeSpecIndex(), Version: c.specCalcVersion(c.activeSpecIndex())}
 	for i := range c.build.Tree.Specs {
 		s := &c.build.Tree.Specs[i]
 		label := specTitle(s)
-		if v := specTreeVersion(s); v != TreeVersion {
+		if v := specTreeVersion(s); v != LatestTreeVersion {
 			label = "[" + treeVersionDisplay(v) + "] " + label
 		}
 		out.Labels = append(out.Labels, label)
@@ -110,7 +104,7 @@ func (c *Calculator) specAt(idx int) (*tree2.PassiveSpec, error) {
 	if idx == c.activeSpecIndex() && c.env != nil && c.env.Spec != nil {
 		return c.env.Spec, nil
 	}
-	t, err := loadTree()
+	t, err := loadTree(c.specCalcVersion(idx))
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +196,7 @@ func (c *Calculator) SetActiveTreeSpec(specID int) {
 //pob2:src/Classes/PassiveSpecListControl.lua:39-46
 //pob2:block:src/Classes/PassiveSpecListControl.lua:57-67
 func (c *Calculator) NewTreeSpec(title string) error {
-	t, err := loadTree()
+	t, err := loadTree(LatestTreeVersion)
 	if err != nil {
 		return err
 	}
@@ -226,20 +220,16 @@ func (c *Calculator) CopyTreeSpec(specID int, title string) error {
 	if specID < 1 || specID > len(c.build.Tree.Specs) {
 		return nil
 	}
-	t, err := loadTree()
-	if err != nil {
-		return err
-	}
 	from, err := c.specAt(specID)
 	if err != nil {
 		return err
 	}
-	spec := tree2.NewPassiveSpec(t)
+	spec := tree2.NewPassiveSpec(from.Tree)
 	spec.Items = from.Items
 	for node, item := range from.Jewels {
 		spec.Jewels[node] = item
 	}
-	spec.RestoreUndoState(from.CreateUndoState())
+	spec.RestoreUndoState(from.CreateUndoState(), "")
 	var notes *pob2.NodeNotes
 	if n := c.build.Tree.Specs[specID-1].NodeNotes; n != nil {
 		notes = &pob2.NodeNotes{Notes: slices.Clone(n.Notes)}
@@ -324,9 +314,9 @@ func (c *Calculator) TreeSpecAlloc(specID int) ([]int, error) {
 	return out, nil
 }
 
-// TreeConversionView is what go-pob tells the user when the active spec was saved on an older tree than TreeVersion:
-// go-pob-data publishes TreeVersion only, so the spec opened on it, as ConvertToVersion would have moved it. Saved is
-// how many nodes the spec saved, Lost how many of those are not allocated on TreeVersion.
+// TreeConversionView is what go-pob tells the user when the active spec was saved on a tree go-pob-data does not
+// publish: the spec opened on LatestTreeVersion, as ConvertToVersion would have moved it. Saved is how many nodes the
+// spec saved, Lost how many of those are not allocated on LatestTreeVersion.
 type TreeConversionView struct {
 	From  string
 	To    string
@@ -334,7 +324,7 @@ type TreeConversionView struct {
 	Lost  int
 }
 
-// TreeConversion is the zero view (From empty) when the active spec is on TreeVersion.
+// TreeConversion is the zero view (From empty) when the active spec opened on its own tree.
 //
 //pob2:src/Classes/TreeTab.lua:588-611
 func (c *Calculator) TreeConversion() (TreeConversionView, error) {
@@ -343,14 +333,15 @@ func (c *Calculator) TreeConversion() (TreeConversionView, error) {
 	}
 	saved := &c.build.Tree.Specs[c.activeSpecIndex()-1]
 	from := specTreeVersion(saved)
-	if from == TreeVersion {
+	to := c.specCalcVersion(c.activeSpecIndex())
+	if from == to {
 		return TreeConversionView{}, nil
 	}
 	spec, err := c.spec()
 	if err != nil {
 		return TreeConversionView{}, err
 	}
-	view := TreeConversionView{From: treeVersionDisplay(from), To: treeVersionDisplay(TreeVersion)}
+	view := TreeConversionView{From: treeVersionDisplay(from), To: treeVersionDisplay(to)}
 	if saved.Nodes != nil {
 		for _, field := range strings.Split(*saved.Nodes, ",") {
 			id, err := strconv.Atoi(strings.TrimSpace(field))
@@ -364,4 +355,89 @@ func (c *Calculator) TreeConversion() (TreeConversionView, error) {
 		}
 	}
 	return view, nil
+}
+
+// TreeVersionOption is one entry of the tree's Version dropdown.
+type TreeVersionOption struct {
+	Value string
+	Label string
+}
+
+//pob2:block:src/Classes/TreeTab.lua:163-171
+func TreeVersionOptions() []TreeVersionOption {
+	out := make([]TreeVersionOption, 0, len(tree2.TreeVersionList))
+	for _, v := range tree2.TreeVersionList {
+		out = append(out, TreeVersionOption{Value: v, Label: treeVersionDisplay(v)})
+	}
+	return out
+}
+
+// ConvertTreeSpec is ConvertToVersion: the active spec rebuilt on version's tree, inserted after it and made active;
+// remove replaces the active spec. The result is the popup's message, empty on success.
+//
+//pob2:src/Classes/TreeTab.lua:588-611
+func (c *Calculator) ConvertTreeSpec(version string, remove bool) (string, error) {
+	idx := c.activeSpecIndex()
+	if idx > len(c.build.Tree.Specs) {
+		return "", nil
+	}
+	saved := &c.build.Tree.Specs[idx-1]
+	if strings.Contains(specTreeVersion(saved), "ruthless") && !strings.Contains(version, "ruthless") {
+		if slices.Contains(tree2.TreeVersionList, version+"_ruthless") {
+			version += "_ruthless"
+		}
+	}
+	// Go must differ: PoB-PoE2 lists only versions it ships, go-pob only those go-pob-data publishes
+	if !slices.Contains(tree2.TreeVersionList, version) {
+		return "Tree version " + version + " is not available", nil
+	}
+	t, err := loadTree(version)
+	if err != nil {
+		return "", err
+	}
+	from, err := c.specAt(idx)
+	if err != nil {
+		return "", err
+	}
+	newSpec := tree2.NewPassiveSpec(t)
+	newSpec.Items = from.Items
+	for node, item := range from.Jewels {
+		newSpec.Jewels[node] = item
+	}
+	newSpec.RestoreUndoState(from.CreateUndoState(), version)
+	var notes *pob2.NodeNotes
+	if saved.NodeNotes != nil {
+		notes = &pob2.NodeNotes{Notes: slices.Clone(saved.NodeNotes.Notes)}
+	}
+	converted := newSpecElement(newSpec, "", notes)
+	converted.Title = saved.Title
+	c.build.Tree.Specs = slices.Insert(c.build.Tree.Specs, idx, converted)
+	if remove {
+		c.build.Tree.Specs = slices.Delete(c.build.Tree.Specs, idx-1, idx)
+		c.SetActiveTreeSpec(idx)
+	} else {
+		c.SetActiveTreeSpec(idx + 1)
+	}
+	return "", nil
+}
+
+// ConvertAllTreeSpecs is ConvertAllToVersion: every spec not on version is replaced by its conversion.
+//
+//pob2:src/Classes/TreeTab.lua:613-626
+func (c *Calculator) ConvertAllTreeSpecs(version string) (string, error) {
+	active := c.activeSpecIndex()
+	versions := make([]string, 0, len(c.build.Tree.Specs))
+	for i := range c.build.Tree.Specs {
+		versions = append(versions, specTreeVersion(&c.build.Tree.Specs[i]))
+	}
+	for index, v := range versions {
+		if v != version {
+			c.SetActiveTreeSpec(index + 1)
+			if msg, err := c.ConvertTreeSpec(version, true); msg != "" || err != nil {
+				return msg, err
+			}
+		}
+	}
+	c.SetActiveTreeSpec(active)
+	return "", nil
 }

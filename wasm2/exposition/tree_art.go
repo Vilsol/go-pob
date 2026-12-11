@@ -49,19 +49,19 @@ type treeArt struct {
 
 var (
 	treeArtMu  sync.Mutex
-	treeArtDoc json.RawMessage
+	treeArtDoc = map[string]json.RawMessage{}
 )
 
 // treeArtJSON is the art the view draws by name from the tree's data.json (PassiveTree.lua:144-189, 547-568,
 // 630-633): the sprite sheets, the frame and line names, the class and ascendancy backgrounds, and each node's
 // icon, effect, frame, connection art and option icons. It reads the copy the tree loaded through the cache.
-func treeArtJSON() (json.RawMessage, error) {
+func treeArtJSON(treeVersion string) (json.RawMessage, error) {
 	treeArtMu.Lock()
 	defer treeArtMu.Unlock()
-	if treeArtDoc != nil {
-		return treeArtDoc, nil
+	if doc := treeArtDoc[treeVersion]; doc != nil {
+		return doc, nil
 	}
-	url := tree2.DataURL(TreeVersion)
+	url := tree2.DataURL(treeVersion)
 	cache := assetcache.AssetLoaderWrapper{Storage: storage.Get()}
 	var compressed []byte
 	if cache.Exists(url) {
@@ -115,6 +115,6 @@ func treeArtJSON() (json.RawMessage, error) {
 	if err != nil {
 		return nil, fmt.Errorf("tree art: encoding: %w", err)
 	}
-	treeArtDoc = b
+	treeArtDoc[treeVersion] = b
 	return b, nil
 }

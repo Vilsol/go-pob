@@ -14,9 +14,14 @@ import (
 
 const dataBase = "https://data.pob.gg/data/"
 
-// DataURL is where go-pob-data publishes the passive tree of treeVersion ("0_5" is game version 0.5).
+// DataRoot is the go-pob-data version root that holds treeVersion's tree and its art ("0_5" is game version 0.5).
+func DataRoot(treeVersion string) string {
+	return dataBase + strings.ReplaceAll(treeVersion, "_", ".")
+}
+
+// DataURL is where go-pob-data publishes the passive tree of treeVersion.
 func DataURL(treeVersion string) string {
-	return dataBase + strings.ReplaceAll(treeVersion, "_", ".") + "/tree/data.json.br"
+	return DataRoot(treeVersion) + "/tree/data.json.br"
 }
 
 // LoadData loads treeVersion's passive tree from go-pob-data, through cache. The tree carries no

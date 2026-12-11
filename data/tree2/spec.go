@@ -1372,11 +1372,20 @@ func (s *PassiveSpec) CreateUndoState() *UndoState {
 	return state
 }
 
-// RestoreUndoState takes no tree version: go-pob converts no spec between versions.
+// RestoreUndoState with treeVersion "" is RestoreUndoState(state); s is already on treeVersion's tree, so
+// ImportFromNodeList's Init is the caller's.
 //
 //pob2:src/Classes/PassiveSpec.lua:2632-2646
-func (s *PassiveSpec) RestoreUndoState(state *UndoState) {
-	s.ImportFromNodeList(state.ClassID, state.AscendClassID, state.SecondaryAscendClassID, state.HashList, state.WeaponSets, state.HashOverrides, state.MasteryEffects)
+func (s *PassiveSpec) RestoreUndoState(state *UndoState, treeVersion string) {
+	classID, ascendClassID := state.ClassID, state.AscendClassID
+	if treeVersion != "" && treeVersion != state.TreeVersion {
+		classID = s.Tree.ClassIntegerIDMap[state.ClassInternalID]
+		ascendClassID = 0
+		if ref, ok := s.Tree.InternalAscendNameMap[state.AscendancyInternalID]; state.AscendancyInternalID != "" && ok {
+			ascendClassID = ref.AscendClassID
+		}
+	}
+	s.ImportFromNodeList(classID, ascendClassID, state.SecondaryAscendClassID, state.HashList, state.WeaponSets, state.HashOverrides, state.MasteryEffects)
 }
 
 // CountAllocNodes returns used, ascUsed, secondaryAscUsed, sockets, weaponSet1Used, weaponSet2Used.

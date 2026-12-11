@@ -5,9 +5,11 @@ import (
 	"strings"
 
 	"github.com/Vilsol/go-pob-data/loader"
+
+	"github.com/Vilsol/go-pob/data/poe2"
 )
 
-const poe2Version = "0.5"
+const poe2Version = poe2.DataVersion
 
 func poe2Table[T any](name string) ([]T, error) {
 	rows, err := loader.LoadJSONTable[T](gameDataContext(), poe2Version, name, assetCache())

@@ -63,7 +63,7 @@ func TestSaveWritesSpecClass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	classes, err := TreeClassList()
+	classes, err := TreeClassList(LatestTreeVersion)
 	if err != nil {
 		t.Fatal(err)
 	}

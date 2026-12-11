@@ -129,7 +129,7 @@ func TestClickOtherAscendancySwitches(t *testing.T) {
 }
 
 func TestPassiveTreeJSON(t *testing.T) {
-	raw, err := PassiveTreeJSON()
+	raw, err := PassiveTreeJSON(LatestTreeVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestPassiveTreeJSON(t *testing.T) {
 // PoB-PoE2's TreeData/0_5/tree.lua: node 10636's icon, connection art and unlock constraint, node 10100's attribute
 // options, and the nodeOverlay entry for Normal nodes
 func TestPassiveTreeJSONCarriesTheArtNames(t *testing.T) {
-	raw, err := PassiveTreeJSON()
+	raw, err := PassiveTreeJSON(LatestTreeVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,7 @@ func TestPassiveTreeJSONCarriesTheArtNames(t *testing.T) {
 
 // PoB-PoE2's TreeData/0_5/tree.json classes, by integerId
 func TestTreeClassesAreTheTreesClasses(t *testing.T) {
-	got, err := TreeClasses()
+	got, err := TreeClasses(LatestTreeVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +327,7 @@ func TestJewelRadiusData(t *testing.T) {
 	if jewels[26725] != (TreeJewel{Socket: 26725, Title: "Sol Spark", BaseName: "Time-Lost Ruby"}) || jewels[62152].BaseName != "Sapphire" {
 		t.Fatalf("jewels %+v", st.Jewels)
 	}
-	raw, err := PassiveTreeJSON()
+	raw, err := PassiveTreeJSON(LatestTreeVersion)
 	if err != nil {
 		t.Fatal(err)
 	}

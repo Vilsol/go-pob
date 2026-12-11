@@ -784,3 +784,4 @@ ttk/gains/gains.go                  GO-NATIVE  the hand-written rules that say w
 ttk/gains/read.go                   GO-NATIVE  reads a build's mod lines and main-skill gem stats for the time-to-kill gain rules; PoB has no gain rate for counted states
 ttk/gains/rules.go                  GO-NATIVE  hand-written gain and loss rules for charges, rage, withered stacks and skill stages from the build's lines and gem stats; PoB has no gain rate for them
 ttk/sim/ruled.go                    GO-NATIVE  turns a build's gain rules into the time-to-kill fight's ruled counts and their simulated-or-not rows; PoB has no time-to-kill calculation
+data/tree2/game_versions.go         PORT       src/GameVersions.lua

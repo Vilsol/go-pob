@@ -11,8 +11,12 @@ import (
 	"github.com/Vilsol/go-pob/storage"
 )
 
+// DataVersion is the go-pob-data version every PoE2 game table is read from; PoB-PoE2 ships one data set, whatever
+// tree a spec is on.
+const DataVersion = "0.5"
+
 // itemTablesVersion is the go-pob-data version whose pob/ assets hold the item tables.
-const itemTablesVersion = "0.5"
+const itemTablesVersion = DataVersion
 
 type itemTableSet struct {
 	bases          []ItemBase

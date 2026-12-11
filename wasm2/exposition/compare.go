@@ -19,12 +19,8 @@ func (c *Calculator) CopyCompareSpec(from *Calculator, andUse bool) error {
 	if err != nil {
 		return err
 	}
-	t, err := loadTree()
-	if err != nil {
-		return err
-	}
-	newSpec := tree2.NewPassiveSpec(t)
-	newSpec.RestoreUndoState(sourceSpec.CreateUndoState())
+	newSpec := tree2.NewPassiveSpec(sourceSpec.Tree)
+	newSpec.RestoreUndoState(sourceSpec.CreateUndoState(), "")
 	title := specTitle(&from.build.Tree.Specs[from.activeSpecIndex()-1]) + " (Compared)"
 	c.build.Tree.Specs = append(c.build.Tree.Specs, newSpecElement(newSpec, title, nil))
 	if andUse {
@@ -92,7 +88,7 @@ func (c *Calculator) NewComparePowerBuilder(from *Calculator, stats []string, ca
 	if err != nil {
 		return nil, err
 	}
-	t, err := loadTree()
+	t, err := c.activeTree()
 	if err != nil {
 		return nil, err
 	}

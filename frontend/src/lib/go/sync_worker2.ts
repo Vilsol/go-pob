@@ -163,7 +163,7 @@ export type Poe2Calc = Poe2View & {
   // ConfigTab.lua:24-98 (PoB-PoE2)
   customBlocks?: { Title: string; Enabled: string; Text: string }[];
   // TreeTab.lua:485-491 (PoB-PoE2): the tree list's labels and the active spec, 1-based
-  treeSpecs?: { labels: string[]; active: number };
+  treeSpecs?: { labels: string[]; active: number; version?: string };
 };
 
 /* PassiveSpecListControl.lua:77-85, TreeTab.lua:67-102 (PoB-PoE2) */
@@ -457,9 +457,9 @@ const configWhatIf = (v: exposition.ItemCompareView | undefined): StatCompareSec
   return addStatCompares2({ ...(v.SkillFlags ?? {}) }, { ...(v.MinionSkillFlags ?? {}) }, v.Minion, outputs(v.Base), outputs(block.Compare));
 };
 
-const treeSpecsOf = (calc: exposition.Calculator | undefined): { labels: string[]; active: number } => {
+const treeSpecsOf = (calc: exposition.Calculator | undefined): { labels: string[]; active: number; version: string } => {
   const v = calc?.TreeSpecs();
-  return { labels: [...(v?.Labels ?? [])], active: v?.Active ?? 1 };
+  return { labels: [...(v?.Labels ?? [])], active: v?.Active ?? 1, version: v?.Version ?? exposition.LatestTreeVersion };
 };
 
 const skillGroupsOf = (calc: exposition.Calculator): Poe2SkillGroup[] =>
@@ -542,7 +542,8 @@ const NODE_RANK2: Record<string, number> = { Keystone: 5, Notable: 3, Mastery: 2
 class PoB2Worker {
   private booted?: Promise<unknown>;
   private calc?: exposition.Calculator;
-  private treeData?: Promise<Tree2>;
+  // main:LoadTree's trees (PoB-PoE2 Main.lua:348-359), drawn as the view reads them, by tree version
+  private treeData = new Map<string, Promise<Tree2>>();
   private treeNames?: Map<number, TreeNodeInfo>;
   // the whole-build history PoE1's top bar shows; PoB-PoE2 keeps only the tree and skills tabs' own
   private history = new UndoHistory();
@@ -1170,24 +1171,49 @@ class PoB2Worker {
     return this.changed('SetCharacterLevelAutoMode', auto ? 'Switched the character level to automatic' : 'Switched the character level to manual');
   }
 
-  TreeData(): Promise<Tree2> {
-    this.treeData ??= (async () => {
-      await this.booted;
-      const tree = JSON.parse((await exposition.PassiveTreeJSON()).unwrap()) as Tree2;
-      this.treeNames = new Map(
-        tree.nodes.filter((n) => n.name).map((n) => [n.id, { name: n.name, rank: (n.ascendancy && n.type === 'Notable' ? 1 : 0) + (NODE_RANK2[n.type] ?? 0) }])
-      );
-      return tree;
-    })().catch((err: unknown) => {
-      this.treeData = undefined;
-      throw err;
-    });
-    return this.treeData;
+  TreeData(version: string = exposition.LatestTreeVersion): Promise<Tree2> {
+    let data = this.treeData.get(version);
+    if (!data) {
+      data = (async () => {
+        await this.booted;
+        const tree = JSON.parse((await exposition.PassiveTreeJSON(version)).unwrap()) as Tree2;
+        this.treeNames = new Map(
+          tree.nodes
+            .filter((n) => n.name)
+            .map((n) => [n.id, { name: n.name, rank: (n.ascendancy && n.type === 'Notable' ? 1 : 0) + (NODE_RANK2[n.type] ?? 0) }])
+        );
+        return tree;
+      })().catch((err: unknown) => {
+        this.treeData.delete(version);
+        throw err;
+      });
+      this.treeData.set(version, data);
+    }
+    return data;
   }
 
-  async TreeClasses(): Promise<string[]> {
+  /* TreeTab.lua:163-171 (PoB-PoE2): the Version dropdown, and latestTreeVersion */
+  TreeVersionOptions(): { options: { value: string; label: string }[]; latest: string } {
+    return { options: (exposition.TreeVersionOptions() ?? []).map((o) => ({ value: o.Value, label: o.Label })), latest: exposition.LatestTreeVersion };
+  }
+
+  /* TreeTab.lua:588-611 (PoB-PoE2): the message is the popup's, empty on success */
+  async ConvertTreeSpec(version: string, replace: boolean): Promise<{ msg: string; calc?: Poe2Calc }> {
+    if (!this.calc) throw new Error('no PoE2 build is open');
+    const msg = this.calc.ConvertTreeSpec(version, replace).unwrap() ?? '';
+    return msg ? { msg } : { msg, calc: await this.changed('ConvertTreeSpec', `Converted the passive tree to ${version}`) };
+  }
+
+  /* TreeTab.lua:613-626 (PoB-PoE2) */
+  async ConvertAllTreeSpecs(version: string): Promise<{ msg: string; calc?: Poe2Calc }> {
+    if (!this.calc) throw new Error('no PoE2 build is open');
+    const msg = this.calc.ConvertAllTreeSpecs(version).unwrap() ?? '';
+    return msg ? { msg } : { msg, calc: await this.changed('ConvertAllTreeSpecs', `Converted every passive tree to ${version}`) };
+  }
+
+  async TreeClasses(version: string = exposition.LatestTreeVersion): Promise<string[]> {
     await this.booted;
-    return [...((await exposition.TreeClasses()).unwrap() ?? [])];
+    return [...((await exposition.TreeClasses(version)).unwrap() ?? [])];
   }
 
   /* PassiveTreeView.lua:356-373 (PoB-PoE2); allocMode is spec.allocMode, the weapon set Alt+wheel picked */
@@ -1232,7 +1258,7 @@ class PoB2Worker {
   }
 
   /* TreeTab.lua:485-491 (PoB-PoE2) */
-  TreeSpecs(): { labels: string[]; active: number } {
+  TreeSpecs(): { labels: string[]; active: number; version: string } {
     return treeSpecsOf(this.calc);
   }
 
@@ -1308,9 +1334,13 @@ class PoB2Worker {
   }
 
   /* Build.lua:1519-1540 (PoB-PoE2) */
-  async TreeClassList(): Promise<Poe2TreeClass[]> {
+  async TreeClassList(version: string = exposition.LatestTreeVersion): Promise<Poe2TreeClass[]> {
     await this.booted;
-    return ((await exposition.TreeClassList()).unwrap() ?? []).map((c) => ({ label: c.Label, classId: c.ClassID, ascendancies: [...(c.Ascendancies ?? [])] }));
+    return ((await exposition.TreeClassList(version)).unwrap() ?? []).map((c) => ({
+      label: c.Label,
+      classId: c.ClassID,
+      ascendancies: [...(c.Ascendancies ?? [])]
+    }));
   }
 
   /* Build.lua:246-272 (PoB-PoE2); choice 0 asks first, 1 is Continue, 2 is Connect Path */

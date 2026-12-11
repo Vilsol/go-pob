@@ -27,6 +27,9 @@ export type Tree2Node = {
 };
 
 export type Tree2 = {
+  // the tree version, and the data version root its art loads from
+  version?: string;
+  artBase?: string;
   nodes: Tree2Node[];
   groups: { id: number; x: number; y: number }[];
   orbitRadii: number[];

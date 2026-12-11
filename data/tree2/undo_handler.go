@@ -34,7 +34,7 @@ func (h *UndoHandler) Undo(s *PassiveSpec) bool {
 	h.redo = append([]*UndoState{h.undo[0]}, h.redo...)
 	state := h.undo[1]
 	h.undo = h.undo[2:]
-	s.RestoreUndoState(state)
+	s.RestoreUndoState(state, "")
 	h.AddUndoState(s, true)
 	return true
 }
@@ -48,7 +48,7 @@ func (h *UndoHandler) Redo(s *PassiveSpec) bool {
 	}
 	state := h.redo[0]
 	h.redo = h.redo[1:]
-	s.RestoreUndoState(state)
+	s.RestoreUndoState(state, "")
 	h.AddUndoState(s, true)
 	return true
 }

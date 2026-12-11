@@ -33,6 +33,7 @@ const poe2Worker = vi.fn(() =>
     Open: open,
     TreeConversion: () => Promise.resolve(undefined),
     TreeClassList: () => Promise.resolve([{ label: 'Sorceress', classId: 7, ascendancies: ['None'] }]),
+    TreeVersionOptions: () => Promise.resolve({ options: [{ value: '0_5', label: '0_5' }], latest: '0_5' }),
     TreeData: () => new Promise(() => {})
   })
 );

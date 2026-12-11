@@ -11,27 +11,46 @@ import (
 	"github.com/Vilsol/go-pob/storage"
 )
 
-// TreeVersion is the passive tree every build is calculated against; go-pob-data publishes 0_5 only.
-const TreeVersion = "0_5"
+// LatestTreeVersion is the tree new builds and imports use, and the one a spec on a tree go-pob-data does not publish
+// opens on.
+var LatestTreeVersion = tree2.LatestTreeVersion
 
 var (
 	treeMu sync.Mutex
-	tree   *tree2.PassiveTree
+	trees  = map[string]*tree2.PassiveTree{}
 )
 
-// loadTree keeps the tree once it loads, and retries a failed fetch on the next call.
-func loadTree() (*tree2.PassiveTree, error) {
+// loadTree is main:LoadTree: a version's tree loads once, on first use, and a failed fetch is retried on the next call.
+//
+//pob2:src/Modules/Main.lua:348-359
+func loadTree(treeVersion string) (*tree2.PassiveTree, error) {
 	treeMu.Lock()
 	defer treeMu.Unlock()
-	if tree != nil {
-		return tree, nil
+	if t := trees[treeVersion]; t != nil {
+		return t, nil
 	}
-	t, err := tree2.LoadData(context.Background(), TreeVersion, assetcache.AssetLoaderWrapper{Storage: storage.Get()})
+	t, err := tree2.LoadData(context.Background(), treeVersion, assetcache.AssetLoaderWrapper{Storage: storage.Get()})
 	if err != nil {
 		return nil, err
 	}
-	tree = t
-	return tree, nil
+	trees[treeVersion] = t
+	return t, nil
+}
+
+// specCalcVersion is the tree the idx-th spec loads on: PassiveSpec:Init's main:LoadTree(treeVersion), or the latest
+// tree when go-pob-data publishes none for the spec's version.
+//
+//pob2:block:src/Classes/PassiveSpec.lua:45-47
+func (c *Calculator) specCalcVersion(idx int) string {
+	if idx < 1 || idx > len(c.build.Tree.Specs) {
+		return LatestTreeVersion
+	}
+	return tree2.HostedTreeVersion(specTreeVersion(&c.build.Tree.Specs[idx-1]))
+}
+
+// activeTree is the active spec's tree, which the build calculates on.
+func (c *Calculator) activeTree() (*tree2.PassiveTree, error) {
+	return loadTree(c.specCalcVersion(c.activeSpecIndex()))
 }
 
 // Preload loads the passive tree and the game data ahead of the first calculation.
@@ -39,7 +58,7 @@ func Preload(step func(stage string, done, total int)) error {
 	if step != nil {
 		step("Passive tree", 0, 0)
 	}
-	if _, err := loadTree(); err != nil {
+	if _, err := loadTree(LatestTreeVersion); err != nil {
 		return err
 	}
 	return calculator2.Preload(step)
@@ -100,7 +119,7 @@ func ParseBuild(xml string) (*Calculator, error) {
 //pob2:block:src/Classes/TreeTab.lua:47-49
 //pob2:block:src/Modules/Main.lua:1138
 func NewBuild(defaultCharLevel, defaultGemQuality int) (*Calculator, error) {
-	t, err := loadTree()
+	t, err := loadTree(LatestTreeVersion)
 	if err != nil {
 		return nil, err
 	}
@@ -226,7 +245,7 @@ func (c *Calculator) calcOptions(t *tree2.PassiveTree, items *calculator2.ItemsT
 }
 
 func (c *Calculator) Calculate() (*Outputs, error) {
-	t, err := loadTree()
+	t, err := c.activeTree()
 	if err != nil {
 		return nil, err
 	}

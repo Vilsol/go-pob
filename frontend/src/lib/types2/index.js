@@ -50,6 +50,7 @@ export const initializeCrystalline = () => {
     ItemDBLists: wrap('exposition.ItemDBLists', globalThis['go']['go-pob2']['exposition']['ItemDBLists']),
     ItemDBRaw: wrap('exposition.ItemDBRaw', globalThis['go']['go-pob2']['exposition']['ItemDBRaw']),
     ItemDBTooltip: wrap('exposition.ItemDBTooltip', globalThis['go']['go-pob2']['exposition']['ItemDBTooltip']),
+    LatestTreeVersion: globalThis['go']['go-pob2']['exposition']['LatestTreeVersion'],
     ModLineStatus: globalThis['go']['go-pob2']['exposition']['ModLineStatus'],
     NewBuild: wrap('exposition.NewBuild', globalThis['go']['go-pob2']['exposition']['NewBuild']),
     ParseBuild: wrap('exposition.ParseBuild', globalThis['go']['go-pob2']['exposition']['ParseBuild']),
@@ -59,7 +60,7 @@ export const initializeCrystalline = () => {
     Preload: wrap('exposition.Preload', globalThis['go']['go-pob2']['exposition']['Preload']),
     TreeClassList: wrap('exposition.TreeClassList', globalThis['go']['go-pob2']['exposition']['TreeClassList']),
     TreeClasses: wrap('exposition.TreeClasses', globalThis['go']['go-pob2']['exposition']['TreeClasses']),
-    TreeVersion: globalThis['go']['go-pob2']['exposition']['TreeVersion']
+    TreeVersionOptions: wrap('exposition.TreeVersionOptions', globalThis['go']['go-pob2']['exposition']['TreeVersionOptions'])
   };
   storage = {
     DirEntryType: globalThis['go']['go-pob2']['storage']['DirEntryType'],

@@ -473,7 +473,7 @@ func (c *Calculator) syncLoadouts() loadoutState {
 			}
 			continue
 		}
-		if v := specTreeVersion(spec); v != TreeVersion {
+		if v := specTreeVersion(spec); v != LatestTreeVersion {
 			title = "[" + treeVersionDisplay(v) + "] " + title
 		}
 		treeList = append(treeList, title)

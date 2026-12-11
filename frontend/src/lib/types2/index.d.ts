@@ -390,6 +390,8 @@ export declare namespace exposition {
     ConfigPlaceholders(): (Record<string, number> | undefined);
     ConfigRelevance(query: calculator2.ConfigRelevance): Result<calculator2.ConfigRelevance>;
     ConfigSets(): exposition.ConfigSetsView;
+    ConvertAllTreeSpecs(version: string): Result<string>;
+    ConvertTreeSpec(version: string, remove: boolean): Result<string>;
     CopyCompareItem(from: exposition.Calculator | undefined, slotName: string, andUse: boolean): Result<boolean>;
     CopyCompareSpec(from: exposition.Calculator | undefined, andUse: boolean): Result<void>;
     CopyConfigSet(id: number, title: string): number;
@@ -858,6 +860,7 @@ export declare namespace exposition {
   interface TreeSpecsView {
     readonly Labels?: Array<string>;
     readonly Active: number;
+    readonly Version: string;
   }
   interface TreeState {
     readonly Alloc?: Array<number>;
@@ -874,21 +877,26 @@ export declare namespace exposition {
     readonly LevelAutoMode: boolean;
     readonly Progress: calculator2.PlayerProgress;
   }
+  interface TreeVersionOption {
+    readonly Value: string;
+    readonly Label: string;
+  }
   function CraftBases(): Promise<(Array<exposition.CraftBaseGroup> | undefined)>;
   function CraftItemPreview(rarity: number, title: string, base: string): Promise<Result<exposition.ItemView>>;
   function GemList(): Promise<Result<(Array<calculator2.GemListEntry> | undefined)>>;
   function ItemDBLists(kind: string): Promise<exposition.ItemDBInfo>;
   function ItemDBRaw(kind: string, name: string): Promise<Result<string>>;
   function ItemDBTooltip(kind: string, name: string): Promise<Result<exposition.ItemView>>;
+  const LatestTreeVersion: string;
   function NewBuild(defaultCharLevel: number, defaultGemQuality: number): Promise<Result<(exposition.Calculator | undefined)>>;
   function ParseBuild(xml: string): Result<(exposition.Calculator | undefined)>;
   function ParseModLines(lines: Array<string> | undefined): (Array<exposition.ModLine> | undefined);
-  function PassiveTreeJSON(): Promise<Result<string>>;
+  function PassiveTreeJSON(treeVersion: string): Promise<Result<string>>;
   function PowerStats(): (Array<exposition.PowerStatView> | undefined);
   function Preload(step: (stage: string, done: number, total: number) => void): Promise<Result<void>>;
-  function TreeClassList(): Promise<Result<(Array<exposition.TreeClassRow> | undefined)>>;
-  function TreeClasses(): Promise<Result<(Array<string> | undefined)>>;
-  const TreeVersion: string;
+  function TreeClassList(treeVersion: string): Promise<Result<(Array<exposition.TreeClassRow> | undefined)>>;
+  function TreeClasses(treeVersion: string): Promise<Result<(Array<string> | undefined)>>;
+  function TreeVersionOptions(): (Array<exposition.TreeVersionOption> | undefined);
 }
 export declare namespace storage {
   interface DirEntry {

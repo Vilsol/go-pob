@@ -3,6 +3,7 @@ package exposition
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 
 	"github.com/Vilsol/go-pob/data/tree2"
@@ -42,17 +43,16 @@ func treeLinkVersion(isRuthless bool, m []string) string {
 		major, _ := strconv.Atoi(m[1])
 		minor, _ := strconv.Atoi(m[2])
 		num, _ := strconv.ParseFloat(fmt.Sprintf("%d.%02d", major, minor), 64)
-		// treeVersions[defaultTreeVersion].num and treeVersions[latestTreeVersion].num
-		if num >= 0.1 && num <= 0.5 {
+		if num >= tree2.TreeVersionNum(tree2.DefaultTreeVersion) && num <= tree2.TreeVersionNum(LatestTreeVersion) {
 			return fmt.Sprintf("%d_%d", major, minor) + suffix
 		}
 	}
-	return TreeVersion + suffix
+	return LatestTreeVersion + suffix
 }
 
 // ImportTreeLink is the Import Tree popup's Import: a link becomes a new spec at the end of the list, made active. The
 // result is the popup's message, empty when the link imported. A poeurl.com link arrives already resolved.
-// Go must differ: a link naming a tree version other than the loaded one is refused, where PoB-PoE2 raises loading it.
+// Go must differ: a link naming a tree version go-pob-data does not publish is refused, where PoB-PoE2 raises loading it.
 //
 //pob2:src/Classes/TreeTab.lua:695-814
 func (c *Calculator) ImportTreeLink(title, treeLink string) (string, error) {
@@ -73,11 +73,11 @@ func (c *Calculator) ImportTreeLink(title, treeLink string) (string, error) {
 	default:
 		version = treeLinkVersion(treeLinkRuthlessRE.MatchString(treeLink), treeLinkVersionRE.FindStringSubmatch(treeLink))
 	}
-	if version != TreeVersion {
+	if !slices.Contains(tree2.TreeVersionList, version) {
 		return fmt.Sprintf("Invalid tree link (tree version %s is not available)", version), nil
 	}
 
-	t, err := loadTree()
+	t, err := loadTree(version)
 	if err != nil {
 		return "", err
 	}

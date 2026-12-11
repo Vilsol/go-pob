@@ -124,7 +124,7 @@ func mustOK(t *testing.T, err error) {
 
 func classIDOf(t *testing.T, name string) int {
 	t.Helper()
-	list, err := TreeClassList()
+	list, err := TreeClassList(LatestTreeVersion)
 	mustOK(t, err)
 	for _, c := range list {
 		if c.Label == name {
@@ -279,7 +279,7 @@ var (
 	specNodes = regexp.MustCompile(`<Spec [^>]*nodes="([^"]*)"`)
 )
 
-// TreeTab.lua:588-611 (PoB-PoE2): a spec saved on an older tree opens on TreeVersion, and go-pob says so; a node the
+// TreeTab.lua:588-611 (PoB-PoE2): a spec saved on an older tree opens on LatestTreeVersion, and go-pob says so; a node the
 // newer tree lacks counts as saved but not allocated
 func TestTreeConversionOfAnOlderSpec(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("testdata", "sorceress_items.xml"))
@@ -294,7 +294,7 @@ func TestTreeConversionOfAnOlderSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	if v, err := same.TreeConversion(); err != nil || v != (TreeConversionView{}) {
-		t.Fatalf("a spec on %s: TreeConversion = %+v, %v; want the zero view", TreeVersion, v, err)
+		t.Fatalf("a spec on %s: TreeConversion = %+v, %v; want the zero view", LatestTreeVersion, v, err)
 	}
 	old := specOn05.ReplaceAllString(string(raw), `${1}nodes="${2},999999999"${3}treeVersion="0_3"`)
 	if old == string(raw) {
@@ -312,7 +312,7 @@ func TestTreeConversionOfAnOlderSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved := strings.Count(specNodes.FindStringSubmatch(old)[1], ",") + 1
-	want := TreeConversionView{From: "0_3", To: TreeVersion, Saved: saved, Lost: 1}
+	want := TreeConversionView{From: "0_3", To: LatestTreeVersion, Saved: saved, Lost: 1}
 	if v != want {
 		t.Fatalf("TreeConversion = %+v, want %+v", v, want)
 	}

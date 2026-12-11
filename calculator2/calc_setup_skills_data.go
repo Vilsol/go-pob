@@ -17,7 +17,7 @@ import (
 )
 
 // skillDataVersion is the game version whose skill tables data.skills is built from.
-const skillDataVersion = "0.5"
+const skillDataVersion = poe2.DataVersion
 
 // skillData is data.skills and the gem lookups Data.lua builds beside it.
 type skillData struct {

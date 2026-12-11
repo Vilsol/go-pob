@@ -316,7 +316,7 @@ func (c *Calculator) PartyImpact(stats []string) ([]PartyImpactRow, error) {
 			return nil, err
 		}
 	}
-	t, err := loadTree()
+	t, err := c.activeTree()
 	if err != nil {
 		return nil, err
 	}
