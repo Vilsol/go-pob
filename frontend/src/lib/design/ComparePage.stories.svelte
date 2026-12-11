@@ -26,6 +26,13 @@
     return { c, main: c.getByRole('main', { name: 'Compare' }) };
   };
   const header = (el: HTMLElement) => within(el).getByRole('region', { name: 'A versus B' });
+  const longImpacts: BuildFixture = {
+    ...fireballBuild,
+    compare: {
+      ...fireballBuild.compare,
+      config: fireballBuild.compare.config.map((r) => (r.diff === false ? r : { ...r, impactA: r.impactA.map((v) => v * 100) }))
+    }
+  };
 
   const shows = async (el: HTMLElement, fx: BuildFixture) => {
     const { c, main } = page(el);
@@ -220,6 +227,31 @@
     await expectPageFits(main);
   }}>
   {@render frame(fireballBuild, { view: 'config' })}
+</Story>
+
+<Story
+  name="Config, long impacts"
+  asChild
+  play={async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const cfg = page(canvasElement).c.getByRole('table', { name: 'Config options' });
+    const cells = [...cfg.querySelectorAll<HTMLElement>('[role=row][data-diff=true] [role=cell].toned')];
+    await expect(
+      cells.some((e) => /\d{1,3}(,\d{3}){3} \(/.test(e.textContent ?? '')),
+      'a ten-digit impact is shown'
+    ).toBe(true);
+    await expectSingleLine(cells);
+    for (const e of cells) {
+      const text = [...e.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())!;
+      const number = document.createRange();
+      number.setStart(text, 0);
+      number.setEnd(text, Math.max(0, text.textContent!.indexOf(' (')));
+      await expect(number.getBoundingClientRect().right, `"${e.textContent}": the signed number is whole`).toBeLessThanOrEqual(
+        e.getBoundingClientRect().right + 1
+      );
+      await expect(e.title.endsWith(e.textContent!.trim()), `"${e.title}": the full value is the cell's title`).toBe(true);
+    }
+  }}>
+  {@render frame(longImpacts, { view: 'config' })}
 </Story>
 
 <Story

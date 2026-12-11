@@ -173,8 +173,13 @@ export async function expectSingleLine(els: HTMLElement[]) {
   for (const e of els) {
     const range = document.createRange();
     range.selectNodeContents(e);
-    const lines = new Set([...range.getClientRects()].filter((r) => r.width).map((r) => Math.round(r.top)));
-    await expect(lines.size, `"${e.textContent}" wraps`).toBeLessThanOrEqual(1);
+    // an inline glyph sits on the text's line with a different top, so a line is the band its tallest box spans
+    const lines: { top: number; bottom: number }[] = [];
+    for (const r of [...range.getClientRects()].filter((b) => b.width).sort((a, b) => b.height - a.height)) {
+      const mid = (r.top + r.bottom) / 2;
+      if (!lines.some((l) => mid >= l.top && mid <= l.bottom)) lines.push({ top: r.top, bottom: r.bottom });
+    }
+    await expect(lines.length, `"${e.textContent}" wraps`).toBeLessThanOrEqual(1);
   }
 }
 

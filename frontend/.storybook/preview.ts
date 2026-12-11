@@ -5,6 +5,8 @@ import '../static/fonts/fonts.css';
 
 const preview: Preview = {
   tags: ['autodocs'],
+  // a face loads on first use, so the first story on a page would otherwise measure the fallback font
+  loaders: [() => Promise.all([...document.fonts].map((f) => f.load()))],
   parameters: {
     layout: 'padded',
     docs: { theme: { ...themes.dark, appContentBg: '#0e0f11', appPreviewBg: '#0e0f11' } },

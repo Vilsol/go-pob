@@ -185,10 +185,11 @@
                         class="text-right text-text-3 max-phone:hidden">same</span
                       ><span role="cell" class="max-phone:hidden"></span>
                     {:else}
-                      <span role="cell" class={['toned text-right font-mono', toneClass(dirTone(va))]}
-                        ><Glyphs text={arrowed(va, `${signed(va)} (${pctOf(va, baseA)})`)} /></span>
-                      <span role="cell" class={['toned text-right font-mono', toneClass(dirTone(vb))]}
-                        ><Glyphs text={arrowed(vb, `${signed(vb)} (${pctOf(vb, baseB)})`)} /></span>
+                      {@const ta = arrowed(va, `${signed(va)} (${pctOf(va, baseA)})`)}
+                      {@const tb = arrowed(vb, `${signed(vb)} (${pctOf(vb, baseB)})`)}
+                      <!-- a value wider than the column keeps its signed number and cuts the percentage -->
+                      <span role="cell" title={ta} class={['toned truncate text-right font-mono', toneClass(dirTone(va))]}><Glyphs text={ta} /></span>
+                      <span role="cell" title={tb} class={['toned truncate text-right font-mono', toneClass(dirTone(vb))]}><Glyphs text={tb} /></span>
                       <span role="cell" class="flex justify-end max-phone:col-start-2 max-phone:row-start-1"
                         >{#if canApply}<Button size="2xs" onclick={() => onuse(c.key)}>Use B’s value</Button>{/if}</span>
                     {/if}
