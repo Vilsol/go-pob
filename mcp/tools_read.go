@@ -71,6 +71,10 @@ func (s *Server) getBuild(args json.RawMessage) (any, *ToolError) {
 		var list []map[string]any
 		for _, id := range s.order {
 			h := s.handles[id]
+			if h.poe2 {
+				list = append(list, poe2ListRow(h))
+				continue
+			}
 			b, e := h.parseRev(h.cur)
 			if e != nil {
 				return nil, e

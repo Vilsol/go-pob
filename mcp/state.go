@@ -22,6 +22,8 @@ const (
 type revision struct {
 	xml []byte
 	env *calculator.Environment
+	// p2 is a Path of Exile 2 revision's calculation; env stays nil on those
+	p2 *poe2Calc
 }
 
 type handle struct {
@@ -40,6 +42,8 @@ type handle struct {
 	savedRev int
 	// parents holds the revision an edit made after a revert built on; every other revision's is the one before it
 	parents map[int]int
+	// poe2 marks a Path of Exile 2 build; its revisions hold PoB-PoE2 XML and only the poe2 tools read it
+	poe2 bool
 }
 
 // parent is the revision rev was edited from, -1 for revision 0.
@@ -105,7 +109,7 @@ func (s *Server) touch(h *handle) {
 	for _, c := range byUse[:len(byUse)-maxWarmHandles] {
 		for _, r := range c.revs {
 			if r != nil {
-				r.env = nil
+				r.env, r.p2 = nil, nil
 			}
 		}
 	}
@@ -236,6 +240,16 @@ func (s *Server) addHandle(b *pob.PathOfBuilding, name, source, again string, ve
 	if e != nil {
 		return nil, e
 	}
+	h := &handle{id: s.allocHandle(), name: name, revs: []*revision{{xml: xml, env: env}}, versions: versions, source: source, again: again}
+	s.register(h)
+	if _, e := h.envAt(0); e != nil {
+		return nil, e
+	}
+	return h, nil
+}
+
+// allocHandle names the next handle, evicting the least recently used unexported one when the server is full.
+func (s *Server) allocHandle() string {
 	s.nextHandle++
 	id := "b" + strconv.Itoa(s.nextHandle)
 	if len(s.order) >= maxHandles {
@@ -251,14 +265,13 @@ func (s *Server) addHandle(b *pob.PathOfBuilding, name, source, again string, ve
 		s.evicted[evict.id] = evictedHandle{fmt.Sprintf("it was the least recently used of %d live handles (the per-process limit) when %s was created.", maxHandles, id), evict.source, evict.reimport()}
 		s.pendingWarnings = append(s.pendingWarnings, fmt.Sprintf("Handle %s was evicted: least recently used of %d live handles.", evict.id, maxHandles))
 	}
-	h := &handle{id: id, name: name, revs: []*revision{{xml: xml, env: env}}, versions: versions, source: source, again: again}
+	return id
+}
+
+func (s *Server) register(h *handle) {
 	s.handles[h.id] = h
 	s.order = append(s.order, h.id)
 	s.touch(h)
-	if _, e := h.envAt(0); e != nil {
-		return nil, e
-	}
-	return h, nil
 }
 
 func (s *Server) evictHandle(id string) {
@@ -451,6 +464,9 @@ func mainSkillOf(b *pob.PathOfBuilding) *mainSkillInfo {
 }
 
 func summaryOf(h *handle, rev int) (map[string]any, *ToolError) {
+	if h.poe2 {
+		return summary2(h, rev)
+	}
 	b, e := h.parseRev(rev)
 	if e != nil {
 		return nil, e

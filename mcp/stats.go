@@ -190,6 +190,11 @@ func alwaysShown(key string) bool {
 // statDelta compares the watch set between two environments: rows that moved >= 0.5% (any move for resistances
 // and charges), sorted by |pct| desc, capped at limit; must lists keys that are always included.
 func statDelta(a, b *calculator.Environment, keys []string, must []string, limit int) ([]deltaRow, int) {
+	return statDeltaOf(func(k string) float64 { v, _ := statValue(a, k); return v }, func(k string) float64 { v, _ := statValue(b, k); return v }, keys, must, limit)
+}
+
+// statDeltaOf is statDelta over two stat readers.
+func statDeltaOf(valueA, valueB func(string) float64, keys []string, must []string, limit int) ([]deltaRow, int) {
 	var rows []deltaRow
 	seen := map[string]bool{}
 	mustSet := map[string]bool{}
@@ -201,8 +206,7 @@ func statDelta(a, b *calculator.Environment, keys []string, must []string, limit
 			continue
 		}
 		seen[k] = true
-		va, _ := statValue(a, k)
-		vb, _ := statValue(b, k)
+		va, vb := valueA(k), valueB(k)
 		ra, rb := round(va), round(vb)
 		if !mustSet[k] {
 			if ra == rb {

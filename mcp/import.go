@@ -65,7 +65,7 @@ func fetchSource(src string) (string, string, *ToolError) {
 
 func fetchURL(url string) (string, *ToolError) {
 	for _, site := range importproxy.SITES {
-		if site.Download == "" || site.Game == "poe2" {
+		if site.Download == "" {
 			continue
 		}
 		if ok, _ := regexp.MatchString(site.Match, url); !ok {
@@ -99,7 +99,7 @@ func fetchURL(url string) (string, *ToolError) {
 	}
 	var labels []string
 	for _, s := range importproxy.SITES {
-		if s.Download != "" && s.Game != "poe2" {
+		if s.Download != "" {
 			labels = append(labels, s.Label)
 		}
 	}

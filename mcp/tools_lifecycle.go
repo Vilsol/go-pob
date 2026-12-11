@@ -74,12 +74,16 @@ type newBuildIn struct {
 	Level      *int   `json:"level"`
 	Name       string `json:"name"`
 	FromHandle string `json:"from_handle"`
+	Game       string `json:"game"`
 }
 
 func (s *Server) newBuild(args json.RawMessage) (any, *ToolError) {
 	var in newBuildIn
 	if e := decode(args, schemaNewBuild, &in); e != nil {
 		return nil, e
+	}
+	if in.Game != "" && gameOf(in.Game) != "poe1" {
+		return nil, invalidGame(in.Game)
 	}
 	var b *pob.PathOfBuilding
 	source := ""
@@ -168,8 +172,12 @@ func (s *Server) importBuild(args json.RawMessage) (any, *ToolError) {
 		return nil, e
 	}
 	switch builds.DetectGame([]byte(xml)) {
-	case builds.GamePoE2, builds.GamePoE2Legacy:
-		return nil, errf(CodeUnsupportedGame, "This is a Path of Exile 2 build; this server calculates PoE1 only.")
+	case builds.GamePoE2:
+		return s.importBuild2(in, src, xml, kind)
+	case builds.GamePoE2Legacy:
+		e := errf(CodeUnsupportedGame, "This is a Path of Exile 2 build from before Path of Building PoE2 renamed its save format; Path of Building PoE2 refuses it too.")
+		e.Hint = "Export the build again from a current Path of Building PoE2."
+		return nil, e
 	}
 	b, err := builds.ParseBuildStr(xml)
 	if err != nil {
@@ -245,6 +253,9 @@ type exportIn struct {
 
 // exportXML is the current revision serialised with its PlayerStat rows, as PoB saves a build.
 func exportXML(h *handle) ([]byte, *ToolError) {
+	if h.poe2 {
+		return exportXML2(h)
+	}
 	b, e := h.parseRev(h.cur)
 	if e != nil {
 		return nil, e

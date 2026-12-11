@@ -26,6 +26,7 @@ type searchIn struct {
 	MaxLevelReq *int     `json:"max_level_req"`
 	Limit       int      `json:"limit"`
 	Cursor      string   `json:"cursor"`
+	Game        string   `json:"game"`
 }
 
 var searchKinds = []string{"gem", "support", "unique", "base", "node", "keystone", "mastery", "affix", "config", "stat"}
@@ -41,18 +42,12 @@ func (s *Server) searchData(args json.RawMessage) (any, *ToolError) {
 	if e := decode(args, schemaSearchData, &in); e != nil {
 		return nil, e
 	}
-	limit := in.Limit
-	if limit <= 0 {
-		limit = 10
+	if in.Game != "" && gameOf(in.Game) != "poe1" {
+		return nil, invalidGame(in.Game)
 	}
-	limit = min(limit, 50)
-	offset := 0
-	if in.Cursor != "" {
-		n, err := strconv.Atoi(strings.TrimPrefix(in.Cursor, "c"))
-		if err != nil || n < 0 {
-			return nil, invalidArg("cursor must be a next_cursor value from a previous page.", nil)
-		}
-		offset = n
+	limit, offset, e := searchPaging(in)
+	if e != nil {
+		return nil, e
 	}
 	var b *pob.PathOfBuilding
 	if in.Handle != "" {
@@ -65,7 +60,6 @@ func (s *Server) searchData(args json.RawMessage) (any, *ToolError) {
 		}
 	}
 	var hits []hit
-	var e *ToolError
 	switch in.Kind {
 	case "gem", "support":
 		var env *calculator.Environment
@@ -104,6 +98,28 @@ func (s *Server) searchData(args json.RawMessage) (any, *ToolError) {
 	if e != nil {
 		return nil, e
 	}
+	return searchPage(in, hits, limit, offset), nil
+}
+
+func searchPaging(in searchIn) (int, int, *ToolError) {
+	limit := in.Limit
+	if limit <= 0 {
+		limit = 10
+	}
+	limit = min(limit, 50)
+	offset := 0
+	if in.Cursor != "" {
+		n, err := strconv.Atoi(strings.TrimPrefix(in.Cursor, "c"))
+		if err != nil || n < 0 {
+			return 0, 0, invalidArg("cursor must be a next_cursor value from a previous page.", nil)
+		}
+		offset = n
+	}
+	return limit, offset, nil
+}
+
+// searchPage ranks the hits and returns one page of rows within the search budget.
+func searchPage(in searchIn, hits []hit, limit, offset int) map[string]any {
 	sort.SliceStable(hits, func(i, j int) bool {
 		if hits[i].rank != hits[j].rank {
 			return hits[i].rank < hits[j].rank
@@ -140,7 +156,7 @@ func (s *Server) searchData(args json.RawMessage) (any, *ToolError) {
 			res["hint"] = "No match in the sidebar stats; pass handle to also search every output key the build calculates."
 		}
 	}
-	return res, nil
+	return res
 }
 
 func matchQuery(q, name, text string) (matchRank, bool) {

@@ -46,6 +46,8 @@ type Server struct {
 
 	ready   atomic.Bool
 	loadErr atomic.Value
+
+	poe2Data poe2Loader
 }
 
 var serversStarted atomic.Int64
@@ -74,6 +76,8 @@ func (s *Server) LoadData() error {
 
 type toolFunc func(s *Server, args json.RawMessage) (any, *ToolError)
 
+const serverInstructions = "Path of Building calculations for Path of Exile 1 and 2. Start with new_build (game=poe2 for PoE2) or import_build (it detects the game); every edit returns a stat delta; dry_run:true previews. PoE2 builds use PoB-PoE2's numbers; a tool or op that does not work on them answers UNSUPPORTED_FOR_POE2."
+
 type toolDef struct {
 	name   string
 	desc   string
@@ -87,7 +91,7 @@ func (s *Server) SDKServer() *sdk.Server {
 		version = "dev"
 	}
 	srv := sdk.NewServer(&sdk.Implementation{Name: "go-pob", Version: version}, &sdk.ServerOptions{
-		Instructions: "Path of Building (PoE1) calculations. Start with new_build or import_build; every edit returns a stat delta; dry_run:true previews.",
+		Instructions: serverInstructions,
 	})
 	for _, t := range tools() {
 		srv.AddTool(&sdk.Tool{Name: t.name, Description: t.desc, InputSchema: json.RawMessage(t.schema)}, s.handler(t))
@@ -143,7 +147,15 @@ func (s *Server) call(t toolDef, args json.RawMessage) ([]byte, *ToolError) {
 				terr.Hint = "The build was not changed."
 			}
 		}()
-		res, terr = t.run(s, args)
+		run, e := s.poe2Route(t.name, args)
+		if e != nil {
+			terr = e
+			return
+		}
+		if run == nil {
+			run = t.run
+		}
+		res, terr = run(s, args)
 	}()
 	if terr != nil {
 		return nil, terr

@@ -23,6 +23,8 @@ const (
 	CodeSpaceTooLarge   ErrorCode = "SPACE_TOO_LARGE"
 	CodeUnknownStat     ErrorCode = "UNKNOWN_STAT"
 	CodeInternal        ErrorCode = "INTERNAL"
+	// CodeUnsupportedForPoE2 is a tool, op or option that does not work on a Path of Exile 2 build yet
+	CodeUnsupportedForPoE2 ErrorCode = "UNSUPPORTED_FOR_POE2"
 )
 
 // ToolError is the body of every failed tool result: {"error": {...}}.
@@ -49,6 +51,8 @@ type ToolError struct {
 	SizePerSlot  []any    `json:"size_per_slot,omitempty"`
 	Suggestions  []string `json:"suggestions,omitempty"`
 	Revision     *int     `json:"revision,omitempty"`
+	Game         string   `json:"game,omitempty"`
+	Unsupported  string   `json:"unsupported,omitempty"`
 }
 
 func errf(code ErrorCode, format string, args ...any) *ToolError {

@@ -89,8 +89,8 @@ func TestImportBuildAcceptsFileXMLAndCode(t *testing.T) {
 	if e := callErr(t, s, "import_build", map[string]any{"source": "not a build"}); e.Code != CodeParseError {
 		t.Fatalf("junk source: %s", e.Code)
 	}
-	if e := callErr(t, s, "import_build", map[string]any{"source": `<PathOfBuilding2><Build level="1"/></PathOfBuilding2>`}); e.Code != CodeUnsupportedGame {
-		t.Fatalf("PoE2 source: %s", e.Code)
+	if e := callErr(t, s, "import_build", map[string]any{"source": `<PathOfBuilding><Build level="1" targetVersion="0_1"/></PathOfBuilding>`}); e.Code != CodeUnsupportedGame {
+		t.Fatalf("legacy PoE2 source: %s", e.Code)
 	}
 	if e := callErr(t, s, "import_build", map[string]any{"source": "https://example.com/build/1"}); e.Code != CodeImportFailed || len(e.Valid) == 0 {
 		t.Fatalf("unknown site: %s %v", e.Code, e.Valid)

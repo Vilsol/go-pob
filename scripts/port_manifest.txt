@@ -785,3 +785,8 @@ ttk/gains/read.go                   GO-NATIVE  reads a build's mod lines and mai
 ttk/gains/rules.go                  GO-NATIVE  hand-written gain and loss rules for charges, rage, withered stacks and skill stages from the build's lines and gem stats; PoB has no gain rate for them
 ttk/sim/ruled.go                    GO-NATIVE  turns a build's gain rules into the time-to-kill fight's ruled counts and their simulated-or-not rows; PoB has no time-to-kill calculation
 data/tree2/game_versions.go         PORT       src/GameVersions.lua
+mcp/poe2.go                         GO-NATIVE  Path of Exile 2 builds in the MCP server: routing, lazy game data, snapshots, summary and stat delta over the PoE2 app's calculator; PoB has no assistant protocol
+mcp/poe2_tools.go                   GO-NATIVE  the MCP read, lifecycle and compare tools for PoE2 builds, over the PoE2 app's Go operations; PoB has no assistant protocol
+mcp/poe2_tree.go                    GO-NATIVE  the MCP edit envelope and edit_tree for PoE2 builds, through the PoE2 app's tree clicks; PoB has no assistant protocol
+mcp/poe2_edits.go                   GO-NATIVE  edit_skills, edit_items and edit_build for PoE2 builds, through the PoE2 app's skills, items and config edits; PoB has no assistant protocol
+mcp/poe2_search.go                  GO-NATIVE  search_data over PoE2 gems, uniques, bases, passives, config options and stats; PoB has no assistant protocol

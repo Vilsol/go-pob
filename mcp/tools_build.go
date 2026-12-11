@@ -54,9 +54,11 @@ func stripColor(s string) string {
 	return b.String()
 }
 
-var configOptions = sync.OnceValue(func() []configOption {
+var configOptions = sync.OnceValue(func() []configOption { return parseConfigOptions(configOptionsJSON) })
+
+func parseConfigOptions(raw []byte) []configOption {
 	var all, out []configOption
-	_ = json.Unmarshal(configOptionsJSON, &all)
+	_ = json.Unmarshal(raw, &all)
 	seen := map[string]bool{}
 	for _, o := range all {
 		if o.Var == "" || o.Type == "" || seen[o.Var] {
@@ -66,7 +68,7 @@ var configOptions = sync.OnceValue(func() []configOption {
 		out = append(out, o)
 	}
 	return out
-})
+}
 
 func (o configOption) defaultValue() any {
 	if o.Type == "list" && len(o.List) > 0 {
@@ -85,7 +87,10 @@ func (o configOption) defaultValue() any {
 }
 
 func resolveConfig(name string) (configOption, *ToolError) {
-	opts := configOptions()
+	return resolveConfigIn(configOptions(), name)
+}
+
+func resolveConfigIn(opts []configOption, name string) (configOption, *ToolError) {
 	for _, o := range opts {
 		if o.Var == name {
 			return o, nil
