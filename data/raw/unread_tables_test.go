@@ -74,10 +74,10 @@ var poeOwnReads = map[string][]string{
 	"MonsterTypes":                  {"ID"},
 	"PassiveJewelSlots":             {"ClusterJewelSize"},
 	"PassiveOverrideLimits":         {"ID"},
-	"PassiveSkillOverrideTypes":     {"CounterStat", "ID"},
-	"PassiveSkillOverrides":         {"Effect", "ID", "Limit", "Stats", "Type"},
+	"PassiveSkillOverrideTypes":     {"ID"},
+	"PassiveSkillOverrides":         {"ID", "Limit", "Stats", "Type"},
 	"PassiveSkillTattooTargetSets":  {"ID"},
-	"PassiveSkillTattoos":           {"Override", "OverrideType", "Set", "Tattoo"},
+	"PassiveSkillTattoos":           {"Override", "Set"},
 	"PassiveSkillTreeConnectionArt": {"ID"},
 	"PassiveSkillTreeNodeFrameArt":  {"ID"},
 	"UniqueStashTypes":              {"ID"},
@@ -90,6 +90,33 @@ var aheadOfPort = map[string][]string{
 	"BuffTemplates": {"AuraRadius", "BuffDefinitionsKey", "BuffStatValues", "BuffVisualsKey", "ID", "Key", "StatsKey"},
 	"FlavourText":   {"ID", "Text"},
 	"ModType":       {"Name", "Stats"},
+}
+
+// readOutsideInitializeAll: fields read through ttk/enemy's LoadRaw or a generator's poe initialiser, never a global InitializeAll fills.
+var readOutsideInitializeAll = map[string][]string{
+	"AdditionalLifeScaling":             {"DatFile", "IntID"},
+	"BuffDefinitions":                   {"ID", "StatsKeys"},
+	"ClientStrings":                     {"Text"},
+	"CurrencyExchange":                  {"EnabledInChallengeLeague"},
+	"DefaultMonsterStats":               {"Accuracy", "AilmentThreshold", "Evasion"},
+	"GameConstants":                     {"Divisor", "Value"},
+	"MapDeviceRecipes":                  {"AreaLevel", "Mods", "WorldArea"},
+	"Maps":                              {"RegularWorldAreasKey", "Tier"},
+	"MapTiers":                          {"Level", "Tier"},
+	"MonsterMapBossDifficulty":          {"MapLevel"},
+	"MonsterMapDifficulty":              {"MapLevel"},
+	"MonsterResistances":                {"ChaosMerciless", "ColdMerciless", "FireMerciless", "LightningMerciless"},
+	"MonsterTypes":                      {"Accuracy", "Armour", "EnergyShield", "Evasion", "Resistances"},
+	"PantheonPanelLayout":               {"Effect1StatsKeys", "Effect1Values", "Effect2StatsKeys", "Effect2Values", "Effect3StatsKeys", "Effect3Values", "Effect4StatsKeys", "Effect4Values", "GodName1", "GodName2", "GodName3", "GodName4", "ID", "IsDisabled", "IsMajorGod"},
+	"PassiveJewelSlots":                 {"Key", "ProxySlot", "StartIndices"},
+	"PassiveOverrideLimits":             {"Description"},
+	"PassiveSkillOverrides":             {"AllocatedPassiveSkill", "MaxAdjacent", "Name", "NodeIcon", "PassiveBG", "RequiresAdjacent", "StatValues"},
+	"PassiveSkillTattooTargetSets":      {"Name", "Qualifier"},
+	"PassiveTreeExpansionJewels":        {"BaseItemTypesKey", "MaxNodes", "MinNodes", "NotableIndices", "PassiveTreeExpansionJewelSizesKey", "SmallIndices", "SocketIndices", "TotalIndices"},
+	"PassiveTreeExpansionJewelSizes":    {"Key", "Name"},
+	"PassiveTreeExpansionSkills":        {"MasteryPassiveSkillsKey", "PassiveSkillsKey", "PassiveTreeExpansionJewelSizesKey", "TagsKey"},
+	"PassiveTreeExpansionSpecialSkills": {"PassiveSkillsKey", "StatsKey"},
+	"WorldAreas":                        {"AreaLevel", "BossesMonsterVarietiesKeys", "ID", "Name"},
 }
 
 // TestUnreadTablesStayUnread: InitializeAll leaves unreadTables' poe globals nil.
@@ -125,7 +152,7 @@ func TestUnreadTablesStayUnread(t *testing.T) {
 		}
 		var ours []string
 		for _, k := range a.Keep {
-			if !slices.Contains(poeOwnReads[name], k) && !slices.Contains(aheadOfPort[name], k) {
+			if !slices.Contains(poeOwnReads[name], k) && !slices.Contains(aheadOfPort[name], k) && !slices.Contains(readOutsideInitializeAll[name], k) {
 				ours = append(ours, k)
 			}
 		}
@@ -141,6 +168,16 @@ func TestUnreadTablesStayUnread(t *testing.T) {
 	for name := range poeOwnReads {
 		if !slices.Contains(unreadTables, name) {
 			t.Errorf("poeOwnReads lists %s, which is not in unreadTables", name)
+		}
+	}
+	for name, keys := range readOutsideInitializeAll {
+		if !slices.Contains(unreadTables, name) {
+			t.Errorf("readOutsideInitializeAll lists %s, which is not in unreadTables", name)
+		}
+		for _, k := range keys {
+			if !slices.Contains(list.Assets["raw/"+name].Keep, k) {
+				t.Errorf("readOutsideInitializeAll[%s] lists %s, which the data-fields list does not keep", name, k)
+			}
 		}
 	}
 	for name := range aheadOfPort {

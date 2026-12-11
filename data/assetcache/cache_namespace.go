@@ -1,6 +1,6 @@
 package assetcache
 
-const DataModuleVersion = "v0.5.18-0.20261119025914-0c917113423c"
+const DataModuleVersion = "v0.5.18-0.20261206014458-7db8d794bc80"
 
 const DataModulePath = "github.com/Vilsol/go-pob-data"
 
