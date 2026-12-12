@@ -15,10 +15,9 @@ import (
 	"github.com/Vilsol/go-pob/pob"
 )
 
-const (
-	rankBudget = 30 * time.Second
-	capRank    = 3 * 1024
-)
+const capRank = 3 * 1024
+
+var rankBudget = 30 * time.Second
 
 type rankIn struct {
 	Handle      string         `json:"handle"`
