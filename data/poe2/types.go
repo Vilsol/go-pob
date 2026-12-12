@@ -8,8 +8,15 @@ import "github.com/Vilsol/go-pob-data/poe2/pobdata"
 // here; the emitter refuses a present 0 on every field PoB tests for presence, so 0 always means absent on
 // those.
 //
-//pob2:src/Modules/Data.lua:1108-1113
+//pob2:src/Modules/Data.lua:1162-1167
 type ItemBase = pobdata.ItemBase
+
+// RenamedBase is one data.renamedBases entry: a pre-1.0 base name and the 1.0 name of the same base.
+//
+//pob2:src/Modules/Data.lua:1198-1200
+type RenamedBase struct {
+	Old, New string
+}
 
 type (
 	BaseReq    = pobdata.BaseReq
@@ -22,7 +29,7 @@ type (
 // RuneMod is one slot entry of a data.itemMods.Runes rune or soul core; its tradeHashes are not
 // carried.
 //
-//pob2:src/Modules/Data.lua:699-699
+//pob2:src/Modules/Data.lua:744-744
 type RuneMod struct {
 	Rune                           string
 	Slot                           string
@@ -44,7 +51,7 @@ type RuneMod struct {
 
 // Gem is one data.gems entry, with its granted effect's name and support flag.
 //
-//pob2:src/Modules/Data.lua:968-1051
+//pob2:src/Modules/Data.lua:1019-1106
 type Gem struct {
 	ID                         string
 	Name                       string
@@ -66,11 +73,12 @@ type Gem struct {
 	ReqStr, ReqDex, ReqInt     float64
 	Tier                       float64
 	NaturalMaxLevel            float64
+	UniqueTriggered            bool
 }
 
 // LegionNode is one tree.legion.nodes entry: a node a timeless jewel can put in place of a tree node.
 //
-//pob2:src/Classes/PassiveTree.lua:438-452
+//pob2:src/Classes/PassiveTree.lua:439-453
 type LegionNode struct {
 	ID  string
 	Dn  string
@@ -82,10 +90,10 @@ type LegionNode struct {
 
 // ItemMod is one mod of a data.itemMods affix table (src/Data/Mod*.lua), published by go-pob-data.
 //
-//pob2:src/Modules/Data.lua:692-702
+//pob2:src/Modules/Data.lua:737-747
 type ItemMod = pobdata.ItemMod
 
 // ExclusiveMod is one data.itemMods.Exclusive entry's lines and stat orders, published by go-pob-data.
 //
-//pob2:block:src/Classes/Item.lua:1631-1638
+//pob2:block:src/Classes/Item.lua:1701-1708
 type ExclusiveMod = pobdata.ExclusiveMod

@@ -183,6 +183,8 @@ export declare namespace calculator2 {
     readonly UsedMax: number;
     readonly WeaponSet1Used: number;
     readonly WeaponSet2Used: number;
+    readonly WeaponSet3Used: number;
+    readonly WeaponSetCount: number;
     readonly WeaponSetMax: number;
     readonly AscUsed: number;
     readonly AscMax: number;
@@ -196,6 +198,7 @@ export declare namespace calculator2 {
     readonly Power: number;
     readonly PathPower: number;
     readonly PathDist: number;
+    readonly PathPending: boolean;
   }
   interface SkillDPS {
     readonly Name: string;
@@ -521,6 +524,7 @@ export declare namespace exposition {
     SetSocketGroupWeaponSet(index: number, set: number, state: boolean): Result<void>;
     SetTreeNodeNote(nodeID: number, text: string): void;
     SetUseSecondWeaponSet(second: boolean): Result<void>;
+    SetWeaponSet(set: number): Result<void>;
     SidebarBreakdownKey(stat: string, childStat: string, breakdown: string, hasBreakdown: boolean, modNames: boolean): Result<exposition.SidebarBreakdownRef>;
     SidebarBreakdowns(): Result<(Record<string, Readonly<exposition.CalcsBreakdown>> | undefined)>;
     SidebarModSection(sd: calculator2.ModSectionData): Result<(Array<calculator2.ModSectionRow> | undefined)>;
@@ -652,6 +656,8 @@ export declare namespace exposition {
     readonly ActiveItemSet: number;
     readonly Sets?: Array<exposition.ItemSetView>;
     readonly UseSecondWeaponSet: boolean;
+    readonly WeaponSet: number;
+    readonly WeaponSetCount: number;
     readonly Slots?: Array<exposition.ItemSlotView>;
     readonly Items?: Array<exposition.ItemView>;
     readonly RuneSlots?: Array<exposition.RuneSlotView>;
@@ -659,6 +665,7 @@ export declare namespace exposition {
   }
   interface ItemsView {
     readonly UseSecondWeaponSet: boolean;
+    readonly WeaponSet: number;
     readonly Items?: Array<exposition.ItemView>;
   }
   interface ModLine {
@@ -801,11 +808,14 @@ export declare namespace exposition {
     readonly IncludeInFullDPS: boolean;
     readonly Set1: boolean;
     readonly Set2: boolean;
+    readonly Set3: boolean;
     readonly WeaponSetLocked: boolean;
     readonly Set1Valid: boolean;
     readonly Set2Valid: boolean;
+    readonly Set3Valid: boolean;
     readonly Set1Enabled: boolean;
     readonly Set2Enabled: boolean;
+    readonly Set3Enabled: boolean;
     readonly ForcedBoth: boolean;
     readonly Gems?: Array<exposition.SkillGemView>;
   }

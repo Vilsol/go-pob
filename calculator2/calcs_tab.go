@@ -27,8 +27,8 @@ func calcsInput(build *pob2.PathOfBuilding2, name string) *pob2.Input {
 
 // readCalcsInputs is calcsTab.input after the tab's constructor and Load.
 //
-//pob2:block:src/Classes/CalcsTab.lua:31-33
-//pob2:block:src/Classes/CalcsTab.lua:200-217
+//pob2:block:src/Classes/CalcsTab.lua:34-36
+//pob2:block:src/Classes/CalcsTab.lua:204-221
 func readCalcsInputs(build *pob2.PathOfBuilding2) CalcsInputs {
 	in := CalcsInputs{SkillNumber: 1, BuffMode: "EFFECTIVE"}
 	if v := calcsInput(build, "skill_number"); v != nil && v.Number != nil {
@@ -57,24 +57,24 @@ func setCalcsInput(build *pob2.PathOfBuilding2, in pob2.Input) {
 
 // SetCalcsInputNumber, SetCalcsInputString and SetCalcsInputBool are the tab's controls writing self.input[name].
 //
-//pob2:block:src/Classes/CalcsTab.lua:43-46
+//pob2:block:src/Classes/CalcsTab.lua:46-49
 func SetCalcsInputNumber(build *pob2.PathOfBuilding2, name string, value float64) {
 	setCalcsInput(build, pob2.Input{Name: name, Number: &value})
 }
 
-//pob2:block:src/Classes/CalcsTab.lua:165-168
+//pob2:block:src/Classes/CalcsTab.lua:168-171
 func SetCalcsInputString(build *pob2.PathOfBuilding2, name string, value string) {
 	setCalcsInput(build, pob2.Input{Name: name, String: &value})
 }
 
-//pob2:block:src/Classes/CalcsTab.lua:102-105
+//pob2:block:src/Classes/CalcsTab.lua:105-108
 func SetCalcsInputBool(build *pob2.PathOfBuilding2, name string, value bool) {
 	setCalcsInput(build, pob2.Input{Name: name, Boolean: &value})
 }
 
 // SetMainActiveSkillCalcs is the tab's Active Skill dropdown: the shown socket group's mainActiveSkillCalcs.
 //
-//pob2:block:src/Classes/CalcsTab.lua:58-63
+//pob2:block:src/Classes/CalcsTab.lua:61-66
 func SetMainActiveSkillCalcs(build *pob2.PathOfBuilding2, env *Environment, index int) error {
 	group, err := editGroup(build, env, readCalcsInputs(build).SkillNumber)
 	if err != nil {
@@ -87,8 +87,8 @@ func SetMainActiveSkillCalcs(build *pob2.PathOfBuilding2, env *Environment, inde
 // BuildCalcsOutput is calcs.buildOutput(build, "CALCS") after the main pass: the Calcs tab's own calculation over the
 // socket group list the main pass left, with the tab's lists. main and used are calcsTab.mainEnv and its tables.
 //
-//pob2:block:src/Classes/CalcsTab.lua:512-513
-//pob2:block:src/Modules/Calcs.lua:518-531
+//pob2:block:src/Classes/CalcsTab.lua:516-517
+//pob2:block:src/Modules/Calcs.lua:508-521
 func BuildCalcsOutput(main *Environment, used *UsedTables) *Environment {
 	env := newWeaponSetEnv(main, "CALCS", calcOverride{})
 	initEnv(env)
@@ -133,7 +133,7 @@ type SkillSelectControls struct {
 }
 
 // skillSelectSkill is socketGroupList[mainGroup]'s displaySkillList..suffix and mainActiveSkill..suffix; calcs is the
-// "Calcs" suffix. displaySkillListCalcs is the group's socketGroupSkillList, CalcSetup.lua:2432-2434.
+// "Calcs" suffix. displaySkillListCalcs is the group's socketGroupSkillList, CalcSetup.lua:2542-2544.
 func skillSelectSkill(env *Environment, mainGroup int, calcs bool) ([]*ActiveSkill, int) {
 	if mainGroup < 1 || mainGroup > len(env.SocketGroupList) {
 		return nil, 0
@@ -153,7 +153,7 @@ func skillSelectSkill(env *Environment, mainGroup int, calcs bool) ([]*ActiveSki
 // group's skills; calcs is the "Calcs" suffix, whose controls carry the Calcs tab's Show Minion Stats check box.
 // PoE2's skill data has no multipart skill, so the Skill Part dropdown never shows.
 //
-//pob2:src/Modules/Build.lua:2059-2195
+//pob2:src/Modules/Build.lua:2068-2204
 func SkillSelect(build *pob2.PathOfBuilding2, env *Environment, mainGroup int, calcs bool) SkillSelectControls {
 	controls := SkillSelectControls{Skills: []string{}, StatSets: []string{}}
 	displaySkillList, mainActiveSkill := skillSelectSkill(env, mainGroup, calcs)
@@ -223,7 +223,7 @@ type minionEntry struct {
 
 // skillMinionEntries is the Minion dropdown's list for activeSkill, and whether the dropdown shows at all.
 //
-//pob2:block:src/Modules/Build.lua:2132-2167
+//pob2:block:src/Modules/Build.lua:2141-2176
 func skillMinionEntries(env *Environment, activeSkill *ActiveSkill) ([]minionEntry, bool) {
 	activeEffect := activeSkill.ActiveEffect
 	overlay := activeEffect.GrantedEffect.Overlay
@@ -263,7 +263,7 @@ func skillMinionEntries(env *Environment, activeSkill *ActiveSkill) ([]minionEnt
 // skillMinionSkillIndex is srcInstance.skillMinionSkill..suffix as createMinionSkills leaves it: clamped to the
 // minion's skills.
 //
-//pob2:block:src/Modules/CalcActiveSkill.lua:1194-1203
+//pob2:block:src/Modules/CalcActiveSkill.lua:1209-1218
 func skillMinionSkillIndex(gem *pob2.Gem, calcs bool, count int) int {
 	index := 1
 	saved := gem.SkillMinionSkill
@@ -286,7 +286,7 @@ func minionSkillStatSetLookup(gem *pob2.Gem, calcs bool) *[]pob2.MinionSkillInde
 
 // skillSelectMinion fills the Minion, Minion Skill and Minion Skill Stat Set controls and the library buttons.
 //
-//pob2:block:src/Modules/Build.lua:2132-2191
+//pob2:block:src/Modules/Build.lua:2141-2200
 func skillSelectMinion(build *pob2.PathOfBuilding2, env *Environment, controls *SkillSelectControls, activeSkill *ActiveSkill, gem *pob2.Gem, calcs bool) {
 	entries, shown := skillMinionEntries(env, activeSkill)
 	if !shown {
@@ -428,7 +428,7 @@ func skillSelectActive(build *pob2.PathOfBuilding2, env *Environment, mainGroup 
 // and renames a Spectre or Companion gem after its pick.
 //
 //pob2:block:src/Modules/Build.lua:421-443
-//pob2:block:src/Classes/CalcsTab.lua:107-132
+//pob2:block:src/Classes/CalcsTab.lua:110-135
 func SetSkillMinion(build *pob2.PathOfBuilding2, env *Environment, mainGroup int, calcs bool, index int) error {
 	activeSkill, gem, err := skillSelectActive(build, env, mainGroup, calcs)
 	if err != nil {
@@ -478,7 +478,7 @@ func SetCompareCalcsMinion(build *pob2.PathOfBuilding2, env *Environment, mainGr
 // SetSkillMinionSkill is the Minion Skill dropdown: srcInstance.skillMinionSkill..suffix = index.
 //
 //pob2:block:src/Modules/Build.lua:468-474
-//pob2:block:src/Classes/CalcsTab.lua:143-151
+//pob2:block:src/Classes/CalcsTab.lua:146-154
 func SetSkillMinionSkill(build *pob2.PathOfBuilding2, env *Environment, mainGroup int, calcs bool, index int) error {
 	_, gem, err := skillSelectActive(build, env, mainGroup, calcs)
 	if err != nil {
@@ -496,7 +496,7 @@ func SetSkillMinionSkill(build *pob2.PathOfBuilding2, env *Environment, mainGrou
 // per granted effect in srcInstance.skillMinionSkillStatSetIndexLookup..suffix.
 //
 //pob2:block:src/Modules/Build.lua:475-483
-//pob2:block:src/Classes/CalcsTab.lua:152-162
+//pob2:block:src/Classes/CalcsTab.lua:155-165
 func SetSkillMinionSkillStatSet(build *pob2.PathOfBuilding2, env *Environment, mainGroup int, calcs bool, index int) error {
 	activeSkill, gem, err := skillSelectActive(build, env, mainGroup, calcs)
 	if err != nil {
@@ -527,7 +527,7 @@ func SetSkillMinionSkillStatSet(build *pob2.PathOfBuilding2, env *Environment, m
 // SetSkillStatSet is the Stat Set dropdown: srcInstance.statSet..suffix[grantedEffectId] = index.
 //
 //pob2:block:src/Modules/Build.lua:382-389
-//pob2:block:src/Classes/CalcsTab.lua:65-74
+//pob2:block:src/Classes/CalcsTab.lua:68-77
 func SetSkillStatSet(build *pob2.PathOfBuilding2, env *Environment, mainGroup int, calcs bool, index int) error {
 	gem, id, err := skillSelectSrc(build, env, mainGroup, calcs)
 	if err != nil {
@@ -551,7 +551,7 @@ func SetSkillStatSet(build *pob2.PathOfBuilding2, env *Environment, mainGroup in
 // suffix = tonumber(buf); nil clears it.
 //
 //pob2:block:src/Modules/Build.lua:402-420
-//pob2:block:src/Classes/CalcsTab.lua:83-100
+//pob2:block:src/Classes/CalcsTab.lua:86-103
 func SetSkillStageCount(build *pob2.PathOfBuilding2, env *Environment, mainGroup int, calcs bool, count *int) error {
 	gem, _, err := skillSelectSrc(build, env, mainGroup, calcs)
 	if err != nil {
@@ -594,7 +594,7 @@ func SyncCalcsSkillSelection(build *pob2.PathOfBuilding2) {
 // SetCalcsSectionCollapsed is a section's +/- toggle, kept as Save writes subSection.collapsed.
 //
 //pob2:block:src/Classes/CalcSectionControl.lua:50-55
-//pob2:block:src/Classes/CalcsTab.lua:252-260
+//pob2:block:src/Classes/CalcsTab.lua:256-264
 func SetCalcsSectionCollapsed(build *pob2.PathOfBuilding2, id, subsection string, collapsed bool) {
 	for i := range build.Calcs.Sections {
 		if s := &build.Calcs.Sections[i]; s.ID == id && s.Subsection == subsection {
@@ -607,7 +607,7 @@ func SetCalcsSectionCollapsed(build *pob2.PathOfBuilding2, id, subsection string
 
 // CalcsSectionCollapsed is the collapsed state Load gives a subsection, and whether the build saved one.
 //
-//pob2:block:src/Classes/CalcsTab.lua:218-233
+//pob2:block:src/Classes/CalcsTab.lua:222-237
 func CalcsSectionCollapsed(build *pob2.PathOfBuilding2, id, subsection string) (bool, bool) {
 	for _, s := range build.Calcs.Sections {
 		if s.ID == id && s.Subsection == subsection {

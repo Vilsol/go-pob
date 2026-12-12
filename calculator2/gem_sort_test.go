@@ -170,6 +170,9 @@ func runGemSortOracle(t *testing.T, pob, luajit, probe, fixture, name string, sl
 	if err != nil {
 		t.Fatal(err)
 	}
+	if recordPoE2Oracle(t, filepath.Join("testdata", name+"_pob.json"), got) {
+		return
+	}
 	want, err := os.ReadFile(filepath.Join("testdata", name+"_pob.json"))
 	if err != nil {
 		t.Fatal(err)

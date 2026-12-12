@@ -560,36 +560,6 @@
       "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["CooldownRecovery"],
-      "modType":"OVERRIDE",
-      "multi":false,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["FocusCooldownRecovery"],
-      "modType":"INC",
-      "multi":false,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["FocusCooldownRecovery"],
-      "modType":"INC",
-      "multi":false,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
       "modName":["CritChance"],
       "modType":"INC",
       "multi":false,
@@ -1581,6 +1551,15 @@
       "cfg":"skill",
       "enemy":false,
       "match":true,
+      "modName":["RemnantsAffectAllies"],
+      "multi":false,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
       "modName":["AreaOfEffect"],
       "multi":false,
       "pRows":[],
@@ -1649,28 +1628,14 @@
       "pRows":[],
       "rows":0
     },{
-      "cRows":[{
-          "display":"+15 base",
-          "key":"Base|ActiveTrapLimit|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":15
-        }],
+      "cRows":[],
       "cfg":"skill",
       "enemy":false,
       "match":true,
       "modName":["ActiveTrapLimit"],
       "multi":false,
-      "pRows":[{
-          "display":"+15 base",
-          "key":"Base|ActiveTrapLimit|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":15
-        }],
-      "rows":1
+      "pRows":[],
+      "rows":0
     },{
       "cRows":[],
       "cfg":"skill",
@@ -1775,28 +1740,14 @@
       "pRows":[],
       "rows":0
     },{
-      "cRows":[{
-          "display":"+15 base",
-          "key":"Base|ActiveMineLimit|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":15
-        }],
+      "cRows":[],
       "cfg":"skill",
       "enemy":false,
       "match":true,
       "modName":["ActiveMineLimit"],
       "multi":false,
-      "pRows":[{
-          "display":"+15 base",
-          "key":"Base|ActiveMineLimit|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":15
-        }],
-      "rows":1
+      "pRows":[],
+      "rows":0
     },{
       "cRows":[],
       "cfg":"skill",
@@ -2657,55 +2608,142 @@
       "pRows":[],
       "rows":0
     },{
-      "cRows":[{
-          "display":"+20 base",
-          "key":"Base|MaxLifeLeechRate|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":20
-        }],
+      "cRows":[],
+      "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["MaxLifeLeechRate"],
+      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageLifeLeechToPlayer"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "enemy":true,
+      "match":true,
+      "modName":["SelfDamageLifeLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["LifeLeechBasedOnPhysicalDamage","LifeLeechBasedOnColdDamage","LifeLeechBasedOnFireDamage","LifeLeechBasedOnLightningDamage","LifeLeechBasedOnElementalDamage","LifeLeechBasedOnChaosDamage","Condition:NoLifeLeechFromPhysicalDamage","Condition:NoLifeLeechFromColdDamage","Condition:NoLifeLeechFromFireDamage","Condition:NoLifeLeechFromLightningDamage","Condition:NoLifeLeechFromElementalDamage","Condition:NoLifeLeechFromChaosDamage"],
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon1",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageLifeLeechToPlayer"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "enemy":true,
+      "match":true,
+      "modName":["SelfDamageLifeLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon1",
+      "enemy":false,
+      "match":true,
+      "modName":["LifeLeechBasedOnPhysicalDamage","LifeLeechBasedOnColdDamage","LifeLeechBasedOnFireDamage","LifeLeechBasedOnLightningDamage","LifeLeechBasedOnElementalDamage","LifeLeechBasedOnChaosDamage","Condition:NoLifeLeechFromPhysicalDamage","Condition:NoLifeLeechFromColdDamage","Condition:NoLifeLeechFromFireDamage","Condition:NoLifeLeechFromLightningDamage","Condition:NoLifeLeechFromElementalDamage","Condition:NoLifeLeechFromChaosDamage"],
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon2",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageLifeLeechToPlayer"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "enemy":true,
+      "match":true,
+      "modName":["SelfDamageLifeLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon2",
+      "enemy":false,
+      "match":true,
+      "modName":["LifeLeechBasedOnPhysicalDamage","LifeLeechBasedOnColdDamage","LifeLeechBasedOnFireDamage","LifeLeechBasedOnLightningDamage","LifeLeechBasedOnElementalDamage","LifeLeechBasedOnChaosDamage","Condition:NoLifeLeechFromPhysicalDamage","Condition:NoLifeLeechFromColdDamage","Condition:NoLifeLeechFromFireDamage","Condition:NoLifeLeechFromLightningDamage","Condition:NoLifeLeechFromElementalDamage","Condition:NoLifeLeechFromChaosDamage"],
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["LifeLeechRate"],
       "multi":false,
-      "pRows":[{
-          "display":"+20 base",
-          "key":"Base|MaxLifeLeechRate|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":20
-        }],
-      "rows":1
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
-      "modType":"BASE",
-      "multi":true,
       "pRows":[],
       "rows":0
     },{
       "cRows":[],
-      "cfg":"weapon1",
       "enemy":false,
       "match":true,
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["LifeLeechAmount"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
       "cRows":[],
-      "cfg":"weapon2",
       "enemy":false,
       "match":true,
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["LifeRecoveryRate"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
@@ -2713,18 +2751,16 @@
       "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["DamageLifeLeechToPlayer"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["InstantLifeLeech"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
       "cRows":[],
-      "enemy":true,
+      "enemy":false,
       "match":true,
-      "modName":["SelfDamageLifeLeech"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["LifeRecoveryRate"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
@@ -2732,66 +2768,8 @@
       "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["LifeLeechBasedOnPhysicalDamage","LifeLeechBasedOnColdDamage","LifeLeechBasedOnFireDamage","LifeLeechBasedOnLightningDamage","LifeLeechBasedOnElementalDamage","LifeLeechBasedOnChaosDamage","Condition:NoLifeLeechFromPhysicalDamage","Condition:NoLifeLeechFromColdDamage","Condition:NoLifeLeechFromFireDamage","Condition:NoLifeLeechFromLightningDamage","Condition:NoLifeLeechFromElementalDamage","Condition:NoLifeLeechFromChaosDamage"],
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"weapon1",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"weapon2",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageLifeLeechToPlayer"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "enemy":true,
-      "match":true,
-      "modName":["SelfDamageLifeLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["LifeLeechBasedOnPhysicalDamage","LifeLeechBasedOnColdDamage","LifeLeechBasedOnFireDamage","LifeLeechBasedOnLightningDamage","LifeLeechBasedOnElementalDamage","LifeLeechBasedOnChaosDamage","Condition:NoLifeLeechFromPhysicalDamage","Condition:NoLifeLeechFromColdDamage","Condition:NoLifeLeechFromFireDamage","Condition:NoLifeLeechFromLightningDamage","Condition:NoLifeLeechFromElementalDamage","Condition:NoLifeLeechFromChaosDamage"],
-      "multi":true,
+      "modName":["InstantLifeLeech"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
@@ -2883,55 +2861,142 @@
       "pRows":[],
       "rows":0
     },{
-      "cRows":[{
-          "display":"+10 base",
-          "key":"Base|MaxEnergyShieldLeechRate|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":10
-        }],
+      "cRows":[],
+      "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["MaxEnergyShieldLeechRate"],
+      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageEnergyShieldLeechToPlayer"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "enemy":true,
+      "match":true,
+      "modName":["SelfDamageEnergyShieldLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["EnergyShieldLeechBasedOnPhysicalDamage","EnergyShieldLeechBasedOnColdDamage","EnergyShieldLeechBasedOnFireDamage","EnergyShieldLeechBasedOnLightningDamage","EnergyShieldLeechBasedOnElementalDamage","EnergyShieldLeechBasedOnChaosDamage","Condition:NoEnergyShieldLeechFromPhysicalDamage","Condition:NoEnergyShieldLeechFromColdDamage","Condition:NoEnergyShieldLeechFromFireDamage","Condition:NoEnergyShieldLeechFromLightningDamage","Condition:NoEnergyShieldLeechFromElementalDamage","Condition:NoEnergyShieldLeechFromChaosDamage"],
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon1",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageEnergyShieldLeechToPlayer"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "enemy":true,
+      "match":true,
+      "modName":["SelfDamageEnergyShieldLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon1",
+      "enemy":false,
+      "match":true,
+      "modName":["EnergyShieldLeechBasedOnPhysicalDamage","EnergyShieldLeechBasedOnColdDamage","EnergyShieldLeechBasedOnFireDamage","EnergyShieldLeechBasedOnLightningDamage","EnergyShieldLeechBasedOnElementalDamage","EnergyShieldLeechBasedOnChaosDamage","Condition:NoEnergyShieldLeechFromPhysicalDamage","Condition:NoEnergyShieldLeechFromColdDamage","Condition:NoEnergyShieldLeechFromFireDamage","Condition:NoEnergyShieldLeechFromLightningDamage","Condition:NoEnergyShieldLeechFromElementalDamage","Condition:NoEnergyShieldLeechFromChaosDamage"],
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon2",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageEnergyShieldLeechToPlayer"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "enemy":true,
+      "match":true,
+      "modName":["SelfDamageEnergyShieldLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon2",
+      "enemy":false,
+      "match":true,
+      "modName":["EnergyShieldLeechBasedOnPhysicalDamage","EnergyShieldLeechBasedOnColdDamage","EnergyShieldLeechBasedOnFireDamage","EnergyShieldLeechBasedOnLightningDamage","EnergyShieldLeechBasedOnElementalDamage","EnergyShieldLeechBasedOnChaosDamage","Condition:NoEnergyShieldLeechFromPhysicalDamage","Condition:NoEnergyShieldLeechFromColdDamage","Condition:NoEnergyShieldLeechFromFireDamage","Condition:NoEnergyShieldLeechFromLightningDamage","Condition:NoEnergyShieldLeechFromElementalDamage","Condition:NoEnergyShieldLeechFromChaosDamage"],
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["EnergyShieldLeechRate"],
       "multi":false,
-      "pRows":[{
-          "display":"+10 base",
-          "key":"Base|MaxEnergyShieldLeechRate|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":10
-        }],
-      "rows":1
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
-      "modType":"BASE",
-      "multi":true,
       "pRows":[],
       "rows":0
     },{
       "cRows":[],
-      "cfg":"weapon1",
       "enemy":false,
       "match":true,
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["EnergyShieldLeechAmount"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
       "cRows":[],
-      "cfg":"weapon2",
       "enemy":false,
       "match":true,
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["EnergyShieldRecoveryRate"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
@@ -2939,18 +3004,16 @@
       "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["DamageEnergyShieldLeechToPlayer"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["InstantEnergyShieldLeech"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
       "cRows":[],
-      "enemy":true,
+      "enemy":false,
       "match":true,
-      "modName":["SelfDamageEnergyShieldLeech"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["EnergyShieldRecoveryRate"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
@@ -2958,66 +3021,8 @@
       "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["EnergyShieldLeechBasedOnPhysicalDamage","EnergyShieldLeechBasedOnColdDamage","EnergyShieldLeechBasedOnFireDamage","EnergyShieldLeechBasedOnLightningDamage","EnergyShieldLeechBasedOnElementalDamage","EnergyShieldLeechBasedOnChaosDamage","Condition:NoEnergyShieldLeechFromPhysicalDamage","Condition:NoEnergyShieldLeechFromColdDamage","Condition:NoEnergyShieldLeechFromFireDamage","Condition:NoEnergyShieldLeechFromLightningDamage","Condition:NoEnergyShieldLeechFromElementalDamage","Condition:NoEnergyShieldLeechFromChaosDamage"],
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"weapon1",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"weapon2",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageEnergyShieldLeechToPlayer"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "enemy":true,
-      "match":true,
-      "modName":["SelfDamageEnergyShieldLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["EnergyShieldLeechBasedOnPhysicalDamage","EnergyShieldLeechBasedOnColdDamage","EnergyShieldLeechBasedOnFireDamage","EnergyShieldLeechBasedOnLightningDamage","EnergyShieldLeechBasedOnElementalDamage","EnergyShieldLeechBasedOnChaosDamage","Condition:NoEnergyShieldLeechFromPhysicalDamage","Condition:NoEnergyShieldLeechFromColdDamage","Condition:NoEnergyShieldLeechFromFireDamage","Condition:NoEnergyShieldLeechFromLightningDamage","Condition:NoEnergyShieldLeechFromElementalDamage","Condition:NoEnergyShieldLeechFromChaosDamage"],
-      "multi":true,
+      "modName":["InstantEnergyShieldLeech"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
@@ -3108,65 +3113,115 @@
       "pRows":[],
       "rows":0
     },{
-      "cRows":[{
-          "display":"+20 base",
-          "key":"Base|MaxManaLeechRate|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":20
-        }],
+      "cRows":[],
+      "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["MaxManaLeechRate"],
+      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":true,
+      "match":true,
+      "modName":["SelfDamageManaLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["ManaLeechBasedOnPhysicalDamage","ManaLeechBasedOnColdDamage","ManaLeechBasedOnFireDamage","ManaLeechBasedOnLightningDamage","ManaLeechBasedOnElementalDamage","ManaLeechBasedOnChaosDamage","Condition:NoManaLeechFromPhysicalDamage","Condition:NoManaLeechFromColdDamage","Condition:NoManaLeechFromFireDamage","Condition:NoManaLeechFromLightningDamage","Condition:NoManaLeechFromElementalDamage","Condition:NoManaLeechFromChaosDamage"],
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon1",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":true,
+      "match":true,
+      "modName":["SelfDamageManaLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon1",
+      "enemy":false,
+      "match":true,
+      "modName":["ManaLeechBasedOnPhysicalDamage","ManaLeechBasedOnColdDamage","ManaLeechBasedOnFireDamage","ManaLeechBasedOnLightningDamage","ManaLeechBasedOnElementalDamage","ManaLeechBasedOnChaosDamage","Condition:NoManaLeechFromPhysicalDamage","Condition:NoManaLeechFromColdDamage","Condition:NoManaLeechFromFireDamage","Condition:NoManaLeechFromLightningDamage","Condition:NoManaLeechFromElementalDamage","Condition:NoManaLeechFromChaosDamage"],
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon2",
+      "enemy":false,
+      "match":true,
+      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":true,
+      "match":true,
+      "modName":["SelfDamageManaLeech"],
+      "modType":"BASE",
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"weapon2",
+      "enemy":false,
+      "match":true,
+      "modName":["ManaLeechBasedOnPhysicalDamage","ManaLeechBasedOnColdDamage","ManaLeechBasedOnFireDamage","ManaLeechBasedOnLightningDamage","ManaLeechBasedOnElementalDamage","ManaLeechBasedOnChaosDamage","Condition:NoManaLeechFromPhysicalDamage","Condition:NoManaLeechFromColdDamage","Condition:NoManaLeechFromFireDamage","Condition:NoManaLeechFromLightningDamage","Condition:NoManaLeechFromElementalDamage","Condition:NoManaLeechFromChaosDamage"],
+      "multi":true,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "cfg":"skill",
+      "enemy":false,
+      "match":true,
+      "modName":["ManaLeechRate"],
       "multi":false,
-      "pRows":[{
-          "display":"+20 base",
-          "key":"Base|MaxManaLeechRate|BASE",
-          "modName":"",
-          "sourceName":"",
-          "sourceType":"Base",
-          "value":20
-        }],
-      "rows":1
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
-      "modType":"BASE",
-      "multi":true,
       "pRows":[],
       "rows":0
     },{
       "cRows":[],
-      "cfg":"weapon1",
       "enemy":false,
       "match":true,
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["ManaLeechAmount"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
       "cRows":[],
-      "cfg":"weapon2",
       "enemy":false,
       "match":true,
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":true,
-      "match":true,
-      "modName":["SelfDamageManaLeech"],
-      "modType":"BASE",
-      "multi":true,
+      "modName":["ManaRecoveryRate"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
@@ -3174,8 +3229,16 @@
       "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["ManaLeechBasedOnPhysicalDamage","ManaLeechBasedOnColdDamage","ManaLeechBasedOnFireDamage","ManaLeechBasedOnLightningDamage","ManaLeechBasedOnElementalDamage","ManaLeechBasedOnChaosDamage","Condition:NoManaLeechFromPhysicalDamage","Condition:NoManaLeechFromColdDamage","Condition:NoManaLeechFromFireDamage","Condition:NoManaLeechFromLightningDamage","Condition:NoManaLeechFromElementalDamage","Condition:NoManaLeechFromChaosDamage"],
-      "multi":true,
+      "modName":["InstantManaLeech"],
+      "multi":false,
+      "pRows":[],
+      "rows":0
+    },{
+      "cRows":[],
+      "enemy":false,
+      "match":true,
+      "modName":["ManaRecoveryRate"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{
@@ -3183,47 +3246,8 @@
       "cfg":"skill",
       "enemy":false,
       "match":true,
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"weapon1",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"weapon2",
-      "enemy":false,
-      "match":true,
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "enemy":true,
-      "match":true,
-      "modName":["SelfDamageManaLeech"],
-      "modType":"BASE",
-      "multi":true,
-      "pRows":[],
-      "rows":0
-    },{
-      "cRows":[],
-      "cfg":"skill",
-      "enemy":false,
-      "match":true,
-      "modName":["ManaLeechBasedOnPhysicalDamage","ManaLeechBasedOnColdDamage","ManaLeechBasedOnFireDamage","ManaLeechBasedOnLightningDamage","ManaLeechBasedOnElementalDamage","ManaLeechBasedOnChaosDamage","Condition:NoManaLeechFromPhysicalDamage","Condition:NoManaLeechFromColdDamage","Condition:NoManaLeechFromFireDamage","Condition:NoManaLeechFromLightningDamage","Condition:NoManaLeechFromElementalDamage","Condition:NoManaLeechFromChaosDamage"],
-      "multi":true,
+      "modName":["InstantManaLeech"],
+      "multi":false,
       "pRows":[],
       "rows":0
     },{

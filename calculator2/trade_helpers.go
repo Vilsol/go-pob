@@ -331,7 +331,7 @@ entries:
 
 // hashStats is the trade site's hash of a stat description's stats.
 //
-//pob2:src/Modules/Common.lua:1107-1118
+//pob2:src/Modules/Common.lua:1135-1146
 func hashStats(stats []string, extraStat string) uint32 {
 	if extraStat != "" {
 		stats = append(append([]string{}, stats...), extraStat)

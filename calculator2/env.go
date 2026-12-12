@@ -13,12 +13,16 @@ import (
 
 // Environment is CalcSetup's env: the build's actors, databases and allocated tree.
 //
-//pob2:block:src/Modules/CalcSetup.lua:857-914
+//pob2:block:src/Modules/CalcSetup.lua:872-930
 type Environment struct {
 	Build *pob2.PathOfBuilding2
 	Mode  string
 	// socketGroupsSynced is set once the Skills tab's edits have written SocketGroupList into Build.
 	socketGroupsSynced bool
+	// removedSocketGroups and restoredSocketGroups are this calculation's changes to the skill set's
+	// removedSocketGroupList, which SyncSocketGroups writes as the removed <Skill> entries.
+	removedSocketGroups  map[string]pob2.Skill
+	restoredSocketGroups map[string]bool
 
 	Spec    *tree2.PassiveSpec
 	ClassID int
@@ -95,6 +99,8 @@ type Environment struct {
 	sourceGemPropertyInfo map[*GemInstance][]supportedGemProperty
 	// weaponSetRestart is set where calcs.initEnv restarted for the main group's other weapon set.
 	weaponSetRestart bool
+	// noBuildBreakdown is env.buildBreakdown = false over the mode's.
+	noBuildBreakdown bool
 
 	// override is calcs.initEnv's override.
 	override calcOverride
@@ -149,6 +155,7 @@ type SocketGroup struct {
 	IncludeInFullDPS bool
 	Set1             bool
 	Set2             bool
+	Set3             bool
 	NoSupports       bool
 	HasGroupCount    bool
 
@@ -159,7 +166,7 @@ type SocketGroup struct {
 
 // GemInstance is one gemList entry of a socket group.
 //
-//pob2:block:src/Classes/SkillsTab.lua:308-386
+//pob2:block:src/Classes/SkillsTab.lua:327-405
 type GemInstance struct {
 	GemData       *poe2skills.Gem
 	GrantedEffect *poe2skills.GrantedEffect
@@ -383,6 +390,8 @@ type Actor struct {
 	// WeaponRange1 and WeaponRange2 are actor.weaponRange1/2.
 	WeaponRange1 float64
 	WeaponRange2 float64
+	// GrenadesUseMainHandMartialWeapon is actor.grenadesUseMainHandMartialWeapon.
+	GrenadesUseMainHandMartialWeapon bool
 
 	appliedEnemyModifiers map[mod.Mod]bool
 	// partyMembers is actor.partyMembers, the party tab's actor.
@@ -391,9 +400,9 @@ type Actor struct {
 
 // buildBreakdown is env.buildBreakdown.
 //
-//pob2:block:src/Modules/CalcSetup.lua:865
+//pob2:block:src/Modules/CalcSetup.lua:880
 func (env *Environment) buildBreakdown() bool {
-	return env.Mode == "MAIN" || env.Mode == "CALCS"
+	return !env.noBuildBreakdown && (env.Mode == "MAIN" || env.Mode == "CALCS")
 }
 
 func (a *Actor) setOutputFlag(key string, v bool) {
@@ -500,7 +509,7 @@ func (a *Actor) ItemNameIs(slot, name string) bool {
 
 // findModifierSubstring is ItemClass:FindModifierSubstring; substring and the special lists are Lua patterns.
 //
-//pob2:src/Classes/Item.lua:280-322
+//pob2:src/Classes/Item.lua:296-338
 func findModifierSubstring(item *Item, substring, itemSlotName string) bool {
 	explicit := strings.Contains(substring, "explicit ")
 	substring = strings.ReplaceAll(substring, "explicit ", "")
@@ -539,7 +548,7 @@ func findModifierSubstring(item *Item, substring, itemSlotName string) bool {
 	return false
 }
 
-//pob2:block:src/Modules/Data.lua:734-757
+//pob2:block:src/Modules/Data.lua:779-802
 var itemTagSpecial = map[string]map[string][]string{
 	"life": {
 		"body armour": {"Blood Magic", "Eternal Youth", "Ghost Reaver", "Mind Over Matter", "The Agnostic", "Vaal Pact", "Zealot's Oath", "^Cannot Leech$"},
@@ -549,7 +558,7 @@ var itemTagSpecial = map[string]map[string][]string{
 	},
 }
 
-//pob2:block:src/Modules/Data.lua:758-849
+//pob2:block:src/Modules/Data.lua:803-894
 var itemTagSpecialExclusionPattern = map[string]map[string][]string{
 	"life": {
 		"amulet":      {"lower Life on Hit", "your Spectres' Life", "when on Full Life", "when on Low Life", "^Allocates"},

@@ -27,6 +27,7 @@ type GlobalEffectTag struct {
 	ApplyMinionsTag   bool
 
 	AllowTotemBuffTag bool
+	RemnantTag        bool
 }
 
 func GlobalEffect(names ...string) *GlobalEffectTag {
@@ -92,6 +93,11 @@ func (t *GlobalEffectTag) ApplyMinions(apply bool) *GlobalEffectTag {
 
 func (t *GlobalEffectTag) AllowTotemBuff(allow bool) *GlobalEffectTag {
 	t.AllowTotemBuffTag = allow
+	return t
+}
+
+func (t *GlobalEffectTag) Remnant(remnant bool) *GlobalEffectTag {
+	t.RemnantTag = remnant
 	return t
 }
 

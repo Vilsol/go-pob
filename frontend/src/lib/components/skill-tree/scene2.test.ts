@@ -162,11 +162,12 @@ describe('the jewel radius rings (PassiveTreeView.lua:1132-1158, 1271-1353)', ()
     const scene = buildScene2(tinyTree());
     fillScene2(scene, state({ hovered: 8 }));
     const rings = extra(scene);
+    // the four increased radii stay hidden: the socket holds no upgraded jewel
     expect(rings.map((r) => r.slice(0, 3))).toEqual([
-      [500, -400, 1200],
-      [500, -400, 1380],
-      [500, -400, 1560],
-      [500, -400, 1800]
+      [500, -400, 840],
+      [500, -400, 966],
+      [500, -400, 1092],
+      [500, -400, 1260]
     ]);
     expect(close(rings[0].slice(7, 10), rgb('#bb6600'))).toBe(true);
     expect(close(ringOf(scene, 4), rgb('#bb6600'))).toBe(true);
@@ -184,9 +185,24 @@ describe('the jewel radius rings (PassiveTreeView.lua:1132-1158, 1271-1353)', ()
     const scene = buildScene2(tinyTree());
     fillScene2(scene, state({ alloc: new Set([8]), jewelRadiusIndex: new Map([[8, 5]]) }));
     const rings = extra(scene);
-    expect(rings.map((r) => r[2])).toEqual([1140, Math.fround(780 * 1.06)]);
+    expect(rings.map((r) => r[2])).toEqual([798, Math.fround(546 * 1.06)]);
     expect(rings[0][10]).toBeCloseTo(0.7);
     fillScene2(scene, state({ jewelRadiusIndex: new Map([[8, 5]]) }));
     expect(extra(scene)).toEqual([]);
+  });
+
+  it("draws an upgraded jewel's ring at the exposed radius and previews only the increased radii", () => {
+    const tree = tinyTree();
+    const scene = buildScene2(tree);
+    // spec:GetJewelRadiusIndex gives 15, Increased Large, for a non-unique Time-Lost jewel with Baryanic Leylines
+    fillScene2(scene, state({ alloc: new Set([8]), jewelRadiusIndex: new Map([[8, 15]]) }));
+    expect(extra(scene).map((r) => r[2])).toEqual([Math.fround(tree.jewelRadius![14].outer)]);
+    fillScene2(scene, state({ hovered: 8, jewelRadiusIndex: new Map([[8, 15]]) }));
+    expect(extra(scene).map((r) => r[2])).toEqual([1176, 1352.4, 1528.8, 1764].map(Math.fround));
+    // PassiveTreeView.lua:1150-1160: the nodes take the colour of the smallest increased radius holding them
+    expect(close(ringOf(scene, 4), rgb('#bb6600'))).toBe(true);
+    expect(close(ringOf(scene, 3), rgb('#bb6600'))).toBe(true);
+    expect(close(ringOf(scene, 2), rgb('#66ffcc'))).toBe(true);
+    expect(close(ringOf(scene, 5), rgb('#2222cc'))).toBe(true);
   });
 });

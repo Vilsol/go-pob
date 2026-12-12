@@ -14,6 +14,8 @@ BonestormZero	output.ProjectileCount	0
 BonestormNil	error	nil arithmetic
 Flameblast	skillData.channelTimeMultiplier	10
 FlickerStrike	skillData.averageBurstHits	3
+FlickerStrike	newMod.1	Speed|MORE|97.435897435897445|Flicker Strike additional strikes|1
+FlickerStrikeNoCharges	skillData.averageBurstHits	1
 GatheringStorm	skillData.channelPercentOfAttackTime	1.5
 GatheringStorm	skillData.channelTimeMultiplier	1.5
 GatheringStorm	skillData.hitTimeMultiplier	1.5

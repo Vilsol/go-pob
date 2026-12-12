@@ -12,7 +12,7 @@ import (
 	"github.com/Vilsol/go-pob/moddb"
 )
 
-//pob2:block:src/Modules/Data.lua:409
+//pob2:block:src/Modules/Data.lua:418
 var ailmentTypeList = []string{"Bleed", "Poison", "Ignite", "Chill", "Freeze", "Shock"}
 
 // nonDamagingAilment is the part of a data.nonDamagingAilment row the offence calculation reads.
@@ -23,7 +23,7 @@ type nonDamagingAilment struct {
 	duration       float64
 }
 
-//pob2:block:src/Modules/Data.lua:414-418
+//pob2:block:src/Modules/Data.lua:423-427
 func nonDamagingAilmentData(ailment string) (nonDamagingAilment, bool) {
 	switch ailment {
 	case "Chill":
@@ -36,7 +36,7 @@ func nonDamagingAilmentData(ailment string) (nonDamagingAilment, bool) {
 	return nonDamagingAilment{}, false
 }
 
-//pob2:block:src/Modules/Data.lua:420-443
+//pob2:block:src/Modules/Data.lua:429-452
 var buildupScalesFrom = map[string]map[string]bool{
 	"Electrocute": {},
 	"Freeze":      {"Cold": true},
@@ -44,7 +44,7 @@ var buildupScalesFrom = map[string]map[string]bool{
 	"Pin":         {},
 }
 
-//pob2:block:src/Modules/Data.lua:445-477
+//pob2:block:src/Modules/Data.lua:454-486
 var defaultAilmentScalesFrom = map[string]map[string]bool{
 	"Bleed":  {"Physical": true},
 	"Poison": {"Physical": true, "Chaos": true},
@@ -71,7 +71,7 @@ type nonDamagingAilmentConfig struct {
 
 // nonDamagingAilmentsConfigFor is nonDamagingAilmentsConfig over the pass's enemyThreshold; effect takes no value.
 //
-//pob2:block:src/Modules/CalcOffence.lua:5671-5684
+//pob2:block:src/Modules/CalcOffence.lua:6034-6047
 func nonDamagingAilmentsConfigFor(enemyThreshold float64) map[string]nonDamagingAilmentConfig {
 	return map[string]nonDamagingAilmentConfig{
 		"Chill": {
@@ -141,7 +141,7 @@ func overrideFloat(v *mod.ModValueMulti) (float64, bool) {
 // offenceAilments calculates ailments and debuffs (poison, bleed, ignite, impale, exposure, etc) for
 // every pass, then combines them.
 //
-//pob2:block:src/Modules/CalcOffence.lua:4962-5964
+//pob2:block:src/Modules/CalcOffence.lua:5311-6327
 func (h *offenceHit) offenceAilments() {
 	env, actor, activeSkill, state, skillFlags := h.env, h.actor, h.activeSkill, h.state, h.skillFlags
 	globalOutput := actor.Output
@@ -216,15 +216,20 @@ func (h *offenceHit) offenceAilments() {
 			return sourceHitDmg, sourceCritDmg
 		}
 
-		// Calculates damage to be used in damaging ailment calculations
-		calcMinMaxUnmitigatedAilmentSourceDamage := func(ailment string, defaultDamageTypes map[string]bool) (float64, float64, float64, float64) {
+		// Calculates damage to be used in damaging ailment calculations; afterMitigation applies the enemy's
+		// resistances and damage taken modifiers
+		calcMinMaxUnmitigatedAilmentSourceDamage := func(ailment string, defaultDamageTypes map[string]bool, afterMitigation bool) (float64, float64, float64, float64) {
 			canCrit := !skillModList.Flag(cfg, "AilmentsAreNeverFromCrit")
 			hitMin, hitMax := 0.0, 0.0
 			critMin, critMax := 0.0, 0.0
 			for _, damageType := range dmgTypeList {
 				if canDoAilment(ailment, damageType, defaultDamageTypes) {
 					override, hasOverride := overrideFloat(skillModList.Override(cfg, ailment+damageType+"HitDamage"))
-					more := skillModList.More(cfg, damageType+ailment+"Buildup")
+					mitigation := 1.0
+					if afterMitigation {
+						mitigation = outputDefault(output, damageType+"EffMult", 1)
+					}
+					more := skillModList.More(cfg, damageType+ailment+"Buildup") * mitigation
 					ailmentHitMin, ailmentHitMax := override, override
 					if !hasOverride {
 						ailmentHitMin, ailmentHitMax = output[damageType+"StoredHitMin"], output[damageType+"StoredHitMax"]
@@ -290,7 +295,7 @@ func (h *offenceHit) offenceAilments() {
 
 		// Calculate the inflict chance and base damage of a secondary effect (bleed/poison/ignite/shock/freeze)
 		//
-		//pob2:block:src/Modules/CalcOffence.lua:5111-5189
+		//pob2:block:src/Modules/CalcOffence.lua:5461-5539
 		calcAilmentDamage := func(ailment string, sourceCritChance, sourceHitDmg, sourceCritDmg float64, hideFromBreakdown bool) float64 {
 			chanceOnHit, chanceOnCrit := output[ailment+"ChanceOnHit"], output[ailment+"ChanceOnCrit"]
 			// Use sourceCritChance to factor in chance a critical ailment is present
@@ -371,7 +376,7 @@ func (h *offenceHit) offenceAilments() {
 
 		// Calculate global / breakdown values for a damaging ailment
 		calcDamagingAilmentOutputs := func(ailment, ailmentDamageType string, defaultDamageTypes map[string]bool) {
-			if !canDeal[ailmentDamageType] {
+			if !state.canDealDamageOverTime || !canDeal[ailmentDamageType] {
 				return
 			}
 			if output[ailment+"ChanceOnHit"]+output[ailment+"ChanceOnCrit"]+output[ailmentDamageType+ailment+"Chance"] <= 0 {
@@ -464,7 +469,7 @@ func (h *offenceHit) offenceAilments() {
 
 				activeTotems, ok := overrideFloat(env.ModDB.Override(nil, "TotemsSummoned"))
 				if !ok {
-					activeTotems = skillModList.Sum(mod.TypeBase, skillCfg, "ActiveTotemLimit", "ActiveBallistaLimit")
+					activeTotems = skillModList.Sum(mod.TypeBase, skillCfg, "ActiveTotemLimit", "ActiveBallistaLimit") * calcLibMod(skillModList, skillCfg, "ActiveTotemLimit")
 				}
 				if skillFlags["totem"] {
 					ailmentStacks *= activeTotems
@@ -528,7 +533,7 @@ func (h *offenceHit) offenceAilments() {
 				}
 			}
 
-			hitMin, hitMax, critMin, critMax := calcMinMaxUnmitigatedAilmentSourceDamage(ailment, defaultDamageTypes)
+			hitMin, hitMax, critMin, critMax := calcMinMaxUnmitigatedAilmentSourceDamage(ailment, defaultDamageTypes, false)
 			hitAvg := hitMin + ((hitMax - hitMin) * ailmentRollAverage / 100)
 			critAvg := critMin + ((critMax - critMin) * ailmentRollAverage / 100)
 			if globalBreakdown != nil {
@@ -550,6 +555,8 @@ func (h *offenceHit) offenceAilments() {
 			ailmentCritChance := 100 * (1 - math.Pow(1-output["CritChance"]/100, math.Max(globalOutput[ailment+"StackPotential"], 1)))
 			globalOutput[ailment+"MagnitudeEffect"] = calcLibMod(skillModList, dotCfg, "AilmentMagnitude")
 			ailmentPercentBase := miscConstant(ailment+"PercentBase") * globalOutput[ailment+"MagnitudeEffect"]
+			// A single application, unlike baseVal which favours the strongest of overlapping ailments
+			applicationVal := calcAilmentDamage(ailment, output["CritChance"], (hitMin+hitMax)/2, (critMin+critMax)/2, true) * ailmentPercentBase
 			baseMinVal := calcAilmentDamage(ailment, ailmentCritChance, hitMin, 0, true) * ailmentPercentBase
 			baseMaxVal := calcAilmentDamage(ailment, 100, hitMax, critMax, true) * ailmentPercentBase
 			baseVal := calcAilmentDamage(ailment, ailmentCritChance, hitAvg, critAvg, false) * ailmentPercentBase
@@ -576,13 +583,14 @@ func (h *offenceHit) offenceAilments() {
 					effMult = (1 - resist/100) * (1 + takenInc/100) * takenMore
 					globalOutput[ailment+"EffMult"] = effMult
 					if breakdown != nil && effMult != 1 {
-						//pob2:block:src/Modules/CalcOffence.lua:5391-5392
+						//pob2:block:src/Modules/CalcOffence.lua:5743-5744
 						sourceRes := enemyResistSource(env, takenType)
 						globalBreakdown.set(ailment+"EffMult", breakdown.effMult(takenType, resist, 0, takenInc, effMult, takenMore, sourceRes, true, 0, 0, calcPenResist(resist, 0, 0), 0, 0)...)
 					}
 				}
 
 				effectMod := calcLibMod(skillModList, dotCfg, "AilmentEffect")
+				globalOutput[ailment+"UnmitigatedDamage"] = applicationVal * effectMod * rateMod * globalOutput[ailment+"Duration"]
 				activeAilments := math.Min(ailmentStacks, maxStacks)
 				ailmentDPSUncapped := float64(baseVal * effectMod * rateMod * activeAilments * effMult)
 				ailmentDPSCapped := math.Min(ailmentDPSUncapped, miscConstant("DotDpsCap"))
@@ -630,7 +638,7 @@ func (h *offenceHit) offenceAilments() {
 					output["Total"+ailment+"DPS"] = output[ailment+"DPS"]
 				}
 
-				//pob2:block:src/Modules/CalcOffence.lua:5449-5518
+				//pob2:block:src/Modules/CalcOffence.lua:5802-5871
 				if breakdown != nil {
 					key := ailment + "DPS"
 					percentBase := miscConstant(ailment + "PercentBase")
@@ -788,13 +796,13 @@ func (h *offenceHit) offenceAilments() {
 			critPoiseBuildup := critAvg * poiseBuildup
 			totalAvgPoiseBuildup := poiseAvg * poiseBuildup
 
-			if skillFlags["hit"] && !skillModList.Flag(cfg, "Cannot"+ailment) {
+			if skillFlags["hit"] && !skillFlags["fakeHit"] && !skillModList.Flag(cfg, "Cannot"+ailment) {
 				globalOutput[ailment+"BuildupAvg"] = totalAvgPoiseBuildup
 			} else {
 				globalOutput[ailment+"BuildupAvg"] = 0
 			}
 
-			//pob2:block:src/Modules/CalcOffence.lua:5590-5609
+			//pob2:block:src/Modules/CalcOffence.lua:5943-5962
 			if pass.breakdown != nil {
 				overridden := " ^8(can be overridden in the Configuration tab)"
 				if _, ok := env.ConfigInput["enemyLevel"]; ok {
@@ -822,7 +830,8 @@ func (h *offenceHit) offenceAilments() {
 
 		// Calculate scaling threshold ailment chance
 		for _, ailment := range []string{"Ignite", "Shock"} {
-			hitMin, hitMax, critMin, critMax := calcMinMaxUnmitigatedAilmentSourceDamage(ailment, defaultAilmentScalesFrom[ailment])
+			// Flammability uses damage before mitigation, but shock chance uses damage after it
+			hitMin, hitMax, critMin, critMax := calcMinMaxUnmitigatedAilmentSourceDamage(ailment, defaultAilmentScalesFrom[ailment], ailment == "Shock")
 			// TODO: average for now, can do more complicated calculation later
 			hitAvg := hitMin + (hitMax-hitMin)/2
 			critAvg := critMin + (critMax-critMin)/2
@@ -833,8 +842,17 @@ func (h *offenceHit) offenceAilments() {
 			hitElementalAilmentChance = float64((hitElementalAilmentChance + base) * (1 + inc/100) * more)
 			critElementalAilmentChance := float64(critAvg / enemyThreshold * gameConstant(ailment+"ChanceMultiplier"))
 			critElementalAilmentChance = float64((critElementalAilmentChance + base) * (1 + inc/100) * more)
+			if ailment == "Ignite" {
+				// Each hit inflicts Flammability of this magnitude, and the chance to Ignite is the total Flammability
+				// on the target, including stacks from other hits in the last 8 seconds
+				hitRate := output["HitChance"] / 100 * outputDefault(globalOutput, "HitSpeed", globalOutput["Speed"]) * output["DpsMultiplier"]
+				averageFlammability := float64(hitElementalAilmentChance*(1-output["CritChance"]/100)) + critElementalAilmentChance*output["CritChance"]/100
+				otherFlammability := float64(averageFlammability * math.Max(float64(hitRate*gameConstant("BaseFlammabilityDuration"))-1, 0))
+				hitElementalAilmentChance += otherFlammability
+				critElementalAilmentChance += otherFlammability
+			}
 
-			if skillFlags["hit"] && !skillModList.Flag(cfg, "Cannot"+ailment) {
+			if skillFlags["hit"] && !(skillFlags["fakeHit"] && ailment == "Shock") && !skillModList.Flag(cfg, "Cannot"+ailment) {
 				output[ailment+"ChanceOnHit"] = math.Min(100, hitElementalAilmentChance)
 				output[ailment+"ChanceOnCrit"] = math.Min(100, critElementalAilmentChance)
 			} else {
@@ -901,6 +919,7 @@ func (h *offenceHit) offenceAilments() {
 		if ailmentMode == "CRIT" {
 			ailmentModeText = "Crits Only"
 		}
+		output["FreezeDurationMod"] = 1 + skillModList.Sum(mod.TypeIncrease, cfg, "EnemyFreezeDuration", "EnemyAilmentDuration", "EnemyElementalAilmentDuration")/100 + enemyDB.Sum(mod.TypeIncrease, nil, "SelfFreezeDuration", "SelfElementalAilmentDuration", "SelfAilmentDuration", "HoarfrostFreezeDuration")/100
 		if output["FreezeChanceOnHit"]+output["FreezeChanceOnCrit"] > 0 {
 			if globalBreakdown != nil {
 				globalBreakdown.set("FreezeDurationMod", sFormat("Ailment mode: %s ^8(can be changed in the Configuration tab)", ailmentModeText))
@@ -909,7 +928,6 @@ func (h *offenceHit) offenceAilments() {
 			baseVal := calcAilmentDamage("Freeze", output["CritChance"], hitDmg, critDmg, false) * skillModList.More(cfg, "FreezeAsThoughDealing")
 			if baseVal > 0 {
 				skillFlags["freeze"] = true
-				output["FreezeDurationMod"] = 1 + skillModList.Sum(mod.TypeIncrease, cfg, "EnemyFreezeDuration", "EnemyAilmentDuration", "EnemyElementalAilmentDuration")/100 + enemyDB.Sum(mod.TypeIncrease, nil, "SelfFreezeDuration", "SelfElementalAilmentDuration", "SelfAilmentDuration", "HoarfrostFreezeDuration")/100
 				if breakdown != nil {
 					breakdown.insert("FreezeDPS", sFormat("For freeze to apply for the minimum of 0.3 seconds, target must have no more than %.0f Ailment Threshold.", baseVal*20*output["FreezeDurationMod"]))
 				}
@@ -930,7 +948,7 @@ func (h *offenceHit) offenceAilments() {
 					data, _ := nonDamagingAilmentData(ailment)
 					output[ailment+"Duration"] = data.duration * (1 + incDur/100) * moreDur * debuffDurationMult
 					output[ailment+"EffectMod"] = calcLibMod(skillModList, cfg, "Enemy"+ailment+"Magnitude", "AilmentMagnitude") * calcLibMod(enemyDB, cfg, "Self"+ailment+"Magnitude", "AilmentMagnitude")
-					//pob2:block:src/Modules/CalcOffence.lua:5732-5802
+					//pob2:block:src/Modules/CalcOffence.lua:6095-6165
 					if breakdown != nil {
 						val := nonDamagingAilmentsConfig[ailment]
 						maximum, ok := globalOutput["Maximum"+ailment]
@@ -1067,7 +1085,7 @@ func (h *offenceHit) offenceAilments() {
 			maximumStunDuration *= 2
 			output["EnemyStunDuration"] *= 1 + chanceToDouble/100
 		}
-		//pob2:block:src/Modules/CalcOffence.lua:5856-5886
+		//pob2:block:src/Modules/CalcOffence.lua:6219-6249
 		if breakdown != nil && output["EnemyStunDuration"] != base {
 			lines := []string{sFormat("%.2fs ^8(base duration)", base)}
 			if incDur != 0 || (incDurCrit != 0 && output["CritChance"] != 0) {
@@ -1166,7 +1184,7 @@ func (h *offenceHit) offenceAilments() {
 // offenceDots calculates Decay, the burning ground mods drop and the skill's own damage over time.
 // The breakdowns are not ported.
 //
-//pob2:block:src/Modules/CalcOffence.lua:5966-6181
+//pob2:block:src/Modules/CalcOffence.lua:6329-6546
 func (h *offenceHit) offenceDots() {
 	env, actor, activeSkill, state, skillFlags := h.env, h.actor, h.activeSkill, h.state, h.skillFlags
 	output := actor.Output
@@ -1181,7 +1199,7 @@ func (h *offenceHit) offenceDots() {
 		debuffDurationMult = calcBuffExpirationMult(enemyDB, skillCfg)
 	}
 
-	if decay, ok := sdNum(skillData, "decay"); ok && canDeal["Chaos"] {
+	if decay, ok := sdNum(skillData, "decay"); state.canDealDamageOverTime && ok && canDeal["Chaos"] {
 		// Calculate DPS for Decay effect
 		skillFlags["decay"] = true
 		dotCfg := newSkillCfg(skillCfg, ModFlagDot, (skillCfg.KeywordFlags.Get()&^KeywordFlagHit)|KeywordFlagChaosDot)
@@ -1193,7 +1211,7 @@ func (h *offenceHit) offenceDots() {
 			takenMore := enemyDB.More(nil, "DamageTaken", "DamageTakenOverTime", "ChaosDamageTaken", "ChaosDamageTakenOverTime")
 			effMult = (1 - resist/100) * (1 + takenInc/100) * takenMore
 			output["DecayEffMult"] = effMult
-			//pob2:block:src/Modules/CalcOffence.lua:5986-5989
+			//pob2:block:src/Modules/CalcOffence.lua:6349-6352
 			if breakdown := actor.Breakdown; breakdown != nil && effMult != 1 {
 				breakdown.set("DecayEffMult", breakdown.effMult("Chaos", resist, 0, takenInc, effMult, takenMore, enemyResistSource(env, "Chaos"), true, 0, 0, calcPenResist(resist, 0, 0), 0, 0)...)
 			}
@@ -1207,10 +1225,22 @@ func (h *offenceHit) offenceDots() {
 		}
 		output["DecayDPS"] = decay * (1 + inc/100) * more * (1 + mult/100) * effMult
 		output["DecayDuration"] = 8 * debuffDurationMult
+		//pob2:block:src/Modules/CalcOffence.lua:6359-6371
+		if breakdown := actor.Breakdown; breakdown != nil {
+			breakdown.set("DecayDPS", breakdown.dot(decay, inc, more, mult, nil, nil, effMult, output["DecayDPS"])...)
+			if output["DecayDuration"] != 8 {
+				lines := []string{sFormat("%.2fs ^8(base duration)", 8)}
+				if debuffDurationMult != 1 {
+					lines = append(lines, sFormat("/ %.2f ^8(debuff expires slower/faster)", 1/debuffDurationMult))
+				}
+				lines = append(lines, sFormat("= %.2fs", output["DecayDuration"]))
+				breakdown.set("DecayDuration", lines...)
+			}
+		}
 	}
 
 	baseDropsBurningGround := modDB.Sum(mod.TypeBase, nil, "DropsBurningGround")
-	if baseDropsBurningGround > 0 && canDeal["Fire"] {
+	if state.canDealDamageOverTime && baseDropsBurningGround > 0 && canDeal["Fire"] {
 		dotTakenCfg := flagsKeywordCfg(ModFlagDot, 0)
 		dotTypeCfg := flagsKeywordCfg(ModFlagDot, KeywordFlagFireDot)
 		effMult := 1.0
@@ -1262,7 +1292,7 @@ func (h *offenceHit) offenceDots() {
 	activeSkill.DotCfg = dotCfg
 	output["TotalDotInstance"] = 0
 
-	// runSkillFunc("preDotFunc"): no PoE2 skill defines one.
+	// runSkillFunc("preDotFunc") when the skill can deal damage over time: no PoE2 skill defines one.
 
 	// Section Handles Generic Damage over time [DOT]
 	for _, damageType := range dmgTypeList {
@@ -1278,7 +1308,7 @@ func (h *offenceHit) offenceDots() {
 			baseVal, _ = sdNum(skillData, damageType+"Dot")
 		}
 		existing, hasExisting := output[damageType+"Dot"]
-		if baseVal > 0 || existing > 0 {
+		if state.canDealDamageOverTime && (baseVal > 0 || existing > 0) {
 			skillFlags["dot"] = true
 			effMult := 1.0
 			// Section handles Enemy Damage Taken based on Configs
@@ -1297,7 +1327,7 @@ func (h *offenceHit) offenceDots() {
 				}
 				effMult = (1 - resist/100) * (1 + takenInc/100) * takenMore
 				output[damageType+"DotEffMult"] = effMult
-				//pob2:block:src/Modules/CalcOffence.lua:6102-6105
+				//pob2:block:src/Modules/CalcOffence.lua:6467-6470
 				if breakdown := actor.Breakdown; breakdown != nil && effMult != 1 {
 					breakdown.set(damageType+"DotEffMult", breakdown.effMult(damageType, resist, 0, takenInc, effMult, takenMore, enemyResistSource(env, damageType), true, 0, 0, calcPenResist(resist, 0, 0), 0, 0)...)
 				}
@@ -1317,8 +1347,10 @@ func (h *offenceHit) offenceDots() {
 				mult = skillModList.Sum(mod.TypeBase, dotTypeCfg, "DotMultiplier") + skillModList.Sum(mod.TypeBase, dotTypeCfg, damageType+"DotMultiplier")
 			}
 			aura := 1.0
+			var auraEffect *float64
 			if activeSkill.SkillTypes["Aura"] && !activeSkill.SkillTypes["RemoteMined"] {
 				aura = calcLibMod(skillModList, dotTypeCfg, "AuraEffect") * calcLibMod(skillModList, skillCfg, "Magnitude")
+				auraEffect = &aura
 			}
 			total := float64(baseVal * (1 + inc/100) * more * (1 + mult/100) * aura * effMult)
 			if !hasExisting || existing == 0 {
@@ -1326,6 +1358,10 @@ func (h *offenceHit) offenceDots() {
 				output["TotalDotInstance"] = math.Min(output["TotalDotInstance"]+total, dotDpsCap)
 			} else {
 				output["TotalDotInstance"] = math.Min(output["TotalDotInstance"]+total+existing, dotDpsCap)
+			}
+			//pob2:block:src/Modules/CalcOffence.lua:6487-6490
+			if breakdown := actor.Breakdown; breakdown != nil {
+				breakdown.set(damageType+"Dot", breakdown.dot(baseVal, inc, more, mult, nil, auraEffect, effMult, total)...)
 			}
 		}
 	}
@@ -1375,7 +1411,7 @@ func (h *offenceHit) offenceDots() {
 // offenceLinkCosts calculates cost per second for skills that don't already have one (link skills).
 // hasCosts is output[resource.."HasCost"] and output[resource.."PerSecondHasCost"].
 //
-//pob2:block:src/Modules/CalcOffence.lua:6183-6226
+//pob2:block:src/Modules/CalcOffence.lua:6548-6591
 func (h *offenceHit) offenceLinkCosts(hasCosts map[string]bool) {
 	env, actor, activeSkill, skillFlags := h.env, h.actor, h.activeSkill, h.skillFlags
 	output := actor.Output
@@ -1471,9 +1507,9 @@ func (h *offenceHit) offenceLinkCosts(hasCosts map[string]bool) {
 }
 
 // offenceCombinedDPS calculates the combined DPS estimate, including DoTs. Self hit damage
-// (selfHitHandlers) and mirages are not ported.
+// (selfHitHandlers) is not ported.
 //
-//pob2:block:src/Modules/CalcOffence.lua:6264-6470
+//pob2:block:src/Modules/CalcOffence.lua:6629-6798
 func (h *offenceHit) offenceCombinedDPS() {
 	output := h.actor.Output
 	state, skillFlags := h.state, h.skillFlags
@@ -1516,7 +1552,7 @@ func (h *offenceHit) offenceCombinedDPS() {
 	parryDebuffMagnitudeMod := calcLibMod(skillModList, skillCfg, "ParryDebuffMagnitude")
 	if _, ok := skillData["parryDebuffBaseMagnitude"]; ok && parryDebuffMagnitudeMod != 1 {
 		output["ParryDebuffMagnitudeMod"] = parryDebuffMagnitudeMod
-		//pob2:block:src/Modules/CalcOffence.lua:6298-6314
+		//pob2:block:src/Modules/CalcOffence.lua:6663-6679
 		if breakdown != nil {
 			baseMagnitude, _ := sdNum(skillData, "parryDebuffBaseMagnitude")
 			inc := skillModList.Sum(mod.TypeIncrease, skillCfg, "ParryDebuffMagnitude")
@@ -1538,7 +1574,7 @@ func (h *offenceHit) offenceCombinedDPS() {
 	if d, ok := sdNum(skillData, "parryDebuffDuration"); ok && d > 0 {
 		expirationMult := calcBuffExpirationMult(enemyDB, skillCfg)
 		output["ParryDebuffDuration"] = d * calcLibMod(skillModList, skillCfg, "ParryDebuffDuration") * expirationMult
-		//pob2:block:src/Modules/CalcOffence.lua:6320-6331
+		//pob2:block:src/Modules/CalcOffence.lua:6685-6696
 		if breakdown != nil {
 			lines := []string{
 				"Duration of parry debuff on enemy:\n",
@@ -1557,7 +1593,7 @@ func (h *offenceHit) offenceCombinedDPS() {
 	if hasNonProj || hasProj {
 		output["ParryRangeNonProj"] = nonProj * calcLibMod(skillModList, skillCfg, "ParryRangeNonProj")
 		output["ParryRangeProj"] = proj * calcLibMod(skillModList, skillCfg, "ParryRangeProj")
-		//pob2:block:src/Modules/CalcOffence.lua:6336-6355
+		//pob2:block:src/Modules/CalcOffence.lua:6701-6720
 		if breakdown != nil {
 			if output["ParryRangeNonProj"] > 0 {
 				breakdown.set("ParryRangeNonProj",
@@ -1604,9 +1640,9 @@ func (h *offenceHit) offenceCombinedDPS() {
 
 	totalDotDPS := output["TotalDot"] +
 		outputDefault(output, "TotalPoisonDPS", output["PoisonDPS"]) +
-		math.Max(output["CausticGroundDPS"], output["MirageCausticGroundDPS"]) +
+		output["CausticGroundDPS"] +
 		outputDefault(output, "TotalIgniteDPS", output["IgniteDPS"]) +
-		math.Max(output["BurningGroundDPS"], output["MirageBurningGroundDPS"]) +
+		output["BurningGroundDPS"] +
 		outputDefault(output, "TotalBleedDPS", output["BleedDPS"]) +
 		output["CorruptingBloodDPS"] +
 		output["DecayDPS"]
@@ -1627,7 +1663,7 @@ func (h *offenceHit) offenceCombinedDPS() {
 
 // enemyResistSource is the resistance a damage over time breakdown names.
 //
-//pob2:block:src/Modules/CalcOffence.lua:6103
+//pob2:block:src/Modules/CalcOffence.lua:6468
 func enemyResistSource(env *Environment, damageType string) string {
 	if env.ModDB.Flag(nil, "Enemy"+damageType+"ResistEqualToYours") {
 		return "Your " + damageType + " Resistance"

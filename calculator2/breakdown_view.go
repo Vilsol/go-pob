@@ -178,7 +178,7 @@ func (b *Breakdown) hand(name string) *Breakdown {
 // StatKey is the breakdown key a sidebar stat's line names, false for none: the stat's breakdown, or
 // override where the stat gives one, and for a stat with no modNames only one with something to show.
 //
-//pob2:src/Modules/Build.lua:2334-2370
+//pob2:src/Modules/Build.lua:2343-2379
 func (b *Breakdown) StatKey(stat, childStat, override string, hasOverride, modNames bool) (string, bool) {
 	if b == nil {
 		return "", false

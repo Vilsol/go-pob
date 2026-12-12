@@ -40,8 +40,7 @@ type poe2ModRow struct {
 	GenerationWeightValues []int  `json:"GenerationWeight_Values"`
 	ImplicitTags           []int  `json:"ImplicitTags"`
 	NodeType               int    `json:"RadiusJewelType"`
-	// spec.lua's IsUnscalable is the column go-pob-data's schema calls IsEssenceOnlyModifier
-	IsUnscalable bool `json:"IsEssenceOnlyModifier"`
+	IsUnscalable           bool   `json:"IsUnscalable"`
 }
 
 type poe2ModFamily struct {
@@ -132,7 +131,7 @@ func (x *poe2ModsExport) getSpawnWeightTag(mod *poe2ModRow, tag int) string {
 	return x.tags[tag].ID
 }
 
-//pob2:src/Modules/Common.lua:1107-1118
+//pob2:src/Modules/Common.lua:1135-1146
 func hashStats(stats []string, extraStat string) uint32 {
 	if extraStat != "" {
 		stats = append(append([]string{}, stats...), extraStat)

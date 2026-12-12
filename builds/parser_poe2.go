@@ -18,7 +18,7 @@ const (
 
 // PoE2 targetVersions are 0_x, PoE1's 2_6 and 3_0.
 //
-//pob2:block:src/Modules/Build.lua:2700-2703,src/GameVersions.lua:4-6
+//pob2:block:src/Modules/Build.lua:2703-2706,src/GameVersions.lua:4-6
 func DetectGame(raw []byte) Game {
 	d := xml.NewDecoder(bytes.NewReader(raw))
 	for {

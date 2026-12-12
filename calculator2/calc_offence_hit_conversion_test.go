@@ -9,7 +9,7 @@ import (
 )
 
 // TestConversionTableSkillThenGlobal is 30% skill conversion of physical to fire with 75% of all damage converted to
-// fire. CalcOffence.lua 2432-2512 applies the rows "simultaneously": every base (30 * 0.25) is written before any
+// fire. CalcOffence.lua 2584-2664 applies the rows "simultaneously": every base (30 * 0.25) is written before any
 // addition, summed in dmgTypeList order, so Physical to Fire is 82.4999... and rounds to 82%. A LuaJIT pairs() order
 // can land on 83% instead; that order is not ported.
 func TestConversionTableSkillThenGlobal(t *testing.T) {

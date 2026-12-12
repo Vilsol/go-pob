@@ -603,18 +603,6 @@
       "lines":["Mana Regeneration:","9.2 ^8(base)","= 9.2 ^8per second"],
       "type":"TEXT"
     }],
-  "MaxEnergyShieldLeechRate":[{
-      "lines":["0 ^8(maximum energy shield)","x 10% ^8(percentage of energy shield to maximum leech rate)","= 0.0"],
-      "type":"TEXT"
-    }],
-  "MaxLifeLeechRate":[{
-      "lines":["683 ^8(maximum life)","x 20% ^8(percentage of life to maximum leech rate)","= 136.6"],
-      "type":"TEXT"
-    }],
-  "MaxManaLeechRate":[{
-      "lines":["231 ^8(maximum mana)","x 20% ^8(percentage of mana to maximum leech rate)","= 46.2"],
-      "type":"TEXT"
-    }],
   "MeleeEvadeChance":[{
       "lines":["Enemy level: 82 ^8(can be overridden in the Configuration tab)","Average enemy accuracy: 2114","Effective Evasion: 7","Approximate melee evade chance: 0%"],
       "type":"TEXT"

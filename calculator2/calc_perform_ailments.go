@@ -15,7 +15,7 @@ type nonDamagingAilmentEntry struct {
 // HasBonechill stays unset. The oracle builds the breakdown, so its stack mods always apply.
 //
 //pob2:block:src/Modules/CalcPerform.lua:3273-3316
-//pob2:block:src/Modules/CalcPerform.lua:3327-3380
+//pob2:block:src/Modules/CalcPerform.lua:3403-3456
 func applyNonDamagingAilments(env *Environment) {
 	modDB := env.ModDB
 	enemyDB := env.Enemy.ModDB
@@ -29,11 +29,14 @@ func applyNonDamagingAilments(env *Environment) {
 			name: "Chill", condition: "Chilled", max: gameConstant("ChillMaxEffect"), precision: 0,
 			mods: func(num float64) []mod.Mod {
 				var mods []mod.Mod
+				// Reduced Slowing Potency, such as on Unique enemies, lessens the slow but not the Chill magnitude
+				//pob2:block:src/Modules/CalcPerform.lua:3354-3364
+				slow := num * calcLibMod(enemyDB, nil, "SlowEffectOnSelf")
 				if modDB.Flag(nil, "ChillCanStack") {
 					output["CurrentChill"] = num * math.Min(enemyDB.Sum(mod.TypeBase, nil, "Multiplier:ChillStacks"), stacksMax("ChillStacksMax"))
-					mods = append(mods, newMod("ActionSpeed", mod.TypeIncrease, -num, "Chill Stacks", mod.Condition("Chilled"), mod.Multiplier("ShockStacks").Limit(stacksMax("ShockStacksMax"))))
+					mods = append(mods, newMod("ActionSpeed", mod.TypeIncrease, -slow, "Chill Stacks", mod.Condition("Chilled"), mod.Multiplier("ShockStacks").Limit(stacksMax("ShockStacksMax"))))
 				} else {
-					mods = append(mods, newMod("ActionSpeed", mod.TypeIncrease, -num, "Chill", mod.Condition("Chilled")))
+					mods = append(mods, newMod("ActionSpeed", mod.TypeIncrease, -slow, "Chill", mod.Condition("Chilled")))
 				}
 				if modDB.Flag(nil, "ChillEffectIncDamageTaken") {
 					mods = append(mods, newMod("DamageTaken", mod.TypeIncrease, num, "Asphyxia's Wrath", mod.Condition("Chilled")))

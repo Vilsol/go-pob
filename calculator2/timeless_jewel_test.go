@@ -11,9 +11,9 @@ import (
 )
 
 // The expected values are PoB-PoE2's for the same file loaded headless: build.spec.nodes[id].dn and sd,
-// and mainEnv.modDB:Sum("BASE", nil, "Tribute"). The abyss jewel conquers the keystone, the allocated
-// attribute node and a small passive in its radius; the Kalguur one only the keystone. 1207 is outside
-// the radius.
+// and mainEnv.modDB:Sum("BASE", nil, "Tribute"). The abyss jewel conquers the allocated attribute node and a
+// small passive in its radius, the Kalguur one only the small passive; neither replaces the keystone. 1207 is
+// outside the radius.
 func TestTimelessJewelConquersNodes(t *testing.T) {
 	raw, err := os.ReadFile("testdata/timeless_abyss.xml")
 	testza.AssertNoError(t, err)
@@ -31,13 +31,13 @@ func TestTimelessJewelConquersNodes(t *testing.T) {
 		tribute float64
 	}{
 		{"abyss", string(raw), map[int]string{
-			44017: "Sacrifice of Flesh: When taking damage from Hits, 20% of Life Loss is prevented, then 150% of Life Loss prevented this way is Lost over 4 seconds",
+			44017: "Resolute Technique: Accuracy Rating is Doubled|Never deal Critical Hits",
 			57703: "Strength: +5 to Strength| |+3 to Tribute",
 			18073: "Tribute: +5 to Tribute",
 			1207:  "Dexterity: +5 to Dexterity",
 		}, 3},
 		{"kalguur", kalguur, map[int]string{
-			44017: "Circular Teachings: Gain no inherent bonus from Dexterity|1% increased Armour per 2 Dexterity",
+			44017: "Resolute Technique: Accuracy Rating is Doubled|Never deal Critical Hits",
 			57703: "Strength: +5 to Strength",
 			18073: "Attack Damage: 12% increased Attack Damage",
 			1207:  "Dexterity: +5 to Dexterity",
@@ -60,7 +60,7 @@ func TestTimelessJewelConquersNodes(t *testing.T) {
 }
 
 // The expected values are PoB-PoE2's for the same file loaded headless: the seed line has its own
-// ModCache row, and Vorana's jewel still conquers Resolute Technique into Black Scythe Training.
+// ModCache row, and Vorana's jewel leaves Resolute Technique as it is.
 func TestTimelessJewelModCacheSeedConquersKeystone(t *testing.T) {
 	raw, err := os.ReadFile("testdata/timeless_kalguur_keystone.xml")
 	testza.AssertNoError(t, err)
@@ -69,8 +69,8 @@ func TestTimelessJewelModCacheSeedConquersKeystone(t *testing.T) {
 	tree := loadTestTree(t)
 	env, err := BuildOutput(build, Options{Tree: tree, Items: NewItemsTab(build, tree, nil)})
 	testza.AssertNoError(t, err)
-	testza.AssertEqual(t, "Black Scythe Training", env.Spec.Nodes[44017].Dn)
-	testza.AssertTrue(t, env.ModDB.Flag(nil, "NoStrBonusToLife"))
-	testza.AssertEqual(t, 7.0, env.ModDB.Sum("INC", nil, "EnergyShield"))
-	testza.AssertEqual(t, 794.0, env.Player.Output["Life"])
+	testza.AssertEqual(t, "Resolute Technique", env.Spec.Nodes[44017].Dn)
+	testza.AssertFalse(t, env.ModDB.Flag(nil, "NoStrBonusToLife"))
+	testza.AssertEqual(t, 0.0, env.ModDB.Sum("INC", nil, "EnergyShield"))
+	testza.AssertEqual(t, 825.0, env.Player.Output["Life"])
 }

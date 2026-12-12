@@ -15,7 +15,7 @@ type RuneforgingCraft struct {
 
 // RuneforgingCraftsOf is data.runeforgingCrafts[baseName].
 //
-//pob2:block:src/Modules/ItemTools.lua:92-92
+//pob2:block:src/Modules/ItemTools.lua:106-106
 func RuneforgingCraftsOf(baseName string) []RuneforgingCraft {
 	i := sort.Search(len(RuneforgingCrafts), func(i int) bool { return RuneforgingCrafts[i].Base >= baseName })
 	if i < len(RuneforgingCrafts) && RuneforgingCrafts[i].Base == baseName {

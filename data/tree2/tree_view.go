@@ -14,7 +14,7 @@ const (
 	ClickConfirmClassChange
 )
 
-//pob2:src/Classes/PassiveTreeView.lua:2097-2120
+//pob2:src/Classes/PassiveTreeView.lua:2141-2164
 func (s *PassiveSpec) IsConnectedToWeaponSetNodes(node *SpecNode) bool {
 	if node.HasPath && len(node.Path) > 1 {
 		for _, pathNode := range node.Path[1:] {
@@ -35,7 +35,7 @@ func isGlobalNode(node *SpecNode) bool {
 	return node.Type == "Keystone" || node.Type == "Socket" || node.ContainJewelSocket
 }
 
-//pob2:block:src/Classes/PassiveTreeView.lua:393-408
+//pob2:block:src/Classes/PassiveTreeView.lua:408-423
 func (s *PassiveSpec) shouldBlockGlobalNodeAllocation(node *SpecNode) bool {
 	if !isGlobalNode(node) || node.Alloc || !node.HasPath {
 		return false
@@ -43,7 +43,7 @@ func (s *PassiveSpec) shouldBlockGlobalNodeAllocation(node *SpecNode) bool {
 	return s.AllocMode > 0 || s.IsConnectedToWeaponSetNodes(node)
 }
 
-//pob2:block:src/Classes/PassiveTreeView.lua:410-423
+//pob2:block:src/Classes/PassiveTreeView.lua:425-438
 func (s *PassiveSpec) shouldBlockGlobalNodeDeallocation(node *SpecNode) bool {
 	if !isGlobalNode(node) || !node.Alloc {
 		return false
@@ -54,7 +54,7 @@ func (s *PassiveSpec) shouldBlockGlobalNodeDeallocation(node *SpecNode) bool {
 // processAttributeHotkeys takes the held hotkey as the attribute index it picks (1 Strength, 2 Dexterity,
 // 3 Intelligence), 0 for none.
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:378-389
+//pob2:block:src/Classes/PassiveTreeView.lua:393-404
 func (s *PassiveSpec) processAttributeHotkeys(node *SpecNode, hotkey int, switchAttribute bool) {
 	if hotkey < 1 || hotkey > 3 {
 		return
@@ -69,7 +69,7 @@ func (s *PassiveSpec) processAttributeHotkeys(node *SpecNode, hotkey int, switch
 // spent off the target class and the tree not connected to it, it returns ClickConfirmClassChange, and
 // confirmClassChange is the popup's Continue.
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:425-551
+//pob2:block:src/Classes/PassiveTreeView.lua:445-573
 func (s *PassiveSpec) LeftClickNode(node *SpecNode, hotkey int, confirmClassChange bool, tracePath []*SpecNode) (ClickResult, error) {
 	hotkeyPressed := hotkey >= 1 && hotkey <= 3
 	if node.Alloc && !s.shouldBlockGlobalNodeDeallocation(node) {
@@ -117,7 +117,7 @@ func (s *PassiveSpec) LeftClickNode(node *SpecNode, hotkey int, confirmClassChan
 					}
 				}
 				if targetBaseClassID >= 0 {
-					used, _, _, _, _, _ := s.CountAllocNodes()
+					used, _, _, _, _, _, _ := s.CountAllocNodes()
 					connected := used == 0 || s.IsClassConnected(targetBaseClassID)
 					if !connected && !confirmClassChange {
 						return ClickConfirmClassChange, nil
@@ -152,7 +152,7 @@ func (s *PassiveSpec) LeftClickNode(node *SpecNode, hotkey int, confirmClassChan
 
 // tracedPath is the trace when it ends at node, the path a click on node allocates, else nil.
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:546
+//pob2:block:src/Classes/PassiveTreeView.lua:568
 func tracedPath(node *SpecNode, tracePath []*SpecNode) []*SpecNode {
 	if len(tracePath) > 0 && tracePath[len(tracePath)-1] == node {
 		return tracePath
@@ -160,20 +160,25 @@ func tracedPath(node *SpecNode, tracePath []*SpecNode) []*SpecNode {
 	return nil
 }
 
-// AllocateAttributeNode is the attribute popup's Allocate button; its Cancel only deallocates the
-// unallocated node, which changes nothing.
+// AllocateAttributeNode is the attribute popup's Allocate button with attribute picked, in the allocMode the click was
+// made in; its Cancel only deallocates the unallocated node, which changes nothing.
 //
-//pob2:block:src/Classes/TreeTab.lua:857-864
-func (s *PassiveSpec) AllocateAttributeNode(node *SpecNode, attributeIndex int) error {
+//pob2:block:src/Classes/TreeTab.lua:913-924
+func (s *PassiveSpec) AllocateAttributeNode(node *SpecNode, attribute string, allocMode int) error {
+	attributeIndex := s.GetAttributeIndexForNodeID(node.ID, attribute)
 	s.SwitchAttributeNode(node.ID, attributeIndex)
 	s.AttributeIndex = attributeIndex
-	return s.AllocNode(node, nil)
+	prevAllocMode := s.AllocMode
+	s.AllocMode = allocMode
+	err := s.AllocNode(node, nil)
+	s.AllocMode = prevAllocMode
+	return err
 }
 
 // RightClickNode is a right click on a node, less the note popup and the jump to a socket's item slot; tracePath
 // is the Shift-traced path, nil when not tracing.
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:553-594
+//pob2:block:src/Classes/PassiveTreeView.lua:575-615
 func (s *PassiveSpec) RightClickNode(node *SpecNode, hotkey int, tracePath []*SpecNode) (ClickResult, error) {
 	if node.Alloc && (node.Type == "Socket" || node.ContainJewelSocket) {
 		return ClickNothing, nil

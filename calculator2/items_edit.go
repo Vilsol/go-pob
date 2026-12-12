@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Vilsol/go-pob/data/poe2"
+	"github.com/Vilsol/go-pob/moddb"
 	"github.com/Vilsol/go-pob/pob2"
 )
 
@@ -86,15 +87,13 @@ func (tab *ItemsTab) slotShown(slot *ItemSlot, additionalRingSlot bool) bool {
 	}
 	if slot.ParentSlot != nil {
 		if slot.ParentSlot.WeaponSet != 0 {
-			return (slot.WeaponSet == 2) == tab.activeItemSet().UseSecondWeaponSet
+			return tab.activeItemSet().WeaponSet == slot.WeaponSet
 		}
 		return tab.slotShown(slot.ParentSlot, additionalRingSlot)
 	}
 	switch {
-	case slot.WeaponSet == 1:
-		return !tab.activeItemSet().UseSecondWeaponSet
-	case slot.WeaponSet == 2:
-		return tab.activeItemSet().UseSecondWeaponSet
+	case slot.WeaponSet != 0:
+		return tab.activeItemSet().WeaponSet == slot.WeaponSet
 	case slot.SlotName == "Ring 3":
 		return additionalRingSlot
 	}
@@ -110,7 +109,7 @@ func (tab *ItemsTab) SlotShown(slot *ItemSlot, additionalRingSlot bool) bool {
 // allocated nodes.
 //
 //pob2:block:src/Classes/ItemSlotControl.lua:136-144
-//pob2:block:src/Classes/ItemsTab.lua:1740-1751
+//pob2:block:src/Classes/ItemsTab.lua:1750-1761
 func (tab *ItemsTab) slotInactive(slot *ItemSlot) bool {
 	if slot.NodeID != 0 {
 		return tab.spec == nil || tab.spec.AllocNodes[slot.NodeID] == nil
@@ -138,7 +137,7 @@ func (tab *ItemsTab) PopulateSlots() {
 // AddItem adds the item to the build's item list; a new item takes the first unused id and, unless noAutoEquip, goes
 // into the first empty shown slot it fits.
 //
-//pob2:src/Classes/ItemsTab.lua:1768-1806
+//pob2:src/Classes/ItemsTab.lua:1778-1816
 func (tab *ItemsTab) AddItem(item *Item, noAutoEquip, additionalRingSlot bool) {
 	if item.ID <= 0 {
 		item.ID = 1
@@ -162,7 +161,7 @@ func (tab *ItemsTab) AddItem(item *Item, noAutoEquip, additionalRingSlot bool) {
 
 // AddDisplayItem adds the editor's item to the build and closes the editor.
 //
-//pob2:src/Classes/ItemsTab.lua:1809-1817
+//pob2:src/Classes/ItemsTab.lua:1819-1827
 func (tab *ItemsTab) AddDisplayItem(noAutoEquip, additionalRingSlot bool) error {
 	if tab.DisplayItem == nil {
 		return errNoDisplayItem
@@ -272,18 +271,28 @@ func (tab *ItemsTab) SetSlotActive(slotName string, state bool) error {
 	return nil
 }
 
-// SetUseSecondWeaponSet is the Weapon Set I and II buttons.
+// SetWeaponSet is the Weapon Set I, II and III buttons.
 //
-//pob2:block:src/Classes/ItemsTab.lua:347-368
-func (tab *ItemsTab) SetUseSecondWeaponSet(second bool) {
-	set := tab.activeItemSet()
-	set.UseSecondWeaponSet, set.useSecondWeaponSetNil = second, false
-	tab.UseSecondWeaponSet = second
+//pob2:block:src/Classes/ItemsTab.lua:350-368
+func (tab *ItemsTab) SetWeaponSet(set int) {
+	tab.activeItemSet().WeaponSet = set
+	tab.WeaponSet = set
+}
+
+// GetWeaponSetCount is ItemsTab:GetWeaponSetCount: 3 when the active item set is on its third weapon set or modDB
+// grants one, else 2.
+//
+//pob2:src/Classes/ItemsTab.lua:1603-1607
+func (tab *ItemsTab) GetWeaponSetCount(modDB *moddb.ModDB) int {
+	if set := tab.activeItemSet(); set != nil && set.WeaponSet == 3 || modDB != nil && modDB.Flag(nil, "AdditionalWeaponSet") {
+		return 3
+	}
+	return 2
 }
 
 // SetCharacterRune is a character rune slot's dropdown: a rune that fits Martial Artist slots, or "None".
 //
-//pob2:block:src/Classes/ItemsTab.lua:267-273
+//pob2:block:src/Classes/ItemsTab.lua:269-275
 func (tab *ItemsTab) SetCharacterRune(slotName, runeName string) error {
 	for _, slot := range characterRuneSlotList {
 		if slot[0] != slotName {
@@ -336,7 +345,7 @@ func (tab *ItemsTab) RuneNameOf(slotName string) string {
 
 // SetActiveItemSet makes the item set active: the slots take its selections, and the rune slots its runes.
 //
-//pob2:src/Classes/ItemsTab.lua:1656-1698
+//pob2:src/Classes/ItemsTab.lua:1666-1708
 func (tab *ItemsTab) SetActiveItemSet(itemSetID int) {
 	if len(tab.ItemSetOrderList) == 0 {
 		tab.NewItemSet(1, "Default")
@@ -353,7 +362,7 @@ func (tab *ItemsTab) SetActiveItemSet(itemSetID int) {
 			slot.Active = curSet.Slots[name].active
 		}
 	}
-	tab.UseSecondWeaponSet = curSet.UseSecondWeaponSet
+	tab.WeaponSet = curSet.WeaponSet
 	tab.updateRuneSlots()
 	tab.PopulateSlots()
 }
@@ -368,12 +377,12 @@ func (tab *ItemsTab) createItemSetWithID(itemSetID int, title string) *ItemSet {
 			itemSetID++
 		}
 	}
-	set := &ItemSet{ID: itemSetID, Title: title, Slots: tab.createItemSet(), RuneNames: newRuneNames(), SocketPbURLs: map[int]string{}, useSecondWeaponSetNil: true}
+	set := &ItemSet{ID: itemSetID, Title: title, Slots: tab.createItemSet(), RuneNames: newRuneNames(), SocketPbURLs: map[int]string{}, WeaponSet: 1}
 	tab.ItemSets[itemSetID] = set
 	return set
 }
 
-//pob2:src/Classes/ItemsTab.lua:1619-1624
+//pob2:src/Classes/ItemsTab.lua:1629-1634
 func (tab *ItemsTab) NewItemSet(itemSetID int, title string) *ItemSet {
 	set := tab.createItemSetWithID(itemSetID, title)
 	tab.ItemSetOrderList = append(tab.ItemSetOrderList, set.ID)
@@ -407,7 +416,7 @@ func (tab *ItemsTab) CopyItemSet(sourceItemSetID int, title string) (*ItemSet, e
 	if src == nil {
 		return nil, errNoItemSet
 	}
-	set := &ItemSet{Title: title, UseSecondWeaponSet: src.UseSecondWeaponSet, useSecondWeaponSetNil: src.useSecondWeaponSetNil, Slots: map[string]*itemSetSlot{}, RuneNames: map[string]string{}, SocketPbURLs: map[int]string{}}
+	set := &ItemSet{Title: title, WeaponSet: src.WeaponSet, Slots: map[string]*itemSetSlot{}, RuneNames: map[string]string{}, SocketPbURLs: map[int]string{}}
 	for name, ss := range src.Slots {
 		c := *ss
 		set.Slots[name] = &c
@@ -424,7 +433,7 @@ func (tab *ItemsTab) CopyItemSet(sourceItemSetID int, title string) (*ItemSet, e
 	return set, nil
 }
 
-//pob2:src/Classes/ItemsTab.lua:1637-1646
+//pob2:src/Classes/ItemsTab.lua:1647-1656
 func (tab *ItemsTab) RenameItemSet(itemSetID int, title string) error {
 	set := tab.ItemSets[itemSetID]
 	if set == nil {
@@ -457,7 +466,7 @@ func (tab *ItemsTab) CopyItemSetService(itemSetID int, title string) (int, error
 // before it.
 //
 //pob2:src/Classes/ItemSetService.lua:40-50
-//pob2:src/Classes/ItemsTab.lua:1649-1653
+//pob2:src/Classes/ItemsTab.lua:1659-1663
 func (tab *ItemsTab) DeleteItemSet(itemSetID int) error {
 	if tab.ItemSets[itemSetID] == nil {
 		return errNoItemSet
@@ -589,7 +598,7 @@ func isSocketBoundRune(runeName string, validRunes []*RuneChoice) bool {
 
 // updateRuneControls is UpdateRuneControls' selection half: a socket whose rune does not fit takes "None".
 //
-//pob2:src/Classes/ItemsTab.lua:2338-2366
+//pob2:src/Classes/ItemsTab.lua:2348-2376
 func updateRuneControls(item *Item) {
 	runes := GetValidRunesForItem(item)
 	runesUpdated := false
@@ -618,7 +627,7 @@ func isAugmentable(item *Item) bool {
 
 // copyAnointsAndAugments gives a new item the anoint and runes of the item it would replace.
 //
-//pob2:src/Classes/ItemsTab.lua:1914-1995
+//pob2:src/Classes/ItemsTab.lua:1924-2005
 func (tab *ItemsTab) copyAnointsAndAugments(newItem *Item, copyAugments, overwrite bool) {
 	isWeapon := hasTag(newItem.Base, "onehand") || hasTag(newItem.Base, "twohand")
 	isShield := hasTag(newItem.Base, "shield") || hasTag(newItem.Base, "focus")
@@ -699,7 +708,7 @@ func (tab *ItemsTab) copyAnointsAndAugments(newItem *Item, copyAugments, overwri
 
 // CreateDisplayItemFromRaw opens the item text in the editor; normalise sets its quality as a new item's.
 //
-//pob2:src/Classes/ItemsTab.lua:1998-2008
+//pob2:src/Classes/ItemsTab.lua:2008-2018
 func (tab *ItemsTab) CreateDisplayItemFromRaw(itemRaw string, normalise bool) error {
 	newItem := ParseItem(itemRaw, tab.modSource)
 	if newItem.Base == nil {
@@ -763,7 +772,7 @@ func (tab *ItemsTab) EditDisplayItemText(text, rarity string, alsoAddItem, addit
 
 // DisplayItemRawText is the editor's text for the item, without its Rarity line.
 //
-//pob2:block:src/Classes/ItemsTab.lua:2884
+//pob2:block:src/Classes/ItemsTab.lua:2899
 func (tab *ItemsTab) DisplayItemRawText() string {
 	if tab.DisplayItem == nil {
 		return ""
@@ -830,7 +839,8 @@ func (tab *ItemsTab) Save(build *pob2.PathOfBuilding2) {
 	out := &build.Items
 	active := tab.activeItemSet()
 	out.ActiveItemSet = tab.ActiveItemSetID
-	out.UseSecondWeaponSet = pob2.Nil[bool]{V: active.UseSecondWeaponSet, IsNil: active.useSecondWeaponSetNil}
+	weaponSet := active.WeaponSet
+	out.UseSecondWeaponSet, out.WeaponSet = nil, &weaponSet
 	show := tab.ShowStatDifferences
 	out.ShowStatDifferences = &show
 	out.Items = out.Items[:0:0]
@@ -870,7 +880,8 @@ func (tab *ItemsTab) Save(build *pob2.PathOfBuilding2) {
 	for _, itemSetID := range tab.ItemSetOrderList {
 		itemSet := tab.ItemSets[itemSetID]
 		title := itemSet.Title
-		child := pob2.ItemSet{ID: itemSetID, Title: &title, UseSecondWeaponSet: pob2.Nil[bool]{V: itemSet.UseSecondWeaponSet, IsNil: itemSet.useSecondWeaponSetNil}}
+		weaponSet := itemSet.WeaponSet
+		child := pob2.ItemSet{ID: itemSetID, Title: &title, WeaponSet: &weaponSet}
 		for _, slot := range tab.OrderedSlots {
 			ss := itemSet.Slots[slot.SlotName]
 			if slot.ParentSlot != nil && ss.selItemID == 0 {

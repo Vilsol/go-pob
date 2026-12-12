@@ -58,7 +58,7 @@ func TestParseModTextCapturesAreNotNumbers(t *testing.T) {
 	initializeParser()
 	for _, line := range []string{
 		"Passives in Radius of Vaal Pact can be Allocated without being connected to your tree",
-		"Gain additional Stun Threshold equal to 12% of maximum Energy Shield",
+		"Add 12% of maximum Energy Shield to your Stun Threshold",
 		"You are considered on Low Life while at 75% of maximum Life or below instead",
 		"Gain Physical Thorns damage equal to 5% of Item Armour on Equipped Body Armour",
 	} {
@@ -66,8 +66,8 @@ func TestParseModTextCapturesAreNotNumbers(t *testing.T) {
 	}
 	testza.AssertFalse(t, strings.Contains(buf.String(), "failed to parse"), buf.String())
 
-	mods, extra := ParseMod("Gain additional Stun Threshold equal to 12% of maximum Energy Shield")
-	want, wantExtra := ModCache("Gain additional Stun Threshold equal to 12% of maximum Energy Shield")
+	mods, extra := ParseMod("Add 12% of maximum Energy Shield to your Stun Threshold")
+	want, wantExtra := ModCache("Add 12% of maximum Energy Shield to your Stun Threshold")
 	testza.AssertEqual(t, wantExtra, extra)
 	testza.AssertLen(t, mods, len(want))
 	testza.AssertEqual(t, want[0].Name(), mods[0].Name())

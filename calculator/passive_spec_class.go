@@ -563,7 +563,7 @@ func ClickAscendancyNode(build *pob.PathOfBuilding, nodeID int64, decision Class
 	return ClassChange{Changed: true, Handled: true}
 }
 
-//pob:block:src/Classes/ItemsTab.lua:4156-4183,src/Classes/PassiveSpec.lua:1548-1582
+//pob:block:src/Classes/ItemsTab.lua:4262-4289,src/Classes/PassiveSpec.lua:1573-1607
 func socketOrphans(build *pob.PathOfBuilding, socketID int, item *Item) []int64 {
 	i := build.ActiveSpecIndex()
 	if i < 0 {

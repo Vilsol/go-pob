@@ -31,7 +31,10 @@ GOPOB = "go run {{config_root}}/scripts/gopob"
 NICE = "{{vars.GOPOB}} nice"
 MAIN = '''{{ exec(command="dirname \"$(git -C " ~ config_root ~ " rev-parse --path-format=absolute --git-common-dir)\"", cache_key="gopob-main:" ~ config_root, cache_duration="1h") }}'''
 POB_DEFAULT = '''{{ exec(command="realpath \"$(git -C " ~ config_root ~ " rev-parse --path-format=absolute --git-common-dir)/../../PathOfBuilding\" 2>/dev/null || echo ../PathOfBuilding", cache_key="gopob-pob:" ~ config_root, cache_duration="1h") }}'''
-POB2_DEFAULT = '''{{ exec(command="realpath \"$(git -C " ~ config_root ~ " rev-parse --path-format=absolute --git-common-dir)/../../PathOfBuilding-PoE2\" 2>/dev/null || echo ../PathOfBuilding-PoE2", cache_key="gopob-pob2:" ~ config_root, cache_duration="1h") }}'''
+POB2_CHECKOUT = "PathOfBuilding-PoE2-1.0"
+POB2_DEFAULT = '''{{ exec(command="realpath \"$(git -C " ~ config_root ~ " rev-parse --path-format=absolute --git-common-dir)/../../" ~ vars.POB2_CHECKOUT ~ "\" 2>/dev/null || echo ../" ~ vars.POB2_CHECKOUT, cache_key="gopob-pob2:" ~ vars.POB2_CHECKOUT ~ ":" ~ config_root, cache_duration="1h") }}'''
+# the PoE2 game data version (data/poe2's DataVersion) the local corpus and oracle belong to: testdata/{corpus,oracle}-poe2-<it>
+POE2_VERSION = '''{{ exec(command="grep '^const DataVersion = ' " ~ config_root ~ "/data/poe2/item_tables.go | tr -dc 0-9.") }}'''
 
 [tasks.test-race]
 description = "Run the concurrent-evaluation tests under the race detector, as CI does (cgo via zig cc)"
@@ -106,7 +109,7 @@ flag "--game <game>" env="GAME" default="poe1" {
 }
 flag "--sample <sample>" env="SAMPLE" default="0"
 flag "--jobs <jobs>" env="JOBS" default="2"
-arg "<inputs>..." var=#true help="build XMLs, or folders of them (testdata/corpus-3.30, testdata/corpus-poe2-0.5)"
+arg "<inputs>..." var=#true help="build XMLs, or folders of them (testdata/corpus-3.30, testdata/corpus-poe2-{{vars.POE2_VERSION}})"
 '''
 run = 'eval "set -- $usage_inputs"; {{vars.NICE}} node frontend/harness/engine_diff.mjs {{usage.game}} --sample {{usage.sample}} --jobs {{usage.jobs}} "$@"'
 
@@ -1006,32 +1009,39 @@ description = "Rebuild the local-only PoE2 corpus and oracle from the character 
 usage = '''
 flag "--jobs <jobs>" env="JOBS" default="4"
 flag "--limit <limit>" env="LIMIT" default="0"
-flag "--out <out>" env="OUT" default="~/go-pob-corpus/poe2-0.5"
+flag "--out <out>" env="OUT" default="~/go-pob-corpus/poe2-{{vars.POE2_VERSION}}"
 flag "--pob2-dir <dir>" env="POB2_DIR" default="{{vars.POB2_DEFAULT}}"
 flag "--zip <zip>" env="ZIP" default="~/Downloads/poe2-builds-0.5.zip"
 '''
 run = [
   { task = "pob-pin --game poe2" },
-  'env LUAJIT={{vars.MAIN}}/.luajit-det/bin/luajit JOBS={{usage.jobs}} LIMIT={{usage.limit}} {{vars.GOPOB}} poe2-corpus {{usage.pob2_dir}} {{config_root}} {{usage.zip}} {{usage.out}} poe2-0.5',
-  'ln -sfn {{usage.out}}/corpus {{config_root}}/testdata/corpus-poe2-0.5',
-  'ln -sfn {{usage.out}}/oracle {{config_root}}/testdata/oracle-poe2-0.5',
+  'env LUAJIT={{vars.MAIN}}/.luajit-det/bin/luajit JOBS={{usage.jobs}} LIMIT={{usage.limit}} {{vars.GOPOB}} poe2-corpus {{usage.pob2_dir}} {{config_root}} {{usage.zip}} {{usage.out}} poe2-{{vars.POE2_VERSION}}',
+  'ln -sfn {{usage.out}}/corpus {{config_root}}/testdata/corpus-poe2-{{vars.POE2_VERSION}}',
+  'ln -sfn {{usage.out}}/oracle {{config_root}}/testdata/oracle-poe2-{{vars.POE2_VERSION}}',
 ]
+
+[tasks.poe2-testdata-links]
+description = "Link testdata/{corpus,oracle}-poe2-<version>* (<version>: data/poe2's DataVersion) to a local PoE2 corpus root; names every variant the root lacks or has not finished"
+usage = '''
+flag "--root <root>" env="ROOT" default="~/go-pob-corpus/poe2-{{vars.POE2_VERSION}}"
+'''
+run = '{{vars.GOPOB}} poe2-testdata-links --root {{usage.root}}'
 
 [tasks.oracle-poe2-config]
 description = "Build the local-only config-randomised PoE2 corpus and its oracle from a seeded sample of the PoE2 corpus (--n, --seed, --p, --jobs; resumes, refuses a run with other parameters)"
 usage = '''
 flag "--jobs <jobs>" env="JOBS" default="4"
 flag "--n <n>" env="N" default="2000"
-flag "--out <out>" env="OUT" default="~/go-pob-corpus/poe2-0.5"
+flag "--out <out>" env="OUT" default="~/go-pob-corpus/poe2-{{vars.POE2_VERSION}}"
 flag "--p <p>" env="P" default="0.3"
 flag "--pob2-dir <dir>" env="POB2_DIR" default="{{vars.POB2_DEFAULT}}"
 flag "--seed <seed>" env="SEED" default="1"
 '''
 run = [
   { task = "pob-pin --game poe2" },
-  'env LUAJIT={{vars.MAIN}}/.luajit-det/bin/luajit N={{usage.n}} SEED={{usage.seed}} P={{usage.p}} JOBS={{usage.jobs}} {{vars.GOPOB}} poe2-config-corpus {{usage.pob2_dir}} {{config_root}} {{usage.out}}/corpus {{usage.out}} poe2-0.5',
-  'ln -sfn {{usage.out}}/corpus-config {{config_root}}/testdata/corpus-poe2-0.5-config',
-  'ln -sfn {{usage.out}}/oracle-config {{config_root}}/testdata/oracle-poe2-0.5-config',
+  'env LUAJIT={{vars.MAIN}}/.luajit-det/bin/luajit N={{usage.n}} SEED={{usage.seed}} P={{usage.p}} JOBS={{usage.jobs}} {{vars.GOPOB}} poe2-config-corpus {{usage.pob2_dir}} {{config_root}} {{usage.out}}/corpus {{usage.out}} poe2-{{vars.POE2_VERSION}}',
+  'ln -sfn {{usage.out}}/corpus-config {{config_root}}/testdata/corpus-poe2-{{vars.POE2_VERSION}}-config',
+  'ln -sfn {{usage.out}}/oracle-config {{config_root}}/testdata/oracle-poe2-{{vars.POE2_VERSION}}-config',
 ]
 
 [tasks.oracle-poe2-flasks]
@@ -1039,15 +1049,15 @@ description = "Build the local-only PoE2 flask corpus (every equipped flask and 
 usage = '''
 flag "--jobs <jobs>" env="JOBS" default="4"
 flag "--n <n>" env="N" default="1000"
-flag "--out <out>" env="OUT" default="~/go-pob-corpus/poe2-0.5"
+flag "--out <out>" env="OUT" default="~/go-pob-corpus/poe2-{{vars.POE2_VERSION}}"
 flag "--pob2-dir <dir>" env="POB2_DIR" default="{{vars.POB2_DEFAULT}}"
 flag "--seed <seed>" env="SEED" default="1"
 '''
 run = [
   { task = "pob-pin --game poe2" },
-  'env LUAJIT={{vars.MAIN}}/.luajit-det/bin/luajit N={{usage.n}} SEED={{usage.seed}} JOBS={{usage.jobs}} {{vars.GOPOB}} poe2-flask-corpus {{usage.pob2_dir}} {{config_root}} {{usage.out}}/corpus {{usage.out}} poe2-0.5',
-  'ln -sfn {{usage.out}}/corpus-flasks {{config_root}}/testdata/corpus-poe2-0.5-flasks',
-  'ln -sfn {{usage.out}}/oracle-flasks {{config_root}}/testdata/oracle-poe2-0.5-flasks',
+  'env LUAJIT={{vars.MAIN}}/.luajit-det/bin/luajit N={{usage.n}} SEED={{usage.seed}} JOBS={{usage.jobs}} {{vars.GOPOB}} poe2-flask-corpus {{usage.pob2_dir}} {{config_root}} {{usage.out}}/corpus {{usage.out}} poe2-{{vars.POE2_VERSION}}',
+  'ln -sfn {{usage.out}}/corpus-flasks {{config_root}}/testdata/corpus-poe2-{{vars.POE2_VERSION}}-flasks',
+  'ln -sfn {{usage.out}}/oracle-flasks {{config_root}}/testdata/oracle-poe2-{{vars.POE2_VERSION}}-flasks',
 ]
 
 [tasks.luajit-det]
@@ -1079,7 +1089,7 @@ description = "How much of the Python/shell tooling has a VERIFIED Go port (inst
 run = '{{vars.NICE}} go run ./scripts/gopob fold-progress'
 
 [tasks.poe2-gamedata-check]
-description = "Assert scripts/gamedatadump's PoE2 dumpers, over go-pob-data's 0.5 tables, write what the pinned PoB-PoE2 ships"
+description = "Assert scripts/gamedatadump's PoE2 dumpers, over go-pob-data's PoE2 tables (data/poe2's DataVersion), write what the pinned PoB-PoE2 ships"
 usage = '''
 flag "--pob2-dir <dir>" env="POB2_DIR" default="{{vars.POB2_DEFAULT}}"
 '''

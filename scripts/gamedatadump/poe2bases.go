@@ -53,8 +53,8 @@ type poe2ItemMod struct {
 	Stat6ValueMin int    `json:"Stat6ValueMin"`
 	Stat6ValueMax int    `json:"Stat6ValueMax"`
 	ImplicitTags  []int  `json:"ImplicitTags"`
-	// IsUnscalable: spec.lua's byte 21 from the row's end, which go-pob-data's schema calls IsEssenceOnlyModifier
-	IsUnscalable bool `json:"IsEssenceOnlyModifier"`
+	Tags          []int  `json:"Tags"`
+	IsUnscalable  bool   `json:"IsUnscalable"`
 }
 
 type poe2ItemModStat struct {
@@ -78,7 +78,7 @@ type poe2ItemSpirit struct {
 type poe2ItemInherentSkill struct {
 	BaseItemType  int   `json:"BaseItemType"`
 	Skill         []int `json:"SkillsGranted"`
-	NoReservation bool  `json:"IsWeapon"`
+	NoReservation bool  `json:"NoReservation"`
 }
 
 type poe2SkillGem struct {
@@ -184,6 +184,9 @@ type poe2BasesExport struct {
 	attributeReqs   []poe2AttributeRequirement
 	itFiles         map[string]*string
 	its             map[string][]byte
+	// Each base Id is written once. Explicit #base directives take precedence over #baseMatch
+	emittedIDs  map[string]bool
+	explicitIDs map[string]bool
 }
 
 type poe2BaseState struct {
@@ -192,13 +195,14 @@ type poe2BaseState struct {
 	socketLimit          *float64
 }
 
-//pob2:block:src/Export/Scripts/bases.lua:490-519
+//pob2:block:src/Export/Scripts/bases.lua:507-536
 var poe2BaseItemTypeNames = []string{"axe", "bow", "claw", "crossbow", "dagger", "fishing", "flail", "mace", "sceptre", "spear",
 	"staff", "sword", "wand", "helmet", "body", "focus", "gloves", "boots", "shield", "quiver", "traptool", "amulet", "ring",
 	"belt", "jewel", "flask", "talisman", "incursionlimb"}
 
 var (
 	itMaxQualityRe = regexp.MustCompile(`max_quality = (.+)`)
+	explicitBaseRe = regexp.MustCompile(`^#base ([A-Za-z0-9/_]+)`)
 )
 
 func poe2TableInto[T any](dst *[]T, name string, err *error) {
@@ -259,7 +263,7 @@ func itLines(text string) []string {
 	return strings.FieldsFunc(text, func(r rune) bool { return r == '\r' || r == '\n' })
 }
 
-//pob2:block:src/Export/Scripts/bases.lua:41-65
+//pob2:block:src/Export/Scripts/bases.lua:44-68
 func (x *poe2BasesExport) baseItemTags(baseItemType string) []string {
 	if baseItemType == "nothing" { // base case
 		return []string{}
@@ -297,7 +301,7 @@ func (x *poe2BasesExport) baseItemTags(baseItemType string) []string {
 
 // maximumQuality's string is the .it file's own text; "" stands for Lua's 0 and nil for nil.
 //
-//pob2:block:src/Export/Scripts/bases.lua:67-84
+//pob2:block:src/Export/Scripts/bases.lua:70-87
 func (x *poe2BasesExport) maximumQuality(baseItemType string) *string {
 	zero := ""
 	if baseItemType == "nothing" { // base case
@@ -350,13 +354,13 @@ func (x *poe2BasesExport) describeModTags(modTags []int) string {
 
 func luaFloor(v float64) string { return luaNumStr(math.Floor(v)) }
 
-//pob2:src/Modules/Common.lua:722-728
+//pob2:src/Modules/Common.lua:732-738
 func luaRoundTo(val float64, dec int) float64 {
 	p := math.Pow(10, float64(dec))
 	return math.Floor(val*p+0.5) / p
 }
 
-//pob2:block:src/Export/Scripts/bases.lua:31-399
+//pob2:block:src/Export/Scripts/bases.lua:34-414
 func (x *poe2BasesExport) base(st *poe2BaseState, args string, out *strings.Builder) error {
 	w := func(parts ...string) {
 		for _, p := range parts {
@@ -396,8 +400,14 @@ func (x *poe2BasesExport) base(st *poe2BaseState, args string, out *strings.Buil
 	if strings.Contains(displayName, "DNT") {
 		return nil
 	}
+	if x.emittedIDs[baseTypeID] {
+		fmt.Fprintf(os.Stderr, "Duplicate base Id %s\n", baseTypeID)
+		return nil
+	}
+	x.emittedIDs[baseTypeID] = true
 	hidden := (st.forceHide && !strings.Contains(baseTypeID, "Talisman") && !st.forceShow) || strings.Contains(baseTypeID, "Unique") || strings.Contains(displayName, "Runemastered")
-	w(`itemBases["`, displayName, "\"] = {\n")
+	w(`itemBases["`, baseTypeID, "\"] = {\n")
+	w("\tname = \"", displayName, "\",\n")
 	w("\ttype = \"", st.typ, "\",\n")
 	if st.subType != "" {
 		w("\tsubType = \"", st.subType, "\",\n")
@@ -427,6 +437,12 @@ func (x *poe2BasesExport) base(st *poe2BaseState, args string, out *strings.Buil
 	}
 	for _, tag := range baseItemType.Tags {
 		combinedTags[x.tags[tag].ID] = true
+	}
+	// Some mods seem to add tags to the item, e.g. Grasping Mail's "Can roll Ring Modifiers"
+	for _, m := range baseItemType.ImplicitMods {
+		for _, tag := range x.mods[m].Tags {
+			combinedTags[x.tags[tag].ID] = true
+		}
 	}
 	// Genesis Tree tags are granted at runtime and omitted from BaseItemTypes,
 	// so the genesis_tree_* mods (belt/ring caster and minion affixes) match nothing.
@@ -736,7 +752,7 @@ func (x *poe2BasesExport) base(st *poe2BaseState, args string, out *strings.Buil
 	return nil
 }
 
-//pob2:block:src/Export/Scripts/bases.lua:401-417
+//pob2:block:src/Export/Scripts/bases.lua:416-434
 func (x *poe2BasesExport) baseMatch(st *poe2BaseState, argstr string, out *strings.Builder) error {
 	args := strings.Fields(argstr)
 	if len(args) == 0 {
@@ -761,7 +777,7 @@ func (x *poe2BasesExport) baseMatch(st *poe2BaseState, argstr string, out *strin
 		default:
 			return fmt.Errorf("baseMatch column %s is not modelled", key)
 		}
-		if re.MatchString(col) {
+		if re.MatchString(col) && !x.explicitIDs[t.ID] {
 			if err := x.base(st, t.ID, out); err != nil {
 				return err
 			}
@@ -829,7 +845,7 @@ func (x *poe2BasesExport) processTemplateFile(pobDir, name string) (string, erro
 }
 
 func newPoE2BasesExport() (*poe2BasesExport, error) {
-	x := &poe2BasesExport{itFiles: map[string]*string{}}
+	x := &poe2BasesExport{itFiles: map[string]*string{}, emittedIDs: map[string]bool{}, explicitIDs: map[string]bool{}}
 	if err := poe2LoadTables(x); err != nil {
 		return nil, err
 	}
@@ -845,7 +861,7 @@ func newPoE2BasesExport() (*poe2BasesExport, error) {
 
 // poe2ItemBaseFiles is bases.lua's Data/Bases/<type>.lua for every template, keyed by that path.
 //
-//pob2:block:src/Export/Scripts/bases.lua:520-522
+//pob2:block:src/Export/Scripts/bases.lua:537-545
 func poe2ItemBaseFiles(pobDir string) (map[string]string, error) {
 	x, err := newPoE2BasesExport()
 	if err != nil {
@@ -853,6 +869,15 @@ func poe2ItemBaseFiles(pobDir string) (map[string]string, error) {
 	}
 	files := map[string]string{}
 	for _, name := range poe2BaseItemTypeNames {
+		template, err := os.ReadFile(filepath.Join(pobDir, "src", "Export", "Bases", name+".txt")) //nolint:gosec // the pinned PoB-PoE2 checkout
+		if err != nil {
+			return nil, fmt.Errorf("template %s: %w", name, err)
+		}
+		for _, line := range strings.Split(string(template), "\n") {
+			if m := explicitBaseRe.FindStringSubmatch(line); m != nil {
+				x.explicitIDs[m[1]] = true
+			}
+		}
 		text, err := x.processTemplateFile(pobDir, name)
 		if err != nil {
 			return nil, err

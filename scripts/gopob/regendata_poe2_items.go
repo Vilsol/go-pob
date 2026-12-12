@@ -23,7 +23,7 @@ var rdGeneratorsPoE2Items = []rdGenerator{
 		emit:     "poe2-data-emit",
 		emitArgs: []string{"runeforging"},
 		needsPob: true,
-		note:     "data.runeforgingCrafts (src/Data/VerisiumCrafts.lua): the bases runeforging or runemastering turns each base into. Game data FROM go-pob-data: `gamedatadump poe2-misc-data` writes src/Data/VerisiumCrafts.lua (PoB-PoE2's Export/Scripts/miscdata.lua over 0.5's Expedition2VerisiumCrafts and BaseItemTypes), byte-identical to the pin's, and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP)",
+		note:     "data.runeforgingCrafts (src/Data/VerisiumCrafts.lua): the bases runeforging or runemastering turns each base into. Game data FROM go-pob-data: `gamedatadump poe2-misc-data` writes src/Data/VerisiumCrafts.lua (PoB-PoE2's Export/Scripts/miscdata.lua over 1.0's Expedition2VerisiumCrafts and BaseItemTypes), byte-identical to the pin's, and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP)",
 	},
 	{
 		name:     "poe2-item-db",
@@ -46,7 +46,7 @@ var rdGeneratorsPoE2Items = []rdGenerator{
 		emit:     "poe2-data-emit",
 		emitArgs: []string{"item-mods"},
 		needsPob: true,
-		note:     "data.itemMods' affix tables (Item, Flask, Charm, Jewel, IncursionLimb, Corruption, Desecrated) after Data.lua's load (src/Modules/Data.lua:692-717); tradeHashes dropped. Game data FROM go-pob-data: `gamedatadump poe2-mods` runs PoB-PoE2's Export/Scripts/mods.lua over 0.5's Mods, Stats, ModType, ModFamily and Tags tables and stat descriptions, every row equal to the pin's src/Data/Mod*.lua up to the order of each tradeHashes table (`mise run poe2-gamedata-check`), and regendata_poe2.lua loads them in place of the pin's (GAMEDATA_DUMP). Published as go-pob-data's 0.5 pob/ItemMods asset, which the generated file names; GO_POB_DATA_DIR=<go-pob-data checkout> writes it there",
+		note:     "data.itemMods' affix tables (Item, Flask, Charm, Jewel, IncursionLimb, Corruption, Desecrated) after Data.lua's load (src/Modules/Data.lua:737-762); tradeHashes dropped. Game data FROM go-pob-data: `gamedatadump poe2-mods` runs PoB-PoE2's Export/Scripts/mods.lua over 1.0's Mods, Stats, ModType, ModFamily and Tags tables and stat descriptions, every row equal to the pin's src/Data/Mod*.lua up to the order of each tradeHashes table (`mise run poe2-gamedata-check`), and regendata_poe2.lua loads them in place of the pin's (GAMEDATA_DUMP). Published as go-pob-data's 1.0 pob/ItemMods asset, which the generated file names; GO_POB_DATA_DIR=<go-pob-data checkout> writes it there",
 	},
 	{
 		name:     "poe2-mod-scalability",
@@ -58,7 +58,7 @@ var rdGeneratorsPoE2Items = []rdGenerator{
 		emit:     "poe2-data-emit",
 		emitArgs: []string{"mod-scalability"},
 		needsPob: true,
-		note:     "data.modScalability (src/Data/ModScalability.lua, src/Modules/Data.lua:481), the table itemLib.applyRange reads first. Game data FROM go-pob-data: `gamedatadump poe2-mod-scalability` runs PoB-PoE2's Export/Scripts/modScalability.lua over 0.5's Stats table and stat descriptions, every row equal to the pin's up to one later wording go-pob-data carries (`mise run poe2-gamedata-check`), and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP). Published as go-pob-data's 0.5 pob/ModScalability asset, which the generated file names; GO_POB_DATA_DIR=<go-pob-data checkout> writes it there",
+		note:     "data.modScalability (src/Data/ModScalability.lua, src/Modules/Data.lua:490), the table itemLib.applyRange reads first. Game data FROM go-pob-data: `gamedatadump poe2-mod-scalability` runs PoB-PoE2's Export/Scripts/modScalability.lua over 1.0's Stats table and stat descriptions, every row equal to the pin's up to one later wording go-pob-data carries (`mise run poe2-gamedata-check`), and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP). Published as go-pob-data's 1.0 pob/ModScalability asset, which the generated file names; GO_POB_DATA_DIR=<go-pob-data checkout> writes it there",
 	},
 	{
 		name:     "poe2-item-mods-exclusive",
@@ -70,7 +70,7 @@ var rdGeneratorsPoE2Items = []rdGenerator{
 		emit:     "poe2-data-emit",
 		emitArgs: []string{"item-mods-exclusive"},
 		needsPob: true,
-		note:     "data.itemMods.Exclusive's lines and stat orders (src/Modules/Data.lua:700), which Item.lua orders an advanced-copy unique's lines by. Game data FROM go-pob-data: `gamedatadump poe2-mods` writes src/Data/ModItemExclusive.lua, every row equal to the pin's up to the order of each tradeHashes table (`mise run poe2-gamedata-check`), and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP). Published as go-pob-data's 0.5 pob/ExclusiveMods asset, which the generated file names; GO_POB_DATA_DIR=<go-pob-data checkout> writes it there",
+		note:     "data.itemMods.Exclusive's lines and stat orders (src/Modules/Data.lua:745), which Item.lua orders an advanced-copy unique's lines by. Game data FROM go-pob-data: `gamedatadump poe2-mods` writes src/Data/ModItemExclusive.lua, every row equal to the pin's up to the order of each tradeHashes table (`mise run poe2-gamedata-check`), and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP). Published as go-pob-data's 1.0 pob/ExclusiveMods asset, which the generated file names; GO_POB_DATA_DIR=<go-pob-data checkout> writes it there",
 	},
 }
 
@@ -94,7 +94,7 @@ func p2eRuneforging(body []byte) (string, error) {
 		return "", fmt.Errorf("the runeforging crafts are not sorted by base; RuneforgingCraftsOf binary-searches them")
 	}
 	var b strings.Builder
-	p2eHeader(&b, "runeforging", "src/Modules/Data.lua:1107-1107")
+	p2eHeader(&b, "runeforging", "src/Modules/Data.lua:1161-1161")
 	fmt.Fprintf(&b, "// RuneforgingCrafts is data.runeforgingCrafts, %d bases sorted by name, each with its crafts in order.\nvar RuneforgingCrafts = []RuneforgingBase{\n", len(rows))
 	for _, r := range rows {
 		if len(r.Crafts) == 0 {
@@ -131,7 +131,7 @@ func p2eItemDB(body []byte) (string, error) {
 		return "", fmt.Errorf("holds %d uniques and %d rare templates; Data.lua did not load", count, len(dump.Rares))
 	}
 	var b strings.Builder
-	p2eHeader(&b, "item-db", "src/Modules/Data.lua:1148-1158")
+	p2eHeader(&b, "item-db", "src/Modules/Data.lua:1277-1287")
 	fmt.Fprintf(&b, "// UniqueDB is data.uniques, %d raw uniques by key, keys sorted.\nvar UniqueDB = []UniqueDBKind{\n", count)
 	for _, u := range dump.Uniques {
 		b.WriteString("\t{Kind: " + strconv.Quote(u.Kind) + ", Raws: []string{\n")
@@ -200,7 +200,7 @@ func p2eItemMods(body []byte) (string, *p2eAsset, error) {
 			mods[i].WeightMultiplierKey, mods[i].WeightMultiplierVal = r.WeightMultiplierKey, r.WeightMultiplierVal
 		}
 	}
-	return p2eAssetSource("item-mods", "src/Modules/Data.lua:692-717", pobdata.ItemModsTable, "itemModsAsset",
+	return p2eAssetSource("item-mods", "src/Modules/Data.lua:737-762", pobdata.ItemModsTable, "itemModsAsset",
 		fmt.Sprintf("data.itemMods' affix tables flattened to one row per mod, %d rows sorted by category and id", len(rows)), mods)
 }
 
@@ -236,7 +236,7 @@ func p2eModScalability(body []byte) (string, *p2eAsset, error) {
 			}
 		}
 	}
-	return p2eAssetSource("mod-scalability", "src/Modules/Data.lua:481-481", pobdata.ModScalabilityTable, "modScalabilityAsset",
+	return p2eAssetSource("mod-scalability", "src/Modules/Data.lua:490-490", pobdata.ModScalabilityTable, "modScalabilityAsset",
 		fmt.Sprintf("data.modScalability, %d rows sorted by key", len(rows)), out)
 }
 
@@ -264,12 +264,12 @@ func p2eItemModsExclusive(body []byte) (string, *p2eAsset, error) {
 		}
 		mods[i] = pobdata.ExclusiveMod{ID: r.ID, Lines: r.Lines, StatOrder: r.StatOrder}
 	}
-	return p2eAssetSource("item-mods-exclusive", "src/Modules/Data.lua:700-700", pobdata.ExclusiveModsTable, "exclusiveModsAsset",
+	return p2eAssetSource("item-mods-exclusive", "src/Modules/Data.lua:745-745", pobdata.ExclusiveModsTable, "exclusiveModsAsset",
 		fmt.Sprintf("data.itemMods.Exclusive's lines and stat orders, %d rows sorted by id", len(rows)), mods)
 }
 
 // p2eAssetVersion is the go-pob-data version the PoE2 tables published as go-pob-data assets belong to.
-const p2eAssetVersion = "0.5"
+const p2eAssetVersion = "1.0"
 
 // p2eAsset is a table go-pob-data publishes under pob/, named by its contents: its bytes are written into
 // the go-pob-data checkout at $GO_POB_DATA_DIR when that is set, and the generated Go names it.

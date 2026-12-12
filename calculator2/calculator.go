@@ -48,7 +48,7 @@ func WithParser(parse ModSource) ModSource {
 // BuildOutput is calcs.buildOutput's first half for the "MAIN" mode: initEnv then perform. The returned
 // env's Player.Output holds the computed stats.
 //
-//pob2:src/Modules/Calcs.lua:518-523
+//pob2:src/Modules/Calcs.lua:508-513
 func BuildOutput(build *pob2.PathOfBuilding2, opts Options) (*Environment, error) {
 	if opts.Tree == nil {
 		return nil, fmt.Errorf("no passive tree")
@@ -171,6 +171,9 @@ func loadSpec(build *pob2.PathOfBuilding2, tree *tree2.PassiveTree, source ModSo
 	if s.WeaponSet2 != nil {
 		in.WeaponSets[2] = s.WeaponSet2.Nodes
 	}
+	if s.WeaponSet3 != nil {
+		in.WeaponSets[3] = s.WeaponSet3.Nodes
+	}
 	if s.Sockets != nil {
 		for _, sock := range s.Sockets.Sockets {
 			in.Sockets = append(in.Sockets, tree2.SocketInput{NodeID: strconv.Itoa(sock.NodeID), ItemID: strconv.Itoa(sock.ItemID)})
@@ -186,6 +189,15 @@ func loadSpec(build *pob2.PathOfBuilding2, tree *tree2.PassiveTree, source ModSo
 	spec.AllocateFromNodeRadius = func(node *tree2.SpecNode) []tree2.NodeRadius {
 		return allocateFromNodeRadius(processStats(source, node.ID, node.Type, node.Dn, node.Sd))
 	}
+	spec.AlternateClassStart = func(node *tree2.SpecNode) []string {
+		var out []string
+		for _, v := range processStats(source, node.ID, node.Type, node.Dn, node.Sd).List(nil, "AlternateClassStart") {
+			if className, ok := v.(string); ok {
+				out = append(out, className)
+			}
+		}
+		return out
+	}
 	if err := spec.Load(in); err != nil {
 		return nil, err
 	}
@@ -195,7 +207,7 @@ func loadSpec(build *pob2.PathOfBuilding2, tree *tree2.PassiveTree, source ModSo
 // configInput is ConfigTab:Load's input table for the active config set, as setInputAndPlaceholder
 // stores it; the per-option defaults CreateConfigSet seeds are applied where each option is read.
 //
-//pob2:src/Classes/ConfigTab.lua:878-978
+//pob2:src/Classes/ConfigTab.lua:904-1004
 func configInput(build *pob2.PathOfBuilding2) map[string]ConfigValue {
 	inputs := build.Config.Inputs
 	for _, set := range build.Config.ConfigSets {
@@ -278,23 +290,15 @@ func activeSkillSet(env *Environment) []pob2.Skill {
 	return out
 }
 
-// useSecondWeaponSet is itemsTab.activeItemSet.useSecondWeaponSet and 2 or 1.
-//
-//pob2:block:src/Classes/SkillsTab.lua:1400
-func useSecondWeaponSet(env *Environment) int {
+// activeWeaponSet is itemsTab.activeItemSet.weaponSet as ItemsTab:Load reads it from the saved build.
+func activeWeaponSet(env *Environment) int {
 	items := env.Build.Items
 	for _, set := range items.ItemSets {
 		if set.ID == items.ActiveItemSet {
-			if !set.UseSecondWeaponSet.IsNil && set.UseSecondWeaponSet.V {
-				return 2
-			}
-			return 1
+			return loadWeaponSet(set.WeaponSet, set.UseSecondWeaponSet)
 		}
 	}
-	if !items.UseSecondWeaponSet.IsNil && items.UseSecondWeaponSet.V {
-		return 2
-	}
-	return 1
+	return loadWeaponSet(items.WeaponSet, items.UseSecondWeaponSet)
 }
 
 //pob2:block:src/Classes/PassiveSpec.lua:1499-1503
@@ -350,7 +354,7 @@ func envMinion(env *Environment) *Minion {
 // BuildOutputUsed is the tail of calcs.buildOutput's "MAIN" mode that records which skills, conditions,
 // multipliers, stats, tag types and mods the build reads, for the config tab's option visibility.
 //
-//pob2:block:src/Modules/Calcs.lua:589-733
+//pob2:block:src/Modules/Calcs.lua:579-723
 func BuildOutputUsed(env *Environment) *UsedTables {
 	u := &UsedTables{
 		SkillsUsed:           map[string]bool{},
@@ -697,7 +701,7 @@ type SocketGroupView struct {
 	Skills []string
 }
 
-//pob2:src/Modules/CalcActiveSkill.lua:265-276
+//pob2:src/Modules/CalcActiveSkill.lua:265-280
 func getActiveSkillDisplayName(activeSkill *ActiveSkill) string {
 	skillName := activeSkill.ActiveEffect.GrantedEffect.Name
 	skillMinion := activeSkill.Minion
@@ -708,6 +712,9 @@ func getActiveSkillDisplayName(activeSkill *ActiveSkill) string {
 			return "Spectre: " + skillMinion.MinionData.Name
 		}
 	}
+	if context := activeSkill.ActiveEffect.GrantedEffect.SupportContext; context != "" {
+		return skillName + " (" + strings.ToUpper(context[:1]) + context[1:] + ")"
+	}
 	return skillName
 }
 
@@ -715,7 +722,7 @@ func getActiveSkillDisplayName(activeSkill *ActiveSkill) string {
 // and skill list are the ones CalcSetup sets in "MAIN" mode; displaySkillList is the group's skills
 // from the player's activeSkillList, in creation order.
 //
-//pob2:block:src/Modules/CalcSetup.lua:2406-2431
+//pob2:block:src/Modules/CalcSetup.lua:2516-2541
 //pob2:block:src/Modules/Build.lua:2062-2087
 func SocketGroupViews(env *Environment) []SocketGroupView {
 	out := make([]SocketGroupView, 0, len(env.SocketGroupList))
@@ -826,7 +833,7 @@ func activeConfigInputs(build *pob2.PathOfBuilding2) *[]pob2.Input {
 // verdict as isDefault, since the defaults live in ConfigOptions.lua.
 //
 //pob2:block:src/Classes/ConfigTab.lua:308-331
-//pob2:block:src/Classes/ConfigTab.lua:1009-1021
+//pob2:block:src/Classes/ConfigTab.lua:1035-1047
 func SetConfigInput(build *pob2.PathOfBuilding2, name string, value ConfigValue, isDefault bool) {
 	inputs := activeConfigInputs(build)
 	idx := -1

@@ -39,102 +39,103 @@ var addToClusterRe = regexp.MustCompile(`^Added Small Passive Skills also grant:
 
 var formListCompiled map[string]CompiledList[string]
 var formList = map[string]string{
-	//pob2:block:src/Modules/ModParser.lua:63-157
-	`^(\d+)% increased`:                                      "INC",
-	`^(\d+)% faster`:                                         "INC",
-	`^(\d+)% reduced`:                                        "RED",
-	`^(\d+)% slower`:                                         "RED",
-	`^(\d+)% more`:                                           "MORE",
-	`^you have (\d+)% more`:                                  "MORE",
-	`^(\d+)% less`:                                           "LESS",
-	`^you have (\d+)% less`:                                  "LESS",
-	`^([\+\-][\d\.]+)%?`:                                     "BASE",
-	`^([\+\-][\d\.]+)%? to`:                                  "BASE",
-	`^([\+\-]?[\d\.]+)%? of`:                                 "BASE",
-	`^([\+\-][\d\.]+)%? base`:                                "BASE",
-	`^([\+\-]?[\d\.]+)%? additional`:                         "BASE",
-	`(\d+) additional hits?`:                                 "BASE",
-	`^throw up to (\d+)`:                                     "BASE",
-	`^you gain ([\d\.]+)`:                                    "GAIN",
-	`^gains? ([\d\.]+)% of their`:                            "GAIN",
-	`^gains? ([\d\.]+)% ?o?f?`:                               "GAIN",
-	`^gains? ([\d\.]+)`:                                      "GAIN",
-	`^gain \+(\d+)% to`:                                      "GAIN",
-	`^you lose ([\d\.]+)`:                                    "LOSE",
-	`^loses? ([\d\.]+)% of`:                                  "LOSE",
-	`^lose ([\d\.]+)`:                                        "LOSE",
-	`^lose \+(\d+)% to`:                                      "LOSE",
-	`^grants ([\d\.]+)`:                                      "GRANTS",
-	`^grants ([\d\.]+) additional`:                           "GRANTS_GLOBAL",
-	`^removes? ([\d\.]+) ?o?f? ?y?o?u?r?`:                    "REMOVES",
-	`^(\d+)`:                                                 "BASE",
-	`^a? ?([\+\-]?\d+)% chance`:                              "CHANCE",
-	`^([\+\-]?\d+)% chance to gain `:                         "FLAG",
-	`^([\+\-]?\d+)% additional chance`:                       "CHANCE",
-	`costs? ([\+\-]?\d+)`:                                    "TOTALCOST",
-	`skills cost ([\+\-]?\d+)`:                               "BASECOST",
-	`penetrates? (\d+)%`:                                     "PEN",
-	`penetrates (\d+)% of`:                                   "PEN",
-	`penetrates (\d+)% of enemy`:                             "PEN",
-	`^([\d\.]+) (.+) regeneration per second`:                "REGENFLAT",
-	`^([\d\.]+)% (.+) regeneration per second`:               "REGENPERCENT",
-	`^([\d\.]+)% of (.+) regeneration per second`:            "REGENPERCENT",
-	`^([\d\.]+)% of (.+) regenerated per second`:             "REGENPERCENT",
-	`^regenerate ([\d\.]+) (.*?) per second`:                 "REGENFLAT",
-	`^regenerate ([\d\.]+)% (.*?) per second`:                "REGENPERCENT",
-	`^regenerate ([\d\.]+)% of (.*?) per second`:             "REGENPERCENT",
-	`^regenerate ([\d\.]+)% of your (.*?) per second`:        "REGENPERCENT",
-	`^you regenerate ([\d\.]+)% of (.*?) per second`:         "REGENPERCENT",
-	`^([\d\.]+) (.+) lost per second`:                        "DEGENFLAT",
-	`^([\d\.]+)% (.+) lost per second`:                       "DEGENPERCENT",
-	`^([\d\.]+)% of (.+) lost per second`:                    "DEGENPERCENT",
-	`^lose ([\d\.]+) (.*?) per second`:                       "DEGENFLAT",
-	`^lose ([\d\.]+)% (.*?) per second`:                      "DEGENPERCENT",
-	`^lose ([\d\.]+)% of (.*?) per second`:                   "DEGENPERCENT",
-	`^lose ([\d\.]+)% of your (.*?) per second`:              "DEGENPERCENT",
-	`^you lose ([\d\.]+)% of (.*?) per second`:               "DEGENPERCENT",
-	`^([\d\.]+) (\w+) damage taken per second`:               "DEGEN",
-	`^([\d\.]+) (\w+) damage per second`:                     "DEGEN",
-	`(\d+) to (\d+) added (\w+) damage`:                      "DMG",
-	`(\d+)\-(\d+) added (\w+) damage`:                        "DMG",
-	`(\d+) to (\d+) additional (\w+) damage`:                 "DMG",
-	`(\d+)\-(\d+) additional (\w+) damage`:                   "DMG",
-	`^(\d+) to (\d+) (\w+) damage`:                           "DMG",
-	`adds (\d+) to (\d+) (\w+) damage`:                       "DMG",
-	`adds (\d+)\-(\d+) (\w+) damage`:                         "DMG",
-	`adds (\d+) to (\d+) (\w+) damage to attacks`:            "DMGATTACKS",
-	`adds (\d+)\-(\d+) (\w+) damage to attacks`:              "DMGATTACKS",
-	`adds (\d+) to (\d+) (\w+) attack damage`:                "DMGATTACKS",
-	`adds (\d+)\-(\d+) (\w+) attack damage`:                  "DMGATTACKS",
-	`(\d+) to (\d+) added attack (\w+) damage`:               "DMGATTACKS",
-	`(\d+) to (\d+) additional attack (\w+) damage`:          "DMGATTACKS",
-	`adds (\d+) to (\d+) (\w+) damage to spells`:             "DMGSPELLS",
-	`adds (\d+)\-(\d+) (\w+) damage to spells`:               "DMGSPELLS",
-	`adds (\d+) to (\d+) (\w+) spell damage`:                 "DMGSPELLS",
-	`adds (\d+)\-(\d+) (\w+) spell damage`:                   "DMGSPELLS",
-	`(\d+) to (\d+) added spell (\w+) damage`:                "DMGSPELLS",
-	`(\d+) to (\d+) (\w+) thorns damage`:                     "DMGTHORNS",
-	`gain (\w+) thorns damage`:                               "DMGTHORNSBASE",
-	`adds (\d+) to (\d+) (\w+) damage to attacks and spells`: "DMGBOTH",
-	`adds (\d+)\-(\d+) (\w+) damage to attacks and spells`:   "DMGBOTH",
-	`adds (\d+) to (\d+) (\w+) damage to spells and attacks`: "DMGBOTH",
-	`adds (\d+)\-(\d+) (\w+) damage to spells and attacks`:   "DMGBOTH",
-	`adds (\d+) to (\d+) (\w+) damage to hits`:               "DMGBOTH",
-	`adds (\d+)\-(\d+) (\w+) damage to hits`:                 "DMGBOTH",
-	"^you have ":                                             "FLAG",
-	"^have ":                                                 "FLAG",
-	"^you are ":                                              "FLAG",
-	"^are ":                                                  "FLAG",
-	"^gain ":                                                 "FLAG",
-	"^you gain ":                                             "FLAG",
-	`is (\-?\d+)%? `:                                         "OVERRIDE",
-	"is doubled":                                             "DOUBLED",
-	"doubles?":                                               "DOUBLED",
-	"causes? double":                                         "DOUBLED",
-	"^immunity to ":                                          "IMMUNE",
-	"^immune to being ":                                      "IMMUNE",
-	"^immune to ":                                            "IMMUNE",
-	"^cannot be ":                                            "IMMUNE",
+	//pob2:block:src/Modules/ModParser.lua:63-158
+	`^(\d+)% increased`:                                                  "INC",
+	`^(\d+)% faster`:                                                     "INC",
+	`^(\d+)% reduced`:                                                    "RED",
+	`^(\d+)% slower`:                                                     "RED",
+	`^(\d+)% more`:                                                       "MORE",
+	`^you have (\d+)% more`:                                              "MORE",
+	`^(\d+)% less`:                                                       "LESS",
+	`^you have (\d+)% less`:                                              "LESS",
+	`^([\+\-][\d\.]+)%?`:                                                 "BASE",
+	`^([\+\-][\d\.]+)%? to`:                                              "BASE",
+	`^([\+\-]?[\d\.]+)%? of`:                                             "BASE",
+	`^([\+\-][\d\.]+)%? base`:                                            "BASE",
+	`^([\+\-]?[\d\.]+)%? additional`:                                     "BASE",
+	`(\d+) additional hits?`:                                             "BASE",
+	`^throw up to (\d+)`:                                                 "BASE",
+	`^you gain ([\d\.]+)`:                                                "GAIN",
+	`^gains? ([\d\.]+)% of their`:                                        "GAIN",
+	`^gains? ([\d\.]+)% ?o?f?`:                                           "GAIN",
+	`^gains? ([\d\.]+)`:                                                  "GAIN",
+	`^gain \+(\d+)% to`:                                                  "GAIN",
+	`^you lose ([\d\.]+)`:                                                "LOSE",
+	`^loses? ([\d\.]+)% of`:                                              "LOSE",
+	`^lose ([\d\.]+)`:                                                    "LOSE",
+	`^lose \+(\d+)% to`:                                                  "LOSE",
+	`^grants ([\d\.]+)`:                                                  "GRANTS",
+	`^grants ([\d\.]+) additional`:                                       "GRANTS_GLOBAL",
+	`^removes? ([\d\.]+) ?o?f? ?y?o?u?r?`:                                "REMOVES",
+	`^(\d+)`:                                                             "BASE",
+	`^a? ?([\+\-]?\d+)% chance`:                                          "CHANCE",
+	`^([\+\-]?\d+)% chance to gain `:                                     "FLAG",
+	`^([\+\-]?\d+)% additional chance`:                                   "CHANCE",
+	`costs? ([\+\-]?\d+)`:                                                "TOTALCOST",
+	`skills cost ([\+\-]?\d+)`:                                           "BASECOST",
+	`penetrates? (\d+)%`:                                                 "PEN",
+	`penetrates (\d+)% of`:                                               "PEN",
+	`penetrates (\d+)% of enemy`:                                         "PEN",
+	`^([\d\.]+) (.+) regeneration per second`:                            "REGENFLAT",
+	`^([\d\.]+)% (.+) regeneration per second`:                           "REGENPERCENT",
+	`^([\d\.]+)% of (.+) regeneration per second`:                        "REGENPERCENT",
+	`^([\d\.]+)% of (.+) regenerated per second`:                         "REGENPERCENT",
+	`^regenerate ([\d\.]+) (.*?) per second`:                             "REGENFLAT",
+	`^regenerate ([\d\.]+)% (.*?) per second`:                            "REGENPERCENT",
+	`^regenerate ([\d\.]+)% of (.*?) per second`:                         "REGENPERCENT",
+	`^regenerate ([\d\.]+)% of your (.*?) per second`:                    "REGENPERCENT",
+	`^you regenerate ([\d\.]+)% of (.*?) per second`:                     "REGENPERCENT",
+	`^([\d\.]+) (.+) lost per second`:                                    "DEGENFLAT",
+	`^([\d\.]+)% (.+) lost per second`:                                   "DEGENPERCENT",
+	`^([\d\.]+)% of (.+) lost per second`:                                "DEGENPERCENT",
+	`^lose ([\d\.]+) (.*?) per second`:                                   "DEGENFLAT",
+	`^lose ([\d\.]+)% (.*?) per second`:                                  "DEGENPERCENT",
+	`^lose ([\d\.]+)% of (.*?) per second`:                               "DEGENPERCENT",
+	`^lose ([\d\.]+)% of your (.*?) per second`:                          "DEGENPERCENT",
+	`^you lose ([\d\.]+)% of (.*?) per second`:                           "DEGENPERCENT",
+	`^([\d\.]+) (\w+) damage taken per second`:                           "DEGEN",
+	`^([\d\.]+) (\w+) damage per second`:                                 "DEGEN",
+	`(\d+) to (\d+) added (\w+) damage`:                                  "DMG",
+	`(\d+)\-(\d+) added (\w+) damage`:                                    "DMG",
+	`(\d+) to (\d+) additional (\w+) damage`:                             "DMG",
+	`(\d+)\-(\d+) additional (\w+) damage`:                               "DMG",
+	`^(\d+) to (\d+) (\w+) damage`:                                       "DMG",
+	`adds (\d+) to (\d+) (\w+) damage`:                                   "DMG",
+	`adds (\d+)\-(\d+) (\w+) damage`:                                     "DMG",
+	`adds (\d+) to (\d+) (\w+) damage to attacks`:                        "DMGATTACKS",
+	`adds (\d+)\-(\d+) (\w+) damage to attacks`:                          "DMGATTACKS",
+	`adds (\d+) to (\d+) (\w+) attack damage`:                            "DMGATTACKS",
+	`adds (\d+)\-(\d+) (\w+) attack damage`:                              "DMGATTACKS",
+	`(\d+) to (\d+) added attack (\w+) damage`:                           "DMGATTACKS",
+	`(\d+) to (\d+) additional attack (\w+) damage`:                      "DMGATTACKS",
+	`adds (\d+) to (\d+) (\w+) damage to spells`:                         "DMGSPELLS",
+	`adds (\d+)\-(\d+) (\w+) damage to spells`:                           "DMGSPELLS",
+	`adds (\d+) to (\d+) (\w+) spell damage`:                             "DMGSPELLS",
+	`adds (\d+)\-(\d+) (\w+) spell damage`:                               "DMGSPELLS",
+	`(\d+) to (\d+) added spell (\w+) damage`:                            "DMGSPELLS",
+	`(\d+) to (\d+) (\w+) thorns damage`:                                 "DMGTHORNS",
+	`gain (\w+) thorns damage`:                                           "DMGTHORNSBASE",
+	`gain (\w+) thorns damage equal to (\d+)% \- (\d+)% of maximum life`: "DMGTHORNS_LIFE",
+	`adds (\d+) to (\d+) (\w+) damage to attacks and spells`:             "DMGBOTH",
+	`adds (\d+)\-(\d+) (\w+) damage to attacks and spells`:               "DMGBOTH",
+	`adds (\d+) to (\d+) (\w+) damage to spells and attacks`:             "DMGBOTH",
+	`adds (\d+)\-(\d+) (\w+) damage to spells and attacks`:               "DMGBOTH",
+	`adds (\d+) to (\d+) (\w+) damage to hits`:                           "DMGBOTH",
+	`adds (\d+)\-(\d+) (\w+) damage to hits`:                             "DMGBOTH",
+	"^you have ":                                                         "FLAG",
+	"^have ":                                                             "FLAG",
+	"^you are ":                                                          "FLAG",
+	"^are ":                                                              "FLAG",
+	"^gain ":                                                             "FLAG",
+	"^you gain ":                                                         "FLAG",
+	`is (\-?\d+)%? `:                                                     "OVERRIDE",
+	"is doubled":                                                         "DOUBLED",
+	"doubles?":                                                           "DOUBLED",
+	"causes? double":                                                     "DOUBLED",
+	"^immunity to ":                                                      "IMMUNE",
+	"^immune to being ":                                                  "IMMUNE",
+	"^immune to ":                                                        "IMMUNE",
+	"^cannot be ":                                                        "IMMUNE",
 }
 
 type modNameListType struct {
@@ -165,7 +166,7 @@ type modNameListType struct {
 // Map of modifier names
 var modNameListCompiled map[string]CompiledList[modNameListType]
 var modNameList = map[string]modNameListType{
-	//pob2:block:src/Modules/ModParser.lua:163-984
+	//pob2:block:src/Modules/ModParser.lua:164-976
 	"strength":                                  {names: []string{"Str"}},
 	"dexterity":                                 {names: []string{"Dex"}},
 	"intelligence":                              {names: []string{"Int"}},
@@ -371,602 +372,593 @@ var modNameList = map[string]modNameListType{
 	"to suppress spell damage":                                    {names: []string{"SpellSuppressionChance"}},
 	"amount of suppressed spell damage prevented":                 {names: []string{"SpellSuppressionEffect"}},
 	"to amount of suppressed spell damage prevented":              {names: []string{"SpellSuppressionEffect"}},
-	"to block":                                                          {names: []string{"BlockChance"}},
-	"to block attacks":                                                  {names: []string{"BlockChance"}},
-	"to block attack damage":                                            {names: []string{"BlockChance"}},
-	"block chance":                                                      {names: []string{"BlockChance"}},
-	"chance to block":                                                   {names: []string{"BlockChance"}},
-	"block chance with staves":                                          {names: []string{"BlockChance"}, tag: mod.Condition("UsingStaff")},
-	"to block with staves":                                              {names: []string{"BlockChance"}, tag: mod.Condition("UsingStaff")},
-	"block chance against projectiles":                                  {names: []string{"ProjectileBlockChance"}},
-	"to block projectile attack damage":                                 {names: []string{"ProjectileBlockChance"}},
-	"to block projectile spell damage":                                  {names: []string{"ProjectileSpellBlockChance"}},
-	"spell block chance":                                                {names: []string{"SpellBlockChance"}},
-	"to block spells":                                                   {names: []string{"SpellBlockChance"}},
-	"to block spell damage":                                             {names: []string{"SpellBlockChance"}},
-	"chance to block attacks and spells":                                {names: []string{"BlockChance", "SpellBlockChance"}},
-	"chance to block attack and spell damage":                           {names: []string{"BlockChance", "SpellBlockChance"}},
-	"to block attack and spell damage":                                  {names: []string{"BlockChance", "SpellBlockChance"}},
-	"maximum block chance":                                              {names: []string{"BlockChanceMax"}},
-	"maximum chance to block attack damage":                             {names: []string{"BlockChanceMax"}},
-	"maximum chance to block spell damage":                              {names: []string{"SpellBlockChanceMax"}},
-	"life gained when you block":                                        {names: []string{"LifeOnBlock"}},
-	"mana gained when you block":                                        {names: []string{"ManaOnBlock"}},
-	"energy shield when you block":                                      {names: []string{"EnergyShieldOnBlock"}},
-	"maximum chance to dodge spell hits":                                {names: []string{"SpellDodgeChanceMax"}},
-	"to avoid physical damage from hits":                                {names: []string{"AvoidPhysicalDamageChance"}},
-	"to avoid chaos damage from hits":                                   {names: []string{"AvoidChaosDamageChance"}},
-	"to avoid fire damage when hit":                                     {names: []string{"AvoidFireDamageChance"}},
-	"to avoid fire damage from hits":                                    {names: []string{"AvoidFireDamageChance"}},
-	"to avoid cold damage when hit":                                     {names: []string{"AvoidColdDamageChance"}},
-	"to avoid cold damage from hits":                                    {names: []string{"AvoidColdDamageChance"}},
-	"to avoid lightning damage when hit":                                {names: []string{"AvoidLightningDamageChance"}},
-	"to avoid lightning damage from hits":                               {names: []string{"AvoidLightningDamageChance"}},
-	"to avoid elemental damage when hit":                                {names: []string{"AvoidFireDamageChance", "AvoidColdDamageChance", "AvoidLightningDamageChance"}},
-	"to avoid elemental damage from hits":                               {names: []string{"AvoidFireDamageChance", "AvoidColdDamageChance", "AvoidLightningDamageChance"}},
-	"to avoid projectiles":                                              {names: []string{"AvoidProjectilesChance"}},
-	"to avoid being stunned":                                            {names: []string{"AvoidStun"}},
-	"to avoid interruption from stuns while casting":                    {names: []string{"AvoidInterruptStun"}},
-	"to ignore stuns while casting":                                     {names: []string{"AvoidInterruptStun"}},
-	"to avoid being shocked":                                            {names: []string{"AvoidShock"}},
-	"to avoid being frozen":                                             {names: []string{"AvoidFreeze"}},
-	"to avoid being chilled":                                            {names: []string{"AvoidChill"}},
-	"to avoid being ignited":                                            {names: []string{"AvoidIgnite"}},
-	"to avoid non-damaging ailments on you":                             {names: []string{"AvoidShock", "AvoidFreeze", "AvoidChill", "AvoidSap", "AvoidBrittle", "AvoidScorch"}},
-	"to avoid blind":                                                    {names: []string{"AvoidBlind"}},
-	"to avoid elemental ailments":                                       {names: []string{"AvoidElementalAilments"}},
-	"to avoid elemental status ailments":                                {names: []string{"AvoidElementalAilments"}},
-	"to avoid ailments":                                                 {names: []string{"AvoidAilments"}},
-	"to avoid status ailments":                                          {names: []string{"AvoidAilments"}},
-	"to avoid bleeding":                                                 {names: []string{"AvoidBleed"}},
-	"to avoid being poisoned":                                           {names: []string{"AvoidPoison"}},
-	"to avoid being impaled":                                            {names: []string{"AvoidImpale"}},
-	"damage is taken from mana before life":                             {names: []string{"DamageTakenFromManaBeforeLife"}},
-	"elemental damage is taken from mana before life":                   {names: []string{"LightningDamageTakenFromManaBeforeLife", "ColdDamageTakenFromManaBeforeLife", "FireDamageTakenFromManaBeforeLife"}},
-	"lightning damage is taken from mana before life":                   {names: []string{"LightningDamageTakenFromManaBeforeLife"}},
-	"damage taken from mana before life":                                {names: []string{"DamageTakenFromManaBeforeLife"}},
-	"effect of curses on you":                                           {names: []string{"CurseEffectOnSelf"}},
-	"effect of curses on them":                                          {names: []string{"CurseEffectOnSelf"}},
-	"effect of exposure on you":                                         {names: []string{"ExposureEffectOnSelf"}},
-	"effect of withered on you":                                         {names: []string{"WitherEffectOnSelf"}},
-	"magnitude of abyssal wasting you inflict":                          {names: []string{"AbyssalWastingEffect"}},
-	"life recovery rate":                                                {names: []string{"LifeRecoveryRate"}},
-	"mana recovery rate":                                                {names: []string{"ManaRecoveryRate"}},
-	"energy shield recovery rate":                                       {names: []string{"EnergyShieldRecoveryRate"}},
-	"energy shield regeneration rate":                                   {names: []string{"EnergyShieldRegen"}},
-	"recovery rate of life, mana and energy shield":                     {names: []string{"LifeRecoveryRate", "ManaRecoveryRate", "EnergyShieldRecoveryRate"}},
-	"recovery rate of life and energy shield":                           {names: []string{"LifeRecoveryRate", "EnergyShieldRecoveryRate"}},
-	"maximum life, mana and global energy shield":                       {names: []string{"Life", "Mana", "EnergyShield"}, tag: mod.Global()},
-	"non-chaos damage taken bypasses energy shield":                     {names: []string{"PhysicalEnergyShieldBypass", "LightningEnergyShieldBypass", "ColdEnergyShieldBypass", "FireEnergyShieldBypass"}},
-	"damage taken recouped as life":                                     {names: []string{"LifeRecoup"}},
-	"physical damage taken recouped as life":                            {names: []string{"PhysicalLifeRecoup"}},
-	"lightning damage taken recouped as life":                           {names: []string{"LightningLifeRecoup"}},
-	"cold damage taken recouped as life":                                {names: []string{"ColdLifeRecoup"}},
-	"fire damage taken recouped as life":                                {names: []string{"FireLifeRecoup"}},
-	"chaos damage taken recouped as life":                               {names: []string{"ChaosLifeRecoup"}},
-	"elemental damage taken recouped as life":                           {names: []string{"LightningLifeRecoup", "ColdLifeRecoup", "FireLifeRecoup"}},
-	"damage taken recouped as energy shield":                            {names: []string{"EnergyShieldRecoup"}},
-	"elemental damage taken recouped as energy shield":                  {names: []string{"LightningEnergyShieldRecoup", "ColdEnergyShieldRecoup", "FireEnergyShieldRecoup"}},
-	"damage taken recouped as mana":                                     {names: []string{"ManaRecoup"}},
-	"damage taken recouped as life, mana and energy shield":             {names: []string{"LifeRecoup", "EnergyShieldRecoup", "ManaRecoup"}},
-	"ailment threshold":                                                 {names: []string{"AilmentThreshold"}},
-	"elemental ailment threshold":                                       {names: []string{"AilmentThreshold"}},
-	"stun recovery":                                                     {names: []string{"StunRecovery"}},
-	"stun and block recovery":                                           {names: []string{"StunRecovery"}},
-	"block and stun recovery":                                           {names: []string{"StunRecovery"}},
-	"stun duration on you":                                              {names: []string{"StunDuration"}},
-	"stun threshold":                                                    {names: []string{"StunThreshold"}},
-	"ailment and stun threshold":                                        {names: []string{"StunThreshold", "AilmentThreshold"}},
-	"block recovery":                                                    {names: []string{"BlockRecovery"}},
-	"enemy stun threshold":                                              {names: []string{"EnemyStunThreshold"}},
-	"stun duration":                                                     {names: []string{"EnemyStunDuration"}},
-	"to double stun duration":                                           {names: []string{"DoubleEnemyStunDurationChance"}},
-	"to knock enemies back on hit":                                      {names: []string{"EnemyKnockbackChance"}},
-	"knockback distance":                                                {names: []string{"EnemyKnockbackDistance"}},
-	"aura effect":                                                       {names: []string{"AuraEffect"}},
-	"effect of auras from your aura skills":                             {names: []string{"AuraEffect"}, tag: mod.SkillType("Aura")},
-	"effect of non-curse auras you cast":                                {names: []string{"AuraEffect"}, tagList: []mod.Tag{mod.SkillType("Aura"), mod.SkillType("AppliesCurse").Neg(true)}},
-	"effect of non-curse auras from your skills":                        {names: []string{"AuraEffect"}, tagList: []mod.Tag{mod.SkillType("Aura"), mod.SkillType("AppliesCurse").Neg(true)}},
-	"effect of non-curse auras from your skills on your minions":        {names: []string{"AuraEffectOnSelf"}, tagList: []mod.Tag{mod.SkillType("Aura"), mod.SkillType("AppliesCurse").Neg(true)}, addToMinion: true},
-	"effect of non-curse auras":                                         {names: []string{"AuraEffect"}, tag: mod.SkillType("AppliesCurse").Neg(true)},
-	"effect of your curses":                                             {names: []string{"CurseEffect"}},
-	"effect of auras on you":                                            {names: []string{"AuraEffectOnSelf"}},
-	"effect of auras on your minions":                                   {names: []string{"AuraEffectOnSelf"}, addToMinion: true},
-	"effect of auras from mines":                                        {names: []string{"AuraEffect"}, keywordFlags: KeywordFlagMine},
-	"effect of consecrated ground you create":                           {names: []string{"ConsecratedGroundEffect"}},
-	"curse effect":                                                      {names: []string{"CurseEffect"}},
-	"effect of curses applied by bane":                                  {names: []string{"CurseEffect"}, tag: mod.Condition("AppliedByBane")},
-	"effect of your marks":                                              {names: []string{"MarkEffect"}, tag: mod.SkillType("Mark")},
-	"effect of arcane surge on you":                                     {names: []string{"ArcaneSurgeEffect"}},
-	"curse duration":                                                    {names: []string{"Duration"}, keywordFlags: KeywordFlagCurse},
-	"hex duration":                                                      {names: []string{"Duration"}, tag: mod.SkillType("Hex")},
-	"radius of auras":                                                   {names: []string{"AreaOfEffect"}, keywordFlags: KeywordFlagAura},
-	"radius of curses":                                                  {names: []string{"AreaOfEffect"}, keywordFlags: KeywordFlagCurse},
-	"area of effect of curses":                                          {names: []string{"AreaOfEffect"}, keywordFlags: KeywordFlagCurse},
-	"buff effect":                                                       {names: []string{"BuffEffect"}},
-	"effect of buffs on you":                                            {names: []string{"BuffEffectOnSelf"}},
-	"effect of buffs granted by your golems":                            {names: []string{"BuffEffect"}, tag: mod.SkillType("Golem")},
-	"effect of buffs granted by socketed golem skills":                  {names: []string{"BuffEffect"}, addToSkill: mod.SocketedIn("{SlotName}").Keyword("golem")},
-	"effect of the buff granted by your stone golems":                   {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Stone Golem").Transfigured(true)},
-	"effect of the buff granted by your lightning golems":               {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Lightning Golem").Transfigured(true)},
-	"effect of the buff granted by your ice golems":                     {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Ice Golem").Transfigured(true)},
-	"effect of the buff granted by your flame golems":                   {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Flame Golem").Transfigured(true)},
-	"effect of the buff granted by your chaos golems":                   {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Chaos Golem").Transfigured(true)},
-	"effect of the buff granted by your carrion golems":                 {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Carrion Golem").Transfigured(true)},
-	"effect of offering spells":                                         {names: []string{"BuffEffect"}, tag: mod.SkillName("Bone Offering", "Flesh Offering", "Spirit Offering", "Blood Offering")},
-	"effect of offerings":                                               {names: []string{"BuffEffect"}, tag: mod.SkillName("Bone Offering", "Flesh Offering", "Spirit Offering", "Blood Offering")},
-	"effect of heralds on you":                                          {names: []string{"BuffEffect"}, tag: mod.SkillType("Herald")},
-	"effect of herald buffs on you":                                     {names: []string{"BuffEffect"}, tag: mod.SkillType("Herald")},
-	"effect of buffs granted by your active ancestor totems":            {names: []string{"BuffEffect"}, tag: mod.SkillName("Ancestral Warchief", "Ancestral Protector", "Earthbreaker")},
-	"effect of buffs your ancestor totems grant ":                       {names: []string{"BuffEffect"}, tag: mod.SkillName("Ancestral Warchief", "Ancestral Protector", "Earthbreaker")},
-	"effect of shrine buffs on you":                                     {names: []string{"ShrineBuffEffect"}},
-	"effect of withered":                                                {names: []string{"WitherEffect"}},
-	"withered magnitude":                                                {names: []string{"WitherEffect"}},
-	"effect of fully broken armour":                                     {names: []string{"FullyBrokenArmourEffect"}},
-	"warcry effect":                                                     {names: []string{"BuffEffect"}, keywordFlags: KeywordFlagWarcry},
-	"aspect of the avian buff effect":                                   {names: []string{"BuffEffect"}, tag: mod.SkillName("Aspect of the Avian")},
-	"maximum rage":                                                      {names: []string{"MaximumRage"}},
-	"minimum rage":                                                      {names: []string{"MinimumRage"}},
-	"rage effect":                                                       {names: []string{"RageEffect"}},
-	"maximum fortification":                                             {names: []string{"MaximumFortification"}},
-	"fortification":                                                     {names: []string{"MinimumFortification"}},
-	"maximum valour":                                                    {names: []string{"MaximumValour"}},
-	"parried debuff magnitude":                                          {names: []string{"ParryDebuffMagnitude"}},
-	"parried debuff duration":                                           {names: []string{"ParryDebuffDuration"}},
-	"parry range":                                                       {names: []string{"ParryRangeNonProj", "ParryRangeProj"}},
-	"maximum power charge":                                              {names: []string{"PowerChargesMax"}},
-	"maximum power charges":                                             {names: []string{"PowerChargesMax"}},
-	"minimum power charge":                                              {names: []string{"PowerChargesMin"}},
-	"minimum power charges":                                             {names: []string{"PowerChargesMin"}},
-	"power charge duration":                                             {names: []string{"PowerChargesDuration"}},
-	"maximum frenzy charge":                                             {names: []string{"FrenzyChargesMax"}},
-	"maximum frenzy charges":                                            {names: []string{"FrenzyChargesMax"}},
-	"minimum frenzy charge":                                             {names: []string{"FrenzyChargesMin"}},
-	"minimum frenzy charges":                                            {names: []string{"FrenzyChargesMin"}},
-	"frenzy charge duration":                                            {names: []string{"FrenzyChargesDuration"}},
-	"maximum endurance charge":                                          {names: []string{"EnduranceChargesMax"}},
-	"maximum endurance charges":                                         {names: []string{"EnduranceChargesMax"}},
-	"minimum endurance charge":                                          {names: []string{"EnduranceChargesMin"}},
-	"minimum endurance charges":                                         {names: []string{"EnduranceChargesMin"}},
-	"minimum endurance, frenzy and power charges":                       {names: []string{"PowerChargesMin", "FrenzyChargesMin", "EnduranceChargesMin"}},
-	"endurance charge duration":                                         {names: []string{"EnduranceChargesDuration"}},
-	"maximum frenzy charges and maximum power charges":                  {names: []string{"FrenzyChargesMax", "PowerChargesMax"}},
-	"maximum power charges and maximum endurance charges":               {names: []string{"PowerChargesMax", "EnduranceChargesMax"}},
-	"maximum endurance, frenzy and power charges":                       {names: []string{"EnduranceChargesMax", "PowerChargesMax", "FrenzyChargesMax"}},
-	"endurance, frenzy and power charge duration":                       {names: []string{"PowerChargesDuration", "FrenzyChargesDuration", "EnduranceChargesDuration"}},
-	"maximum siphoning charge":                                          {names: []string{"SiphoningChargesMax"}},
-	"maximum siphoning charges":                                         {names: []string{"SiphoningChargesMax"}},
-	"maximum challenger charges":                                        {names: []string{"ChallengerChargesMax"}},
-	"maximum blitz charges":                                             {names: []string{"BlitzChargesMax"}},
-	"maximum number of crab barriers":                                   {names: []string{"CrabBarriersMax"}},
-	"maximum blood charges":                                             {names: []string{"BloodChargesMax"}},
-	"maximum spirit charges":                                            {names: []string{"SpiritChargesMax"}},
-	"charge duration":                                                   {names: []string{"ChargeDuration"}},
-	"life gained on kill":                                               {names: []string{"LifeOnKill"}},
-	"life per enemy killed":                                             {names: []string{"LifeOnKill"}},
-	"life on kill":                                                      {names: []string{"LifeOnKill"}},
-	"life per enemy hit":                                                {names: []string{"LifeOnHit"}, flags: ModFlagHit},
-	"life gained for each enemy hit":                                    {names: []string{"LifeOnHit"}, flags: ModFlagHit},
-	"life for each enemy hit":                                           {names: []string{"LifeOnHit"}, flags: ModFlagHit},
-	"mana gained on kill":                                               {names: []string{"ManaOnKill"}},
-	"mana per enemy killed":                                             {names: []string{"ManaOnKill"}},
-	"mana on kill":                                                      {names: []string{"ManaOnKill"}},
-	"mana per enemy hit":                                                {names: []string{"ManaOnHit"}, flags: ModFlagHit},
-	"mana gained for each enemy hit":                                    {names: []string{"ManaOnHit"}, flags: ModFlagHit},
-	"mana for each enemy hit":                                           {names: []string{"ManaOnHit"}, flags: ModFlagHit},
-	"energy shield gained on kill":                                      {names: []string{"EnergyShieldOnKill"}},
-	"energy shield per enemy killed":                                    {names: []string{"EnergyShieldOnKill"}},
-	"energy shield on kill":                                             {names: []string{"EnergyShieldOnKill"}},
-	"energy shield per enemy hit":                                       {names: []string{"EnergyShieldOnHit"}, flags: ModFlagHit},
-	"energy shield gained for each enemy hit":                           {names: []string{"EnergyShieldOnHit"}, flags: ModFlagHit},
-	"energy shield for each enemy hit":                                  {names: []string{"EnergyShieldOnHit"}, flags: ModFlagHit},
-	"life and mana gained for each enemy hit":                           {names: []string{"LifeOnHit", "ManaOnHit"}, flags: ModFlagHit},
-	"life and mana for each enemy hit":                                  {names: []string{"LifeOnHit", "ManaOnHit"}, flags: ModFlagHit},
-	"damage as life":                                                    {names: []string{"DamageLifeLeech"}},
-	"life leeched per second":                                           {names: []string{"LifeLeechRate"}},
-	"mana leeched per second":                                           {names: []string{"ManaLeechRate"}},
-	"total recovery per second from life leech":                         {names: []string{"LifeLeechRate"}},
-	"recovery per second from life leech":                               {names: []string{"LifeLeechRate"}},
-	"total recovery per second from energy shield leech":                {names: []string{"EnergyShieldLeechRate"}},
-	"recovery per second from energy shield leech":                      {names: []string{"EnergyShieldLeechRate"}},
-	"total recovery per second from mana leech":                         {names: []string{"ManaLeechRate"}},
-	"recovery per second from mana leech":                               {names: []string{"ManaLeechRate"}},
-	"total recovery per second from life, mana, or energy shield leech": {names: []string{"LifeLeechRate", "ManaLeechRate", "EnergyShieldLeechRate"}},
-	"maximum recovery per life leech":                                   {names: []string{"MaxLifeLeechInstance"}},
-	"maximum recovery per energy shield leech":                          {names: []string{"MaxEnergyShieldLeechInstance"}},
-	"maximum recovery per mana leech":                                   {names: []string{"MaxManaLeechInstance"}},
-	"maximum total recovery per second from life leech":                 {names: []string{"MaxLifeLeechRate"}},
-	"maximum total life recovery per second from leech":                 {names: []string{"MaxLifeLeechRate"}},
-	"maximum total recovery per second from energy shield leech":        {names: []string{"MaxEnergyShieldLeechRate"}},
-	"maximum total energy shield recovery per second from leech":        {names: []string{"MaxEnergyShieldLeechRate"}},
-	"maximum total recovery per second from mana leech":                 {names: []string{"MaxManaLeechRate"}},
-	"maximum total mana recovery per second from leech":                 {names: []string{"MaxManaLeechRate"}},
-	"maximum total life, mana and energy shield recovery per second from leech": {names: []string{"MaxLifeLeechRate", "MaxManaLeechRate", "MaxEnergyShieldLeechRate"}},
-	"life and mana leech is instant":                                            {names: []string{"InstantManaLeech", "InstantLifeLeech"}},
-	"life leech is instant":                                                     {names: []string{"InstantLifeLeech"}},
-	"mana leech is instant":                                                     {names: []string{"InstantManaLeech"}},
-	"amount of mana leeched":                                                    {names: []string{"MaxManaLeechRate"}},
-	"amount of life leeched":                                                    {names: []string{"MaxLifeLeechRate"}},
-	"energy shield leech is instant":                                            {names: []string{"InstantEnergyShieldLeech"}},
-	"leech is instant":                                                          {names: []string{"InstantEnergyShieldLeech", "InstantManaLeech", "InstantLifeLeech"}},
-	"to impale enemies on hit":                                                  {names: []string{"ImpaleChance"}},
-	"to impale on spell hit":                                                    {names: []string{"ImpaleChance"}, flags: ModFlagSpell},
-	"impale effect":                                                             {names: []string{"ImpaleEffect"}},
-	"effect of impales you inflict":                                             {names: []string{"ImpaleEffect"}},
-	"effects of impale inflicted":                                               {names: []string{"ImpaleEffect"}},
-	"effect of impales inflicted":                                               {names: []string{"ImpaleEffect"}},
-	"magnitude of impales inflicted":                                            {names: []string{"ImpaleEffect"}},
-	"projectile":                                                                {names: []string{"ProjectileCount"}},
-	"projectiles":                                                               {names: []string{"ProjectileCount"}},
-	"arrow":                                                                     {names: []string{"ProjectileCount"}, keywordFlags: KeywordFlagArrow},
-	"arrows":                                                                    {names: []string{"ProjectileCount"}, keywordFlags: KeywordFlagArrow},
-	"projectile speed":                                                          {names: []string{"ProjectileSpeed"}},
-	"arrow speed":                                                               {names: []string{"ProjectileSpeed"}, keywordFlags: KeywordFlagArrow},
-	"bolt speed":                                                                {names: []string{"ProjectileSpeed"}, flags: ModFlagCrossbow},
-	"totem placement speed":                                                     {names: []string{"TotemPlacementSpeed"}},
-	"totem life":                                                                {names: []string{"TotemLife"}},
-	"totem duration":                                                            {names: []string{"TotemDuration"}},
-	"maximum number of summoned totems":                                         {names: []string{"ActiveTotemLimit"}},
-	`maximum number of summoned totems\.`:                                       {names: []string{"ActiveTotemLimit"}},
-	"maximum number of summoned ballista totems":                                {names: []string{"ActiveBallistaLimit"}, tag: mod.SkillType("TotemsAreBallistae")},
-	"trap throwing speed":                                                       {names: []string{"TrapThrowingSpeed"}},
-	"trap and mine throwing speed":                                              {names: []string{"TrapThrowingSpeed", "MineLayingSpeed"}},
-	"trap trigger area of effect":                                               {names: []string{"TrapTriggerAreaOfEffect"}},
-	"trap duration":                                                             {names: []string{"TrapDuration"}},
-	"cooldown recovery speed for throwing traps":                                {names: []string{"CooldownRecovery"}, keywordFlags: KeywordFlagTrap},
-	"cooldown recovery rate for throwing traps":                                 {names: []string{"CooldownRecovery"}, keywordFlags: KeywordFlagTrap},
-	"additional trap":                                                           {names: []string{"TrapThrowCount"}},
-	"additional traps":                                                          {names: []string{"TrapThrowCount"}},
-	"mine laying speed":                                                         {names: []string{"MineLayingSpeed"}},
-	"mine throwing speed":                                                       {names: []string{"MineLayingSpeed"}},
-	"mine detonation area of effect":                                            {names: []string{"MineDetonationAreaOfEffect"}},
-	"mine duration":                                                             {names: []string{"MineDuration"}},
-	"additional mine":                                                           {names: []string{"MineThrowCount"}},
-	"additional mines":                                                          {names: []string{"MineThrowCount"}},
-	"activation frequency":                                                      {names: []string{"BrandActivationFrequency"}},
-	"brand activation frequency":                                                {names: []string{"BrandActivationFrequency"}},
-	"brand attachment range":                                                    {names: []string{"BrandAttachmentRange"}},
-	"maximum number of skeletons":                                               {names: []string{"ActiveSkeletonLimit"}},
-	"maximum number of zombies":                                                 {names: []string{"ActiveZombieLimit"}},
-	"maximum number of raised zombies":                                          {names: []string{"ActiveZombieLimit"}},
-	"number of zombies allowed":                                                 {names: []string{"ActiveZombieLimit"}},
-	"maximum number of spectres":                                                {names: []string{"ActiveSpectreLimit"}},
-	"maximum number of golems":                                                  {names: []string{"ActiveGolemLimit"}},
-	"maximum number of summoned golems":                                         {names: []string{"ActiveGolemLimit"}},
-	"maximum number of summoned raging spirits":                                 {names: []string{"ActiveRagingSpiritLimit"}},
-	"maximum number of raging spirits":                                          {names: []string{"ActiveRagingSpiritLimit"}},
-	"maximum number of summoned phantasms":                                      {names: []string{"ActivePhantasmLimit"}},
-	"maximum number of summoned holy relics":                                    {names: []string{"ActiveHolyRelicLimit"}},
-	"number of summoned arbalists":                                              {names: []string{"ActiveArbalistLimit"}},
-	"minion duration":                                                           {names: []string{"Duration"}, tag: mod.SkillType("CreatesMinion")},
-	"skeleton duration":                                                         {names: []string{"Duration"}, tag: mod.SkillName("Summon Skeletons").Transfigured(true)},
-	"sentinel of dominance duration":                                            {names: []string{"Duration"}, tag: mod.SkillName("Dominating Blow").Transfigured(true)},
-	"radius":                                                                    {names: []string{"AreaOfEffect"}},
-	"radius of area skills":                                                     {names: []string{"AreaOfEffect"}},
-	"area of effect radius":                                                     {names: []string{"AreaOfEffect"}},
-	"area of effect":                                                            {names: []string{"AreaOfEffect"}},
-	"area of effect of skills":                                                  {names: []string{"AreaOfEffect"}},
-	"area of effect of area skills":                                             {names: []string{"AreaOfEffect"}},
-	"aspect of the spider area of effect":                                       {names: []string{"AreaOfEffect"}, tag: mod.SkillName("Aspect of the Spider")},
-	"firestorm explosion area of effect":                                        {names: []string{"AreaOfEffectSecondary"}, tag: mod.SkillName("Firestorm").Transfigured(true)},
-	"presence area of effect":                                                   {names: []string{"PresenceArea"}},
-	"presence radius":                                                           {names: []string{"PresenceRadius"}},
-	"surrounded area of effect":                                                 {names: []string{"SurroundedArea"}},
-	"duration":                                                                  {names: []string{"Duration"}},
-	"skill effect duration":                                                     {names: []string{"Duration"}},
-	"fuse duration":                                                             {names: []string{"Duration"}},
-	"detonation time":                                                           {names: []string{"DetonationTime"}},
-	"grenade detonation time":                                                   {names: []string{"DetonationTime"}, tag: mod.SkillType("Grenade")},
-	"chaos skill effect duration":                                               {names: []string{"Duration"}, keywordFlags: KeywordFlagChaos},
-	"soul gain prevention duration":                                             {names: []string{"SoulGainPreventionDuration"}},
-	"aspect of the spider debuff duration":                                      {names: []string{"Duration"}, tag: mod.SkillName("Aspect of the Spider")},
-	"fire trap burning ground duration":                                         {names: []string{"Duration"}, tag: mod.SkillName("Fire Trap")},
-	"sentinel of absolution duration":                                           {names: []string{"SecondaryDuration"}, tag: mod.SkillName("Absolution").Transfigured(true)},
-	"cooldown recovery":                                                         {names: []string{"CooldownRecovery"}},
-	"cooldown recovery speed":                                                   {names: []string{"CooldownRecovery"}},
-	"cooldown recovery rate":                                                    {names: []string{"CooldownRecovery"}},
-	"cooldown use":                                                              {names: []string{"AdditionalCooldownUses"}},
-	"cooldown uses":                                                             {names: []string{"AdditionalCooldownUses"}},
-	"weapon range":                                                              {names: []string{"WeaponRange"}},
-	"metres to weapon range":                                                    {names: []string{"WeaponRangeMetre"}},
-	"metre to weapon range":                                                     {names: []string{"WeaponRangeMetre"}},
-	"melee range":                                                               {names: []string{"MeleeWeaponRange"}},
-	"melee weapon range":                                                        {names: []string{"MeleeWeaponRange"}},
-	"melee weapon and unarmed range":                                            {names: []string{"MeleeWeaponRange", "UnarmedRange"}},
-	"melee weapon and unarmed attack range":                                     {names: []string{"MeleeWeaponRange", "UnarmedRange"}},
-	"melee strike range":                                                        {names: []string{"MeleeWeaponRange", "UnarmedRange"}},
-	"melee strike range with this weapon":                                       {names: []string{"MeleeWeaponRange"}},
-	"metres to melee strike range":                                              {names: []string{"MeleeWeaponRangeMetre", "UnarmedRangeMetre"}},
-	"metre to melee strike range":                                               {names: []string{"MeleeWeaponRangeMetre", "UnarmedRangeMetre"}},
-	"to deal double damage":                                                     {names: []string{"DoubleDamageChance"}},
-	"to deal triple damage":                                                     {names: []string{"TripleDamageChance"}},
-	"curse activation":                                                          {names: []string{"CurseActivation"}},
-	"ice crystal life":                                                          {names: []string{"IceCrystalLife"}},
-	"onslaught effect":                                                          {names: []string{"OnslaughtEffect"}},
-	"effect of onslaught on you":                                                {names: []string{"OnslaughtEffect"}},
-	"adrenaline duration":                                                       {names: []string{"AdrenalineDuration"}},
-	"effect of tailwind on you":                                                 {names: []string{"TailwindEffectOnSelf"}},
-	"elusive effect":                                                            {names: []string{"ElusiveEffect"}},
-	"effect of elusive on you":                                                  {names: []string{"ElusiveEffect"}},
-	"effect of infusion":                                                        {names: []string{"InfusionEffect"}},
-	"effect of incision":                                                        {names: []string{"IncisionEffect"}},
-	"fire exposure effect":                                                      {names: []string{"FireExposureEffect"}},
-	"cold exposure effect":                                                      {names: []string{"ColdExposureEffect"}},
-	"lightning exposure effect":                                                 {names: []string{"LightningExposureEffect"}},
-	"exposure effect":                                                           {names: []string{"FireExposureEffect", "ColdExposureEffect", "LightningExposureEffect"}},
-	"damage":                                                                    {names: []string{"Damage"}},
-	"physical damage":                                                           {names: []string{"PhysicalDamage"}},
-	"lightning damage":                                                          {names: []string{"LightningDamage"}},
-	"cold damage":                                                               {names: []string{"ColdDamage"}},
-	"fire damage":                                                               {names: []string{"FireDamage"}},
-	"chaos damage":                                                              {names: []string{"ChaosDamage"}},
-	"non-chaos damage":                                                          {names: []string{"NonChaosDamage"}},
-	"elemental damage":                                                          {names: []string{"ElementalDamage"}},
-	"attack damage":                                                             {names: []string{"Damage"}, flags: ModFlagAttack},
-	"attack physical damage":                                                    {names: []string{"PhysicalDamage"}, flags: ModFlagAttack},
-	"attack lightning damage":                                                   {names: []string{"LightningDamage"}, flags: ModFlagAttack},
-	"attack cold damage":                                                        {names: []string{"ColdDamage"}, flags: ModFlagAttack},
-	"attack fire damage":                                                        {names: []string{"FireDamage"}, flags: ModFlagAttack},
-	"attack chaos damage":                                                       {names: []string{"ChaosDamage"}, flags: ModFlagAttack},
-	"physical attack damage":                                                    {names: []string{"PhysicalDamage"}, flags: ModFlagAttack},
-	"minimum physical attack damage":                                            {names: []string{"MinPhysicalDamage"}, tag: mod.SkillType("Attack")},
-	"maximum physical attack damage":                                            {names: []string{"MaxPhysicalDamage"}, tag: mod.SkillType("Attack")},
-	"physical weapon damage":                                                    {names: []string{"PhysicalDamage"}, flags: ModFlagWeapon},
-	"physical damage with weapons":                                              {names: []string{"PhysicalDamage"}, flags: ModFlagWeapon},
-	"melee damage":                                                              {names: []string{"Damage"}, flags: ModFlagMelee},
-	"physical melee damage":                                                     {names: []string{"PhysicalDamage"}, flags: ModFlagMelee},
-	"melee physical damage":                                                     {names: []string{"PhysicalDamage"}, flags: ModFlagMelee},
-	"maximum lightning damage":                                                  {names: []string{"MaxLightningDamage"}},
-	"projectile damage":                                                         {names: []string{"Damage"}, flags: ModFlagProjectile},
-	"projectile attack damage":                                                  {names: []string{"Damage"}, flags: ModFlagProjectile | ModFlagAttack},
-	"attack area damage":                                                        {names: []string{"Damage"}, flags: ModFlagArea | ModFlagAttack},
-	"spell area damage":                                                         {names: []string{"Damage"}, flags: ModFlagArea | ModFlagSpell},
-	"bow damage":                                                                {names: []string{"Damage"}, flags: ModFlagBow | ModFlagHit},
-	"damage with arrow hits":                                                    {names: []string{"Damage"}, flags: ModFlagHit, keywordFlags: KeywordFlagArrow},
-	"wand damage":                                                               {names: []string{"Damage"}, flags: ModFlagWand | ModFlagHit},
-	"wand physical damage":                                                      {names: []string{"PhysicalDamage"}, flags: ModFlagWand | ModFlagHit},
-	"claw physical damage":                                                      {names: []string{"PhysicalDamage"}, flags: ModFlagClaw | ModFlagHit},
-	"sword physical damage":                                                     {names: []string{"PhysicalDamage"}, flags: ModFlagSword | ModFlagHit},
-	"damage over time":                                                          {names: []string{"Damage"}, flags: ModFlagDot},
-	"physical damage over time":                                                 {names: []string{"PhysicalDamage"}, keywordFlags: KeywordFlagPhysicalDot},
-	"cold damage over time":                                                     {names: []string{"ColdDamage"}, keywordFlags: KeywordFlagColdDot},
-	"chaos damage over time":                                                    {names: []string{"ChaosDamage"}, keywordFlags: KeywordFlagChaosDot},
-	"burning damage":                                                            {names: []string{"FireDamage"}, keywordFlags: KeywordFlagFireDot},
-	"damage with ignite":                                                        {names: []string{"Damage"}, keywordFlags: KeywordFlagIgnite},
-	"damage with ignites":                                                       {names: []string{"Damage"}, keywordFlags: KeywordFlagIgnite},
-	"damage with ignites inflicted":                                             {names: []string{"Damage"}, keywordFlags: KeywordFlagIgnite},
-	"damage with bleed":                                                         {names: []string{"Damage"}, keywordFlags: KeywordFlagBleed},
-	"damage with bleeding":                                                      {names: []string{"Damage"}, keywordFlags: KeywordFlagBleed},
-	"damage with poison":                                                        {names: []string{"Damage"}, keywordFlags: KeywordFlagPoison},
-	"thorns damage":                                                             {names: []string{"Damage"}, flags: ModFlagThorns},
-	"incinerate damage for each stage":                                          {names: []string{"Damage"}, tagList: []mod.Tag{mod.Multiplier("IncinerateStage"), mod.SkillName("Incinerate")}},
-	"physical damage over time multiplier":                                      {names: []string{"PhysicalDotMultiplier"}},
-	"fire damage over time multiplier":                                          {names: []string{"FireDotMultiplier"}},
-	"cold damage over time multiplier":                                          {names: []string{"ColdDotMultiplier"}},
-	"chaos damage over time multiplier":                                         {names: []string{"ChaosDotMultiplier"}},
-	"damage over time multiplier":                                               {names: []string{"DotMultiplier"}},
-	"critical hit chance":                                                       {names: []string{"CritChance"}},
-	"attack critical hit chance":                                                {names: []string{"CritChance"}, flags: ModFlagAttack},
-	"thorns critical hit chance":                                                {names: []string{"CritChance"}, flags: ModFlagThorns},
-	"critical damage bonus":                                                     {names: []string{"CritMultiplier"}},
-	"attack critical damage bonus":                                              {names: []string{"CritMultiplier"}, flags: ModFlagAttack},
-	"critical spell damage bonus":                                               {names: []string{"CritMultiplier"}, flags: ModFlagSpell},
-	"thorns critical damage bonus":                                              {names: []string{"CritMultiplier"}, flags: ModFlagThorns},
-	"accuracy":                                                                  {names: []string{"Accuracy"}},
-	"accuracy rating":                                                           {names: []string{"Accuracy"}},
-	"minion accuracy rating":                                                    {names: []string{"Accuracy"}, addToMinion: true},
-	"attack speed":                                                              {names: []string{"Speed"}, flags: ModFlagAttack},
-	"cast speed":                                                                {names: []string{"Speed"}, flags: ModFlagCast},
-	"warcry speed":                                                              {names: []string{"WarcrySpeed"}, keywordFlags: KeywordFlagWarcry},
-	"attack and cast speed":                                                     {names: []string{"Speed"}},
-	"use speed":                                                                 {names: []string{"Speed"}},
-	"skill speed":                                                               {names: []string{"Speed", "WarcrySpeed", "TotemPlacementSpeed"}},
-	"reload speed":                                                              {names: []string{"ReloadSpeed"}, flags: ModFlagAttack},
-	"dps":                                                                       {names: []string{"DPS"}},
-	"to shock":                                                                  {names: []string{"EnemyShockChance"}},
-	"shock chance":                                                              {names: []string{"EnemyShockChance"}},
-	"chance to shock":                                                           {names: []string{"EnemyShockChance"}},
-	"to freeze":                                                                 {names: []string{"EnemyFreezeChance"}},
-	"freeze chance":                                                             {names: []string{"EnemyFreezeChance"}},
-	"chance to freeze":                                                          {names: []string{"EnemyFreezeChance"}},
-	"to ignite":                                                                 {names: []string{"EnemyIgniteChance"}},
-	"ignite chance":                                                             {names: []string{"EnemyIgniteChance"}},
-	"chance to ignite":                                                          {names: []string{"EnemyIgniteChance"}},
-	"to freeze, shock and ignite":                                               {names: []string{"EnemyFreezeChance", "EnemyShockChance", "EnemyIgniteChance"}},
-	"flammability magnitude":                                                    {names: []string{"EnemyIgniteChance"}},
-	"magnitude of shock":                                                        {names: []string{"EnemyShockMagnitude"}},
-	"magnitude of shock you inflict":                                            {names: []string{"EnemyShockMagnitude"}},
-	"magnitude of chill":                                                        {names: []string{"EnemyChillMagnitude"}},
-	"magnitude of chill you inflict":                                            {names: []string{"EnemyChillMagnitude"}},
-	"magnitude of jagged ground you create":                                     {names: []string{"EnemyJaggedGroundMagnitude"}},
-	"magnitude of bleeding":                                                     {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagBleed},
-	"magnitude of bleeding you inflict":                                         {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagBleed},
-	"magnitude of ignite":                                                       {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagIgnite},
-	`magnitude of ignite \[you inflict\]`:                                       {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagIgnite},
-	"ignite magnitude":                                                          {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagIgnite},
-	"bleed magnitude":                                                           {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagBleed},
-	"magnitude of poison":                                                       {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison},
-	"magnitude of poisons":                                                      {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison},
-	"magnitude of poison you inflict":                                           {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison},
-	"magnitude of poisons you inflict":                                          {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison},
-	"effect of poison you inflict":                                              {names: []string{"AilmentEffect"}, keywordFlags: KeywordFlagPoison},
-	"effect of poisons you inflict":                                             {names: []string{"AilmentEffect"}, keywordFlags: KeywordFlagPoison},
-	"magnitude of ailments":                                                     {names: []string{"AilmentMagnitude"}},
-	"magnitude of ailments you inflict":                                         {names: []string{"AilmentMagnitude"}},
-	"magnitude of damaging ailments you inflict":                                {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison | KeywordFlagBleed | KeywordFlagIgnite},
-	"effect of lightning ailments":                                              {names: []string{"EnemyShockMagnitude"}},
-	"effect of chill and shock on you":                                          {names: []string{"SelfChillEffect", "SelfShockEffect"}},
-	"chill effect":                                                              {names: []string{"EnemyChillMagnitude"}},
-	"effect of cold ailments":                                                   {names: []string{"EnemyChillMagnitude"}},
-	"effect of chill on you":                                                    {names: []string{"SelfChillEffect"}},
-	"effect of freeze on you":                                                   {names: []string{"SelfFreezeEffect"}},
-	"effect of shock on you":                                                    {names: []string{"SelfShockEffect"}},
-	"effect of non-damaging ailments on you":                                    {names: []string{"SelfChillEffect", "SelfFreezeEffect", "SelfShockEffect"}},
-	"effect of non-damaging ailments":                                           {names: []string{"EnemyShockMagnitude", "EnemyChillMagnitude", "EnemyFreezeBuildup"}},
-	"effect of non-damaging ailments you inflict":                               {names: []string{"EnemyShockMagnitude", "EnemyChillMagnitude", "EnemyFreezeBuildup"}},
-	"magnitude of non-damaging ailments you inflict":                            {names: []string{"EnemyShockMagnitude", "EnemyChillMagnitude", "EnemyFreezeBuildup"}},
-	"shock duration":                                                            {names: []string{"EnemyShockDuration"}},
-	"duration of shocks you inflict":                                            {names: []string{"EnemyShockDuration"}},
-	"shock duration on you":                                                     {names: []string{"SelfShockDuration"}},
-	"duration of lightning ailments":                                            {names: []string{"EnemyShockDuration", "EnemySapDuration"}},
-	"freeze duration":                                                           {names: []string{"EnemyFreezeDuration"}},
-	"duration of freezes you inflict":                                           {names: []string{"EnemyFreezeDuration"}},
-	"freeze duration on you":                                                    {names: []string{"SelfFreezeDuration"}},
-	"freeze threshold":                                                          {names: []string{"FreezeThreshold"}},
-	"chill duration":                                                            {names: []string{"EnemyChillDuration"}},
-	"duration of chills you inflict":                                            {names: []string{"EnemyChillDuration"}},
-	"chill duration on you":                                                     {names: []string{"SelfChillDuration"}},
-	"duration of cold ailments":                                                 {names: []string{"EnemyFreezeDuration", "EnemyChillDuration", "EnemyBrittleDuration"}},
-	"chill and freeze duration":                                                 {names: []string{"EnemyFreezeDuration", "EnemyChillDuration"}},
-	"ignite duration":                                                           {names: []string{"EnemyIgniteDuration"}},
-	"duration of ignites you inflict":                                           {names: []string{"EnemyIgniteDuration"}},
-	"ignite duration on you":                                                    {names: []string{"SelfIgniteDuration"}},
-	"duration of ignite on you":                                                 {names: []string{"SelfIgniteDuration"}},
-	"effect of ignite on you":                                                   {names: []string{"SelfIgniteEffect"}},
-	"magnitude of ignite on you":                                                {names: []string{"SelfIgniteEffect"}},
-	"duration of elemental ailments":                                            {names: []string{"EnemyElementalAilmentDuration"}},
-	"duration of elemental ailments on you":                                     {names: []string{"SelfElementalAilmentDuration"}},
-	"duration of elemental status ailments":                                     {names: []string{"EnemyElementalAilmentDuration"}},
-	"duration of ailments":                                                      {names: []string{"EnemyAilmentDuration"}},
-	"duration of ailments on you":                                               {names: []string{"SelfAilmentDuration"}},
-	"elemental ailment duration on you":                                         {names: []string{"SelfElementalAilmentDuration"}},
-	"duration of ailments you inflict":                                          {names: []string{"EnemyAilmentDuration"}},
-	"duration of ailments inflicted":                                            {names: []string{"EnemyAilmentDuration"}},
-	"duration of ailments inflicted on you":                                     {names: []string{"SelfAilmentDuration"}},
-	"duration of damaging ailments":                                             {names: []string{"EnemyIgniteDuration", "EnemyBleedDuration", "EnemyPoisonDuration"}},
-	"duration of damaging ailments on you":                                      {names: []string{"SelfIgniteDuration", "SelfBleedDuration", "SelfPoisonDuration"}},
-	"duration of ignite, shock and chill":                                       {names: []string{"EnemyShockDuration", "EnemyChillDuration", "EnemyIgniteDuration"}},
-	"chance to inflict ailments":                                                {names: []string{"AilmentChance"}},
-	"chance to inflict elemental ailments":                                      {names: []string{"EnemyIgniteChance", "EnemyShockChance"}},
-	"to poison":                                                                 {names: []string{"PoisonChance"}},
-	"to cause poison":                                                           {names: []string{"PoisonChance"}},
-	"to poison on hit":                                                          {names: []string{"PoisonChance"}},
-	"poison duration":                                                           {names: []string{"EnemyPoisonDuration"}},
-	"poison duration on you":                                                    {names: []string{"SelfPoisonDuration"}},
-	"duration of poisons on you":                                                {names: []string{"SelfPoisonDuration"}},
-	"duration of poisons you inflict":                                           {names: []string{"EnemyPoisonDuration"}},
-	"to cause bleeding":                                                         {names: []string{"BleedChance"}},
-	"to cause bleeding on hit":                                                  {names: []string{"BleedChance"}},
-	"to inflict bleeding":                                                       {names: []string{"BleedChance"}},
-	"to inflict bleeding on hit":                                                {names: []string{"BleedChance"}},
-	"to bleed":                                                                  {names: []string{"BleedChance"}},
-	"bleed duration":                                                            {names: []string{"EnemyBleedDuration"}},
-	"bleeding duration":                                                         {names: []string{"EnemyBleedDuration"}},
-	"bleed duration on you":                                                     {names: []string{"SelfBleedDuration"}},
-	"bleeding duration on you":                                                  {names: []string{"SelfBleedDuration"}},
-	"duration of bleeding on you":                                               {names: []string{"SelfBleedDuration"}},
-	"magnitude of bleeding on you":                                              {names: []string{"SelfBleedEffect"}},
-	"to blind enemies on hit":                                                   {names: []string{"BlindChance"}},
-	"curse magnitudes":                                                          {names: []string{"CurseEffect"}},
-	"aura magnitudes":                                                           {names: []string{"AuraEffect"}},
-	"to daze":                                                                   {names: []string{"DazeChance"}},
-	"to inflict daze":                                                           {names: []string{"DazeChance"}},
-	"electrocute buildup":                                                       {names: []string{"EnemyElectrocuteBuildup"}},
-	"stun buildup":                                                              {names: []string{"EnemyHeavyStunBuildup"}},
-	"projectile stun buildup":                                                   {names: []string{"EnemyHeavyStunBuildup"}, flags: ModFlagProjectile},
-	"freeze buildup":                                                            {names: []string{"EnemyFreezeBuildup"}},
-	"pin buildup":                                                               {names: []string{"EnemyPinBuildup"}},
-	"immobilisation buildup":                                                    {names: []string{"EnemyImmobilisationBuildup"}},
-	"movement speed":                                                            {names: []string{"MovementSpeed"}},
-	"attack, cast and movement speed":                                           {names: []string{"Speed", "MovementSpeed"}},
-	"action speed":                                                              {names: []string{"ActionSpeed"}},
-	"light radius":                                                              {names: []string{"LightRadius"}},
-	"rarity of items found":                                                     {names: []string{"LootRarity"}},
-	"rarity of items dropped":                                                   {names: []string{"LootRarity"}},
-	"quantity of items found":                                                   {names: []string{"LootQuantity"}},
-	"quantity of items dropped":                                                 {names: []string{"LootQuantity"}},
-	"item quantity":                                                             {names: []string{"LootQuantity"}},
-	"strength requirement":                                                      {names: []string{"StrRequirement"}},
-	"dexterity requirement":                                                     {names: []string{"DexRequirement"}},
-	"intelligence requirement":                                                  {names: []string{"IntRequirement"}},
-	"strength and intelligence requirement":                                     {names: []string{"StrRequirement", "IntRequirement"}},
-	"attribute requirements":                                                    {names: []string{"StrRequirement", "DexRequirement", "IntRequirement"}},
-	"effect of socketed jewels":                                                 {names: []string{"SocketedJewelEffect"}},
-	"effect of the socketed jewel":                                              {names: []string{"SocketedJewelEffect"}},
-	"effect of socketed abyss jewels":                                           {names: []string{"SocketedJewelEffect"}},
-	"effect of socketed soul cores":                                             {names: []string{"SocketedSoulCoreEffect"}},
-	"effect of socketed runes":                                                  {names: []string{"SocketedRuneEffect"}},
-	"effect of socketed augment items":                                          {names: []string{"SocketedAugmentItemEffect"}},
-	"to inflict fire exposure on hit":                                           {names: []string{"FireExposureChance"}},
-	"to apply fire exposure on hit":                                             {names: []string{"FireExposureChance"}},
-	"to inflict cold exposure on hit":                                           {names: []string{"ColdExposureChance"}},
-	"to apply cold exposure on hit":                                             {names: []string{"ColdExposureChance"}},
-	"to inflict lightning exposure on hit":                                      {names: []string{"LightningExposureChance"}},
-	"to inflict lightning exposure":                                             {names: []string{"LightningExposureChance"}},
-	"to ignore enemy physical damage reduction":                                 {names: []string{"ChanceToIgnoreEnemyPhysicalDamageReduction"}},
-	"to ignore enemy armour":                                                    {names: []string{"ChanceToIgnoreEnemyArmour"}},
-	"weapon swap speed":                                                         {names: []string{"WeaponSwapSpeed"}},
-	"to chain an additional time from terrain":                                  {names: []string{"TerrainChainChance"}},
-	"to apply lightning exposure on hit":                                        {names: []string{"LightningExposureChance"}},
-	"to pierce an enemy":                                                        {names: []string{"PierceChance"}},
-	"to chain an additional time":                                               {names: []string{"ChainChance"}},
-	"penalty to accuracy rating at range":                                       {names: []string{"AccuracyPenalty"}},
-	"when you reload a crossbow to be immediate":                                {names: []string{"InstantReloadChance"}},
-	"to not expend ammunition":                                                  {names: []string{"ChanceToNotConsumeAmmo"}},
-	"second to base energy shield recharge delay":                               {names: []string{"EnergyShieldRechargeFaster"}},
-	"culling strike threshold":                                                  {names: []string{"CullPercent"}},
-	"effect":                                                                    {names: []string{"LocalEffect"}},
-	"effect of flasks":                                                          {names: []string{"FlaskEffect"}},
-	"effect of charms":                                                          {names: []string{"CharmEffect"}},
-	"magnitudes":                                                                {names: []string{"Magnitude"}},
-	"amount recovered":                                                          {names: []string{"FlaskRecovery"}},
-	"life recovered":                                                            {names: []string{"FlaskRecovery"}},
-	"life recovery from flasks used":                                            {names: []string{"FlaskLifeRecovery"}},
-	"recovery":                                                                  {names: []string{"FlaskLifeRecoveryLowLife"}},
-	"mana recovered":                                                            {names: []string{"FlaskRecovery"}},
-	"life recovery from flasks":                                                 {names: []string{"FlaskLifeRecovery"}},
-	"mana recovery from flasks":                                                 {names: []string{"FlaskManaRecovery"}},
-	"life and mana recovery from flasks":                                        {names: []string{"FlaskLifeRecovery", "FlaskManaRecovery"}},
-	"recovery from flasks":                                                      {names: []string{"FlaskLifeRecovery", "FlaskManaRecovery"}},
-	"flask effect duration":                                                     {names: []string{"FlaskDuration"}},
-	"charm effect duration":                                                     {names: []string{"CharmDuration"}},
-	"recovery speed":                                                            {names: []string{"FlaskRecoveryRate"}},
-	"recovery rate":                                                             {names: []string{"FlaskRecoveryRate"}},
-	"flask recovery rate":                                                       {names: []string{"FlaskRecoveryRate"}},
-	"flask recovery speed":                                                      {names: []string{"FlaskRecoveryRate"}},
-	"flask life recovery rate":                                                  {names: []string{"FlaskLifeRecoveryRate"}},
-	"flask mana recovery rate":                                                  {names: []string{"FlaskManaRecoveryRate"}},
-	"extra charges":                                                             {names: []string{"FlaskCharges"}},
-	"charges":                                                                   {names: []string{"FlaskCharges"}},
-	"maximum charges":                                                           {names: []string{"FlaskCharges"}},
-	"charges gained":                                                            {names: []string{"FlaskChargesGained"}},
-	"charges per use":                                                           {names: []string{"FlaskChargesUsed"}},
-	"charges used":                                                              {names: []string{"FlaskChargesUsed"}},
-	"flask charges used":                                                        {names: []string{"FlaskChargesUsed"}},
-	"flask charges used from life flasks":                                       {names: []string{"LifeFlaskChargesUsed"}},
-	"flask charges used from mana flasks":                                       {names: []string{"ManaFlaskChargesUsed"}},
-	"charm charges used":                                                        {names: []string{"CharmChargesUsed"}},
-	"flask charges gained":                                                      {names: []string{"FlaskChargesGained"}},
-	"life flask charges gained":                                                 {names: []string{"LifeFlaskChargesGained"}},
-	"mana flask charges gained":                                                 {names: []string{"ManaFlaskChargesGained"}},
-	"charm charges gained":                                                      {names: []string{"CharmChargesGained"}},
-	"flask and charm charges gained":                                            {names: []string{"CharmChargesGained", "FlaskChargesGained"}},
-	"charge recovery":                                                           {names: []string{"FlaskChargeRecovery"}},
-	"charges per second":                                                        {names: []string{"FlaskChargesGenerated"}},
-	"for flasks you use to not consume charges":                                 {names: []string{"FlaskChanceNotConsumeCharges"}},
-	"impales you inflict last":                                                  {names: []string{"ImpaleStacksMax"}},
-	"adrenaline":                                                                {names: []string{"Condition:Adrenaline"}},
-	"elusive":                                                                   {names: []string{"Condition:CanBeElusive"}},
-	"onslaught":                                                                 {names: []string{"Condition:Onslaught"}},
-	"rampage":                                                                   {names: []string{"Condition:Rampage"}},
-	"soul eater":                                                                {names: []string{"Condition:CanHaveSoulEater"}},
-	"tailwind":                                                                  {names: []string{"Condition:CanHaveTailwind"}},
-	"phasing":                                                                   {names: []string{"Condition:Phasing"}},
-	"arcane surge":                                                              {names: []string{"Condition:ArcaneSurge"}},
-	"unholy might":                                                              {names: []string{"Condition:UnholyMight"}},
-	"chaotic might":                                                             {names: []string{"Condition:ChaoticMight"}},
-	"lesser brutal shrine buff":                                                 {names: []string{"Condition:LesserBrutalShrine"}},
-	"lesser massive shrine buff":                                                {names: []string{"Condition:LesserMassiveShrine"}},
-	"diamond shrine buff":                                                       {names: []string{"Condition:DiamondShrine"}},
-	"massive shrine buff":                                                       {names: []string{"Condition:MassiveShrine"}},
-	"skill slots":                                                               {names: []string{"SkillSlots"}},
-	"skill slot":                                                                {names: []string{"SkillSlots"}},
+	"to block":                                                   {names: []string{"BlockChance"}},
+	"to block attacks":                                           {names: []string{"BlockChance"}},
+	"to block attack damage":                                     {names: []string{"BlockChance"}},
+	"block chance":                                               {names: []string{"BlockChance"}},
+	"chance to block":                                            {names: []string{"BlockChance"}},
+	"block chance with staves":                                   {names: []string{"BlockChance"}, tag: mod.Condition("UsingStaff")},
+	"to block with staves":                                       {names: []string{"BlockChance"}, tag: mod.Condition("UsingStaff")},
+	"block chance against projectiles":                           {names: []string{"ProjectileBlockChance"}},
+	"to block projectile attack damage":                          {names: []string{"ProjectileBlockChance"}},
+	"to block projectile spell damage":                           {names: []string{"ProjectileSpellBlockChance"}},
+	"spell block chance":                                         {names: []string{"SpellBlockChance"}},
+	"to block spells":                                            {names: []string{"SpellBlockChance"}},
+	"to block spell damage":                                      {names: []string{"SpellBlockChance"}},
+	"chance to block attacks and spells":                         {names: []string{"BlockChance", "SpellBlockChance"}},
+	"chance to block attack and spell damage":                    {names: []string{"BlockChance", "SpellBlockChance"}},
+	"to block attack and spell damage":                           {names: []string{"BlockChance", "SpellBlockChance"}},
+	"maximum block chance":                                       {names: []string{"BlockChanceMax"}},
+	"maximum chance to block attack damage":                      {names: []string{"BlockChanceMax"}},
+	"maximum chance to block spell damage":                       {names: []string{"SpellBlockChanceMax"}},
+	"life gained when you block":                                 {names: []string{"LifeOnBlock"}},
+	"mana gained when you block":                                 {names: []string{"ManaOnBlock"}},
+	"energy shield when you block":                               {names: []string{"EnergyShieldOnBlock"}},
+	"maximum chance to dodge spell hits":                         {names: []string{"SpellDodgeChanceMax"}},
+	"to avoid physical damage from hits":                         {names: []string{"AvoidPhysicalDamageChance"}},
+	"to avoid chaos damage from hits":                            {names: []string{"AvoidChaosDamageChance"}},
+	"to avoid fire damage when hit":                              {names: []string{"AvoidFireDamageChance"}},
+	"to avoid fire damage from hits":                             {names: []string{"AvoidFireDamageChance"}},
+	"to avoid cold damage when hit":                              {names: []string{"AvoidColdDamageChance"}},
+	"to avoid cold damage from hits":                             {names: []string{"AvoidColdDamageChance"}},
+	"to avoid lightning damage when hit":                         {names: []string{"AvoidLightningDamageChance"}},
+	"to avoid lightning damage from hits":                        {names: []string{"AvoidLightningDamageChance"}},
+	"to avoid elemental damage when hit":                         {names: []string{"AvoidFireDamageChance", "AvoidColdDamageChance", "AvoidLightningDamageChance"}},
+	"to avoid elemental damage from hits":                        {names: []string{"AvoidFireDamageChance", "AvoidColdDamageChance", "AvoidLightningDamageChance"}},
+	"to avoid projectiles":                                       {names: []string{"AvoidProjectilesChance"}},
+	"to avoid being stunned":                                     {names: []string{"AvoidStun"}},
+	"to avoid interruption from stuns while casting":             {names: []string{"AvoidInterruptStun"}},
+	"to ignore stuns while casting":                              {names: []string{"AvoidInterruptStun"}},
+	"to avoid being shocked":                                     {names: []string{"AvoidShock"}},
+	"to avoid being frozen":                                      {names: []string{"AvoidFreeze"}},
+	"to avoid being chilled":                                     {names: []string{"AvoidChill"}},
+	"to avoid being ignited":                                     {names: []string{"AvoidIgnite"}},
+	"to avoid non-damaging ailments on you":                      {names: []string{"AvoidShock", "AvoidFreeze", "AvoidChill", "AvoidSap", "AvoidBrittle", "AvoidScorch"}},
+	"to avoid blind":                                             {names: []string{"AvoidBlind"}},
+	"to avoid elemental ailments":                                {names: []string{"AvoidElementalAilments"}},
+	"to avoid elemental status ailments":                         {names: []string{"AvoidElementalAilments"}},
+	"to avoid ailments":                                          {names: []string{"AvoidAilments"}},
+	"to avoid status ailments":                                   {names: []string{"AvoidAilments"}},
+	"to avoid bleeding":                                          {names: []string{"AvoidBleed"}},
+	"to avoid being poisoned":                                    {names: []string{"AvoidPoison"}},
+	"to avoid being impaled":                                     {names: []string{"AvoidImpale"}},
+	"damage is taken from mana before life":                      {names: []string{"DamageTakenFromManaBeforeLife"}},
+	"elemental damage is taken from mana before life":            {names: []string{"LightningDamageTakenFromManaBeforeLife", "ColdDamageTakenFromManaBeforeLife", "FireDamageTakenFromManaBeforeLife"}},
+	"lightning damage is taken from mana before life":            {names: []string{"LightningDamageTakenFromManaBeforeLife"}},
+	"damage taken from mana before life":                         {names: []string{"DamageTakenFromManaBeforeLife"}},
+	"effect of curses on you":                                    {names: []string{"CurseEffectOnSelf"}},
+	"effect of curses on them":                                   {names: []string{"CurseEffectOnSelf"}},
+	"effect of exposure on you":                                  {names: []string{"ExposureEffectOnSelf"}},
+	"effect of withered on you":                                  {names: []string{"WitherEffectOnSelf"}},
+	"slowing potency of debuffs on you":                          {names: []string{"SlowEffectOnSelf"}},
+	"magnitude of abyssal wasting you inflict":                   {names: []string{"AbyssalWastingEffect"}},
+	"life recovery rate":                                         {names: []string{"LifeRecoveryRate"}},
+	"mana recovery rate":                                         {names: []string{"ManaRecoveryRate"}},
+	"energy shield recovery rate":                                {names: []string{"EnergyShieldRecoveryRate"}},
+	"energy shield regeneration rate":                            {names: []string{"EnergyShieldRegen"}},
+	"recovery rate of life, mana and energy shield":              {names: []string{"LifeRecoveryRate", "ManaRecoveryRate", "EnergyShieldRecoveryRate"}},
+	"recovery rate of life and energy shield":                    {names: []string{"LifeRecoveryRate", "EnergyShieldRecoveryRate"}},
+	"maximum life, mana and global energy shield":                {names: []string{"Life", "Mana", "EnergyShield"}, tag: mod.Global()},
+	"non-chaos damage taken bypasses energy shield":              {names: []string{"PhysicalEnergyShieldBypass", "LightningEnergyShieldBypass", "ColdEnergyShieldBypass", "FireEnergyShieldBypass"}},
+	"damage taken recouped as life":                              {names: []string{"LifeRecoup"}},
+	"physical damage taken recouped as life":                     {names: []string{"PhysicalLifeRecoup"}},
+	"lightning damage taken recouped as life":                    {names: []string{"LightningLifeRecoup"}},
+	"cold damage taken recouped as life":                         {names: []string{"ColdLifeRecoup"}},
+	"fire damage taken recouped as life":                         {names: []string{"FireLifeRecoup"}},
+	"chaos damage taken recouped as life":                        {names: []string{"ChaosLifeRecoup"}},
+	"elemental damage taken recouped as life":                    {names: []string{"LightningLifeRecoup", "ColdLifeRecoup", "FireLifeRecoup"}},
+	"damage taken recouped as energy shield":                     {names: []string{"EnergyShieldRecoup"}},
+	"elemental damage taken recouped as energy shield":           {names: []string{"LightningEnergyShieldRecoup", "ColdEnergyShieldRecoup", "FireEnergyShieldRecoup"}},
+	"damage taken recouped as mana":                              {names: []string{"ManaRecoup"}},
+	"damage taken recouped as life, mana and energy shield":      {names: []string{"LifeRecoup", "EnergyShieldRecoup", "ManaRecoup"}},
+	"ailment threshold":                                          {names: []string{"AilmentThreshold"}},
+	"elemental ailment threshold":                                {names: []string{"AilmentThreshold"}},
+	"stun recovery":                                              {names: []string{"StunRecovery"}},
+	"stun and block recovery":                                    {names: []string{"StunRecovery"}},
+	"block and stun recovery":                                    {names: []string{"StunRecovery"}},
+	"stun duration on you":                                       {names: []string{"StunDuration"}},
+	"stun threshold":                                             {names: []string{"StunThreshold"}},
+	"ailment and stun threshold":                                 {names: []string{"StunThreshold", "AilmentThreshold"}},
+	"block recovery":                                             {names: []string{"BlockRecovery"}},
+	"enemy stun threshold":                                       {names: []string{"EnemyStunThreshold"}},
+	"stun duration":                                              {names: []string{"EnemyStunDuration"}},
+	"to double stun duration":                                    {names: []string{"DoubleEnemyStunDurationChance"}},
+	"to knock enemies back on hit":                               {names: []string{"EnemyKnockbackChance"}},
+	"knockback distance":                                         {names: []string{"EnemyKnockbackDistance"}},
+	"aura effect":                                                {names: []string{"AuraEffect"}},
+	"effect of auras from your aura skills":                      {names: []string{"AuraEffect"}, tag: mod.SkillType("Aura")},
+	"effect of non-curse auras you cast":                         {names: []string{"AuraEffect"}, tagList: []mod.Tag{mod.SkillType("Aura"), mod.SkillType("AppliesCurse").Neg(true)}},
+	"effect of non-curse auras from your skills":                 {names: []string{"AuraEffect"}, tagList: []mod.Tag{mod.SkillType("Aura"), mod.SkillType("AppliesCurse").Neg(true)}},
+	"effect of non-curse auras from your skills on your minions": {names: []string{"AuraEffectOnSelf"}, tagList: []mod.Tag{mod.SkillType("Aura"), mod.SkillType("AppliesCurse").Neg(true)}, addToMinion: true},
+	"effect of non-curse auras":                                  {names: []string{"AuraEffect"}, tag: mod.SkillType("AppliesCurse").Neg(true)},
+	"effect of your curses":                                      {names: []string{"CurseEffect"}},
+	"effect of auras on you":                                     {names: []string{"AuraEffectOnSelf"}},
+	"effect of auras on your minions":                            {names: []string{"AuraEffectOnSelf"}, addToMinion: true},
+	"effect of auras from mines":                                 {names: []string{"AuraEffect"}, keywordFlags: KeywordFlagMine},
+	"effect of consecrated ground you create":                    {names: []string{"ConsecratedGroundEffect"}},
+	"curse effect":                                               {names: []string{"CurseEffect"}},
+	"effect of curses applied by bane":                           {names: []string{"CurseEffect"}, tag: mod.Condition("AppliedByBane")},
+	"effect of your marks":                                       {names: []string{"MarkEffect"}, tag: mod.SkillType("Mark")},
+	"effect of arcane surge on you":                              {names: []string{"ArcaneSurgeEffect"}},
+	"curse duration":                                             {names: []string{"Duration"}, keywordFlags: KeywordFlagCurse},
+	"hex duration":                                               {names: []string{"Duration"}, tag: mod.SkillType("Hex")},
+	"radius of auras":                                            {names: []string{"AreaOfEffect"}, keywordFlags: KeywordFlagAura},
+	"radius of curses":                                           {names: []string{"AreaOfEffect"}, keywordFlags: KeywordFlagCurse},
+	"area of effect of curses":                                   {names: []string{"AreaOfEffect"}, keywordFlags: KeywordFlagCurse},
+	"buff effect":                                                {names: []string{"BuffEffect"}},
+	"effect of buffs on you":                                     {names: []string{"BuffEffectOnSelf"}},
+	"effect of buffs granted by your golems":                     {names: []string{"BuffEffect"}, tag: mod.SkillType("Golem")},
+	"effect of buffs granted by socketed golem skills":           {names: []string{"BuffEffect"}, addToSkill: mod.SocketedIn("{SlotName}").Keyword("golem")},
+	"effect of the buff granted by your stone golems":            {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Stone Golem").Transfigured(true)},
+	"effect of the buff granted by your lightning golems":        {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Lightning Golem").Transfigured(true)},
+	"effect of the buff granted by your ice golems":              {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Ice Golem").Transfigured(true)},
+	"effect of the buff granted by your flame golems":            {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Flame Golem").Transfigured(true)},
+	"effect of the buff granted by your chaos golems":            {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Chaos Golem").Transfigured(true)},
+	"effect of the buff granted by your carrion golems":          {names: []string{"BuffEffect"}, tag: mod.SkillName("Summon Carrion Golem").Transfigured(true)},
+	"effect of offering spells":                                  {names: []string{"BuffEffect"}, tag: mod.SkillName("Bone Offering", "Flesh Offering", "Spirit Offering", "Blood Offering")},
+	"effect of offerings":                                        {names: []string{"BuffEffect"}, tag: mod.SkillName("Bone Offering", "Flesh Offering", "Spirit Offering", "Blood Offering")},
+	"effect of heralds on you":                                   {names: []string{"BuffEffect"}, tag: mod.SkillType("Herald")},
+	"effect of herald buffs on you":                              {names: []string{"BuffEffect"}, tag: mod.SkillType("Herald")},
+	"effect of buffs granted by your active ancestor totems":     {names: []string{"BuffEffect"}, tag: mod.SkillName("Ancestral Warchief", "Ancestral Protector", "Earthbreaker")},
+	"effect of buffs your ancestor totems grant ":                {names: []string{"BuffEffect"}, tag: mod.SkillName("Ancestral Warchief", "Ancestral Protector", "Earthbreaker")},
+	"effect of shrine buffs on you":                              {names: []string{"ShrineBuffEffect"}},
+	"effect of withered":                                         {names: []string{"WitherEffect"}},
+	"withered magnitude":                                         {names: []string{"WitherEffect"}},
+	"effect of fully broken armour":                              {names: []string{"FullyBrokenArmourEffect"}},
+	"warcry effect":                                              {names: []string{"BuffEffect"}, keywordFlags: KeywordFlagWarcry},
+	"aspect of the avian buff effect":                            {names: []string{"BuffEffect"}, tag: mod.SkillName("Aspect of the Avian")},
+	"maximum rage":                                               {names: []string{"MaximumRage"}},
+	"minimum rage":                                               {names: []string{"MinimumRage"}},
+	"rage effect":                                                {names: []string{"RageEffect"}},
+	"maximum fortification":                                      {names: []string{"MaximumFortification"}},
+	"fortification":                                              {names: []string{"MinimumFortification"}},
+	"maximum valour":                                             {names: []string{"MaximumValour"}},
+	"parried debuff magnitude":                                   {names: []string{"ParryDebuffMagnitude"}},
+	"parried debuff duration":                                    {names: []string{"ParryDebuffDuration"}},
+	"parry range":                                                {names: []string{"ParryRangeNonProj", "ParryRangeProj"}},
+	"maximum power charge":                                       {names: []string{"PowerChargesMax"}},
+	"maximum power charges":                                      {names: []string{"PowerChargesMax"}},
+	"minimum power charge":                                       {names: []string{"PowerChargesMin"}},
+	"minimum power charges":                                      {names: []string{"PowerChargesMin"}},
+	"power charge duration":                                      {names: []string{"PowerChargesDuration"}},
+	"maximum frenzy charge":                                      {names: []string{"FrenzyChargesMax"}},
+	"maximum frenzy charges":                                     {names: []string{"FrenzyChargesMax"}},
+	"minimum frenzy charge":                                      {names: []string{"FrenzyChargesMin"}},
+	"minimum frenzy charges":                                     {names: []string{"FrenzyChargesMin"}},
+	"frenzy charge duration":                                     {names: []string{"FrenzyChargesDuration"}},
+	"maximum endurance charge":                                   {names: []string{"EnduranceChargesMax"}},
+	"maximum endurance charges":                                  {names: []string{"EnduranceChargesMax"}},
+	"minimum endurance charge":                                   {names: []string{"EnduranceChargesMin"}},
+	"minimum endurance charges":                                  {names: []string{"EnduranceChargesMin"}},
+	"minimum endurance, frenzy and power charges":                {names: []string{"PowerChargesMin", "FrenzyChargesMin", "EnduranceChargesMin"}},
+	"endurance charge duration":                                  {names: []string{"EnduranceChargesDuration"}},
+	"maximum frenzy charges and maximum power charges":           {names: []string{"FrenzyChargesMax", "PowerChargesMax"}},
+	"maximum power charges and maximum endurance charges":        {names: []string{"PowerChargesMax", "EnduranceChargesMax"}},
+	"maximum endurance, frenzy and power charges":                {names: []string{"EnduranceChargesMax", "PowerChargesMax", "FrenzyChargesMax"}},
+	"endurance, frenzy and power charge duration":                {names: []string{"PowerChargesDuration", "FrenzyChargesDuration", "EnduranceChargesDuration"}},
+	"maximum siphoning charge":                                   {names: []string{"SiphoningChargesMax"}},
+	"maximum siphoning charges":                                  {names: []string{"SiphoningChargesMax"}},
+	"maximum challenger charges":                                 {names: []string{"ChallengerChargesMax"}},
+	"maximum blitz charges":                                      {names: []string{"BlitzChargesMax"}},
+	"maximum number of crab barriers":                            {names: []string{"CrabBarriersMax"}},
+	"maximum blood charges":                                      {names: []string{"BloodChargesMax"}},
+	"maximum spirit charges":                                     {names: []string{"SpiritChargesMax"}},
+	"charge duration":                                            {names: []string{"ChargeDuration"}},
+	"life gained on kill":                                        {names: []string{"LifeOnKill"}},
+	"life per enemy killed":                                      {names: []string{"LifeOnKill"}},
+	"life on kill":                                               {names: []string{"LifeOnKill"}},
+	"life per enemy hit":                                         {names: []string{"LifeOnHit"}, flags: ModFlagHit},
+	"life gained for each enemy hit":                             {names: []string{"LifeOnHit"}, flags: ModFlagHit},
+	"life for each enemy hit":                                    {names: []string{"LifeOnHit"}, flags: ModFlagHit},
+	"mana gained on kill":                                        {names: []string{"ManaOnKill"}},
+	"mana per enemy killed":                                      {names: []string{"ManaOnKill"}},
+	"mana on kill":                                               {names: []string{"ManaOnKill"}},
+	"mana per enemy hit":                                         {names: []string{"ManaOnHit"}, flags: ModFlagHit},
+	"mana gained for each enemy hit":                             {names: []string{"ManaOnHit"}, flags: ModFlagHit},
+	"mana for each enemy hit":                                    {names: []string{"ManaOnHit"}, flags: ModFlagHit},
+	"energy shield gained on kill":                               {names: []string{"EnergyShieldOnKill"}},
+	"energy shield per enemy killed":                             {names: []string{"EnergyShieldOnKill"}},
+	"energy shield on kill":                                      {names: []string{"EnergyShieldOnKill"}},
+	"energy shield per enemy hit":                                {names: []string{"EnergyShieldOnHit"}, flags: ModFlagHit},
+	"energy shield gained for each enemy hit":                    {names: []string{"EnergyShieldOnHit"}, flags: ModFlagHit},
+	"energy shield for each enemy hit":                           {names: []string{"EnergyShieldOnHit"}, flags: ModFlagHit},
+	"life and mana gained for each enemy hit":                    {names: []string{"LifeOnHit", "ManaOnHit"}, flags: ModFlagHit},
+	"life and mana for each enemy hit":                           {names: []string{"LifeOnHit", "ManaOnHit"}, flags: ModFlagHit},
+	"damage as life":                                             {names: []string{"DamageLifeLeech"}},
+	"life and mana leech is instant":                             {names: []string{"InstantManaLeech", "InstantLifeLeech"}},
+	"life leech is instant":                                      {names: []string{"InstantLifeLeech"}},
+	"mana leech is instant":                                      {names: []string{"InstantManaLeech"}},
+	"amount of mana leeched":                                     {names: []string{"ManaLeechAmount"}},
+	"amount of life leeched":                                     {names: []string{"LifeLeechAmount"}},
+	"amount of energy shield leeched":                            {names: []string{"EnergyShieldLeechAmount"}},
+	"amount leeched":                                             {names: []string{"LifeLeechAmount", "ManaLeechAmount", "EnergyShieldLeechAmount"}},
+	"energy shield leech is instant":                             {names: []string{"InstantEnergyShieldLeech"}},
+	"leech is instant":                                           {names: []string{"InstantEnergyShieldLeech", "InstantManaLeech", "InstantLifeLeech"}},
+	"to impale enemies on hit":                                   {names: []string{"ImpaleChance"}},
+	"to impale on spell hit":                                     {names: []string{"ImpaleChance"}, flags: ModFlagSpell},
+	"impale effect":                                              {names: []string{"ImpaleEffect"}},
+	"effect of impales you inflict":                              {names: []string{"ImpaleEffect"}},
+	"effects of impale inflicted":                                {names: []string{"ImpaleEffect"}},
+	"effect of impales inflicted":                                {names: []string{"ImpaleEffect"}},
+	"magnitude of impales inflicted":                             {names: []string{"ImpaleEffect"}},
+	"projectile":                                                 {names: []string{"ProjectileCount"}},
+	"projectiles":                                                {names: []string{"ProjectileCount"}},
+	"arrow":                                                      {names: []string{"ProjectileCount"}, keywordFlags: KeywordFlagArrow},
+	"arrows":                                                     {names: []string{"ProjectileCount"}, keywordFlags: KeywordFlagArrow},
+	"projectile speed":                                           {names: []string{"ProjectileSpeed"}},
+	"arrow speed":                                                {names: []string{"ProjectileSpeed"}, keywordFlags: KeywordFlagArrow},
+	"bolt speed":                                                 {names: []string{"ProjectileSpeed"}, flags: ModFlagCrossbow},
+	"totem placement speed":                                      {names: []string{"TotemPlacementSpeed"}},
+	"totem life":                                                 {names: []string{"TotemLife"}},
+	"totem duration":                                             {names: []string{"TotemDuration"}},
+	"your totem limit":                                           {names: []string{"ActiveTotemLimit"}},
+	"maximum number of summoned totems":                          {names: []string{"ActiveTotemLimit"}},
+	`maximum number of summoned totems\.`:                        {names: []string{"ActiveTotemLimit"}},
+	"maximum number of summoned ballista totems":                 {names: []string{"ActiveBallistaLimit"}, tag: mod.SkillType("TotemsAreBallistae")},
+	"ballista totem limit":                                       {names: []string{"ActiveBallistaLimit"}, tag: mod.SkillType("TotemsAreBallistae")},
+	"trap throwing speed":                                        {names: []string{"TrapThrowingSpeed"}},
+	"trap and mine throwing speed":                               {names: []string{"TrapThrowingSpeed", "MineLayingSpeed"}},
+	"trap trigger area of effect":                                {names: []string{"TrapTriggerAreaOfEffect"}},
+	"trap duration":                                              {names: []string{"TrapDuration"}},
+	"cooldown recovery speed for throwing traps":                 {names: []string{"CooldownRecovery"}, keywordFlags: KeywordFlagTrap},
+	"cooldown recovery rate for throwing traps":                  {names: []string{"CooldownRecovery"}, keywordFlags: KeywordFlagTrap},
+	"additional trap":                                            {names: []string{"TrapThrowCount"}},
+	"additional traps":                                           {names: []string{"TrapThrowCount"}},
+	"mine laying speed":                                          {names: []string{"MineLayingSpeed"}},
+	"mine throwing speed":                                        {names: []string{"MineLayingSpeed"}},
+	"mine detonation area of effect":                             {names: []string{"MineDetonationAreaOfEffect"}},
+	"mine duration":                                              {names: []string{"MineDuration"}},
+	"additional mine":                                            {names: []string{"MineThrowCount"}},
+	"additional mines":                                           {names: []string{"MineThrowCount"}},
+	"activation frequency":                                       {names: []string{"BrandActivationFrequency"}},
+	"brand activation frequency":                                 {names: []string{"BrandActivationFrequency"}},
+	"brand attachment range":                                     {names: []string{"BrandAttachmentRange"}},
+	"maximum number of skeletons":                                {names: []string{"ActiveSkeletonLimit"}},
+	"maximum number of zombies":                                  {names: []string{"ActiveZombieLimit"}},
+	"maximum number of raised zombies":                           {names: []string{"ActiveZombieLimit"}},
+	"number of zombies allowed":                                  {names: []string{"ActiveZombieLimit"}},
+	"maximum number of spectres":                                 {names: []string{"ActiveSpectreLimit"}},
+	"maximum number of golems":                                   {names: []string{"ActiveGolemLimit"}},
+	"maximum number of summoned golems":                          {names: []string{"ActiveGolemLimit"}},
+	"maximum number of summoned raging spirits":                  {names: []string{"ActiveRagingSpiritLimit"}},
+	"maximum number of raging spirits":                           {names: []string{"ActiveRagingSpiritLimit"}},
+	"maximum number of summoned phantasms":                       {names: []string{"ActivePhantasmLimit"}},
+	"maximum number of summoned holy relics":                     {names: []string{"ActiveHolyRelicLimit"}},
+	"number of summoned arbalists":                               {names: []string{"ActiveArbalistLimit"}},
+	"minion duration":                                            {names: []string{"Duration"}, tag: mod.SkillType("CreatesMinion")},
+	"skeleton duration":                                          {names: []string{"Duration"}, tag: mod.SkillName("Summon Skeletons").Transfigured(true)},
+	"sentinel of dominance duration":                             {names: []string{"Duration"}, tag: mod.SkillName("Dominating Blow").Transfigured(true)},
+	"radius":                                                     {names: []string{"AreaOfEffect"}},
+	"radius of area skills":                                      {names: []string{"AreaOfEffect"}},
+	"area of effect radius":                                      {names: []string{"AreaOfEffect"}},
+	"area of effect":                                             {names: []string{"AreaOfEffect"}},
+	"area of effect of skills":                                   {names: []string{"AreaOfEffect"}},
+	"area of effect of area skills":                              {names: []string{"AreaOfEffect"}},
+	"attack area of effect":                                      {names: []string{"AreaOfEffect"}, flags: ModFlagAttack},
+	"aspect of the spider area of effect":                        {names: []string{"AreaOfEffect"}, tag: mod.SkillName("Aspect of the Spider")},
+	"firestorm explosion area of effect":                         {names: []string{"AreaOfEffectSecondary"}, tag: mod.SkillName("Firestorm").Transfigured(true)},
+	"presence area of effect":                                    {names: []string{"PresenceArea"}},
+	"presence radius":                                            {names: []string{"PresenceRadius"}},
+	"surrounded area of effect":                                  {names: []string{"SurroundedArea"}},
+	"duration":                                                   {names: []string{"Duration"}},
+	"skill effect duration":                                      {names: []string{"Duration"}},
+	"fuse duration":                                              {names: []string{"Duration"}},
+	"detonation time":                                            {names: []string{"DetonationTime"}},
+	"grenade detonation time":                                    {names: []string{"DetonationTime"}, tag: mod.SkillType("Grenade")},
+	"chaos skill effect duration":                                {names: []string{"Duration"}, keywordFlags: KeywordFlagChaos},
+	"soul gain prevention duration":                              {names: []string{"SoulGainPreventionDuration"}},
+	"aspect of the spider debuff duration":                       {names: []string{"Duration"}, tag: mod.SkillName("Aspect of the Spider")},
+	"fire trap burning ground duration":                          {names: []string{"Duration"}, tag: mod.SkillName("Fire Trap")},
+	"sentinel of absolution duration":                            {names: []string{"SecondaryDuration"}, tag: mod.SkillName("Absolution").Transfigured(true)},
+	"cooldown recovery":                                          {names: []string{"CooldownRecovery"}},
+	"cooldown recovery speed":                                    {names: []string{"CooldownRecovery"}},
+	"cooldown recovery rate":                                     {names: []string{"CooldownRecovery"}},
+	"cooldown use":                                               {names: []string{"AdditionalCooldownUses"}},
+	"cooldown uses":                                              {names: []string{"AdditionalCooldownUses"}},
+	"weapon range":                                               {names: []string{"WeaponRange"}},
+	"metres to weapon range":                                     {names: []string{"WeaponRangeMetre"}},
+	"metre to weapon range":                                      {names: []string{"WeaponRangeMetre"}},
+	"melee range":                                                {names: []string{"MeleeWeaponRange"}},
+	"melee weapon range":                                         {names: []string{"MeleeWeaponRange"}},
+	"melee weapon and unarmed range":                             {names: []string{"MeleeWeaponRange", "UnarmedRange"}},
+	"melee weapon and unarmed attack range":                      {names: []string{"MeleeWeaponRange", "UnarmedRange"}},
+	"melee strike range":                                         {names: []string{"MeleeWeaponRange", "UnarmedRange"}},
+	"melee strike range with this weapon":                        {names: []string{"MeleeWeaponRange"}},
+	"metres to melee strike range":                               {names: []string{"MeleeWeaponRangeMetre", "UnarmedRangeMetre"}},
+	"metre to melee strike range":                                {names: []string{"MeleeWeaponRangeMetre", "UnarmedRangeMetre"}},
+	"metres to dodge roll distance":                              {names: []string{"DodgeRollDistance"}},
+	"metre to dodge roll distance":                               {names: []string{"DodgeRollDistance"}},
+	"to deal double damage":                                      {names: []string{"DoubleDamageChance"}},
+	"to deal triple damage":                                      {names: []string{"TripleDamageChance"}},
+	"curse activation":                                           {names: []string{"CurseActivation"}},
+	"ice crystal life":                                           {names: []string{"IceCrystalLife"}},
+	"onslaught effect":                                           {names: []string{"OnslaughtEffect"}},
+	"effect of onslaught on you":                                 {names: []string{"OnslaughtEffect"}},
+	"adrenaline duration":                                        {names: []string{"AdrenalineDuration"}},
+	"effect of tailwind on you":                                  {names: []string{"TailwindEffectOnSelf"}},
+	"elusive effect":                                             {names: []string{"ElusiveEffect"}},
+	"effect of elusive on you":                                   {names: []string{"ElusiveEffect"}},
+	"effect of infusion":                                         {names: []string{"InfusionEffect"}},
+	"effect of incision":                                         {names: []string{"IncisionEffect"}},
+	"fire exposure effect":                                       {names: []string{"FireExposureEffect"}},
+	"cold exposure effect":                                       {names: []string{"ColdExposureEffect"}},
+	"lightning exposure effect":                                  {names: []string{"LightningExposureEffect"}},
+	"exposure effect":                                            {names: []string{"FireExposureEffect", "ColdExposureEffect", "LightningExposureEffect"}},
+	"damage":                                                     {names: []string{"Damage"}},
+	"physical damage":                                            {names: []string{"PhysicalDamage"}},
+	"lightning damage":                                           {names: []string{"LightningDamage"}},
+	"cold damage":                                                {names: []string{"ColdDamage"}},
+	"fire damage":                                                {names: []string{"FireDamage"}},
+	"chaos damage":                                               {names: []string{"ChaosDamage"}},
+	"non-chaos damage":                                           {names: []string{"NonChaosDamage"}},
+	"elemental damage":                                           {names: []string{"ElementalDamage"}},
+	"attack damage":                                              {names: []string{"Damage"}, flags: ModFlagAttack},
+	"attack physical damage":                                     {names: []string{"PhysicalDamage"}, flags: ModFlagAttack},
+	"attack lightning damage":                                    {names: []string{"LightningDamage"}, flags: ModFlagAttack},
+	"attack cold damage":                                         {names: []string{"ColdDamage"}, flags: ModFlagAttack},
+	"attack fire damage":                                         {names: []string{"FireDamage"}, flags: ModFlagAttack},
+	"attack chaos damage":                                        {names: []string{"ChaosDamage"}, flags: ModFlagAttack},
+	"physical attack damage":                                     {names: []string{"PhysicalDamage"}, flags: ModFlagAttack},
+	"minimum physical attack damage":                             {names: []string{"MinPhysicalDamage"}, tag: mod.SkillType("Attack")},
+	"maximum physical attack damage":                             {names: []string{"MaxPhysicalDamage"}, tag: mod.SkillType("Attack")},
+	"physical weapon damage":                                     {names: []string{"PhysicalDamage"}, flags: ModFlagWeapon},
+	"physical damage with weapons":                               {names: []string{"PhysicalDamage"}, flags: ModFlagWeapon},
+	"melee damage":                                               {names: []string{"Damage"}, flags: ModFlagMelee},
+	"physical melee damage":                                      {names: []string{"PhysicalDamage"}, flags: ModFlagMelee},
+	"melee physical damage":                                      {names: []string{"PhysicalDamage"}, flags: ModFlagMelee},
+	"maximum lightning damage":                                   {names: []string{"MaxLightningDamage"}},
+	"projectile damage":                                          {names: []string{"Damage"}, flags: ModFlagProjectile},
+	"projectile attack damage":                                   {names: []string{"Damage"}, flags: ModFlagProjectile | ModFlagAttack},
+	"attack area damage":                                         {names: []string{"Damage"}, flags: ModFlagArea | ModFlagAttack},
+	"spell area damage":                                          {names: []string{"Damage"}, flags: ModFlagArea | ModFlagSpell},
+	"bow damage":                                                 {names: []string{"Damage"}, flags: ModFlagBow | ModFlagHit},
+	"damage with arrow hits":                                     {names: []string{"Damage"}, flags: ModFlagHit, keywordFlags: KeywordFlagArrow},
+	"wand damage":                                                {names: []string{"Damage"}, flags: ModFlagWand | ModFlagHit},
+	"wand physical damage":                                       {names: []string{"PhysicalDamage"}, flags: ModFlagWand | ModFlagHit},
+	"claw physical damage":                                       {names: []string{"PhysicalDamage"}, flags: ModFlagClaw | ModFlagHit},
+	"sword physical damage":                                      {names: []string{"PhysicalDamage"}, flags: ModFlagSword | ModFlagHit},
+	"damage over time":                                           {names: []string{"Damage"}, flags: ModFlagDot},
+	"physical damage over time":                                  {names: []string{"PhysicalDamage"}, keywordFlags: KeywordFlagPhysicalDot},
+	"cold damage over time":                                      {names: []string{"ColdDamage"}, keywordFlags: KeywordFlagColdDot},
+	"chaos damage over time":                                     {names: []string{"ChaosDamage"}, keywordFlags: KeywordFlagChaosDot},
+	"burning damage":                                             {names: []string{"FireDamage"}, keywordFlags: KeywordFlagFireDot},
+	"damage with ignite":                                         {names: []string{"Damage"}, keywordFlags: KeywordFlagIgnite},
+	"damage with ignites":                                        {names: []string{"Damage"}, keywordFlags: KeywordFlagIgnite},
+	"damage with ignites inflicted":                              {names: []string{"Damage"}, keywordFlags: KeywordFlagIgnite},
+	"damage with bleed":                                          {names: []string{"Damage"}, keywordFlags: KeywordFlagBleed},
+	"damage with bleeding":                                       {names: []string{"Damage"}, keywordFlags: KeywordFlagBleed},
+	"damage with poison":                                         {names: []string{"Damage"}, keywordFlags: KeywordFlagPoison},
+	"thorns damage":                                              {names: []string{"Damage"}, flags: ModFlagThorns},
+	"incinerate damage for each stage":                           {names: []string{"Damage"}, tagList: []mod.Tag{mod.Multiplier("IncinerateStage"), mod.SkillName("Incinerate")}},
+	"physical damage over time multiplier":                       {names: []string{"PhysicalDotMultiplier"}},
+	"fire damage over time multiplier":                           {names: []string{"FireDotMultiplier"}},
+	"cold damage over time multiplier":                           {names: []string{"ColdDotMultiplier"}},
+	"chaos damage over time multiplier":                          {names: []string{"ChaosDotMultiplier"}},
+	"damage over time multiplier":                                {names: []string{"DotMultiplier"}},
+	"critical hit chance":                                        {names: []string{"CritChance"}},
+	"attack critical hit chance":                                 {names: []string{"CritChance"}, flags: ModFlagAttack},
+	"thorns critical hit chance":                                 {names: []string{"CritChance"}, flags: ModFlagThorns},
+	"critical damage bonus":                                      {names: []string{"CritMultiplier"}},
+	"attack critical damage bonus":                               {names: []string{"CritMultiplier"}, flags: ModFlagAttack},
+	"critical spell damage bonus":                                {names: []string{"CritMultiplier"}, flags: ModFlagSpell},
+	"thorns critical damage bonus":                               {names: []string{"CritMultiplier"}, flags: ModFlagThorns},
+	"accuracy":                                                   {names: []string{"Accuracy"}},
+	"accuracy rating":                                            {names: []string{"Accuracy"}},
+	"minion accuracy rating":                                     {names: []string{"Accuracy"}, addToMinion: true},
+	"attack speed":                                               {names: []string{"Speed"}, flags: ModFlagAttack},
+	"cast speed":                                                 {names: []string{"Speed"}, flags: ModFlagCast},
+	"warcry speed":                                               {names: []string{"WarcrySpeed"}, keywordFlags: KeywordFlagWarcry},
+	"attack and cast speed":                                      {names: []string{"Speed"}},
+	"use speed":                                                  {names: []string{"Speed"}},
+	"skill speed":                                                {names: []string{"Speed", "WarcrySpeed", "TotemPlacementSpeed"}},
+	"reload speed":                                               {names: []string{"ReloadSpeed"}, flags: ModFlagAttack},
+	"dps":                                                        {names: []string{"DPS"}},
+	"to shock":                                                   {names: []string{"EnemyShockChance"}},
+	"shock chance":                                               {names: []string{"EnemyShockChance"}},
+	"chance to shock":                                            {names: []string{"EnemyShockChance"}},
+	"to freeze":                                                  {names: []string{"EnemyFreezeChance"}},
+	"freeze chance":                                              {names: []string{"EnemyFreezeChance"}},
+	"chance to freeze":                                           {names: []string{"EnemyFreezeChance"}},
+	"to ignite":                                                  {names: []string{"EnemyIgniteChance"}},
+	"ignite chance":                                              {names: []string{"EnemyIgniteChance"}},
+	"chance to ignite":                                           {names: []string{"EnemyIgniteChance"}},
+	"to freeze, shock and ignite":                                {names: []string{"EnemyFreezeChance", "EnemyShockChance", "EnemyIgniteChance"}},
+	"flammability magnitude":                                     {names: []string{"EnemyIgniteChance"}},
+	"magnitude of shock":                                         {names: []string{"EnemyShockMagnitude"}},
+	"magnitude of shock you inflict":                             {names: []string{"EnemyShockMagnitude"}},
+	"magnitude of chill":                                         {names: []string{"EnemyChillMagnitude"}},
+	"magnitude of chill you inflict":                             {names: []string{"EnemyChillMagnitude"}},
+	"magnitude of jagged ground you create":                      {names: []string{"EnemyJaggedGroundMagnitude"}},
+	"magnitude of bleeding":                                      {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagBleed},
+	"magnitude of bleeding you inflict":                          {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagBleed},
+	"magnitude of ignite":                                        {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagIgnite},
+	`magnitude of ignite \[you inflict\]`:                        {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagIgnite},
+	"ignite magnitude":                                           {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagIgnite},
+	"bleed magnitude":                                            {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagBleed},
+	"bleeding magnitude":                                         {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagBleed},
+	"magnitude of poison":                                        {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison},
+	"magnitude of poisons":                                       {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison},
+	"magnitude of poison you inflict":                            {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison},
+	"magnitude of poisons you inflict":                           {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison},
+	"effect of poison you inflict":                               {names: []string{"AilmentEffect"}, keywordFlags: KeywordFlagPoison},
+	"effect of poisons you inflict":                              {names: []string{"AilmentEffect"}, keywordFlags: KeywordFlagPoison},
+	"magnitude of ailments":                                      {names: []string{"AilmentMagnitude"}},
+	"magnitude of ailments you inflict":                          {names: []string{"AilmentMagnitude"}},
+	"magnitude of damaging ailments":                             {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison | KeywordFlagBleed | KeywordFlagIgnite},
+	"magnitude of damaging ailments you inflict":                 {names: []string{"AilmentMagnitude"}, keywordFlags: KeywordFlagPoison | KeywordFlagBleed | KeywordFlagIgnite},
+	"effect of lightning ailments":                               {names: []string{"EnemyShockMagnitude"}},
+	"effect of chill and shock on you":                           {names: []string{"SelfChillEffect", "SelfShockEffect"}},
+	"chill effect":                                               {names: []string{"EnemyChillMagnitude"}},
+	"effect of cold ailments":                                    {names: []string{"EnemyChillMagnitude"}},
+	"effect of chill on you":                                     {names: []string{"SelfChillEffect"}},
+	"effect of freeze on you":                                    {names: []string{"SelfFreezeEffect"}},
+	"effect of shock on you":                                     {names: []string{"SelfShockEffect"}},
+	"effect of non-damaging ailments on you":                     {names: []string{"SelfChillEffect", "SelfFreezeEffect", "SelfShockEffect"}},
+	"effect of non-damaging ailments":                            {names: []string{"EnemyShockMagnitude", "EnemyChillMagnitude", "EnemyFreezeBuildup"}},
+	"effect of non-damaging ailments you inflict":                {names: []string{"EnemyShockMagnitude", "EnemyChillMagnitude", "EnemyFreezeBuildup"}},
+	"magnitude of non-damaging ailments you inflict":             {names: []string{"EnemyShockMagnitude", "EnemyChillMagnitude", "EnemyFreezeBuildup"}},
+	"shock duration":                                             {names: []string{"EnemyShockDuration"}},
+	"duration of shocks you inflict":                             {names: []string{"EnemyShockDuration"}},
+	"shock duration on you":                                      {names: []string{"SelfShockDuration"}},
+	"duration of lightning ailments":                             {names: []string{"EnemyShockDuration", "EnemySapDuration"}},
+	"freeze duration":                                            {names: []string{"EnemyFreezeDuration"}},
+	"duration of freezes you inflict":                            {names: []string{"EnemyFreezeDuration"}},
+	"freeze duration on you":                                     {names: []string{"SelfFreezeDuration"}},
+	"freeze threshold":                                           {names: []string{"FreezeThreshold"}},
+	"chill duration":                                             {names: []string{"EnemyChillDuration"}},
+	"duration of chills you inflict":                             {names: []string{"EnemyChillDuration"}},
+	"chill duration on you":                                      {names: []string{"SelfChillDuration"}},
+	"duration of cold ailments":                                  {names: []string{"EnemyFreezeDuration", "EnemyChillDuration", "EnemyBrittleDuration"}},
+	"chill and freeze duration":                                  {names: []string{"EnemyFreezeDuration", "EnemyChillDuration"}},
+	"ignite duration":                                            {names: []string{"EnemyIgniteDuration"}},
+	"duration of ignites you inflict":                            {names: []string{"EnemyIgniteDuration"}},
+	"ignite duration on you":                                     {names: []string{"SelfIgniteDuration"}},
+	"duration of ignite on you":                                  {names: []string{"SelfIgniteDuration"}},
+	"effect of ignite on you":                                    {names: []string{"SelfIgniteEffect"}},
+	"magnitude of ignite on you":                                 {names: []string{"SelfIgniteEffect"}},
+	"duration of elemental ailments":                             {names: []string{"EnemyElementalAilmentDuration"}},
+	"duration of elemental ailments on you":                      {names: []string{"SelfElementalAilmentDuration"}},
+	"duration of elemental status ailments":                      {names: []string{"EnemyElementalAilmentDuration"}},
+	"duration of ailments":                                       {names: []string{"EnemyAilmentDuration"}},
+	"duration of ailments on you":                                {names: []string{"SelfAilmentDuration"}},
+	"elemental ailment duration on you":                          {names: []string{"SelfElementalAilmentDuration"}},
+	"duration of ailments you inflict":                           {names: []string{"EnemyAilmentDuration"}},
+	"duration of ailments inflicted":                             {names: []string{"EnemyAilmentDuration"}},
+	"duration of ailments inflicted on you":                      {names: []string{"SelfAilmentDuration"}},
+	"duration of damaging ailments":                              {names: []string{"EnemyIgniteDuration", "EnemyBleedDuration", "EnemyPoisonDuration"}},
+	"duration of damaging ailments on you":                       {names: []string{"SelfIgniteDuration", "SelfBleedDuration", "SelfPoisonDuration"}},
+	"duration of ignite, shock and chill":                        {names: []string{"EnemyShockDuration", "EnemyChillDuration", "EnemyIgniteDuration"}},
+	"chance to inflict ailments":                                 {names: []string{"AilmentChance"}},
+	"chance to inflict elemental ailments":                       {names: []string{"EnemyIgniteChance", "EnemyShockChance"}},
+	"to poison":                                                  {names: []string{"PoisonChance"}},
+	"to cause poison":                                            {names: []string{"PoisonChance"}},
+	"to poison on hit":                                           {names: []string{"PoisonChance"}},
+	"poison duration":                                            {names: []string{"EnemyPoisonDuration"}},
+	"poison duration on you":                                     {names: []string{"SelfPoisonDuration"}},
+	"duration of poisons on you":                                 {names: []string{"SelfPoisonDuration"}},
+	"duration of poisons you inflict":                            {names: []string{"EnemyPoisonDuration"}},
+	"to cause bleeding":                                          {names: []string{"BleedChance"}},
+	"to cause bleeding on hit":                                   {names: []string{"BleedChance"}},
+	"to inflict bleeding":                                        {names: []string{"BleedChance"}},
+	"to inflict bleeding on hit":                                 {names: []string{"BleedChance"}},
+	"to bleed":                                                   {names: []string{"BleedChance"}},
+	"bleed duration":                                             {names: []string{"EnemyBleedDuration"}},
+	"bleeding duration":                                          {names: []string{"EnemyBleedDuration"}},
+	"bleed duration on you":                                      {names: []string{"SelfBleedDuration"}},
+	"bleeding duration on you":                                   {names: []string{"SelfBleedDuration"}},
+	"duration of bleeding on you":                                {names: []string{"SelfBleedDuration"}},
+	"magnitude of bleeding on you":                               {names: []string{"SelfBleedEffect"}},
+	"to blind enemies on hit":                                    {names: []string{"BlindChance"}},
+	"curse magnitudes":                                           {names: []string{"CurseEffect"}},
+	"aura magnitudes":                                            {names: []string{"AuraEffect"}},
+	"to daze":                                                    {names: []string{"DazeChance"}},
+	"to inflict daze":                                            {names: []string{"DazeChance"}},
+	"electrocute buildup":                                        {names: []string{"EnemyElectrocuteBuildup"}},
+	"stun buildup":                                               {names: []string{"EnemyHeavyStunBuildup"}},
+	"projectile stun buildup":                                    {names: []string{"EnemyHeavyStunBuildup"}, flags: ModFlagProjectile},
+	"freeze buildup":                                             {names: []string{"EnemyFreezeBuildup"}},
+	"pin buildup":                                                {names: []string{"EnemyPinBuildup"}},
+	"immobilisation buildup":                                     {names: []string{"EnemyImmobilisationBuildup"}},
+	"movement speed":                                             {names: []string{"MovementSpeed"}},
+	"attack, cast and movement speed":                            {names: []string{"Speed", "MovementSpeed"}},
+	"action speed":                                               {names: []string{"ActionSpeed"}},
+	"light radius":                                               {names: []string{"LightRadius"}},
+	"rarity of items found":                                      {names: []string{"LootRarity"}},
+	"rarity of items dropped":                                    {names: []string{"LootRarity"}},
+	"quantity of items found":                                    {names: []string{"LootQuantity"}},
+	"quantity of items dropped":                                  {names: []string{"LootQuantity"}},
+	"item quantity":                                              {names: []string{"LootQuantity"}},
+	"strength requirement":                                       {names: []string{"StrRequirement"}},
+	"dexterity requirement":                                      {names: []string{"DexRequirement"}},
+	"intelligence requirement":                                   {names: []string{"IntRequirement"}},
+	"strength and intelligence requirement":                      {names: []string{"StrRequirement", "IntRequirement"}},
+	"attribute requirements":                                     {names: []string{"StrRequirement", "DexRequirement", "IntRequirement"}},
+	"effect of socketed jewels":                                  {names: []string{"SocketedJewelEffect"}},
+	"effect of the socketed jewel":                               {names: []string{"SocketedJewelEffect"}},
+	"effect of socketed abyss jewels":                            {names: []string{"SocketedJewelEffect"}},
+	"effect of socketed soul cores":                              {names: []string{"SocketedSoulCoreEffect"}},
+	"effect of socketed runes":                                   {names: []string{"SocketedRuneEffect"}},
+	"effect of socketed augment items":                           {names: []string{"SocketedAugmentItemEffect"}},
+	"to inflict fire exposure on hit":                            {names: []string{"FireExposureChance"}},
+	"to apply fire exposure on hit":                              {names: []string{"FireExposureChance"}},
+	"to inflict cold exposure on hit":                            {names: []string{"ColdExposureChance"}},
+	"to apply cold exposure on hit":                              {names: []string{"ColdExposureChance"}},
+	"to inflict lightning exposure on hit":                       {names: []string{"LightningExposureChance"}},
+	"to inflict lightning exposure":                              {names: []string{"LightningExposureChance"}},
+	"to ignore enemy physical damage reduction":                  {names: []string{"ChanceToIgnoreEnemyPhysicalDamageReduction"}},
+	"to ignore enemy armour":                                     {names: []string{"ChanceToIgnoreEnemyArmour"}},
+	"weapon swap speed":                                          {names: []string{"WeaponSwapSpeed"}},
+	"to chain an additional time from terrain":                   {names: []string{"TerrainChainChance"}},
+	"to apply lightning exposure on hit":                         {names: []string{"LightningExposureChance"}},
+	"to pierce an enemy":                                         {names: []string{"PierceChance"}},
+	"to chain an additional time":                                {names: []string{"ChainChance"}},
+	"penalty to accuracy rating at range":                        {names: []string{"AccuracyPenalty"}},
+	"when you reload a crossbow to be immediate":                 {names: []string{"InstantReloadChance"}},
+	"to not expend ammunition":                                   {names: []string{"ChanceToNotConsumeAmmo"}},
+	"second to base energy shield recharge delay":                {names: []string{"EnergyShieldRechargeFaster"}},
+	"culling strike threshold":                                   {names: []string{"CullPercent"}},
+	"effect":                                                     {names: []string{"LocalEffect"}},
+	"effect of flasks":                                           {names: []string{"FlaskEffect"}},
+	"effect of charms":                                           {names: []string{"CharmEffect"}},
+	"magnitudes":                                                 {names: []string{"Magnitude"}},
+	"amount recovered":                                           {names: []string{"FlaskRecovery"}},
+	"life recovered":                                             {names: []string{"FlaskRecovery"}},
+	"life recovery from flasks used":                             {names: []string{"FlaskLifeRecovery"}},
+	"recovery":                                                   {names: []string{"FlaskLifeRecoveryLowLife"}},
+	"mana recovered":                                             {names: []string{"FlaskRecovery"}},
+	"life recovery from flasks":                                  {names: []string{"FlaskLifeRecovery"}},
+	"mana recovery from flasks":                                  {names: []string{"FlaskManaRecovery"}},
+	"life and mana recovery from flasks":                         {names: []string{"FlaskLifeRecovery", "FlaskManaRecovery"}},
+	"recovery from flasks":                                       {names: []string{"FlaskLifeRecovery", "FlaskManaRecovery"}},
+	"flask effect duration":                                      {names: []string{"FlaskDuration"}},
+	"charm effect duration":                                      {names: []string{"CharmDuration"}},
+	"recovery speed":                                             {names: []string{"FlaskRecoveryRate"}},
+	"recovery rate":                                              {names: []string{"FlaskRecoveryRate"}},
+	"flask recovery rate":                                        {names: []string{"FlaskRecoveryRate"}},
+	"flask recovery speed":                                       {names: []string{"FlaskRecoveryRate"}},
+	"flask life recovery rate":                                   {names: []string{"FlaskLifeRecoveryRate"}},
+	"flask mana recovery rate":                                   {names: []string{"FlaskManaRecoveryRate"}},
+	"extra charges":                                              {names: []string{"FlaskCharges"}},
+	"charges":                                                    {names: []string{"FlaskCharges"}},
+	"maximum charges":                                            {names: []string{"FlaskCharges"}},
+	"charges gained":                                             {names: []string{"FlaskChargesGained"}},
+	"charges per use":                                            {names: []string{"FlaskChargesUsed"}},
+	"charges used":                                               {names: []string{"FlaskChargesUsed"}},
+	"flask charges used":                                         {names: []string{"FlaskChargesUsed"}},
+	"flask charges used from life flasks":                        {names: []string{"LifeFlaskChargesUsed"}},
+	"flask charges used from mana flasks":                        {names: []string{"ManaFlaskChargesUsed"}},
+	"charm charges used":                                         {names: []string{"CharmChargesUsed"}},
+	"flask charges gained":                                       {names: []string{"FlaskChargesGained"}},
+	"life flask charges gained":                                  {names: []string{"LifeFlaskChargesGained"}},
+	"mana flask charges gained":                                  {names: []string{"ManaFlaskChargesGained"}},
+	"charm charges gained":                                       {names: []string{"CharmChargesGained"}},
+	"flask and charm charges gained":                             {names: []string{"CharmChargesGained", "FlaskChargesGained"}},
+	"charge recovery":                                            {names: []string{"FlaskChargeRecovery"}},
+	"charges per second":                                         {names: []string{"FlaskChargesGenerated"}},
+	"for flasks you use to not consume charges":                  {names: []string{"FlaskChanceNotConsumeCharges"}},
+	"impales you inflict last":                                   {names: []string{"ImpaleStacksMax"}},
+	"adrenaline":                                                 {names: []string{"Condition:Adrenaline"}},
+	"elusive":                                                    {names: []string{"Condition:CanBeElusive"}},
+	"onslaught":                                                  {names: []string{"Condition:Onslaught"}},
+	"rampage":                                                    {names: []string{"Condition:Rampage"}},
+	"soul eater":                                                 {names: []string{"Condition:CanHaveSoulEater"}},
+	"tailwind":                                                   {names: []string{"Condition:CanHaveTailwind"}},
+	"phasing":                                                    {names: []string{"Condition:Phasing"}},
+	"arcane surge":                                               {names: []string{"Condition:ArcaneSurge"}},
+	"unholy might":                                               {names: []string{"Condition:UnholyMight"}},
+	"chaotic might":                                              {names: []string{"Condition:ChaoticMight"}},
+	"lesser brutal shrine buff":                                  {names: []string{"Condition:LesserBrutalShrine"}},
+	"lesser massive shrine buff":                                 {names: []string{"Condition:LesserMassiveShrine"}},
+	"diamond shrine buff":                                        {names: []string{"Condition:DiamondShrine"}},
+	"massive shrine buff":                                        {names: []string{"Condition:MassiveShrine"}},
+	"skill slots":                                                {names: []string{"SkillSlots"}},
+	"skill slot":                                                 {names: []string{"SkillSlots"}},
 }
 
 // List of modifier flags
 var modFlagListCompiled map[string]CompiledList[modNameListType]
 var modFlagList = map[string]modNameListType{
-	//pob2:block:src/Modules/ModParser.lua:990-1199
+	//pob2:block:src/Modules/ModParser.lua:982-1193
 	"with axes":                        {flags: ModFlagAxe | ModFlagHit},
 	"to axe attacks":                   {flags: ModFlagAxe | ModFlagHit},
 	"with axe attacks":                 {flags: ModFlagAxe | ModFlagHit},
@@ -1051,6 +1043,7 @@ var modFlagList = map[string]modNameListType{
 	"with melee damage":                {flags: ModFlagMelee},
 	"with melee critical hits":         {flags: ModFlagMelee, tag: mod.Condition("CriticalStrike")},
 	"with melee skills":                {tag: mod.SkillType("Melee")},
+	"which use melee attacks":          {tagList: []mod.Tag{mod.SkillType("Melee"), mod.SkillType("Attack")}},
 	"with bow skills":                  {keywordFlags: KeywordFlagBow},
 	"on melee hit":                     {flags: ModFlagMelee | ModFlagHit},
 	"on hit":                           {flags: ModFlagHit},
@@ -1100,6 +1093,7 @@ var modFlagList = map[string]modNameListType{
 	"with hits from herald skills":     {tag: mod.SkillType("Herald"), keywordFlags: KeywordFlagHit},
 	"minion skills":                    {tag: mod.SkillType("Minion")},
 	"of minion skills":                 {tag: mod.SkillType("Minion")},
+	"of non-minion skills":             {tag: mod.SkillType("Minion").Neg(true)},
 	"of command skills":                {tag: mod.Condition("CommandableSkill")},
 	"of companion skills":              {tag: mod.SkillType("CreatesCompanion")},
 	"of non-companion skills":          {tag: mod.SkillType("CreatesCompanion").Neg(true)},
@@ -1179,7 +1173,7 @@ var modFlagList = map[string]modNameListType{
 // List of modifier flags/tags that appear at the start of a line
 var preFlagListCompiled map[string]CompiledList[modNameListType]
 var preFlagList = map[string]modNameListType{
-	//pob2:block:src/Modules/ModParser.lua:1205-1446
+	//pob2:block:src/Modules/ModParser.lua:1199-1444
 	"^axe attacks [hd][ae][va][el] ":                           {flags: ModFlagAxe},
 	"^axe or sword attacks [hd][ae][va][el] ":                  {tag: mod.ModFlagOr(ModFlagAxe | ModFlagSword)},
 	"^bow attacks [hd][ae][va][el] ":                           {flags: ModFlagBow},
@@ -1188,6 +1182,7 @@ var preFlagList = map[string]modNameListType{
 	"^dagger attacks [hd][ae][va][el] ":                        {flags: ModFlagDagger},
 	"^staff attacks [hd][ae][va][el] ":                         {flags: ModFlagStaff},
 	"^sword attacks [hd][ae][va][el] ":                         {flags: ModFlagSword},
+	"^sword skills [hd][ae][va][el] ":                          {flags: ModFlagSword},
 	"^wand attacks [hd][ae][va][el] ":                          {flags: ModFlagWand},
 	"^unarmed attacks [hd][ae][va][el] ":                       {flags: ModFlagUnarmed},
 	`^attacks with one[ \-]handed weapons [hd][ae][va][el] `:   {flags: ModFlagWeapon1H},
@@ -1423,6 +1418,9 @@ var preFlagList = map[string]modNameListType{
 	"^scion: ":    {tag: mod.Condition("ConnectedToScionStart")},
 	"^skills supported by spellslinger have ":                            {tag: mod.Condition("SupportedBySpellslinger")},
 	"^skills that have dealt a critical hit in the past 8 seconds deal ": {tag: mod.Condition("CritInPast8Sec")},
+	"^skills used while readied [hd][ae][va][el] ":                       {tag: mod.Condition("Readied")},
+	"^skills used while readied gain ":                                   {tag: mod.Condition("Readied")},
+	"^opening blows [hd][ae][va][el] ":                                   {keywordFlags: KeywordFlagHit, tag: mod.Condition("OpeningBlow")},
 	"^blink arrow and mirror arrow have ":                                {tag: mod.SkillName("Blink Arrow", "Mirror Arrow").Transfigured(true)},
 	"attacks with energy blades ":                                        {flags: ModFlagAttack, tag: mod.Condition("AffectedByEnergyBlade")},
 	"^for each nearby corpse, ":                                          {tag: mod.Multiplier("NearbyCorpse")},
@@ -1438,7 +1436,7 @@ var preFlagList = map[string]modNameListType{
 // List of modifier tags
 var modTagListCompiled map[string]CompiledList[modNameListType]
 var modTagList = map[string]modNameListType{
-	//pob2:block:src/Modules/ModParser.lua:1451-1706
+	//pob2:block:src/Modules/ModParser.lua:1449-1712
 	"on enemies":                       {},
 	"while active":                     {},
 	`for (\d+) seconds`:                {},
@@ -1450,6 +1448,11 @@ var modTagList = map[string]modNameListType{
 	"for you and nearby allies":        {newAura: true},
 	"per power charge":                 {tag: mod.Multiplier("PowerCharge")},
 	`if you've consumed an? (\D+) charge recently`: {
+		fn: func(caps []string) modNameListType {
+			return modNameListType{tag: mod.Multiplier("Removable" + firstToUpper(caps[0]) + "Charge").Limit(1)}
+		},
+	},
+	`if you[' ]h?a?ve consumed an? (\w+) charge in the past \d+ seconds?`: {
 		fn: func(caps []string) modNameListType {
 			return modNameListType{tag: mod.Multiplier("Removable" + firstToUpper(caps[0]) + "Charge").Limit(1)}
 		},
@@ -1521,43 +1524,48 @@ var modTagList = map[string]modNameListType{
 			return modNameListType{tag: mod.Multiplier(firstToUpper(caps[0]) + "SupportGems")}
 		},
 	},
-	"for each equipped normal item":                     {tag: mod.Multiplier("NormalItem")},
-	"for each normal item equipped":                     {tag: mod.Multiplier("NormalItem")},
-	"for each normal item you have equipped":            {tag: mod.Multiplier("NormalItem")},
-	"for each equipped magic item":                      {tag: mod.Multiplier("MagicItem")},
-	"for each magic item equipped":                      {tag: mod.Multiplier("MagicItem")},
-	"for each magic item you have equipped":             {tag: mod.Multiplier("MagicItem")},
-	"for each equipped rare item":                       {tag: mod.Multiplier("RareItem")},
-	"for each rare item equipped":                       {tag: mod.Multiplier("RareItem")},
-	"for each rare item you have equipped":              {tag: mod.Multiplier("RareItem")},
-	"for each equipped unique item":                     {tag: mod.Multiplier("UniqueItem")},
-	"for each unique item equipped":                     {tag: mod.Multiplier("UniqueItem")},
-	"for each unique item you have equipped":            {tag: mod.Multiplier("UniqueItem")},
-	"for each corrupted item equipped":                  {tag: mod.Multiplier("CorruptedItem")},
-	"for each equipped corrupted item":                  {tag: mod.Multiplier("CorruptedItem")},
-	"for each uncorrupted item equipped":                {tag: mod.Multiplier("NonCorruptedItem")},
-	"per equipped claw":                                 {tag: mod.Multiplier("ClawItem")},
-	"per equipped dagger":                               {tag: mod.Multiplier("DaggerItem")},
-	"per equipped axe":                                  {tag: mod.Multiplier("AxeItem")},
-	"per equipped ring":                                 {tag: mod.Multiplier("RingItem")},
-	"per equipped flask":                                {tag: mod.Multiplier("FlaskItem")},
-	"per equipped sword":                                {tag: mod.Multiplier("SwordItem")},
-	"per equipped jewel":                                {tag: mod.Multiplier("JewelItem")},
-	"per equipped mace":                                 {tag: mod.Multiplier("MaceItem")},
-	"per equipped sceptre":                              {tag: mod.Multiplier("SceptreItem")},
-	"per equipped wand":                                 {tag: mod.Multiplier("WandItem")},
-	"per claw":                                          {tag: mod.Multiplier("ClawItem")},
-	"per dagger":                                        {tag: mod.Multiplier("DaggerItem")},
-	"per axe":                                           {tag: mod.Multiplier("AxeItem")},
-	"per ring":                                          {tag: mod.Multiplier("RingItem")},
-	"per flask":                                         {tag: mod.Multiplier("FlaskItem")},
-	"per sword":                                         {tag: mod.Multiplier("SwordItem")},
-	"per jewel":                                         {tag: mod.Multiplier("JewelItem")},
-	"per mace":                                          {tag: mod.Multiplier("MaceItem")},
-	"per sceptre":                                       {tag: mod.Multiplier("SceptreItem")},
-	"per wand":                                          {tag: mod.Multiplier("WandItem")},
-	"per abyssa?l? jewel affecting you":                 {tag: mod.Multiplier("AbyssJewel")},
-	"for each herald b?u?f?f?s?k?i?l?l? ?affecting you": {tag: mod.Multiplier("Herald")},
+	"for each equipped normal item":          {tag: mod.Multiplier("NormalItem")},
+	"for each normal item equipped":          {tag: mod.Multiplier("NormalItem")},
+	"for each normal item you have equipped": {tag: mod.Multiplier("NormalItem")},
+	"for each equipped magic item":           {tag: mod.Multiplier("MagicItem")},
+	"for each magic item equipped":           {tag: mod.Multiplier("MagicItem")},
+	"for each magic item you have equipped":  {tag: mod.Multiplier("MagicItem")},
+	"for each equipped rare item":            {tag: mod.Multiplier("RareItem")},
+	"for each rare item equipped":            {tag: mod.Multiplier("RareItem")},
+	"for each rare item you have equipped":   {tag: mod.Multiplier("RareItem")},
+	"for each equipped unique item":          {tag: mod.Multiplier("UniqueItem")},
+	"for each unique item equipped":          {tag: mod.Multiplier("UniqueItem")},
+	"for each unique item you have equipped": {tag: mod.Multiplier("UniqueItem")},
+	"for each corrupted item equipped":       {tag: mod.Multiplier("CorruptedItem")},
+	"for each equipped corrupted item":       {tag: mod.Multiplier("CorruptedItem")},
+	"for each uncorrupted item equipped":     {tag: mod.Multiplier("NonCorruptedItem")},
+	"per equipped claw":                      {tag: mod.Multiplier("ClawItem")},
+	"per equipped dagger":                    {tag: mod.Multiplier("DaggerItem")},
+	"per equipped axe":                       {tag: mod.Multiplier("AxeItem")},
+	"per equipped ring":                      {tag: mod.Multiplier("RingItem")},
+	"per equipped flask":                     {tag: mod.Multiplier("FlaskItem")},
+	"per equipped sword":                     {tag: mod.Multiplier("SwordItem")},
+	"per equipped jewel":                     {tag: mod.Multiplier("JewelItem")},
+	"per equipped mace":                      {tag: mod.Multiplier("MaceItem")},
+	"per equipped sceptre":                   {tag: mod.Multiplier("SceptreItem")},
+	"per equipped wand":                      {tag: mod.Multiplier("WandItem")},
+	`per equipped item with a (\w+) resistance modifier`: {
+		fn: func(caps []string) modNameListType {
+			return modNameListType{tag: mod.Multiplier(firstToUpper(caps[0]) + "ResistModItem")}
+		},
+	},
+	"per claw":                          {tag: mod.Multiplier("ClawItem")},
+	"per dagger":                        {tag: mod.Multiplier("DaggerItem")},
+	"per axe":                           {tag: mod.Multiplier("AxeItem")},
+	"per ring":                          {tag: mod.Multiplier("RingItem")},
+	"per flask":                         {tag: mod.Multiplier("FlaskItem")},
+	"per sword":                         {tag: mod.Multiplier("SwordItem")},
+	"per jewel":                         {tag: mod.Multiplier("JewelItem")},
+	"per mace":                          {tag: mod.Multiplier("MaceItem")},
+	"per sceptre":                       {tag: mod.Multiplier("SceptreItem")},
+	"per wand":                          {tag: mod.Multiplier("WandItem")},
+	"per abyssa?l? jewel affecting you": {tag: mod.Multiplier("AbyssJewel")},
+	"for each herald b?u?f?f?s?k?i?l?l? ?affecting you":    {tag: mod.Multiplier("Herald")},
 	"for each of your aura or herald skills affecting you": {tag: mod.Multiplier("Herald", "AuraAffectingSelf")},
 	"for each type of abyssa?l? jewel affecting you":       {tag: mod.Multiplier("AbyssJewelType")},
 	`per (.+) eye jewel affecting you, up to a maximum of \+?(\d+)%`: {
@@ -1599,6 +1607,11 @@ var modTagList = map[string]modNameListType{
 	},
 	"for each shocked enemy you've killed recently": {tag: mod.Multiplier("ShockedEnemyKilledRecently")},
 	`per enemy killed recently, up to (\d+)%`: {
+		fn: func(caps []string) modNameListType {
+			return modNameListType{tag: mod.Multiplier("EnemyKilledRecently").Limit(utils.Float(caps[0])).LimitTotal(true)}
+		},
+	},
+	`per enemy killed recently, up to a maximum of (\d+)%`: {
 		fn: func(caps []string) modNameListType {
 			return modNameListType{tag: mod.Multiplier("EnemyKilledRecently").Limit(utils.Float(caps[0])).LimitTotal(true)}
 		},
@@ -1657,6 +1670,16 @@ var modTagList = map[string]modNameListType{
 			return modNameListType{tag: mod.Multiplier("LifeSpentRecently").Div(utils.Float(caps[0]))}
 		},
 	},
+	`for each hazard triggered in the [lp]ast 8 seconds, up to (\d+)%`: {
+		fn: func(caps []string) modNameListType {
+			return modNameListType{tag: mod.Multiplier("HazardsTriggeredPast8s").Limit(utils.Float(caps[0])).LimitTotal(true)}
+		},
+	},
+	`per hazard triggered in the [lp]ast 8 seconds, up to (\d+)%`: {
+		fn: func(caps []string) modNameListType {
+			return modNameListType{tag: mod.Multiplier("HazardsTriggeredPast8s").Limit(utils.Float(caps[0])).LimitTotal(true)}
+		},
+	},
 	"for each time you've blocked in the past 10 seconds": {tag: mod.Multiplier("BlockedPast10Sec")},
 	"per enemy killed by you or your totems recently":     {tag: mod.Multiplier("EnemyKilledRecently", "EnemyKilledByTotemsRecently")},
 	`per nearby enemy, up to \+?(\d+)%`: {
@@ -1664,7 +1687,12 @@ var modTagList = map[string]modNameListType{
 			return modNameListType{tag: mod.Multiplier("NearbyEnemies").Limit(utils.Float(caps[0])).LimitTotal(true)}
 		},
 	},
-	"per enemy in close range":                              {tagList: []mod.Tag{mod.Condition("AtCloseRange"), mod.Multiplier("NearbyEnemies")}},
+	"per enemy in close range": {tagList: []mod.Tag{mod.Condition("AtCloseRange"), mod.Multiplier("NearbyEnemies")}},
+	`per enemy within (\d+) ?me?t?r?e?s?`: {
+		fn: func(caps []string) modNameListType {
+			return modNameListType{tagList: []mod.Tag{mod.MultiplierThreshold("enemyDistance").Threshold((utils.Float(caps[0]) * 10)).Upper(true), mod.Multiplier("NearbyEnemies")}}
+		},
+	},
 	"to you and allies":                                     {},
 	"for each impale on enemy":                              {tag: mod.Multiplier("ImpaleStacks").Actor("enemy")},
 	"per impale on enemy":                                   {tag: mod.Multiplier("ImpaleStacks").Actor("enemy")},
@@ -1699,6 +1727,11 @@ var modTagList = map[string]modNameListType{
 	`per (\d+) dexterity`: {
 		fn: func(caps []string) modNameListType {
 			return modNameListType{tag: mod.PerStat(utils.Float(caps[0]), "Dex")}
+		},
+	},
+	`per (\d+) dexterity, up to a maximum of (\d+)%`: {
+		fn: func(caps []string) modNameListType {
+			return modNameListType{tag: mod.PerStat(utils.Float(caps[0]), "Dex").Limit(utils.Float(caps[1])).LimitTotal(true)}
 		},
 	},
 	`per (\d+) intelligence`: {
@@ -2060,6 +2093,7 @@ var modTagList = map[string]modNameListType{
 	"for each remaining chain":              {tag: mod.PerStat(1, "ChainRemaining")},
 	"for each enemy pierced":                {tag: mod.PerStat(1, "PiercedCount")},
 	"for each time they've pierced":         {tag: mod.PerStat(1, "PiercedCount")},
+	"for each time they have pierced":       {tag: mod.PerStat(1, "PiercedCount")},
 	`with (\d+) or more strength`: {
 		fn: func(caps []string) modNameListType {
 			return modNameListType{tag: mod.StatThreshold("Str", utils.Float(caps[0]))}
@@ -2136,10 +2170,10 @@ var modTagList = map[string]modNameListType{
 	"while affected by a normal abyss jewel":                   {tag: mod.MultiplierThreshold("NormalAbyssJewels").Threshold(1)},
 	"while an enemy with an open weakness is in your presence": {tag: mod.Condition("OpenWeaknessEnemyPresence")},
 	"against enemies with an open weakness":                    {tag: mod.Condition("EnemyHasOpenWeakness")},
-	//pob2:block:src/Modules/ModParser.lua:1707-1708
+	//pob2:block:src/Modules/ModParser.lua:1713-1714
 	"with skills that cost life": {tag: mod.StatThreshold("", 1).Stats("LifeCost", "LifePerSecondCost")},
 	"with spells that cost life": {keywordFlags: KeywordFlagSpell, tag: mod.StatThreshold("", 1).Stats("LifeCost", "LifePerSecondCost")},
-	//pob2:block:src/Modules/ModParser.lua:1710-2174
+	//pob2:block:src/Modules/ModParser.lua:1716-2191
 	`if you have at least (\d+) (\w+) support gems socketed`: {
 		fn: func(caps []string) modNameListType {
 			return modNameListType{tag: mod.MultiplierThreshold(firstToUpper(caps[1]) + "SupportGems").Threshold(utils.Float(caps[0]))}
@@ -2204,6 +2238,7 @@ var modTagList = map[string]modNameListType{
 	"while wielding a two handed weapon":        {tag: mod.Condition("UsingTwoHandedWeapon")},
 	"while wielding a two handed melee weapon":  {tagList: []mod.Tag{mod.Condition("UsingTwoHandedWeapon"), mod.Condition("UsingMeleeWeapon")}},
 	"while wielding a wand":                     {tag: mod.Condition("UsingWand")},
+	"while wielding a martial weapon":           {tag: mod.Condition("UsingMartialWeapon")},
 	"while wielding two different weapon types": {tag: mod.Condition("WieldingDifferentWeaponTypes")},
 	"while unarmed":                             {tag: mod.Condition("Unarmed")},
 	"while you are unencumbered":                {tag: mod.Condition("Unencumbered")},
@@ -2321,10 +2356,17 @@ var modTagList = map[string]modNameListType{
 			return modNameListType{tag: mod.MultiplierThreshold("TotalCharges").Threshold(utils.Float(caps[0]))}
 		},
 	},
-	"while you have a totem":                                      {tag: mod.Condition("HaveTotem")},
-	"while you have at least one nearby ally":                     {tag: mod.MultiplierThreshold("NearbyAlly").Threshold(1)},
-	"while you have an ally in your presence":                     {tag: mod.MultiplierThreshold("NearbyAlly").Threshold(1)},
-	"while your companion is in your presence":                    {tag: mod.Condition("CompanionInPresence")},
+	"while you have a totem":                   {tag: mod.Condition("HaveTotem")},
+	"while you have at least one nearby ally":  {tag: mod.MultiplierThreshold("NearbyAlly").Threshold(1)},
+	"while you have an ally in your presence":  {tag: mod.MultiplierThreshold("NearbyAlly").Threshold(1)},
+	"while your companion is in your presence": {tag: mod.Condition("CompanionInPresence")},
+	"while a buried blade is in your presence": {tag: mod.MultiplierThreshold("BuriedBladesInPresence").Threshold(1)},
+	`while at least (\d+) buried blades are in your presence`: {
+		fn: func(caps []string) modNameListType {
+			return modNameListType{tag: mod.MultiplierThreshold("BuriedBladesInPresence").Threshold(utils.Float(caps[0]))}
+		},
+	},
+	"per buried blade in your presence":                           {tag: mod.Multiplier("BuriedBladesInPresence")},
 	"while you have a linked target":                              {tag: mod.MultiplierThreshold("LinkedTargets").Threshold(1)},
 	"while you have fortify":                                      {tag: mod.Condition("Fortified")},
 	"while you have phasing":                                      {tag: mod.Condition("Phasing")},
@@ -2340,6 +2382,8 @@ var modTagList = map[string]modNameListType{
 	"gain elusive":                                                {tag: mod.Condition("CanBeElusive", "Elusive")},
 	"while you have arcane surge":                                 {tag: mod.Condition("AffectedByArcaneSurge")},
 	"while you have cat's stealth":                                {tag: mod.Condition("AffectedByCat'sStealth")},
+	"while in stealth":                                            {tag: mod.Condition("InStealth")},
+	"if stealth has broken recently":                              {tag: mod.Condition("StealthBrokenRecently")},
 	"while you have cat's agility":                                {tag: mod.Condition("AffectedByCat'sAgility")},
 	"while you have avian's might":                                {tag: mod.Condition("AffectedByAvian'sMight")},
 	"while you have avian's flight":                               {tag: mod.Condition("AffectedByAvian'sFlight")},
@@ -2368,9 +2412,10 @@ var modTagList = map[string]modNameListType{
 	"during any mana flask effect":                                {tag: mod.Condition("UsingManaFlask")},
 	"during effect of any life flask":                             {tag: mod.Condition("UsingLifeFlask")},
 	"during any life flask effect":                                {tag: mod.Condition("UsingLifeFlask")},
-	"if you've used a life flask in the past 10 seconds":          {tag: mod.Condition("UsingLifeFlask")},
-	"if you've used a mana flask in the past 10 seconds":          {tag: mod.Condition("UsingManaFlask")},
-	"if you've used a mana flask recently":                        {tag: mod.Condition("UsingManaFlask")},
+	`if you[' ]h?a?ve used a flask in the past \d+ seconds?`:      {tag: mod.Condition("UsingFlask")},
+	`if you[' ]h?a?ve used a life flask in the past \d+ seconds?`: {tag: mod.Condition("UsingLifeFlask")},
+	`if you[' ]h?a?ve used a mana flask in the past \d+ seconds?`: {tag: mod.Condition("UsingManaFlask")},
+	"if you[' ]h?a?ve used a mana flask recently":                 {tag: mod.Condition("UsingManaFlask")},
 	"while you have no life flask uses left":                      {tag: mod.Condition("NoLifeFlaskUsesLeft")},
 	"during effect of any life or mana flask":                     {tag: mod.Condition("UsingManaFlask", "UsingLifeFlask")},
 	"while on consecrated ground":                                 {tag: mod.Condition("OnConsecratedGround")},
@@ -2494,6 +2539,7 @@ var modTagList = map[string]modNameListType{
 	"for each corpse consumed recently":                                           {tag: mod.Multiplier("CorpseConsumedRecently")},
 	"if you[' ]h?a?ve taunted an enemy recently":                                  {tag: mod.Condition("TauntedEnemyRecently")},
 	"if you[' ]h?a?ve used a skill recently":                                      {tag: mod.Condition("UsedSkillRecently")},
+	"if you[' ]h?a?ve used a skill from ready stance recently":                    {tag: mod.Condition("UsedSkillFromReadyStanceRecently")},
 	"if you[' ]h?a?ve used a travel skill recently":                               {tag: mod.Condition("UsedTravelSkillRecently")},
 	"if you[' ]h?a?ve reloaded recently":                                          {tag: mod.Condition("ReloadedRecently")},
 	"on skill use":                                                                {},
@@ -2628,6 +2674,7 @@ var modTagList = map[string]modNameListType{
 	"if you have reserved life and mana":           {tagList: []mod.Tag{mod.StatThreshold("LifeReserved", 1), mod.StatThreshold("ManaReserved", 1)}},
 	"if you've shattered an enemy recently":        {tag: mod.Condition("ShatteredEnemyRecently")},
 	"if you've dodge rolled recently":              {tag: mod.Condition("DodgeRolledRecently")},
+	"if you haven't dodge rolled recently":         {tag: mod.Condition("DodgeRolledRecently").Neg(true)},
 	"at close range":                               {tag: mod.Condition("AtCloseRange")},
 	"against rare [ao][nr]d? unique enemies":       {tag: mod.ActorCondition("enemy", "RareOrUnique")},
 	"by s?l?a?i?n? rare [ao][nr]d? unique enemies": {tag: mod.ActorCondition("enemy", "RareOrUnique")},
@@ -2689,6 +2736,7 @@ var modTagList = map[string]modNameListType{
 	"inflicted on shocked enemies":                               {tag: mod.ActorCondition("enemy", "Shocked")},
 	"enemies which are shocked":                                  {tag: mod.ActorCondition("enemy", "Shocked")},
 	"against frozen enemies":                                     {tag: mod.ActorCondition("enemy", "Frozen")},
+	"against frozen targets":                                     {tag: mod.ActorCondition("enemy", "Frozen")},
 	"to frozen enemies":                                          {tag: mod.ActorCondition("enemy", "Frozen")},
 	"against chilled enemies":                                    {tag: mod.ActorCondition("enemy", "Chilled")},
 	"you inflict on chilled enemies":                             {tag: mod.ActorCondition("enemy", "Chilled")},
@@ -2731,6 +2779,11 @@ var modTagList = map[string]modNameListType{
 			return modNameListType{tag: mod.MultiplierThreshold("enemyDistance").Threshold((utils.Float(caps[0]) * 10)).Upper(true)}
 		},
 	},
+	`on targets within (\d+) ?me?t?r?e?s?`: {
+		fn: func(caps []string) modNameListType {
+			return modNameListType{tag: mod.MultiplierThreshold("enemyDistance").Threshold((utils.Float(caps[0]) * 10)).Upper(true)}
+		},
+	},
 	"against slowed enemies":                       {tag: mod.ActorCondition("enemy", "Slowed")},
 	"per freeze, shock [ao][nr]d? ignite on enemy": {tag: mod.Multiplier("FreezeShockIgniteOnEnemy")},
 	`per (\d+)% chill magnitude on enemy`: {
@@ -2748,8 +2801,9 @@ var modTagList = map[string]modNameListType{
 }
 
 type gemLookups struct {
-	skillIDForName map[string]string
-	gemForBaseName map[string]*poe2.Gem
+	skillIDForName          map[string]string
+	triggeredSkillIDForName map[string]string
+	gemForBaseName          map[string]*poe2.Gem
 }
 
 var gemLookup = sync.OnceValue(buildGemLookup)
@@ -2760,11 +2814,12 @@ var gemPropertyWordRe = regexp.MustCompile(`[A-Za-z0-9]+`)
 
 // poe2.Gem carries no grantedEffect.fromItem, so every gem keys on its own name and then on its baseTypeName.
 //
-//pob2:block:src/Modules/ModParser.lua:2186-2197
+//pob2:block:src/Modules/ModParser.lua:2203-2221
 func buildGemLookup() *gemLookups {
 	lookups := &gemLookups{
-		skillIDForName: map[string]string{},
-		gemForBaseName: make(map[string]*poe2.Gem),
+		skillIDForName:          map[string]string{},
+		triggeredSkillIDForName: map[string]string{},
+		gemForBaseName:          make(map[string]*poe2.Gem),
 	}
 	ids := make([]int, len(poe2.Gems))
 	for i := range ids {
@@ -2773,8 +2828,15 @@ func buildGemLookup() *gemLookups {
 	sort.SliceStable(ids, func(a, b int) bool { return poe2.Gems[ids[a]].ID < poe2.Gems[ids[b]].ID })
 	for _, i := range ids {
 		gem := &poe2.Gems[i]
-		lookups.skillIDForName[strings.ToLower(gem.Name)] = gem.GrantedEffectID
-		lookups.gemForBaseName[strings.ToLower(gem.Name)] = gem
+		gemName := strings.ToLower(gem.Name)
+		if gem.UniqueTriggered {
+			lookups.triggeredSkillIDForName[gemName] = gem.GrantedEffectID
+		}
+		// Supports and triggered versions don't replace an active skill with the same name
+		if _, taken := lookups.skillIDForName[gemName]; !taken || !(gem.Support || gem.UniqueTriggered) {
+			lookups.skillIDForName[gemName] = gem.GrantedEffectID
+		}
+		lookups.gemForBaseName[gemName] = gem
 	}
 	// stands in for the fromItem baseTypeName key, without overriding a gem's own name
 	for _, i := range ids {
@@ -2819,7 +2881,7 @@ type extraSupportEntry struct {
 	asSkill bool
 }
 
-//pob2:block:src/Modules/ModParser.lua:2224-2259
+//pob2:block:src/Modules/ModParser.lua:2252-2287
 func extraSupportIDsForName(name string) []extraSupportEntry {
 	lookups := gemLookup()
 
@@ -2862,7 +2924,7 @@ func extraSupportMods(entries []extraSupportEntry, level int, slotName string, a
 	return mods
 }
 
-//pob2:src/Modules/ModParser.lua:2198-2205
+//pob2:src/Modules/ModParser.lua:2222-2229
 func grantedExtraSkill(name string, level int, noSupports bool) []mod.Mod {
 	name = strings.ReplaceAll(strings.ToLower(name), " skill", "")
 	id := extraSkillIDForName(name)
@@ -2874,21 +2936,33 @@ func grantedExtraSkill(name string, level int, noSupports bool) []mod.Mod {
 	}
 }
 
-//pob2:src/Modules/ModParser.lua:2206-2223
-func triggerExtraSkill(name string, level int, noSupports bool, sourceSkill string) []mod.Mod {
+//pob2:src/Modules/ModParser.lua:2230-2251
+func triggerExtraSkill(name string, level int, hasLevel bool, noSupports bool, onCrit bool) []mod.Mod {
 	name = strings.ReplaceAll(strings.ToLower(name), " skill", "")
-	sourceSkill = strings.ReplaceAll(strings.ToLower(sourceSkill), " skill", "")
 	id := extraSkillIDForName(name)
-	if id == "" {
-		return []mod.Mod{}
+	mods := []mod.Mod{}
+	if id != "" && hasLevel {
+		mods = append(mods, MOD("ExtraSkill", "LIST", mod.ExtraSkill{SkillID: id, SkillName: name, Level: level, NoSupports: noSupports, Triggered: true}))
+	} else if id != "" {
+		mods = append(mods, MOD("ExtraSkillMod", "LIST", mod.ExtraSkillMod{
+			Mod: MOD("SkillData", "LIST", mod.SkillData{Key: "triggered", Value: 1}),
+		}).Tag(mod.SkillId(id)))
 	}
-	skill := mod.ExtraSkill{SkillID: id, SkillName: name, Level: level, NoSupports: noSupports, Triggered: true}
-	if sourceSkill != "" {
-		skill.Source = sourceSkill
+	if onCrit {
+		mods = append(mods, MOD("ExtraSkillMod", "LIST", mod.ExtraSkillMod{
+			Mod: MOD("SkillData", "LIST", mod.SkillData{Key: "triggerOnCrit", Value: 1}),
+		}).Tag(mod.SkillId(id)))
 	}
-	return []mod.Mod{
-		MOD("ExtraSkill", "LIST", skill),
+	return mods
+}
+
+func triggeredSkillVariant(name string) ([]mod.Mod, string) {
+	name = strings.ToLower(name)
+	lookups := gemLookup()
+	if variant, ok := lookups.triggeredSkillIDForName[name]; ok {
+		return []mod.Mod{MOD("ExtraSkillVariant", "LIST", LuaTable{"skillId": lookups.skillIDForName[name], "variantId": variant})}, ""
 	}
+	return nil, name
 }
 
 var damageTypeList = []string{"Physical", "Lightning", "Cold", "Fire", "Chaos"}
@@ -2912,24 +2986,6 @@ func dealNoNonDamageType(dmgType string, forMinion bool) []mod.Mod {
 	}
 	return mods
 }
-func withTriggerChance(mods []mod.Mod, chance float64) []mod.Mod {
-	if len(mods) == 0 {
-		return mods
-	}
-	if skill, ok := mods[0].Value().List().(mod.ExtraSkill); ok {
-		skill.TriggerChance = chance
-		mods[0] = MOD("ExtraSkill", "LIST", skill)
-	}
-	return mods
-}
-func triggerExtraSkillOnCrit(name string, level int, noSupports bool) []mod.Mod {
-	name, _ = strings.CutSuffix(strings.ToLower(name), " skill")
-	mods := triggerExtraSkill(name, level, noSupports, "")
-	return append(mods,
-		MOD("ExtraSkillMod", "LIST", mod.ExtraSkillMod{
-			Mod: MOD("SkillData", "LIST", mod.SkillData{Key: "triggerOnCrit", Value: 1}),
-		}).Tag(mod.SkillId(extraSkillIDForName(name))))
-}
 
 type ExplodeMod struct {
 	Type           string
@@ -2946,7 +3002,7 @@ func (e ExplodeMod) Clone(pointer bool) mod.Cloneable {
 	return obj
 }
 
-//pob2:src/Modules/ModParser.lua:2261-2272
+//pob2:src/Modules/ModParser.lua:2289-2300
 func explodeFunc(chance float64, amount string, typ string, tags ...mod.Tag) ([]mod.Mod, string) {
 	amountNumber, err := strconv.ParseFloat(amount, 64)
 	if err != nil {
@@ -2965,12 +3021,42 @@ func explodeFunc(chance float64, amount string, typ string, tags ...mod.Tag) ([]
 	}, ""
 }
 
+// Build leech rate modifier mod for "leech <resource> X% faster/slower/more quickly/less quickly" patterns.
+//
+//pob2:src/Modules/ModParser.lua:2302-2314
+func parseLeechRateMod(resStr string, numStr string, modType mod.Type, neg bool) []mod.Mod {
+	resStr = strings.ToLower(resStr)
+	num, err := strconv.ParseFloat(numStr, 64)
+	if err != nil || (resStr != "life" && resStr != "mana" && resStr != "energy shield") {
+		return nil
+	}
+	if neg {
+		num = -num
+	}
+	return []mod.Mod{MOD(combineToUpper(resStr)+"LeechRate", modType, num)}
+}
+
+// buildupName is ailment:gsub("^%l", string.upper):gsub(" %l", string.upper):gsub(" ", "").
+func buildupName(ailment string) string {
+	words := strings.Fields(strings.ToLower(ailment))
+	for i, w := range words {
+		words[i] = firstToUpper(w)
+	}
+	return strings.Join(words, "")
+}
+
+var leechResourceTable = map[string]string{
+	"life":          "Life",
+	"mana":          "Mana",
+	"energy shield": "EnergyShield",
+}
+
 type SpecialFuncType func(num float64, captures []string) ([]mod.Mod, string)
 
 // List of special modifiers
 var specialModListCompiled map[string]CompiledList[interface{}]
 var specialModList = map[string]interface{}{
-	//pob2:block:src/Modules/ModParser.lua:2280-2315
+	//pob2:block:src/Modules/ModParser.lua:2322-2357
 	`enemies you kill have a (\d+)% chance to explode, dealing a (.+) of their maximum life as (.+) damage`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return explodeFunc(num, captures[1], captures[2])
 	},
@@ -3007,11 +3093,11 @@ var specialModList = map[string]interface{}{
 	`enemies you kill explode, dealing (\d+)% of their life as (.+) damage`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return explodeFunc(100, captures[0], captures[1])
 	},
-	//pob2:block:src/Modules/ModParser.lua:2316-2318
+	//pob2:block:src/Modules/ModParser.lua:2358-2360
 	`causes enemies to explode on critical kill, for (\d+)% of their life as (.+) damage`: func(num float64, captures []string) ([]mod.Mod, string) { // Crumbling Maul implicit
 		return explodeFunc(100, captures[0], captures[1])
 	},
-	//pob2:block:src/Modules/ModParser.lua:2319-2341
+	//pob2:block:src/Modules/ModParser.lua:2361-2383
 	`enemies on fungal ground you kill explode, dealing (\d+)% of their life as (.+) damage`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return explodeFunc(100, captures[0], captures[1], mod.ActorCondition("enemy", "OnFungalGround"))
 	},
@@ -3035,7 +3121,10 @@ var specialModList = map[string]interface{}{
 	`enemies taunted by your warcries explode on death, dealing (\d+)% of their maximum life as (.+) damage`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return explodeFunc(100, captures[0], captures[1], mod.ActorCondition("enemy", "Taunted"), mod.Condition("UsedWarcryRecently"))
 	},
-	//pob2:block:src/Modules/ModParser.lua:2345-2734
+	`warcries explode corpses dealing (\d+)% of their life as (.+) damage`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return explodeFunc(100, captures[0], captures[1])
+	},
+	//pob2:block:src/Modules/ModParser.lua:2387-2788
 	`totems explode on death, dealing (\d+)% of their life as (.+) damage`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return explodeFunc(100, captures[0], captures[1])
 	},
@@ -3046,6 +3135,9 @@ var specialModList = map[string]interface{}{
 		return explodeFunc(num, captures[1], captures[2])
 	},
 	"dodge roll cannot avoid damage": []mod.Mod{},
+	`(\d+)% faster dodge roll`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("DodgeRollSpeed", "INC", num)}, ""
+	},
 	`take (\d+)% less damage from hits while dodge rolling`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("DamageTakenWhenHit", "MORE", -num).Tag(mod.Condition("InDodgeRoll"))}, ""
 	},
@@ -3058,14 +3150,8 @@ var specialModList = map[string]interface{}{
 	`(\w+) recovery from regeneration is not applied`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{FLAG("UnaffectedBy" + firstToUpper(captures[0]) + "Regen")}, ""
 	},
-	`(\d+)% less damage taken for every (\d+)% life recovery per second from leech`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{MOD("DamageTaken", "MORE", -num).Tag(mod.PerStat(utils.Float(captures[1]), "MaxLifeLeechRatePercent"))}, ""
-	},
 	`(\w+) recovery from non\-instant leech is not applied`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{FLAG("UnaffectedByNonInstant" + firstToUpper(captures[0]) + "Leech")}, ""
-	},
-	`(\d+)% additional physical damage reduction for every (\d+)% life recovery per second from leech`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{MOD("PhysicalDamageReduction", "BASE", num).Tag(mod.PerStat(utils.Float(captures[1]), "MaxLifeLeechRatePercent"), mod.Condition("Leeching"))}, ""
 	},
 	"modifiers to chance to suppress spell damage instead apply to chance to dodge spell hits at 50% of their value": []mod.Mod{FLAG("ConvertSpellSuppressionToSpellDodge"), MOD("SpellSuppressionChance", "OVERRIDE", 0).Source(mod.Source("Acrobatics"))},
 	`maximum chance to dodge spell hits is (\d+)%`: func(num float64, captures []string) ([]mod.Mod, string) {
@@ -3099,19 +3185,29 @@ var specialModList = map[string]interface{}{
 	"maximum life becomes 1, immune to chaos damage": []mod.Mod{FLAG("ChaosInoculation"), MOD("ChaosDamageTaken", "MORE", -100)},
 	"immune to chaos damage":                         []mod.Mod{FLAG("ChaosInoculation"), MOD("ChaosDamageTaken", "MORE", -100)},
 	"immune to chaos damage and bleeding":            []mod.Mod{FLAG("ChaosInoculation"), MOD("ChaosDamageTaken", "MORE", -100), FLAG("BleedImmune")},
-	`leech life (\d+)% slower`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{MOD("LifeLeechRate", "INC", -num)}, ""
+	`leech ([a-z ]+) (\d+)% faster`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return parseLeechRateMod(captures[0], captures[1], "INC", false), ""
 	},
-	`leech life (\d+)% faster`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{MOD("LifeLeechRate", "INC", num)}, ""
+	`leech ([a-z ]+) (\d+)% slower`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return parseLeechRateMod(captures[0], captures[1], "INC", true), ""
+	},
+	`leech ([a-z ]+) (\d+)% more quickly`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return parseLeechRateMod(captures[0], captures[1], "MORE", false), ""
+	},
+	`leech ([a-z ]+) (\d+)% less quickly`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return parseLeechRateMod(captures[0], captures[1], "MORE", true), ""
+	},
+	`leech (\d+)% faster`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("LifeLeechRate", "INC", num), MOD("ManaLeechRate", "INC", num), MOD("EnergyShieldLeechRate", "INC", num)}, ""
 	},
 	"life regeneration is applied to energy shield instead":              []mod.Mod{FLAG("ZealotsOath")},
 	"mana recovery from regeneration is also applied to runic ward":      []mod.Mod{FLAG("ManaRegenerationRecoversWard")},
 	"excess life recovery from regeneration is applied to energy shield": []mod.Mod{FLAG("ZealotsOath").Tag(mod.Condition("FullLife"))},
 	"life regeneration has no effect":                                    []mod.Mod{FLAG("NoLifeRegen")},
-	"life recharges instead of energy shield":                            []mod.Mod{FLAG("EnergyShieldRechargeAppliesToLife")},
-	`deal no non\-fire damage`:                                           []mod.Mod{FLAG("DealNoPhysical"), FLAG("DealNoLightning"), FLAG("DealNoCold"), FLAG("DealNoChaos")},
-	`blade vortex and blade blast deal no non\-physical damage`:          []mod.Mod{FLAG("DealNoLightning").Tag(mod.SkillName("Blade Vortex", "Blade Blast").Transfigured(true)), FLAG("DealNoCold").Tag(mod.SkillName("Blade Vortex", "Blade Blast").Transfigured(true)), FLAG("DealNoFire").Tag(mod.SkillName("Blade Vortex", "Blade Blast").Transfigured(true)), FLAG("DealNoChaos").Tag(mod.SkillName("Blade Vortex", "Blade Blast").Transfigured(true))},
+	"life recharges instead of energy shield":                            []mod.Mod{FLAG("EnergyShieldRechargeAppliesToLife"), FLAG("NoEnergyShieldRecharge")},
+	"life recharges":           []mod.Mod{FLAG("EnergyShieldRechargeAppliesToLife")},
+	`deal no non\-fire damage`: []mod.Mod{FLAG("DealNoPhysical"), FLAG("DealNoLightning"), FLAG("DealNoCold"), FLAG("DealNoChaos")},
+	`blade vortex and blade blast deal no non\-physical damage`: []mod.Mod{FLAG("DealNoLightning").Tag(mod.SkillName("Blade Vortex", "Blade Blast").Transfigured(true)), FLAG("DealNoCold").Tag(mod.SkillName("Blade Vortex", "Blade Blast").Transfigured(true)), FLAG("DealNoFire").Tag(mod.SkillName("Blade Vortex", "Blade Blast").Transfigured(true)), FLAG("DealNoChaos").Tag(mod.SkillName("Blade Vortex", "Blade Blast").Transfigured(true))},
 	`(\d+)% of physical, cold and lightning damage converted to fire damage`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("PhysicalDamageConvertToFire", "BASE", num), MOD("LightningDamageConvertToFire", "BASE", num), MOD("ColdDamageConvertToFire", "BASE", num)}, ""
 	},
@@ -3292,6 +3388,7 @@ var specialModList = map[string]interface{}{
 		}, ""
 	},
 	`you can wield two\-handed axes, maces and swords in one hand`:  []mod.Mod{FLAG("GiantsBlood")},
+	"you can equip a wand while wielding a bow":                     []mod.Mod{FLAG("ArcaneArchery")},
 	"you can equip a focus while wielding a staff":                  []mod.Mod{FLAG("InstrumentsOfPower")},
 	`you can equip a non\-unique sceptre while wielding a talisman`: []mod.Mod{FLAG("LordOfTheWilds")},
 	`gain armour equal to (\d+)% of total strength requirements of equipped boots, gloves and helmet`: func(num float64, captures []string) ([]mod.Mod, string) {
@@ -3394,14 +3491,23 @@ var specialModList = map[string]interface{}{
 	"life leech is instant":                         []mod.Mod{MOD("InstantLifeLeech", "BASE", 100)},
 	"mana leech is instant":                         []mod.Mod{MOD("InstantManaLeech", "BASE", 100)},
 	"mana leech effects also recover energy shield": []mod.Mod{FLAG("ManaLeechRecoversEnergyShield")},
-	`leeche?s? ([\d\.]+)% of (\w+) damage as mana`: func(num float64, captures []string) ([]mod.Mod, string) {
+	`leech ([\d\.]+)% of (\w+) damage as mana`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD(firstToUpper(captures[1])+"DamageManaLeech", "BASE", num)}, ""
 	},
-	`leeche?s? ([\d\.]+)% of (\w+) damage as life`: func(num float64, captures []string) ([]mod.Mod, string) {
+	`leech ([\d\.]+)% of (\w+) damage as life`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD(firstToUpper(captures[1])+"DamageLifeLeech", "BASE", num)}, ""
 	},
-	`leeche?s? ([\d\.]+)% of (\w+) damage as energy shield`: func(num float64, captures []string) ([]mod.Mod, string) {
+	`leech ([\d\.]+)% of (\w+) damage as energy shield`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD(firstToUpper(captures[1])+"DamageEnergyShieldLeech", "BASE", num)}, ""
+	},
+	`leeches ([\d\.]+)% of (\w+) damage as mana`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD(firstToUpper(captures[1])+"DamageManaLeech", "BASE", num).Flag(ModFlagAttack)}, ""
+	},
+	`leeches ([\d\.]+)% of (\w+) damage as life`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD(firstToUpper(captures[1])+"DamageLifeLeech", "BASE", num).Flag(ModFlagAttack)}, ""
+	},
+	`leeches ([\d\.]+)% of (\w+) damage as energy shield`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD(firstToUpper(captures[1])+"DamageEnergyShieldLeech", "BASE", num).Flag(ModFlagAttack)}, ""
 	},
 	`leeche?s? ([\d\.]+)% of (\w+) attack damage as mana`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD(firstToUpper(captures[1])+"DamageManaLeech", "BASE", num).Flag(ModFlagAttack)}, ""
@@ -3412,7 +3518,19 @@ var specialModList = map[string]interface{}{
 	`leeche?s? ([\d\.]+)% of (\w+) attack damage as energy shield`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD(firstToUpper(captures[1])+"DamageEnergyShieldLeech", "BASE", num).Flag(ModFlagAttack)}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:2759-2905
+	`(\w+\s?\w*) leech recovers based on y?o?u?r? ?(\w+) damage as well as physical damage`: func(num float64, captures []string) ([]mod.Mod, string) {
+		if resource, ok := leechResourceTable[strings.ToLower(captures[0])]; ok {
+			return []mod.Mod{FLAG(resource + "LeechBasedOn" + firstToUpper(captures[1]) + "Damage")}, ""
+		}
+		return []mod.Mod{}, ""
+	},
+	`(\w+\s?\w*) leech recovers based on y?o?u?r? ?(\w+) damage instead of physical damage`: func(num float64, captures []string) ([]mod.Mod, string) {
+		if resource, ok := leechResourceTable[strings.ToLower(captures[0])]; ok {
+			return []mod.Mod{FLAG(resource + "LeechBasedOn" + firstToUpper(captures[1]) + "Damage"), FLAG("Condition:No" + resource + "LeechFromPhysicalDamage")}, ""
+		}
+		return []mod.Mod{}, ""
+	},
+	//pob2:block:src/Modules/ModParser.lua:2813-2958
 	`leech recovers based on y?o?u?r? ?(\w+) damage as well as physical damage`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{FLAG("LifeLeechBasedOn" + firstToUpper(captures[0]) + "Damage"), FLAG("ManaLeechBasedOn" + firstToUpper(captures[0]) + "Damage"), FLAG("EnergyShieldLeechBasedOn" + firstToUpper(captures[0]) + "Damage")}, ""
 	},
@@ -3534,10 +3652,7 @@ var specialModList = map[string]interface{}{
 	`(\d+)% more damage if you've lost an endurance charge in the past 8 seconds`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("Damage", "MORE", num).Tag(mod.Condition("LostEnduranceChargeInPast8Sec"))}, ""
 	},
-	`trigger level (\d+) (.+) when you attack with a non\-vaal slam or strike skill near an enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	//pob2:block:src/Modules/ModParser.lua:2922-3387
+	//pob2:block:src/Modules/ModParser.lua:2975-3443
 	`enemies in your presence are slowed by (\d+)%`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("ActionSpeed", "INC", (num * -1))}).Tag(mod.Condition("EnemyInPresence"))}, ""
 	},
@@ -3811,6 +3926,7 @@ var specialModList = map[string]interface{}{
 	`(\d+) passive skill points become weapon set skill points`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("PassivePointsToWeaponSetPoints", "BASE", num)}, ""
 	},
+	"gain an additional weapon set":        []mod.Mod{FLAG("AdditionalWeaponSet")},
 	"your offering skills also affect you": []mod.Mod{MOD("ExtraSkillMod", "LIST", mod.ExtraSkillMod{Mod: MOD("SkillData", "LIST", LuaTable{"key": "buffNotPlayer", "value": false})}).Tag(mod.SkillName("Bone Offering", "Flesh Offering", "Spirit Offering", "Blood Offering"))},
 	`your offerings have (\d+)% reduced effect on you`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("ExtraSkillMod", "LIST", mod.ExtraSkillMod{Mod: MOD("BuffEffectOnPlayer", "INC", -num)}).Tag(mod.SkillName("Bone Offering", "Flesh Offering", "Spirit Offering", "Blood Offering"))}, ""
@@ -3886,7 +4002,10 @@ var specialModList = map[string]interface{}{
 	`(\d+)% of evasion rating also grants elemental damage reduction`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("EvasionAppliesToFireDamageTaken", "BASE", num), MOD("EvasionAppliesToColdDamageTaken", "BASE", num), MOD("EvasionAppliesToLightningDamageTaken", "BASE", num)}, ""
 	},
-	"cannot be heavy stunned while sprinting": []mod.Mod{FLAG("StunImmune").Tag(mod.Condition("Sprinting"))},
+	"cannot be heavy stunned while sprinting":                                     []mod.Mod{FLAG("StunImmune").Tag(mod.Condition("Sprinting"))},
+	`attribute passive skills can instead grant (\d+)% increased damage`:          []mod.Mod{},
+	`attribute passive skills can instead grant (\d+)% increased defences`:        []mod.Mod{},
+	`attribute passive skills can instead grant (\d+)% increased cost efficiency`: []mod.Mod{},
 	`nearby enemies have (\d+)% less accuracy rating while you have phasing`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("Accuracy", "MORE", -num)}).Tag(mod.Condition("Phasing"))}, ""
 	},
@@ -3905,7 +4024,6 @@ var specialModList = map[string]interface{}{
 	`you gain (\d+)% increased area of effect for each mine`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("AreaOfEffect", "INC", num).Tag(mod.PerStat(1, "ActiveMineLimit"))}, ""
 	},
-	`triggers level (\d+) summon triggerbots when allocated`:                         []mod.Mod{FLAG("HaveTriggerBots")},
 	"cannot be stunned while leeching":                                               []mod.Mod{FLAG("StunImmune").Tag(mod.Condition("Leeching"))},
 	"you are immune to bleeding while leeching":                                      []mod.Mod{FLAG("BleedImmune").Tag(mod.Condition("Leeching"))},
 	"life leech effects are not removed at full life":                                []mod.Mod{FLAG("CanLeechLifeOnFullLife")},
@@ -3997,7 +4115,7 @@ var specialModList = map[string]interface{}{
 	"gem quality grants socketed skills an additional effect":                       []mod.Mod{FLAG("GemlingQuality")},
 	"you can use two copies of the same support gem in different skills":            []mod.Mod{MOD("MaxSupportGemCopies", "OVERRIDE", 2)},
 	"you can use each type of support gem an additional time in different skills":   []mod.Mod{MOD("MaxSupportGemCopies", "OVERRIDE", 2)},
-	//pob2:block:src/Modules/ModParser.lua:3388-3396
+	//pob2:block:src/Modules/ModParser.lua:3444-3452
 	`skills have (\d+)% increased critical hit chance per connected blue support gem`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("SkillCritChanceIncreasedPerBlueSupport", "FLAG", num)}, ""
 	},
@@ -4007,11 +4125,11 @@ var specialModList = map[string]interface{}{
 	`skills have (\d+)% increased skill speed per connected green support gem`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("SkillSpeedIncreasedPerGreenSupport", "FLAG", num)}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:3397-3647
+	//pob2:block:src/Modules/ModParser.lua:3453-3671
 	"for each colour of socketed support gem that is most numerous, gain:": []mod.Mod{},
 	"red: hits against you have no critical damage bonus":                  []mod.Mod{MOD("ReduceCritExtraDamage", "BASE", 100).Tag(mod.Condition("MostNumerousRedSocketedSupports"))},
 	`blue: skills have (\d+)% less cost`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{MOD("ManaCost", "MORE", -num).Tag(mod.Condition("MostNumerousBlueSocketedSupports"))}, ""
+		return []mod.Mod{MOD("Cost", "MORE", -num).Tag(mod.Condition("MostNumerousBlueSocketedSupports"))}, ""
 	},
 	`green: (\d+)% less movement speed penalty from using skills while moving`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("MovementSpeedPenalty", "MORE", -num).Tag(mod.Condition("MostNumerousGreenSocketedSupports"))}, ""
@@ -4132,6 +4250,9 @@ var specialModList = map[string]interface{}{
 		return []mod.Mod{MOD("FlaskInstantRecovery", "BASE", num)}, ""
 	},
 	"has no attribute requirements": []mod.Mod{FLAG("NoAttributeRequirements")},
+	`([\+\-]\d+)%? to level of ([a-z\s]+) skills`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("SupportedGemProperty", "LIST", mod.SupportedGemProperty{Keyword: "grants_active_skill", Key: "level", Value: int(num)}).Tag(mod.SkillName(firstToUpper(captures[1])))}, ""
+	},
 	`([\+\-]\d+)% to quality of all skills`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("GemProperty", "LIST", mod.GemProperty{Keyword: utils.Ptr("grants_active_skill"), Key: "quality", Value: num, KeyOfScaledMod: "value"})}, ""
 	},
@@ -4165,6 +4286,31 @@ var specialModList = map[string]interface{}{
 	},
 	`grants level (\d+) snipe skill`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("ExtraSkill", "LIST", mod.ExtraSkill{SkillID: "Snipe", Level: int(num)}), MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "ChannelledSnipeSupport", Level: int(num)}).Tag(mod.SocketedIn("{SlotName}"))}, ""
+	},
+	`meta skills gain (\d+)% increased energy`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("EnergyGenerated", "INC", num).Tag(mod.SkillType("Meta"))}, ""
+	},
+	`meta skills gain (\d+)% reduced energy`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("EnergyGenerated", "INC", -num).Tag(mod.SkillType("Meta"))}, ""
+	},
+	`meta skills gain (\d+)% more energy`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("EnergyGenerated", "MORE", num).Tag(mod.SkillType("Meta"))}, ""
+	},
+	`meta skills gain (\d+)% increased energy if you've dealt a critical hit recently`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("EnergyGenerated", "INC", num).Tag(mod.SkillType("Meta"), mod.Condition("CritRecently"))}, ""
+	},
+	`meta skills gain (\d+)% increased energy while on full mana`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("EnergyGenerated", "INC", num).Tag(mod.SkillType("Meta"), mod.Condition("FullMana"))}, ""
+	},
+	`(\d+)% chance for trigger skills to refund half of energy spent`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("EnergyRefundChance", "BASE", num).Tag(mod.SkillType("Triggers"))}, ""
+	},
+	"trigger skills refund half of energy spent": []mod.Mod{MOD("EnergyRefundChance", "BASE", 100).Tag(mod.SkillType("Triggers"))},
+	`invocated skills have (\d+)% increased maximum energy`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("MaximumEnergy", "INC", num).Tag(mod.SkillType("Invocation"))}, ""
+	},
+	`invocated spells have (\d+)% chance to consume half as much energy`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("EnergyConsumeHalfChance", "BASE", num).Tag(mod.SkillType("Invocation"))}, ""
 	},
 	`gems socketed in red sockets have [\+\-](\d+) to level`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("GemProperty", "LIST", mod.GemProperty{Keyword: utils.Ptr("all"), Key: "level", Value: num, KeyOfScaledMod: "value"}).Tag(mod.SocketedIn("{SlotName}").SocketColor("R"))}, ""
@@ -4202,162 +4348,26 @@ var specialModList = map[string]interface{}{
 		return []mod.Mod{MOD("ScoldsBridleSelfDamage", "LIST", LuaTable{"dmgMult": float64(num), "damageType": captures[1]})}, ""
 	},
 	"grants skill: spear throw": []mod.Mod{},
+	`trigger (.+) on melee critical hit`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return triggerExtraSkill(captures[0], 0, false, false, true), ""
+	},
+	`trigger (.+) on critical hit with spells`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return triggerExtraSkill(captures[0], 0, false, false, true), ""
+	},
+	`trigger (.+) skill on .+`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return triggeredSkillVariant(captures[0])
+	},
+	`trigger (.+) every [\d\.]+ metres travelled`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return triggeredSkillVariant(captures[0])
+	},
 	`grants skill: (\D+)`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return grantedExtraSkill(captures[0], int(1), false), ""
 	},
 	`grants skill: level (\d+) (.+)`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return grantedExtraSkill(captures[1], int(num), false), ""
 	},
-	`[ct][ar][si][tg]g?e?r?s? level (\d+) (.+) when equipped`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`[ct][ar][si][tg]g?e?r?s? level (\d+) (.+) on \w+`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`use level (\d+) (.+) on \w+`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`[ct][ar][si][tg]g?e?r?s? level (\d+) (.+) when you attack`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`[ct][ar][si][tg]g?e?r?s? level (\d+) (.+) when you deal a critical hit`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`[ct][ar][si][tg]g?e?r?s? level (\d+) (.+) when hit`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`[ct][ar][si][tg]g?e?r?s? level (\d+) (.+) when you kill an enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`[ct][ar][si][tg]g?e?r?s? level (\d+) (.+) when you use a skill`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`(.+) can trigger level (\d+) (.+)`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[2], utils.Int(captures[1]), false, captures[0]), ""
-	},
-	`trigger level (\d+) (.+) when you use a skill while you have a spirit charge`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you hit an enemy while cursed`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you hit a bleeding enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you hit a rare or unique enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you hit a rare or unique enemy and have no mark`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you hit a frozen enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you kill a frozen enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you consume a corpse`: func(num float64, captures []string) ([]mod.Mod, string) {
-		if strings.EqualFold(captures[1], "summon phantasm skill") {
-			return triggerExtraSkill("triggered summon phantasm skill", int(num), false, ""), ""
-		}
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you attack with a bow`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you block`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when animated guardian kills an enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you lose cat's stealth`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when your trap is triggered`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) on hit with this weapon`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) on melee hit while cursed`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) on melee hit with this weapon`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) every [\d\.]+ seconds while phasing`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) when you gain avian's might or avian's flight`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+) on melee hit if you have at least (\d+) strength`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`triggers level (\d+) (.+) when equipped`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`triggers level (\d+) (.+) when allocated`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`(\d+)% chance to attack with level (\d+) (.+) on melee hit`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return withTriggerChance(triggerExtraSkill(captures[2], int(utils.Float(captures[1])), false, ""), num), ""
-	},
-	`(\d+)% chance to trigger level (\d+) (.+) when animated weapon kills an enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return withTriggerChance(triggerExtraSkill(captures[2], int(utils.Float(captures[1])), false, ""), num), ""
-	},
-	`(\d+)% chance to trigger level (\d+) (.+) on melee hit`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return withTriggerChance(triggerExtraSkill(captures[2], int(utils.Float(captures[1])), false, ""), num), ""
-	},
-	`(\d+)% chance to trigger level (\d+) (.+) [ow][nh]e?n? ?y?o?u? kill ?a?n? ?e?n?e?m?y?`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return withTriggerChance(triggerExtraSkill(captures[2], int(utils.Float(captures[1])), false, ""), num), ""
-	},
-	`(\d+)% chance to trigger level (\d+) (.+) when you use a socketed skill`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return withTriggerChance(triggerExtraSkill(captures[2], int(utils.Float(captures[1])), false, ""), num), ""
-	},
-	`(\d+)% chance to trigger level (\d+) (.+) when you gain avian's might or avian's flight`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return withTriggerChance(triggerExtraSkill(captures[2], int(utils.Float(captures[1])), false, ""), num), ""
-	},
-	`(\d+)% chance to trigger level (\d+) (.+) when you or a nearby ally kill an enemy, or hit a rare or unique enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return withTriggerChance(triggerExtraSkill(captures[2], int(utils.Float(captures[1])), false, ""), num), ""
-	},
-	`(\d+)% chance to [ct][ar][si][tg]g?e?r? level (\d+) (.+) on \w+`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return withTriggerChance(triggerExtraSkill(captures[2], int(utils.Float(captures[1])), false, ""), num), ""
-	},
-	`attack with level (\d+) (.+) when you kill a bleeding enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`triggers? level (\d+) (.+) when you kill a bleeding enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
 	`curse enemies with (\D+) on \w+`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[0], 1, true, ""), ""
-	},
-	`curse enemies with (\D+) on \w+, with (\d+)% increased effect`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{
-			MOD("ExtraSkill", "LIST", mod.ExtraSkill{SkillID: extraSkillIDForName(captures[0]), SkillName: captures[0], Level: 1, NoSupports: true, Triggered: true}),
-			MOD("CurseEffect", "INC", utils.Float(captures[1])).Tag(mod.SkillName(utils.CapitalEach(captures[0]))),
-		}, ""
-	},
-	//pob2:block:src/Modules/ModParser.lua:3652-3662
-	`\d+% chance to curse n?o?n?-?c?u?r?s?e?d? ?enemies with (\D+) on \w+, with (\d+)% increased effect`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{
-			MOD("ExtraSkill", "LIST", mod.ExtraSkill{SkillID: extraSkillIDForName(captures[0]), SkillName: captures[0], Level: 1, NoSupports: true, Triggered: true}),
-			MOD("CurseEffect", "INC", utils.Float(captures[1])).Tag(mod.SkillName(utils.CapitalEach(captures[0]))),
-		}, ""
-	},
-	`\d+% chance to curse n?o?n?-?c?u?r?s?e?d? ?enemies with (\D+) on \w+`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{
-			MOD("ExtraSkill", "LIST", mod.ExtraSkill{SkillID: extraSkillIDForName(captures[0]), SkillName: captures[0], Level: 1, NoSupports: true, Triggered: true}),
-		}, ""
-	},
-	`curse enemies with level (\d+) (\D+) on \w+, which can apply to hexproof enemies`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return append(triggerExtraSkill(captures[1], int(num), true, ""),
-			MOD("SkillData", "LIST", mod.SkillData{Key: "ignoreHexproof", Value: 1}).Tag(mod.SkillId(extraSkillIDForName(strings.ReplaceAll(strings.ToLower(captures[1]), " skill", ""))))), ""
-	},
-	`curse enemies with level (\d+) (.+) on \w+`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), true, ""), ""
+		return triggerExtraSkill(captures[0], 1, true, true, false), ""
 	},
 	`socketed [\w+]* ?gems a?r?e? ?supported by level (\d+) (.+)`: func(num float64, captures []string) ([]mod.Mod, string) {
 		entries := extraSupportIDsForName(captures[1])
@@ -4373,22 +4383,11 @@ var specialModList = map[string]interface{}{
 		}
 		return extraSupportMods(entries, int(utils.Float(captures[1])), extraSupportSlotName(captures[0]), false), ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:3670-3679
-	"socketed hex curse skills are triggered by doedre's effigy when summoned": []mod.Mod{MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "SupportCursePillarTriggerCurses", Level: int(20)}).Tag(mod.SocketedIn("{SlotName}"))},
+	//pob2:block:src/Modules/ModParser.lua:3681-3683
 	`socketed projectile spells have \+([\d\.]+) seconds to cooldown`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("CooldownRecovery", "BASE", num).Tag(mod.SocketedIn("{SlotName}"), mod.SkillType("Projectile"), mod.SkillType("Spell"))}, ""
 	},
-	`trigger level (\d+) (.+) every (\d+) seconds`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`trigger level (\d+) (.+), (.+) or (.+) every (\d+) seconds`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{
-			MOD("ExtraSkill", "LIST", mod.ExtraSkill{SkillID: extraSkillIDForName(captures[1]), Level: int(num), Triggered: true}),
-			MOD("ExtraSkill", "LIST", mod.ExtraSkill{SkillID: extraSkillIDForName(captures[2]), Level: int(num), Triggered: true}),
-			MOD("ExtraSkill", "LIST", mod.ExtraSkill{SkillID: extraSkillIDForName(captures[3]), Level: int(num), Triggered: true}),
-		}, ""
-	},
-	//pob2:block:src/Modules/ModParser.lua:3680-3685
+	//pob2:block:src/Modules/ModParser.lua:3684-3689
 	`inflict corrupted blood for ([\d\.]+) seconds on block, dealing ([\d\.]+)% of your maximum life as physical damage per second`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{
 			MOD("ExtraSkill", "LIST", mod.ExtraSkill{SkillID: "BloodbarrierPlayer", Level: 1, NoSupports: true, SkillName: "Bloodbarrier"}),
@@ -4397,17 +4396,7 @@ var specialModList = map[string]interface{}{
 			MOD("ExtraSkillStat", "LIST", mod.ExtraSkillStat{Key: "base_physical_damage_%_of_maximum_life_to_deal_per_minute", Value: utils.Float(captures[1])}).Tag(mod.SkillId("BloodbarrierPlayer")),
 		}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:3686-3760
-	"offering skills triggered this way also affect you": []mod.Mod{MOD("ExtraSkillMod", "LIST", mod.ExtraSkillMod{Mod: MOD("SkillData", "LIST", LuaTable{"key": "buffNotPlayer", "value": false})}).Tag(mod.SkillName("Bone Offering", "Flesh Offering", "Spirit Offering"), mod.SocketedIn("{SlotName}"))},
-	`trigger level (\d+) (.+) after spending a total of (\d+) mana`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`consumes a void charge to trigger level (\d+) (.+) when you fire arrows`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
-	`consumes a void charge to trigger level (\d+) (.+) when you fire arrows with a non\-triggered skill`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return triggerExtraSkill(captures[1], int(num), false, ""), ""
-	},
+	//pob2:block:src/Modules/ModParser.lua:3690-3760
 	`your hits treat cold resistance as (\d+)% higher than actual value`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("ColdPenetration", "BASE", -num).KeywordFlag(KeywordFlagHit)}, ""
 	},
@@ -4517,7 +4506,7 @@ var specialModList = map[string]interface{}{
 	`(\d+)% of consecrated path and purifying flame fire damage converted to chaos damage`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("SkillFireDamageConvertToChaos", "BASE", num).Tag(mod.SkillName("Consecrated Path", "Purifying Flame").Transfigured(true))}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:3797-3903
+	//pob2:block:src/Modules/ModParser.lua:3797-3913
 	"exsanguinate debuffs deal fire damage per second instead of physical damage per second": []mod.Mod{FLAG("Condition:ExsanguinateDebuffIsFireDamage").Tag(mod.SkillName("Exsanguinate").Transfigured(true))},
 	"reap debuffs deal fire damage per second instead of physical damage per second":         []mod.Mod{FLAG("Condition:ReapDebuffIsFireDamage").Tag(mod.SkillName("Reap"))},
 	`convert (\d+)% of requirements to (\w+)`: func(num float64, captures []string) ([]mod.Mod, string) {
@@ -4598,6 +4587,28 @@ var specialModList = map[string]interface{}{
 	`non\-channelling spells have (\d+)% reduced magnitude of ailments per (\d+) maximum life`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("AilmentMagnitude", "INC", -num).KeywordFlag(KeywordFlagSpell).Tag(mod.SkillType("Channel").Neg(true), mod.PerStat(utils.Float(captures[1]), "Life"))}, ""
 	},
+	`(\d+)% (\w+) magnitude of elemental ailments you inflict`: func(num float64, captures []string) ([]mod.Mod, string) {
+		val := num
+		if captures[1] == "reduced" {
+			val = -num
+		}
+		return []mod.Mod{
+			MOD("AilmentMagnitude", "INC", val).KeywordFlag(KeywordFlagIgnite),
+			MOD("EnemyShockMagnitude", "INC", val),
+			MOD("EnemyChillMagnitude", "INC", val),
+		}, ""
+	},
+	`(\d+)% (\w+) magnitude of elemental ailments you inflict with spells`: func(num float64, captures []string) ([]mod.Mod, string) {
+		val := num
+		if captures[1] == "reduced" {
+			val = -num
+		}
+		return []mod.Mod{
+			MOD("AilmentMagnitude", "INC", val).KeywordFlag(KeywordFlagIgnite | KeywordFlagSpell | KeywordFlagMatchAll),
+			MOD("EnemyShockMagnitude", "INC", val).KeywordFlag(KeywordFlagSpell),
+			MOD("EnemyChillMagnitude", "INC", val).KeywordFlag(KeywordFlagSpell),
+		}, ""
+	},
 	`enemies take (\d+)% increased damage for each elemental ailment type among your ailments on them`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("DamageTaken", "INC", num)}).Tag(mod.ActorCondition("enemy", "Frozen")), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("DamageTaken", "INC", num)}).Tag(mod.ActorCondition("enemy", "Chilled")), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("DamageTaken", "INC", num)}).Tag(mod.ActorCondition("enemy", "Ignited")), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("DamageTaken", "INC", num)}).Tag(mod.ActorCondition("enemy", "Shocked")), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("DamageTaken", "INC", num)}).Tag(mod.ActorCondition("enemy", "Scorched")), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("DamageTaken", "INC", num)}).Tag(mod.ActorCondition("enemy", "Brittle")), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("DamageTaken", "INC", num)}).Tag(mod.ActorCondition("enemy", "Sapped")), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("DamageTaken", "INC", num)}).Tag(mod.ActorCondition("enemy", "Electrocuted"))}, ""
 	},
@@ -4617,7 +4628,16 @@ var specialModList = map[string]interface{}{
 	"your fire damage can shock":                        []mod.Mod{FLAG("FireCanShock")},
 	"all y?o?u?r? ?damage can freeze":                   []mod.Mod{FLAG("PhysicalCanFreeze"), FLAG("LightningCanFreeze"), FLAG("FireCanFreeze"), FLAG("ChaosCanFreeze")},
 	"all damage with maces and sceptres inflicts chill": []mod.Mod{FLAG("PhysicalCanChill").Tag(mod.Condition("UsingMace")), FLAG("LightningCanChill").Tag(mod.Condition("UsingMace")), FLAG("FireCanChill").Tag(mod.Condition("UsingMace")), FLAG("ChaosCanChill").Tag(mod.Condition("UsingMace"))},
-	//pob2:block:src/Modules/ModParser.lua:3913-4322
+	//pob2:block:src/Modules/ModParser.lua:3914-4332
+	`(\w+) damage from hits ?a?l?s?o? contributes to (\w+\s*\w*) buildup`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{FLAG(firstToUpper(captures[0]) + "Can" + buildupName(captures[1]))}, ""
+	},
+	`all damage with this weapon causes (\w+\s*\w*) buildup`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{FLAG("Can" + buildupName(captures[0])).Tag(mod.Condition("{Hand}Attack"))}, ""
+	},
+	`all damage from hits with this weapon contributes to (\w+\s*\w*) buildup`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{FLAG("Can" + buildupName(captures[0])).Tag(mod.Condition("{Hand}Attack"))}, ""
+	},
 	`(\w+) damage is pinning`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{FLAG(firstToUpper(captures[0]) + "CanPin")}, ""
 	},
@@ -4966,7 +4986,7 @@ var specialModList = map[string]interface{}{
 	`(physical\|fire\|cold\|lightning\|chaos) damage with hits is lucky`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD(firstToUpper(captures[0])+"LuckyHitsChance", "BASE", 100)}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:4336-4514
+	//pob2:block:src/Modules/ModParser.lua:4346-4525
 	`(\d+)% chance for (\w*) ?damage with hits to be lucky`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD(firstToUpper(captures[1])+"LuckyHitsChance", "BASE", num)}, ""
 	},
@@ -5133,6 +5153,7 @@ var specialModList = map[string]interface{}{
 	"your warcries do not grant buffs or charges to you":                 []mod.Mod{FLAG("CannotGainWarcryBuffs")},
 	`(\d+)% chance to inflict corrosion on hit with attacks`:             []mod.Mod{FLAG("Condition:CanCorrode")},
 	`(\d+)% chance to inflict withered for (\d+) seconds on hit`:         []mod.Mod{FLAG("Condition:CanWither")},
+	"withered you inflict also increase[sd] chaos hit damage taken":      []mod.Mod{FLAG("WitheredAddsChaosHitDamageTaken")},
 	`melee weapon hits inflict (\d+) withered debuffs for (\d+) seconds`: []mod.Mod{FLAG("Condition:CanWither")},
 	`inflict withered for (\d+) seconds on hit if you've cast (.+?) in the past (\d+) seconds`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{FLAG("Condition:CanWither").Tag(mod.Condition(selfCastCondition(captures[1])))}, ""
@@ -5192,7 +5213,7 @@ var specialModList = map[string]interface{}{
 		return []mod.Mod{MOD("ColdExposureChance", "BASE", num)}, ""
 	},
 	"inflict abyssal wasting on hit": []mod.Mod{MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: FLAG("AbyssalWasted").Flag(ModFlagHit).Tag(mod.Condition("Effective"))})},
-	//pob2:block:src/Modules/ModParser.lua:4515-4527
+	//pob2:block:src/Modules/ModParser.lua:4526-4538
 	`targets affected by abyssal wasting you inflict are (\w+)`: func(num float64, captures []string) ([]mod.Mod, string) {
 		conditions := map[string]string{
 			"debilitated": "Debilitated",
@@ -5205,7 +5226,7 @@ var specialModList = map[string]interface{}{
 		}
 		return []mod.Mod{MOD("AbyssalWastingImpliesCondition", "LIST", LuaTable{"condition": condType, "applyToEnemy": true})}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:4528-4536
+	//pob2:block:src/Modules/ModParser.lua:4539-4547
 	`abyssal wasting also applies \-(\d+)% to (\w+) resistance`: func(num float64, captures []string) ([]mod.Mod, string) {
 		resType, ok := dmgTypes[captures[1]]
 		if !ok {
@@ -5214,15 +5235,15 @@ var specialModList = map[string]interface{}{
 		modName := resType + "Resist"
 		return []mod.Mod{MOD("AbyssalWastingAlsoGrants", "LIST", LuaTable{"mod": MOD(modName, "BASE", -num), "applyToEnemy": true})}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:4537-4541
+	//pob2:block:src/Modules/ModParser.lua:4548-4552
 	"abyssal wasting you inflict also prevents targets from dealing critical hits":            []mod.Mod{MOD("AbyssalWastingImpliesCondition", "LIST", LuaTable{"condition": "Condition:NeverCrit", "applyToEnemy": true}), MOD("AbyssalWastingImpliesCondition", "LIST", LuaTable{"condition": "NeverCrit", "applyToEnemy": true})},
 	`(\d+)% chance to inflict withered with hits against targets affected by abyssal wasting`: []mod.Mod{MOD("AbyssalWastingImpliesCondition", "LIST", LuaTable{"condition": "Condition:CanWither"})},
-	//pob2:block:src/Modules/ModParser.lua:4542-4545
+	//pob2:block:src/Modules/ModParser.lua:4553-4556
 	`(\d+)% of ([lm][ia][fn][ea]) leeched from targets affected by abyssal wasting is instant`: func(num float64, captures []string) ([]mod.Mod, string) {
 		modName := "Instant" + firstToUpper(captures[1]) + "Leech"
 		return []mod.Mod{MOD("AbyssalWastingAlsoGrants", "LIST", LuaTable{"mod": MOD(modName, "BASE", num), "unscalable": true})}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:4546-4595
+	//pob2:block:src/Modules/ModParser.lua:4557-4606
 	`(\d+)% increased accuracy rating against enemies affected by abyssal wasting`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("AbyssalWastingAlsoGrants", "LIST", LuaTable{"mod": MOD("Accuracy", "INC", num), "unscalable": true})}, ""
 	},
@@ -5245,7 +5266,7 @@ var specialModList = map[string]interface{}{
 	"nearby enemies have fire exposure while you are affected by herald of ash":            []mod.Mod{MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("FireExposure", "BASE", 20)}).Tag(mod.Condition("Effective"), mod.Condition("AffectedByHeraldofAsh"))},
 	"nearby enemies have cold exposure while you are affected by herald of ice":            []mod.Mod{MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("ColdExposure", "BASE", 20)}).Tag(mod.Condition("Effective"), mod.Condition("AffectedByHeraldofIce"))},
 	"nearby enemies have lightning exposure while you are affected by herald of thunder":   []mod.Mod{MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("LightningExposure", "BASE", 20)}).Tag(mod.Condition("Effective"), mod.Condition("AffectedByHeraldofThunder"))},
-	//pob2:block:src/Modules/ModParser.lua:4599-5314
+	//pob2:block:src/Modules/ModParser.lua:4610-5334
 	"inflict fire, cold and lightning exposure on nearby enemies when used": []mod.Mod{MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("FireExposure", "BASE", 20)}).Tag(mod.Condition("Effective"), mod.Condition("UsingFlask")), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("ColdExposure", "BASE", 20)}).Tag(mod.Condition("Effective"), mod.Condition("UsingFlask")), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("LightningExposure", "BASE", 20)}).Tag(mod.Condition("Effective"), mod.Condition("UsingFlask"))},
 	`inflict elemental exposure on hit, lowering total elemental resistances by (\d+)%`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("FireExposure", "BASE", num)}), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("ColdExposure", "BASE", num)}), MOD("EnemyModifier", "LIST", mod.EnemyModifier{Mod: MOD("LightningExposure", "BASE", num)}), FLAG("Condition:CanApplyFireExposure"), FLAG("Condition:CanApplyColdExposure"), FLAG("Condition:CanApplyLightningExposure")}, ""
@@ -5366,6 +5387,7 @@ var specialModList = map[string]interface{}{
 	`require (\d+) fewer enemies to be surrounded`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("SurroundedMinimum", "BASE", -num)}, ""
 	},
+	"infinite parry range": []mod.Mod{MOD("ParryRangeNonProj", "INC", math.Inf(1)), MOD("ParryRangeProj", "INC", math.Inf(1))},
 	`traps and mines deal (\d+)\-(\d+) additional physical damage`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("PhysicalMin", "BASE", utils.Float(captures[0])).KeywordFlag(KeywordFlagTrap | KeywordFlagMine), MOD("PhysicalMax", "BASE", utils.Float(captures[1])).KeywordFlag(KeywordFlagTrap | KeywordFlagMine)}, ""
 	},
@@ -5424,9 +5446,6 @@ var specialModList = map[string]interface{}{
 	},
 	`([\d\.]+)% of damage dealt by y?o?u?r? ?totems is leeched to you as life`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("DamageLifeLeechToPlayer", "BASE", num).KeywordFlag(KeywordFlagTotem)}, ""
-	},
-	`([\d\.]+)% of damage dealt by y?o?u?r? ?mines is leeched to you as life`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{MOD("DamageLifeLeechToPlayer", "BASE", num).KeywordFlag(KeywordFlagMine)}, ""
 	},
 	"you can cast an additional brand": []mod.Mod{MOD("ActiveBrandLimit", "BASE", 1)},
 	`you can cast (\d+) additional brands`: func(num float64, captures []string) ([]mod.Mod, string) {
@@ -5671,7 +5690,8 @@ var specialModList = map[string]interface{}{
 	`loads? (\d+) additional bolts?`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("CrossbowBoltCount", "BASE", num).Flag(ModFlagCrossbow).Tag(mod.SkillType("CrossbowSkill"))}, ""
 	},
-	"grenade skills fire an additional projectile": []mod.Mod{MOD("ProjectileCount", "BASE", 1).Flag(ModFlagProjectile).Tag(mod.SkillType("Grenade"))},
+	"grenade skills fire an additional projectile":                 []mod.Mod{MOD("ProjectileCount", "BASE", 1).Flag(ModFlagProjectile).Tag(mod.SkillType("Grenade"))},
+	"you can use grenade skills with any main hand martial weapon": []mod.Mod{FLAG("GrenadesUseMainHandMartialWeapon")},
 	`grenades have (\d+)% chance to activate a second time`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("GrenadeActivateTwice", "BASE", num).Tag(mod.SkillType("Grenade"))}, ""
 	},
@@ -5763,6 +5783,9 @@ var specialModList = map[string]interface{}{
 	`arrows gain critical hit chance as they travel farther, up to (\d+)% increased critical hit chance after 7 metres`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("CritChance", "INC", num).KeywordFlag(KeywordFlagArrow).Tag(mod.DistanceRamp([][]float64{{35, 0}, {70, 1}}))}, ""
 	},
+	`arrows gain critical damage bonus as they travel farther, up to (\d+)% increased critical damage bonus after 7 metres`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("CritMultiplier", "INC", num).KeywordFlag(KeywordFlagArrow).Tag(mod.DistanceRamp([][]float64{{35, 0}, {70, 1}}))}, ""
+	},
 	`projectiles deal (\d+)% increased damage with hits to targets at the start of their movement, reducing to (\d+)% as they travel farther`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("Damage", "INC", num).Flag(ModFlagHit | ModFlagProjectile).Tag(mod.DistanceRamp([][]float64{{35, 1}, {70, 0}}))}, ""
 	},
@@ -5774,6 +5797,12 @@ var specialModList = map[string]interface{}{
 	},
 	`(\d+)% increased bonuses gained from equipped quiver`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("EffectOfBonusesFromQuiver", "INC", num)}, ""
+	},
+	`(\d+)% reduced bonuses gained from equipped wand`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("EffectOfBonusesFromWand", "INC", -num)}, ""
+	},
+	`(\d+)% less bonuses gained from equipped wand`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("EffectOfBonusesFromWand", "MORE", -num)}, ""
 	},
 	`(\d+)% reduced bonuses gained from equipped focus`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("EffectOfBonusesFromFocus", "INC", -num)}, ""
@@ -5831,6 +5860,9 @@ var specialModList = map[string]interface{}{
 	`gain (\d+) mana per cursed enemy hit with attacks`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("ManaOnHit", "BASE", num).Flag(ModFlagAttack | ModFlagHit).Tag(mod.ActorCondition("enemy", "Cursed"))}, ""
 	},
+	`gain (\d+) life on dealing an opening blow`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("LifeOnHit", "BASE", num).Flag(ModFlagHit).Tag(mod.Condition("OpeningBlow"))}, ""
+	},
 	`gain (\d+) life per blinded enemy hit with this weapon`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("LifeOnHit", "BASE", num).Flag(ModFlagHit).Tag(mod.ActorCondition("enemy", "Blinded"), mod.Condition("{Hand}Attack"))}, ""
 	},
@@ -5863,6 +5895,9 @@ var specialModList = map[string]interface{}{
 	},
 	`recover (\d+)% of life on kill if you've spent life recently`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("LifeOnKill", "BASE", 1).Tag(mod.PercentStat("Life", num), mod.MultiplierThreshold("LifeSpentRecently").Threshold(1))}, ""
+	},
+	`recover (\d+)% of ?m?a?x?i?m?u?m? life on kill if you[' ]h?a?ve used a life flask in the past \d+ seconds?`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("LifeOnKill", "BASE", 1).Tag(mod.PercentStat("Life", num), mod.Condition("UsingLifeFlask"))}, ""
 	},
 	`(\d+)% chance to recover all life when you kill an enemy`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("LifeOnKill", "BASE", 1).Tag(mod.PercentStat("Life", num), mod.Condition("AverageResourceGain")), MOD("LifeOnKill", "BASE", 1).Tag(mod.PercentStat("Life", 100), mod.Condition("MaxResourceGain"))}, ""
@@ -6127,25 +6162,32 @@ var specialModList = map[string]interface{}{
 			Tag(mod.Condition(selfCastCondition(captures[1]))).
 			Tag(mod.GlobalEffect("Global").Unscalable(true))}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:5318-5349
+	//pob2:block:src/Modules/ModParser.lua:5338-5376
 	`when you kill an enemy affected by a non\-aura hex, become immune to curses for remaining hex duration`: []mod.Mod{FLAG("Condition:CanBeCurseImmune")},
 	`when you kill an enemy cursed with a non\-aura hex, become immune to curses for remaining hex duration`: []mod.Mod{FLAG("Condition:CanBeCurseImmune")},
 	"immun[ei]t?y? to freeze, chill, curses and stuns during f?l?a?s?k? ?effect":                             []mod.Mod{FLAG("FreezeImmune").Tag(mod.Condition("UsingFlask")), FLAG("ChillImmune").Tag(mod.Condition("UsingFlask")), FLAG("CurseImmune").Tag(mod.Condition("UsingFlask")), FLAG("StunImmune").Tag(mod.Condition("UsingFlask"))},
 	`immun[ei]t?y? to (\w+) if a majority of your socketed support gems are (\w+)`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{FLAG(firstToUpper(captures[0]) + "Immune").Tag(mod.Condition("Majority" + firstToUpper(captures[1]) + "SocketedSupports"))}, ""
 	},
+	"gain immunity to an elemental ailment if you have more socketed support gems of one colour than any other:": []mod.Mod{},
+	"red: ignite":  []mod.Mod{FLAG("IgniteImmune").Tag(mod.Condition("MajorityRedSocketedSupports"))},
+	"green: shock": []mod.Mod{FLAG("ShockImmune").Tag(mod.Condition("MajorityGreenSocketedSupports"))},
+	"blue: chill":  []mod.Mod{FLAG("ChillImmune").Tag(mod.Condition("MajorityBlueSocketedSupports"))},
 	`gain (\d+)% of maximum energy shield as additional (\w+) threshold`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD(firstToUpper(captures[1])+"Threshold", "BASE", 1).Tag(mod.PercentStat("EnergyShield", num))}, ""
 	},
 	`gain additional (\w+) threshold equal to (\d+)% of maximum energy shield`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD(firstToUpper(captures[0])+"Threshold", "BASE", 1).Tag(mod.PercentStat("EnergyShield", utils.Float(captures[1])))}, ""
 	},
+	`add (\d+)% of maximum energy shield to your (\w+) threshold`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD(firstToUpper(captures[1])+"Threshold", "BASE", 1).Tag(mod.PercentStat("EnergyShield", num))}, ""
+	},
 	`(\d+)% increased maximum life, mana and energy shield`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("Life", "INC", num), MOD("Mana", "INC", num), MOD("EnergyShield", "INC", num)}, ""
 	},
 	"gain stun threshold equal to the lowest of evasion and armour on your helmet":   []mod.Mod{MOD("StunThreshold", "BASE", 1).Tag(mod.PerStat(1, "LowestOfArmourAndEvasionOnHelmet"))},
 	"gain ailment threshold equal to the lowest of evasion and armour on your boots": []mod.Mod{MOD("AilmentThreshold", "BASE", 1).Tag(mod.PerStat(1, "LowestOfArmourAndEvasionOnBoots"))},
-	//pob2:block:src/Modules/ModParser.lua:5353-5367
+	//pob2:block:src/Modules/ModParser.lua:5380-5394
 	"your stun threshold is doubled": []mod.Mod{MOD("StunThreshold", "MORE", 100)},
 	`(\d+)% of base armour from equipment also added to stun threshold`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("StunThreshold", "BASE", 1).Tag(mod.PercentStat("ArmourOnHelmet", num)), MOD("StunThreshold", "BASE", 1).Tag(mod.PercentStat("ArmourOnGloves", num)), MOD("StunThreshold", "BASE", 1).Tag(mod.PercentStat("ArmourOnBoots", num)), MOD("StunThreshold", "BASE", 1).Tag(mod.PercentStat("ArmourOnBody Armour", num))}, ""
@@ -6153,7 +6195,7 @@ var specialModList = map[string]interface{}{
 	`gain additional stun threshold equal to (\d+)% of (i?t?e?m? ?)armour on equipped armour items`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("StunThreshold", "BASE", 1).Tag(mod.PercentStat("ArmourOnHelmet", num)), MOD("StunThreshold", "BASE", 1).Tag(mod.PercentStat("ArmourOnGloves", num)), MOD("StunThreshold", "BASE", 1).Tag(mod.PercentStat("ArmourOnBoots", num)), MOD("StunThreshold", "BASE", 1).Tag(mod.PercentStat("ArmourOnBody Armour", num))}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:5373-5590
+	//pob2:block:src/Modules/ModParser.lua:5400-5617
 	"enemies inflict elemental ailments on you instead of nearby allies": []mod.Mod{MOD("ExtraAura", "LIST", mod.ExtraAura{Mod: FLAG("ElementalAilmentImmune"), OnlyAllies: true})},
 	"unaffected by curses":                            []mod.Mod{MOD("CurseEffectOnSelf", "MORE", -100).Tag(mod.GlobalEffect("Global").Unscalable(true))},
 	"unaffected by curses while affected by zealotry": []mod.Mod{MOD("CurseEffectOnSelf", "MORE", -100).Tag(mod.Condition("AffectedByZealotry"), mod.GlobalEffect("Global").Unscalable(true))},
@@ -6375,7 +6417,7 @@ var specialModList = map[string]interface{}{
 		return []mod.Mod{MOD("CharmLimit", "BASE", num)}, ""
 	},
 	"charms use no charges": []mod.Mod{FLAG("CharmsUseNoCharges")},
-	//pob2:block:src/Modules/ModParser.lua:5594-5737
+	//pob2:block:src/Modules/ModParser.lua:5621-5755
 	`charms applied to you have (\d+)% increased effect`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("CharmEffect", "INC", num).Tag(mod.ActorCondition("player"))}, ""
 	},
@@ -6402,8 +6444,11 @@ var specialModList = map[string]interface{}{
 	"upgrades radius to medium":                                                []mod.Mod{MOD("JewelData", "LIST", mod.JewelData{Key: "timeLostJewelRadiusOverride", Value: float64(2)})},
 	"upgrades radius to large":                                                 []mod.Mod{MOD("JewelData", "LIST", mod.JewelData{Key: "timeLostJewelRadiusOverride", Value: float64(3)})},
 	"upgrades radius to very large":                                            []mod.Mod{MOD("JewelData", "LIST", mod.JewelData{Key: "timeLostJewelRadiusOverride", Value: float64(4)})},
-	"primordial":                                                               []mod.Mod{MOD("Multiplier:PrimordialItem", "BASE", 1)},
-	`spectres have a base duration of (\d+) seconds`:                           []mod.Mod{MOD("SkillData", "LIST", mod.SkillData{Key: "duration", Value: 6}).Tag(mod.SkillName("Raise Spectre").Transfigured(true))},
+	`non\-unique time\-lost jewels have (\d+)% increased radius`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("NonUniqueTimeLostJewelRadius", "INC", num)}, ""
+	},
+	"primordial": []mod.Mod{MOD("Multiplier:PrimordialItem", "BASE", 1)},
+	`spectres have a base duration of (\d+) seconds`: []mod.Mod{MOD("SkillData", "LIST", mod.SkillData{Key: "duration", Value: 6}).Tag(mod.SkillName("Raise Spectre").Transfigured(true))},
 	`flasks applied to you have (\d+)% increased effect`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("FlaskEffect", "INC", num).Tag(mod.ActorCondition("player"))}, ""
 	},
@@ -6531,6 +6576,7 @@ var specialModList = map[string]interface{}{
 	"deal no lightning damage":                                []mod.Mod{FLAG("DealNoLightning")},
 	"deal no elemental damage":                                []mod.Mod{FLAG("DealNoLightning"), FLAG("DealNoCold"), FLAG("DealNoFire")},
 	"deal no chaos damage":                                    []mod.Mod{FLAG("DealNoChaos")},
+	"you deal no damage over time":                            []mod.Mod{FLAG("DealNoDamageOverTime")},
 	"deal no damage":                                          []mod.Mod{FLAG("DealNoLightning"), FLAG("DealNoCold"), FLAG("DealNoFire"), FLAG("DealNoChaos"), FLAG("DealNoPhysical")},
 	"you can't deal damage with skills yourself":              []mod.Mod{FLAG("DealNoLightning").Tag(mod.SkillType("SummonsTotem", "RemoteMined", "Trapped").Neg(true), mod.Condition("usedByMirage").Neg(true)), FLAG("DealNoCold").Tag(mod.SkillType("SummonsTotem", "RemoteMined", "Trapped").Neg(true), mod.Condition("usedByMirage").Neg(true)), FLAG("DealNoFire").Tag(mod.SkillType("SummonsTotem", "RemoteMined", "Trapped").Neg(true), mod.Condition("usedByMirage").Neg(true)), FLAG("DealNoChaos").Tag(mod.SkillType("SummonsTotem", "RemoteMined", "Trapped").Neg(true), mod.Condition("usedByMirage").Neg(true)), FLAG("DealNoPhysical").Tag(mod.SkillType("SummonsTotem", "RemoteMined", "Trapped").Neg(true), mod.Condition("usedByMirage").Neg(true))},
 	`deal no non\-elemental damage`:                           []mod.Mod{FLAG("DealNoPhysical"), FLAG("DealNoChaos")},
@@ -6539,20 +6585,13 @@ var specialModList = map[string]interface{}{
 	`cannot deal non\-chaos damage`:                           []mod.Mod{FLAG("DealNoPhysical"), FLAG("DealNoCold"), FLAG("DealNoFire"), FLAG("DealNoLightning")},
 	"deal no physical or elemental damage":                    []mod.Mod{FLAG("DealNoPhysical"), FLAG("DealNoCold"), FLAG("DealNoFire"), FLAG("DealNoLightning")},
 	"deal no damage when not on low life":                     []mod.Mod{FLAG("DealNoLightning").Tag(mod.Condition("LowLife").Neg(true)), FLAG("DealNoCold").Tag(mod.Condition("LowLife").Neg(true)), FLAG("DealNoFire").Tag(mod.Condition("LowLife").Neg(true)), FLAG("DealNoChaos").Tag(mod.Condition("LowLife").Neg(true)), FLAG("DealNoPhysical").Tag(mod.Condition("LowLife").Neg(true))},
-	`trigger a socketed elemental spell on block, with a ([\d\.]+) second cooldown`:                              []mod.Mod{MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "SupportTriggerElementalSpellOnBlock", Level: int(1)}).Tag(mod.SocketedIn("{SlotName}"))},
-	`(\d+)% chance to cast a? ?socketed lightning spells? on hit`:                                                []mod.Mod{MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "SupportUniqueMjolnerLightningSpellsCastOnHit", Level: int(1)}).Tag(mod.SocketedIn("{SlotName}"))},
-	"cast a socketed lightning spell on hit":                                                                     []mod.Mod{MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "SupportUniqueMjolnerLightningSpellsCastOnHit", Level: int(1)}).Tag(mod.SocketedIn("{SlotName}"))},
-	"trigger a socketed lightning spell on hit":                                                                  []mod.Mod{MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "SupportUniqueMjolnerLightningSpellsCastOnHit", Level: int(1)}).Tag(mod.SocketedIn("{SlotName}"))},
-	`trigger a socketed lightning spell on hit, with a ([\d\.]+) second cooldown`:                                []mod.Mod{MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "SupportUniqueMjolnerLightningSpellsCastOnHit", Level: int(1)}).Tag(mod.SocketedIn("{SlotName}"))},
-	"[ct][ar][si][tg]g?e?r? a socketed cold s[pk][ei]ll on melee critical hit":                                   []mod.Mod{MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "SupportUniqueCosprisMaliceColdSpellsCastOnMeleeCriticalStrike", Level: int(1)}).Tag(mod.SocketedIn("{SlotName}"))},
-	`[ct][ar][si][tg]g?e?r? a socketed cold s[pk][ei]ll on melee critical hit, with a ([\d\.]+) second cooldown`: []mod.Mod{MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "SupportUniqueCosprisMaliceColdSpellsCastOnMeleeCriticalStrike", Level: int(1)}).Tag(mod.SocketedIn("{SlotName}"))},
-	"your curses can apply to hexproof enemies":                                                                  []mod.Mod{FLAG("CursesIgnoreHexproof")},
-	"your hexes can affect hexproof enemies":                                                                     []mod.Mod{FLAG("CursesIgnoreHexproof")},
-	//pob2:block:src/Modules/ModParser.lua:5741-5741
+	"your curses can apply to hexproof enemies":               []mod.Mod{FLAG("CursesIgnoreHexproof")},
+	"your hexes can affect hexproof enemies":                  []mod.Mod{FLAG("CursesIgnoreHexproof")},
+	//pob2:block:src/Modules/ModParser.lua:5759-5759
 	`hexes from socketed skills can apply (\d) additional curses`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("SocketedCursesHexLimitValue", "BASE", num), FLAG("SocketedCursesAdditionalLimit").Tag(mod.SocketedIn("{SlotName}"))}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:5745-6037
+	//pob2:block:src/Modules/ModParser.lua:5763-6053
 	"hexes from socketed skills ignore curse limit": func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("SocketedCursesHexLimitValue", "BASE", 5), FLAG("SocketedCursesAdditionalLimit").Tag(mod.SocketedIn("{SlotName}"))}, ""
 	},
@@ -6685,14 +6724,14 @@ var specialModList = map[string]interface{}{
 	`spells deal added chaos damage equal to (\d+)% of your maximum life`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("ChaosMin", "BASE", 1).Tag(mod.PercentStat("Life", num), mod.SkillType("Spell")), MOD("ChaosMax", "BASE", 1).Tag(mod.PercentStat("Life", num), mod.SkillType("Spell"))}, ""
 	},
-	`attacks have added physical damage equal to (\d+)% of maximum life`: func(num float64, captures []string) ([]mod.Mod, string) {
-		return []mod.Mod{MOD("PhysicalMin", "BASE", 1).Tag(mod.PercentStat("Life", num), mod.SkillType("Attack")), MOD("PhysicalMax", "BASE", 1).Tag(mod.PercentStat("Life", num), mod.SkillType("Attack"))}, ""
+	`attacks have added (\w+) damage equal to (\d+)% of maximum life`: func(num float64, captures []string) ([]mod.Mod, string) {
+		damageType := firstToUpper(captures[0])
+		return []mod.Mod{MOD(damageType+"Min", "BASE", 1).Tag(mod.PercentStat("Life", utils.Float(captures[1])), mod.SkillType("Attack")), MOD(damageType+"Max", "BASE", 1).Tag(mod.PercentStat("Life", utils.Float(captures[1])), mod.SkillType("Attack"))}, ""
 	},
-	"every 16 seconds you gain iron reflexes for 8 seconds":                                      []mod.Mod{FLAG("Condition:HaveArborix")},
-	"every 16 seconds you gain elemental overload for 8 seconds":                                 []mod.Mod{FLAG("Condition:HaveAugyre")},
-	"every 8 seconds, gain avatar of fire for 4 seconds":                                         []mod.Mod{FLAG("Condition:HaveVulconus")},
-	"gain 0% to 40% increased movement speed at random when hit, until hit again":                []mod.Mod{FLAG("Condition:HaveGamblesprint")},
-	`trigger socketed curse spell when you cast a curse spell, with a ([\d\.]+) second cooldown`: []mod.Mod{MOD("ExtraSupport", "LIST", mod.ExtraSupport{SkillID: "SupportUniqueCastCurseOnCurse", Level: int(1)}).Tag(mod.SocketedIn("{SlotName}"))},
+	"every 16 seconds you gain iron reflexes for 8 seconds":                       []mod.Mod{FLAG("Condition:HaveArborix")},
+	"every 16 seconds you gain elemental overload for 8 seconds":                  []mod.Mod{FLAG("Condition:HaveAugyre")},
+	"every 8 seconds, gain avatar of fire for 4 seconds":                          []mod.Mod{FLAG("Condition:HaveVulconus")},
+	"gain 0% to 40% increased movement speed at random when hit, until hit again": []mod.Mod{FLAG("Condition:HaveGamblesprint")},
 	`attribute requirements can be satisfied by (\d+)% of omniscience`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("OmniAttributeRequirements", "INC", num), FLAG("OmniscienceRequirements")}, ""
 	},
@@ -6780,7 +6819,8 @@ var specialModList = map[string]interface{}{
 	`inherent loss of rage is (\d+)% faster`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("InherentRageLoss", "INC", num)}, ""
 	},
-	"no inherent loss of rage": []mod.Mod{FLAG("InherentRageLossIsPrevented")},
+	"no inherent loss of rage":               []mod.Mod{FLAG("InherentRageLossIsPrevented")},
+	"no inherent loss of rage during effect": []mod.Mod{FLAG("InherentRageLossIsPrevented").Tag(mod.Condition("UsingFlask"))},
 	`inherent rage loss starts (\d+) seconds? later`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("InherentRageLossDelay", "BASE", num)}, ""
 	},
@@ -6866,7 +6906,7 @@ var specialModList = map[string]interface{}{
 	`can attack as though using a quarterstaff while both of your hand slots are empty unarmed attacks that would use an equipped quarterstaff's damage have: base unarmed physical damage replaced with damage based on their skill level (\d+)% more attack speed per (\d+) item evasion on equipped armour items \+(\d+\.?\d*)% to critical hit chance per (\d+) item energy shield on equipped armour items`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("Speed", "MORE", num).Flag(ModFlagAttack).Tag(mod.Condition("HollowPalm"), mod.PerStat(utils.Float(captures[1]), "EvasionOnAllArmourItems")), MOD("CritChance", "BASE", utils.Float(captures[2])).Flag(ModFlagAttack).Tag(mod.Condition("HollowPalm"), mod.PerStat(utils.Float(captures[3]), "EnergyShieldOnAllArmourItems"))}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:6041-6049
+	//pob2:block:src/Modules/ModParser.lua:6057-6065
 	`has (\d+) to (\d+) (\w+) damage, \+(\d+) to \+(\d+) per boss's face broken`: func(num float64, captures []string) ([]mod.Mod, string) {
 		dmg := firstToUpper(captures[2])
 		return []mod.Mod{
@@ -6876,7 +6916,7 @@ var specialModList = map[string]interface{}{
 			MOD("Facebreaker"+dmg+"Max", "BASE", utils.Float(captures[4])).Tag(mod.Multiplier("BossFaceBroken")),
 		}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:6050-6157
+	//pob2:block:src/Modules/ModParser.lua:6066-6176
 	"can attack as though using a one handed mace while both of your hand slots are empty":     []mod.Mod{FLAG("CanAttackAsOneHandMaceUnarmed")},
 	"unarmed attacks that would use an equipped one hand mace's damage use this item's damage": []mod.Mod{FLAG("UseFacebreakerItemDamage")},
 	`storm and plant spells: deal (\d+)% more damage cost (\d+)% less have (\d+)% less duration`: func(num float64, captures []string) ([]mod.Mod, string) {
@@ -6972,6 +7012,9 @@ var specialModList = map[string]interface{}{
 	`skills from corrupted gems have (\d+)% of mana costs converted to life costs`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("HybridManaAndLifeCost_Life", "BASE", num).Tag(mod.Condition("GemCorrupted"))}, ""
 	},
+	`skills from corrupted gems have (\d+)% increased cost efficiency during any flask effect`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("CostEfficiency", "INC", num).Tag(mod.Condition("GemCorrupted"), mod.Condition("UsingFlask"))}, ""
+	},
 	`non\-channelling spells cost an additional (\d+)% of your maximum life`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("LifeCostBase", "BASE", 1).KeywordFlag(KeywordFlagSpell).Tag(mod.PercentStat("Life", num).Floor(), mod.SkillType("Channel").Neg(true))}, ""
 	},
@@ -7012,7 +7055,7 @@ var specialModList = map[string]interface{}{
 	`skills have \+(\d+) to limit`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("AdditionalCooldownUses", "BASE", num)}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:6158-6168
+	//pob2:block:src/Modules/ModParser.lua:6177-6187
 	`(\w+) skills have \+(\d+) to limit`: func(num float64, captures []string) ([]mod.Mod, string) {
 		skillTypeMap := map[string]string{
 			"storm":   "Storm",
@@ -7025,7 +7068,7 @@ var specialModList = map[string]interface{}{
 		}
 		return []mod.Mod{MOD("AdditionalCooldownUses", "BASE", utils.Float(captures[1])).Tag(mod.SkillType(skillType))}, ""
 	},
-	//pob2:block:src/Modules/ModParser.lua:6171-6324
+	//pob2:block:src/Modules/ModParser.lua:6190-6347
 	`\+([\d\.]+) seconds to flameblast and incinerate cooldown`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("ExtraSkillMod", "LIST", mod.ExtraSkillMod{Mod: MOD("SkillData", "LIST", mod.SkillData{Key: "cooldown", Value: 0})}).Tag(mod.SkillName("Incinerate", "Flameblast").Transfigured(true)), MOD("CooldownRecovery", "BASE", num).Tag(mod.SkillName("Incinerate", "Flameblast").Transfigured(true))}, ""
 	},
@@ -7086,8 +7129,17 @@ var specialModList = map[string]interface{}{
 	`(\d+)% reduced movement speed penalty from using skills while moving`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("MovementSpeedPenalty", "INC", -num)}, ""
 	},
+	`(\d+)% reduced movement speed penalty from using (\D+) skills while moving`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("MovementSpeedPenalty", "INC", -utils.Float(captures[0])).Tag(mod.SkillType(firstToUpper(captures[1])))}, ""
+	},
 	`(\d+)% reduced movement speed penalty while actively blocking`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("MovementSpeedPenalty", "INC", -num).Tag(mod.SkillType("ActiveBlock"))}, ""
+	},
+	`(\d+)% reduced movement speed penalty while blocking`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("MovementSpeedPenalty", "INC", -num).Tag(mod.SkillType("ActiveBlock"))}, ""
+	},
+	`(\d+)% reduced movement speed penalty while readied`: func(num float64, captures []string) ([]mod.Mod, string) {
+		return []mod.Mod{MOD("MovementSpeedPenalty", "INC", -num).Tag(mod.Condition("Readied"))}, ""
 	},
 	`(\d+)% less movement speed penalty from using skills while moving`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("MovementSpeedPenalty", "MORE", -num)}, ""
@@ -7317,10 +7369,9 @@ var specialModList = map[string]interface{}{
 	"extra gore": []mod.Mod{},
 	"prefixes:":  []mod.Mod{},
 	"suffixes:":  []mod.Mod{},
-	"while your passive skill tree connects to a class' starting location, you gain:":       []mod.Mod{},
-	`socketed lightning spells [hd][ae][va][el] (\d+)% increased spell damage if triggered`: []mod.Mod{},
-	"manifeste?d? dancing dervishe?s? disables both weapon slots":                           []mod.Mod{},
-	"manifeste?d? dancing dervishe?s? dies? when rampage ends":                              []mod.Mod{},
+	"while your passive skill tree connects to a class' starting location, you gain:": []mod.Mod{},
+	"manifeste?d? dancing dervishe?s? disables both weapon slots":                     []mod.Mod{},
+	"manifeste?d? dancing dervishe?s? dies? when rampage ends":                        []mod.Mod{},
 	"survival": []mod.Mod{},
 	"you can have two different banners at the same time": []mod.Mod{},
 	`[\+\-](\d+) prefix modifiers? allowed`:               []mod.Mod{},
@@ -7329,13 +7380,15 @@ var specialModList = map[string]interface{}{
 	`can have (\d+) additional enchantment modifiers`:     []mod.Mod{},
 	"this item can be anointed by cassia":                 []mod.Mod{},
 	"implicit modifiers cannot be changed":                []mod.Mod{},
+	"can roll ring modifiers":                             []mod.Mod{},
+	"catalysts can be applied to this item":               []mod.Mod{},
 	"all sockets are white":                               []mod.Mod{},
 	`[\+\-](\d+) to any attribute`:                        []mod.Mod{},
 	`every (\d+) seconds, regenerate (\d+)% of life over one second`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("LifeRegenPercent", "BASE", utils.Float(captures[1])).Tag(mod.Condition("LifeRegenBurstFull")), MOD("LifeRegenPercent", "BASE", (utils.Float(captures[1]) / num)).Tag(mod.Condition("LifeRegenBurstAvg"))}, ""
 	},
 	"take no extra damage from critical hits": []mod.Mod{MOD("ReduceCritExtraDamage", "BASE", 100).Tag(mod.GlobalEffect("Global").Unscalable(true))},
-	//pob2:block:src/Modules/ModParser.lua:6328-6359
+	//pob2:block:src/Modules/ModParser.lua:6351-6382
 	"take no extra damage from critical hits if you have a magic ring in left slot": []mod.Mod{MOD("ReduceCritExtraDamage", "BASE", 100).Tag(mod.GlobalEffect("Global").Unscalable(true), mod.Condition("MagicItemInRing 1"))},
 	`you take (\d+)% reduced extra damage from critical hits while affected by determination`: func(num float64, captures []string) ([]mod.Mod, string) {
 		return []mod.Mod{MOD("ReduceCritExtraDamage", "BASE", num).Tag(mod.Condition("AffectedByDetermination"))}, ""
@@ -7394,7 +7447,7 @@ var dataKeystones = []string{
 	"Vaal Pact", "Walker of the Wilds", "Whispers of Doom", "Wildsurge Incantation", "Zealot's Oath",
 }
 
-//pob2:block:src/Modules/ModParser.lua:6361-6363
+//pob2:block:src/Modules/ModParser.lua:6384-6386
 func init() {
 	for _, name := range dataKeystones {
 		specialModList[strings.ToLower(name)] = []mod.Mod{
@@ -7416,14 +7469,14 @@ func keystoneConditionSuffix(name string) string {
 
 // Modifiers that are recognised but unsupported
 var unsupportedModList = map[string]bool{
-	//pob2:block:src/Modules/ModParser.lua:6396-6396
+	//pob2:block:src/Modules/ModParser.lua:6419-6419
 	"mirrored": true,
 }
 
 // Special lookups used for various modifier forms
 var suffixTypesCompiled map[string]CompiledList[string]
 var suffixTypes = map[string]string{
-	//pob2:block:src/Modules/ModParser.lua:6401-6441
+	//pob2:block:src/Modules/ModParser.lua:6424-6464
 	"as extra physical damage":            "GainAsPhysical",
 	"added as physical damage":            "GainAsPhysical",
 	"gained as extra physical damage":     "GainAsPhysical",
@@ -7469,7 +7522,7 @@ var suffixTypes = map[string]string{
 
 var dmgTypesCompiled map[string]CompiledList[string]
 var dmgTypes = map[string]string{
-	//pob2:block:src/Modules/ModParser.lua:6444-6448
+	//pob2:block:src/Modules/ModParser.lua:6467-6471
 	"physical":  "Physical",
 	"lightning": "Lightning",
 	"cold":      "Cold",
@@ -7479,7 +7532,7 @@ var dmgTypes = map[string]string{
 
 var penTypesCompiled map[string]CompiledList[modNameListType]
 var penTypes = map[string]modNameListType{
-	//pob2:block:src/Modules/ModParser.lua:6451-6456
+	//pob2:block:src/Modules/ModParser.lua:6474-6479
 	"lightning resistance":  {names: []string{"LightningPenetration"}},
 	"cold resistance":       {names: []string{"ColdPenetration"}},
 	"fire resistance":       {names: []string{"FirePenetration"}},
@@ -7513,7 +7566,7 @@ func withMaximumResourceTypes(base map[string][]string) map[string][]string {
 }
 
 var resourceTypesBase = map[string][]string{
-	//pob2:block:src/Modules/ModParser.lua:6459-6475
+	//pob2:block:src/Modules/ModParser.lua:6482-6498
 	"life":                         {"Life"},
 	"mana":                         {"Mana"},
 	"energy shield":                {"EnergyShield"},
@@ -7533,7 +7586,7 @@ var resourceTypesBase = map[string][]string{
 	"rage":                         {"Rage"},
 }
 
-//pob2:src/Modules/ModParser.lua:6486-6499
+//pob2:src/Modules/ModParser.lua:6509-6522
 func resourceTypesWithSuffix(suffix string) map[string]modNameListType {
 	out := make(map[string]modNameListType, len(resourceTypes))
 	for line, names := range resourceTypes {
@@ -7549,7 +7602,7 @@ func resourceTypesWithSuffix(suffix string) map[string]modNameListType {
 
 var flagTypesCompiled map[string]CompiledList[modNameListType]
 var flagTypes = map[string]modNameListType{
-	//pob2:block:src/Modules/ModParser.lua:6505-6530
+	//pob2:block:src/Modules/ModParser.lua:6528-6553
 	"phasing":                       {names: []string{"Condition:Phasing"}},
 	"onslaught":                     {names: []string{"Condition:Onslaught"}},
 	"rampage":                       {names: []string{"Condition:Rampage"}},
@@ -7582,7 +7635,7 @@ var flagTypes = map[string]modNameListType{
 var skillNameListCompiled map[string]CompiledList[modNameListType]
 var preSkillNameListCompiled map[string]CompiledList[modNameListType]
 
-//pob2:block:src/Modules/ModParser.lua:6557-6621
+//pob2:block:src/Modules/ModParser.lua:6580-6644
 func initializeSkillNameList() {
 	skills, _ := loadSkillData()
 	skillNameListCompiled = make(map[string]CompiledList[modNameListType])
@@ -7759,7 +7812,7 @@ func getSimpleConvSrc(srcList []string, dst string, modType mod.Type, remove boo
 	}
 }
 
-//pob2:src/Modules/ModParser.lua:7252-7260
+//pob2:src/Modules/ModParser.lua:7288-7296
 func getPerStat(dst string, modType mod.Type, flags mod.MFlag, stat string, factor float64) radiusJewelFunc {
 	return func(node *radiusJewelNode, out *moddb.ModList, d *radiusJewelData) {
 		if node != nil {
@@ -7852,7 +7905,7 @@ func rewriteUsingConditionToBow(tags []mod.Tag) ([]mod.Tag, bool) {
 }
 
 var jewelOtherFuncs = map[string]radiusJewelFunc{
-	//pob2:block:src/Modules/ModParser.lua:7087-7093
+	//pob2:block:src/Modules/ModParser.lua:7123-7129
 	"Strength from Passives in Radius is Transformed to Dexterity":                         getSimpleConv([]string{"Str"}, "Dex", mod.TypeBase, true),
 	"Dexterity from Passives in Radius is Transformed to Strength":                         getSimpleConv([]string{"Dex"}, "Str", mod.TypeBase, true),
 	"Strength from Passives in Radius is Transformed to Intelligence":                      getSimpleConv([]string{"Str"}, "Int", mod.TypeBase, true),
@@ -7860,14 +7913,14 @@ var jewelOtherFuncs = map[string]radiusJewelFunc{
 	"Dexterity from Passives in Radius is Transformed to Intelligence":                     getSimpleConv([]string{"Dex"}, "Int", mod.TypeBase, true),
 	"Intelligence from Passives in Radius is Transformed to Dexterity":                     getSimpleConv([]string{"Int"}, "Dex", mod.TypeBase, true),
 	"Increases and Reductions to Life in Radius are Transformed to apply to Energy Shield": getSimpleConv([]string{"Life"}, "EnergyShield", mod.TypeIncrease, true),
-	//pob2:block:src/Modules/ModParser.lua:7100-7102
+	//pob2:block:src/Modules/ModParser.lua:7136-7138
 	"Increases and Reductions to Physical Damage in Radius are Transformed to apply to Cold Damage": getSimpleConv([]string{"PhysicalDamage"}, "ColdDamage", mod.TypeIncrease, true),
 	"Increases and Reductions to Cold Damage in Radius are Transformed to apply to Physical Damage": getSimpleConv([]string{"ColdDamage"}, "PhysicalDamage", mod.TypeIncrease, true),
 	"Increases and Reductions to other Damage Types in Radius are Transformed to apply to Fire Damage": getSimpleConv(
 		[]string{"PhysicalDamage", "ColdDamage", "LightningDamage", "ChaosDamage", "ElementalDamage"}, "FireDamage", mod.TypeIncrease, true),
-	//pob2:block:src/Modules/ModParser.lua:7124-7152
+	//pob2:block:src/Modules/ModParser.lua:7160-7188
 	"Melee and Melee Weapon Type modifiers in Radius are Transformed to Bow Modifiers": bowTransform,
-	//pob2:block:src/Modules/ModParser.lua:7214-7223
+	//pob2:block:src/Modules/ModParser.lua:7250-7259
 	"Notable Passive Skills in Radius grant nothing": func(node *radiusJewelNode, out *moddb.ModList, d *radiusJewelData) {
 		if node != nil && node.nodeType == "Notable" {
 			out.AddMod(mod.NewFlag("PassiveSkillHasNoEffect", true).Source(d.modSource))
@@ -7881,7 +7934,7 @@ var jewelOtherFuncs = map[string]radiusJewelFunc{
 }
 
 var jewelSelfFuncs = map[string]radiusJewelFunc{
-	//pob2:block:src/Modules/ModParser.lua:7262-7282
+	//pob2:block:src/Modules/ModParser.lua:7298-7318
 	"Adds 1 to maximum Life per 3 Intelligence in Radius":                                                    getPerStat("Life", mod.TypeBase, 0, "Int", 1.0/3),
 	"Adds 1 to Maximum Life per 3 Intelligence Allocated in Radius":                                          getPerStat("Life", mod.TypeBase, 0, "Int", 1.0/3),
 	"1% increased Evasion Rating per 3 Dexterity Allocated in Radius":                                        getPerStat("Evasion", mod.TypeIncrease, 0, "Dex", 1.0/3),
@@ -7906,7 +7959,7 @@ var jewelSelfFuncs = map[string]radiusJewelFunc{
 }
 
 var jewelSelfUnallocFuncs = map[string]radiusJewelFunc{
-	//pob2:block:src/Modules/ModParser.lua:7285-7310
+	//pob2:block:src/Modules/ModParser.lua:7321-7346
 	"+5% to Critical Strike Multiplier per 10 Strength on Unallocated Passives in Radius":      getPerStat("CritMultiplier", mod.TypeBase, 0, "Str", 5.0/10),
 	"+7% to Critical Strike Multiplier per 10 Strength on Unallocated Passives in Radius":      getPerStat("CritMultiplier", mod.TypeBase, 0, "Str", 7.0/10),
 	"2% reduced Life Recovery Rate per 10 Strength on Unallocated Passives in Radius":          getPerStat("LifeRecoveryRate", mod.TypeIncrease, 0, "Str", -2.0/10),
@@ -7998,10 +8051,10 @@ var jewelFuncPatternsRaw = []struct {
 	typ     string
 	build   func(captures []string) radiusJewelFunc
 }{
-	//pob2:block:src/Modules/ModParser.lua:7094-7099
+	//pob2:block:src/Modules/ModParser.lua:7130-7135
 	{`increases and reductions to energy shield in radius are transformed to apply to armour at (\d+)% of their value`, "Other", simpleConvFactor([]string{"EnergyShield"}, "Armour", mod.TypeIncrease, true)},
 	{`increases and reductions to life in radius are transformed to apply to mana at (\d+)% of their value`, "Other", simpleConvFactor([]string{"Life"}, "Mana", mod.TypeIncrease, true)},
-	//pob2:block:src/Modules/ModParser.lua:7103-7123
+	//pob2:block:src/Modules/ModParser.lua:7139-7159
 	{`passives granting lightning resistance or all elemental resistances in radius also grant chance to block spells at (\d+)% of its value`, "Other", simpleConvFactor([]string{"LightningResist", "ElementalResist"}, "SpellBlockChance", mod.TypeBase, false)},
 	{`passives granting lightning resistance or all elemental resistances in radius also grant chance to block spell damage at (\d+)% of its value`, "Other", simpleConvFactor([]string{"LightningResist", "ElementalResist"}, "SpellBlockChance", mod.TypeBase, false)},
 	{`passives granting cold resistance or all elemental resistances in radius also grant chance to dodge attacks at (\d+)% of its value`, "Other", simpleConvFactor([]string{"ColdResist", "ElementalResist"}, "AttackDodgeChance", mod.TypeBase, false)},
@@ -8009,7 +8062,7 @@ var jewelFuncPatternsRaw = []struct {
 	{`passives granting cold resistance or all elemental resistances in radius also grant chance to suppress spell damage at (\d+)% of its value`, "Other", simpleConvFactor([]string{"ColdResist", "ElementalResist"}, "SpellSuppressionChance", mod.TypeBase, false)},
 	{`passives granting fire resistance or all elemental resistances in radius also grant chance to block attack damage at (\d+)% of its value`, "Other", simpleConvFactor([]string{"FireResist", "ElementalResist"}, "BlockChance", mod.TypeBase, false)},
 	{`passives granting fire resistance or all elemental resistances in radius also grant chance to block at (\d+)% of its value`, "Other", simpleConvFactor([]string{"FireResist", "ElementalResist"}, "BlockChance", mod.TypeBase, false)},
-	//pob2:block:src/Modules/ModParser.lua:7154-7169
+	//pob2:block:src/Modules/ModParser.lua:7190-7205
 	{`(\d+)% increased effect of small passive skills in radius$`, "Other", func(captures []string) radiusJewelFunc {
 		num := tonumber(captures[0])
 		return func(node *radiusJewelNode, out *moddb.ModList, d *radiusJewelData) {
@@ -8026,7 +8079,7 @@ var jewelFuncPatternsRaw = []struct {
 			}
 		}
 	}},
-	//pob2:block:src/Modules/ModParser.lua:7170-7187
+	//pob2:block:src/Modules/ModParser.lua:7206-7223
 	{`^(\w+) passive skills in radius also grant (.*)$`, "Other", func(captures []string) radiusJewelFunc {
 		passiveType := firstToUpper(captures[0])
 		line := captures[1]
@@ -8036,7 +8089,7 @@ var jewelFuncPatternsRaw = []struct {
 			}
 		}
 	}},
-	//pob2:block:src/Modules/ModParser.lua:7188-7205
+	//pob2:block:src/Modules/ModParser.lua:7224-7241
 	{`conquered (\w+) passive skills also grant (.*)$`, "Other", func(captures []string) radiusJewelFunc {
 		passiveType := firstToUpper(captures[0])
 		line := captures[1]
@@ -8046,7 +8099,7 @@ var jewelFuncPatternsRaw = []struct {
 			}
 		}
 	}},
-	//pob2:block:src/Modules/ModParser.lua:7207-7213
+	//pob2:block:src/Modules/ModParser.lua:7243-7249
 	{`(\d+)% increased effect of non-keystone passive skills in radius`, "Other", func(captures []string) radiusJewelFunc {
 		num := tonumber(captures[0])
 		return func(node *radiusJewelNode, out *moddb.ModList, d *radiusJewelData) {
@@ -8055,7 +8108,7 @@ var jewelFuncPatternsRaw = []struct {
 			}
 		}
 	}},
-	//pob2:block:src/Modules/ModParser.lua:7224-7248
+	//pob2:block:src/Modules/ModParser.lua:7260-7284
 	{`notable passive skills in radius are transformed to instead grant: (\d+)% increased mana cost of skills and (\d+)% increased spell damage`, "Other", func(captures []string) radiusJewelFunc {
 		num1, num2 := tonumber(captures[0]), tonumber(captures[1])
 		return func(node *radiusJewelNode, out *moddb.ModList, d *radiusJewelData) {
@@ -8084,7 +8137,7 @@ var jewelFuncPatternsRaw = []struct {
 			}
 		}
 	}},
-	//pob2:block:src/Modules/ModParser.lua:7372-7374
+	//pob2:block:src/Modules/ModParser.lua:7408-7410
 	{`with at least 40 dexterity in radius, dual strike has (\d+)% increased attack speed while wielding a claw`, "Threshold", func(captures []string) radiusJewelFunc {
 		return getThreshold([]string{"Dex"}, MOD("Speed", mod.TypeIncrease, tonumber(captures[0])).Tag(mod.SkillName("Dual Strike").Transfigured(true), mod.Condition("UsingClaw")))
 	}},
@@ -8094,11 +8147,11 @@ var jewelFuncPatternsRaw = []struct {
 	{`with at least 40 dexterity in radius, dual strike has (\d+)% increased accuracy rating while wielding a sword`, "Threshold", func(captures []string) radiusJewelFunc {
 		return getThreshold([]string{"Dex"}, MOD("Accuracy", mod.TypeIncrease, tonumber(captures[0])).Tag(mod.SkillName("Dual Strike").Transfigured(true), mod.Condition("UsingSword")))
 	}},
-	//pob2:block:src/Modules/ModParser.lua:7396
+	//pob2:block:src/Modules/ModParser.lua:7432
 	{`with at least 40 intelligence in radius, fireball has \+(\d+)% chance to inflict scorch`, "Threshold", func(captures []string) radiusJewelFunc {
 		return getThreshold([]string{"Int"}, MOD("EnemyScorchChance", mod.TypeBase, tonumber(captures[0])).Tag(mod.SkillName("Fireball")))
 	}},
-	//pob2:block:src/Modules/ModParser.lua:7400-7402
+	//pob2:block:src/Modules/ModParser.lua:7436-7438
 	{`with at least 40 intelligence in radius, (\d+)% of damage taken recouped as mana if you've warcried recently`, "Threshold", func(captures []string) radiusJewelFunc {
 		return getThreshold([]string{"Int"}, MOD("ManaRecoup", mod.TypeBase, tonumber(captures[0])).Tag(mod.Condition("UsedWarcryRecently")))
 	}},
@@ -8118,7 +8171,7 @@ func simpleConvFactor(srcList []string, dst string, modType mod.Type, remove boo
 
 // radiusAlsoGrant is the "also grant" body: the granted line is parsed when the func runs, as PoB does.
 //
-//pob2:block:src/Modules/ModParser.lua:7173-7184
+//pob2:block:src/Modules/ModParser.lua:7209-7220
 func radiusAlsoGrant(line string, out *moddb.ModList, d *radiusJewelData) {
 	modList, extra := parseMod(line, 0)
 	if extra != "" || len(modList) == 0 {
@@ -8195,7 +8248,7 @@ func parseJewelFunc(lineLower string) []mod.Mod {
 	return nil
 }
 
-//pob2:src/Modules/ModParser.lua:7314-7338
+//pob2:src/Modules/ModParser.lua:7350-7374
 func getThreshold(attribs []string, proto mod.Mod) radiusJewelFunc {
 	return func(node *radiusJewelNode, out *moddb.ModList, d *radiusJewelData) {
 		if node != nil {
@@ -8254,7 +8307,7 @@ func setNestedModSource(m mod.Mod, source mod.Source) {
 }
 
 var jewelThresholdFuncs = map[string]radiusJewelFunc{
-	//pob2:block:src/Modules/ModParser.lua:7340-7371
+	//pob2:block:src/Modules/ModParser.lua:7376-7407
 	"With at least 40 Dexterity in Radius, Frost Blades Melee Damage Penetrates 15% Cold Resistance":                      getThreshold([]string{"Dex"}, MOD("ColdPenetration", mod.TypeBase, 15).Flag(ModFlagMelee).Tag(mod.SkillName("Frost Blades").Transfigured(true))),
 	"With at least 40 Dexterity in Radius, Melee Damage dealt by Frost Blades Penetrates 15% Cold Resistance":             getThreshold([]string{"Dex"}, MOD("ColdPenetration", mod.TypeBase, 15).Flag(ModFlagMelee).Tag(mod.SkillName("Frost Blades").Transfigured(true))),
 	"With at least 40 Dexterity in Radius, Frost Blades has 25% increased Projectile Speed":                               getThreshold([]string{"Dex"}, MOD("ProjectileSpeed", mod.TypeIncrease, 25).Tag(mod.SkillName("Frost Blades").Transfigured(true))),
@@ -8287,7 +8340,7 @@ var jewelThresholdFuncs = map[string]radiusJewelFunc{
 	"With at least 40 Strength in Radius, Cleave grants Fortify on Hit":                                                   getThreshold([]string{"Str"}, MOD("ExtraSkillMod", mod.TypeList, mod.ExtraSkillMod{Mod: FLAG("Condition:Fortified")}).Tag(mod.SkillName("Cleave").Transfigured(true))),
 	"With at least 40 Strength in Radius, Hits with Cleave Fortify":                                                       getThreshold([]string{"Str"}, MOD("ExtraSkillMod", mod.TypeList, mod.ExtraSkillMod{Mod: FLAG("Condition:Fortified")}).Tag(mod.SkillName("Cleave").Transfigured(true))),
 	"With at least 40 Dexterity in Radius, Dual Strike has a 20% chance to deal Double Damage with the Main-Hand Weapon":  getThreshold([]string{"Dex"}, MOD("DoubleDamageChance", mod.TypeBase, 20).Tag(mod.SkillName("Dual Strike").Transfigured(true), mod.Condition("MainHandAttack"))),
-	//pob2:block:src/Modules/ModParser.lua:7375-7399
+	//pob2:block:src/Modules/ModParser.lua:7411-7435
 	"With at least 40 Dexterity in Radius, Dual Strike Hits Intimidate Enemies for 4 seconds while wielding an Axe":                  getThreshold([]string{"Dex"}, MOD("EnemyModifier", mod.TypeList, mod.EnemyModifier{Mod: FLAG("Condition:Intimidated")}).Tag(mod.Condition("UsingAxe"))),
 	"With at least 40 Intelligence in Radius, Raised Zombies' Slam Attack has 100% increased Cooldown Recovery Speed":                getThreshold([]string{"Int"}, MOD("MinionModifier", mod.TypeList, mod.MinionModifier{Mod: MOD("CooldownRecovery", mod.TypeIncrease, 100).Tag(mod.SkillId("ZombieSlam"))})),
 	"With at least 40 Intelligence in Radius, Raised Zombies' Slam Attack deals 30% increased Damage":                                getThreshold([]string{"Int"}, MOD("MinionModifier", mod.TypeList, mod.MinionModifier{Mod: MOD("Damage", mod.TypeIncrease, 30).Tag(mod.SkillId("ZombieSlam"))})),
@@ -8317,7 +8370,7 @@ var jewelThresholdFuncs = map[string]radiusJewelFunc{
 // Scan a line for the earliest and longest match from the pattern list
 // If a match is found, returns the corresponding value from the pattern list, plus the remainder of the line and a table of captures
 //
-//pob2:src/Modules/ModParser.lua:6623-6645
+//pob2:src/Modules/ModParser.lua:6646-6668
 func scan[T any](line string, patternList map[string]CompiledList[T], plain bool) (*T, string, []string) {
 	state := newScanState[T](line)
 
@@ -8397,7 +8450,7 @@ func toLowerASCII(s string) string {
 	return s
 }
 
-//pob2:src/Modules/ModParser.lua:6650-7068
+//pob2:src/Modules/ModParser.lua:6673-7104
 func parseMod(line string, order int) ([]mod.Mod, string) {
 	if specialModIndex == nil {
 		panic(errModParserBeforeData)
@@ -8616,6 +8669,21 @@ func parseMod(line string, order int) ([]mod.Mod, string) {
 		modName = &modNameListType{names: []string{damageType + "Min", damageType + "Max"}, flags: ModFlagThorns}
 		if modFlag == nil {
 			modFlag = &modNameListType{flags: ModFlagThorns}
+		}
+	case "DMGTHORNS_LIFE":
+		// "{0}% - {1}%" are the separate minimum and maximum thorns damage stats, not a roll range
+		damageType := dmgTypes[strings.ToLower(formCap[0])]
+		if damageType == "" {
+			return []mod.Mod{}, line
+		}
+		modValue = []float64{1, 1}
+		modName = &modNameListType{names: []string{damageType + "Min", damageType + "Max"}, flags: ModFlagThorns}
+		if modFlag == nil {
+			modFlag = &modNameListType{flags: ModFlagThorns}
+		}
+		perModTags = [][]mod.Tag{
+			{mod.PercentStat("Life", utils.Float(formCap[1]))},
+			{mod.PercentStat("Life", utils.Float(formCap[2]))},
 		}
 	case "DMGBOTH":
 		damageType := dmgTypes[strings.ToLower(formCap[2])]
@@ -8850,7 +8918,7 @@ type modCacheEntry struct {
 
 // ParseMod is modLib.parseMod: the mods a line produces and its unparsed remainder ("" when fully parsed).
 //
-//pob2:src/Modules/ModParser.lua:7435-7454
+//pob2:src/Modules/ModParser.lua:7471-7490
 func ParseMod(line string) ([]mod.Mod, string) {
 	initializeParser()
 
@@ -8880,7 +8948,7 @@ func ParseMod(line string) ([]mod.Mod, string) {
 	return mod.CloneSlice(cached.modList), cached.extra
 }
 
-//pob2:block:src/Modules/ModParser.lua:6388-6392
+//pob2:block:src/Modules/ModParser.lua:6411-6415
 func initializeRegex() {
 	formListCompiled = make(map[string]CompiledList[string])
 	for k, v := range formList {

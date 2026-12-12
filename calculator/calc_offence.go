@@ -2498,7 +2498,7 @@ func CalculateOffence(env *Environment, actor *Actor, activeSkill *ActiveSkill) 
 					breakdown.AddLine(stat, luaSprintf("= %.1f", actor.Output[stat]))
 				}
 			} else {
-				//pob:src/Modules/CalcOffence.lua:2126
+				//pob:src/Modules/CalcOffence.lua:2149
 				mainOrOff(stat)
 			}
 		} else if mode == ModeChanceAilment {

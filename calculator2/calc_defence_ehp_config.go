@@ -12,9 +12,9 @@ import (
 // SetPlaceholder calls, then presetBossSkills'. The resist, armour and evasion placeholders enemyIsBoss
 // also sets are not read here and are not ported.
 //
-//pob2:block:src/Classes/ConfigTab.lua:716
-//pob2:block:src/Classes/ConfigTab.lua:907-913
-//pob2:block:src/Modules/ConfigOptions.lua:2279-2285
+//pob2:block:src/Classes/ConfigTab.lua:734
+//pob2:block:src/Classes/ConfigTab.lua:933-939
+//pob2:block:src/Modules/ConfigOptions.lua:2311-2317
 func enemyConfigPlaceholders(env *Environment) map[string]float64 {
 	placeholder := map[string]float64{
 		"enemySpeed":           700,
@@ -56,30 +56,30 @@ func enemyConfigPlaceholders(env *Environment) map[string]float64 {
 		}
 	}
 
-	//pob2:block:src/Modules/ConfigOptions.lua:1984-1986
+	//pob2:block:src/Modules/ConfigOptions.lua:2016-2018
 	placeholder["enemySpeed"] = 700
 	placeholder["enemyCritChance"] = 5
 	placeholder["enemyCritDamage"] = poe2.MonsterConstants["base_critical_hit_damage_bonus"]
 	switch boss {
 	case "None":
-		//pob2:block:src/Modules/ConfigOptions.lua:1994-2012
+		//pob2:block:src/Modules/ConfigOptions.lua:2026-2044
 		defaultLevel := configEnemyLevel(env)
 		setDamage(round(monsterDamage(defaultLevel)*1.5*miscConstant("normalEnemyDPSMult")), 2.5)
 		delete(placeholder, "enemyPhysicalOverwhelm")
 		setPen(0, false)
 	case "Boss":
-		//pob2:block:src/Modules/ConfigOptions.lua:2035-2053
+		//pob2:block:src/Modules/ConfigOptions.lua:2067-2085
 		defaultLevel := configEnemyLevel(env)
 		setDamage(round(monsterDamage(defaultLevel)*1.5*miscConstant("stdBossDPSMult")), 2.5)
 		delete(placeholder, "enemyPhysicalOverwhelm")
 		setPen(0, false)
 	case "Pinnacle":
-		//pob2:block:src/Modules/ConfigOptions.lua:2077-2093
+		//pob2:block:src/Modules/ConfigOptions.lua:2109-2125
 		defaultLevel := max(configEnemyLevel(env), 82)
 		setDamage(round(monsterDamage(defaultLevel)*1.5*miscConstant("pinnacleBossDPSMult")), 2.5)
 		setPen(miscConstant("pinnacleBossPen"), true)
 	case "Uber":
-		//pob2:block:src/Modules/ConfigOptions.lua:2118-2134
+		//pob2:block:src/Modules/ConfigOptions.lua:2150-2166
 		defaultLevel := max(configEnemyLevel(env), 82)
 		setDamage(round(monsterDamage(defaultLevel)*1.5*miscConstant("uberBossDPSMult")), 4)
 		setPen(miscConstant("uberBossPen"), true)
@@ -91,8 +91,8 @@ func enemyConfigPlaceholders(env *Environment) map[string]float64 {
 // presetBossSkill is data.bossSkills[val] for the presetBossSkills input, with ConfigTab:Load's
 // pre-3.20 "Uber " prefix dropped. A name data.bossSkills lacks errors in PoB before any write.
 //
-//pob2:block:src/Classes/ConfigTab.lua:896-897
-//pob2:block:src/Modules/ConfigOptions.lua:2190-2195
+//pob2:block:src/Classes/ConfigTab.lua:922-923
+//pob2:block:src/Modules/ConfigOptions.lua:2222-2227
 func presetBossSkill(env *Environment) (poe2.BossSkill, string, bool, bool) {
 	v, ok := env.ConfigInput["presetBossSkills"]
 	if !ok || !v.IsString {
@@ -116,7 +116,7 @@ func presetBossSkill(env *Environment) (poe2.BossSkill, string, bool, bool) {
 
 // presetBossSkillPlaceholders is presetBossSkills' SetPlaceholder half.
 //
-//pob2:block:src/Modules/ConfigOptions.lua:2196-2241
+//pob2:block:src/Modules/ConfigOptions.lua:2228-2273
 func presetBossSkillPlaceholders(env *Environment, placeholder map[string]float64) {
 	bossData, _, isUber, ok := presetBossSkill(env)
 	if !ok {

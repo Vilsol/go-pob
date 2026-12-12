@@ -25,7 +25,7 @@ type NodeCompare struct {
 
 // NodeCompares is AddNodeTooltip's mod differences for node, tracePath being the Shift-traced path (nil for none).
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:1967-2004
+//pob2:block:src/Classes/PassiveTreeView.lua:2011-2048
 func NodeCompares(m *MiscCalculator, node *tree2.SpecNode, tracePath []*tree2.SpecNode) NodeCompare {
 	var path []*tree2.SpecNode
 	switch {
@@ -94,8 +94,8 @@ func NodeCompares(m *MiscCalculator, node *tree2.SpecNode, tracePath []*tree2.Sp
 // Shift-traced path (nil out of trace mode) and characterLevel build.characterLevel. A gold line leads with its number
 // unformatted: the page applies formatNumSep with the user's separators.
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:2011-2025
-//pob2:block:src/Classes/PassiveTreeView.lua:2026-2057
+//pob2:block:src/Classes/PassiveTreeView.lua:2055-2069
+//pob2:block:src/Classes/PassiveTreeView.lua:2070-2101
 func NodePathLines(spec *tree2.PassiveSpec, node *tree2.SpecNode, tracePath []*tree2.SpecNode, characterLevel int) []string {
 	var lines []string
 	if node.HasPath && len(node.Path) > 0 {
@@ -157,7 +157,7 @@ func goldRespecPrice(characterLevel int) (float64, bool) {
 // TraceStep is one hover in Shift path tracing: the trace path after hovering node, and the node it highlights (nil
 // for one it cannot reach from the path's end).
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:321-350
+//pob2:block:src/Classes/PassiveTreeView.lua:336-365
 func TraceStep(tracePath []*tree2.SpecNode, node *tree2.SpecNode) ([]*tree2.SpecNode, *tree2.SpecNode) {
 	switch {
 	case node == nil:

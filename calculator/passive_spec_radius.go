@@ -114,7 +114,7 @@ func TreeJewelRings(build *pob.PathOfBuilding, compared []int64) []TreeJewelRing
 	return out
 }
 
-//pob:block:src/Classes/PassiveTreeView.lua:1223-1244,src/Classes/PassiveTreeView.lua:987-1013
+//pob:block:src/Classes/PassiveTreeView.lua:1233-1254,src/Classes/PassiveTreeView.lua:996-1022
 func TreeSocketRadii(build *pob.PathOfBuilding, nodeID int64) []TreeSocketRadius {
 	tree := specTree(build)
 	if !slices.Contains(treeSockets(tree), nodeID) {

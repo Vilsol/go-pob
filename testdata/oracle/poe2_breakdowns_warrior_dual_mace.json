@@ -12,15 +12,15 @@
       "type":"TEXT"
     }],
   "BleedDPS":[{
-      "lines":["Non-Crit Dmg Derivation:","8 + (13 - 8) * 50.00%","^8min combined sources + (max combined sources - min combined sources) * average roll","= 10.50","","Crit Dmg Derivation:","16 + (26 - 16) * 50.00%","^8min combined sources + (max combined sources - min combined sources) * average roll","= 21.00","","100.00% of ailment stacks use maximum damage","Max Damage comes from Off Hand","= 1.3","","Total:","= 1.3"],
+      "lines":["Non-Crit Dmg Derivation:","8 + (13 - 8) * 68.18%","^8min combined sources + (max combined sources - min combined sources) * average roll","= 11.41","","Crit Dmg Derivation:","16 + (26 - 16) * 68.18%","^8min combined sources + (max combined sources - min combined sources) * average roll","= 22.82","","100.00% of ailment stacks use maximum damage","Max Damage comes from Off Hand","= 3.6","","Total:","= 3.6"],
       "type":"TEXT"
     }],
   "BleedRollAverage":[{
-      "lines":["^x5CF0BBThis is the average roll of an ailment affecting the enemy if you are constantly attacking","^x5CF0BBUses a weighted average formula when stack potential is over 100%","^x5CF0BBIf hitting constantly, your average strongest ailment currently achieves ^750.00%^x5CF0BB of its max damage","","Average Roll:","50% (averaging <= 1 applications)"],
+      "lines":["^x5CF0BBThis is the average roll of an ailment affecting the enemy if you are constantly attacking","^x5CF0BBUses a weighted average formula when stack potential is over 100%","^x5CF0BBIf hitting constantly, your average strongest ailment currently achieves ^768.18%^x5CF0BB of its max damage","","Average Roll:","2.14 - (1.00 - 1)/2","/ (2.14 + 1)","= 68.18%"],
       "type":"TEXT"
     }],
   "BleedStackPotential":[{
-      "lines":["^x5CF0BBThe percentage of your max stacks that are applied on average if you are attacking constantly","","0.47 ^8(chance to hit)","* 0.20 ^8(chance to apply)","* (5.00 / 1.15) ^8(Duration / Attack Time)","* 2 ^8(DPS multiplier for this skill)","/ 1 ^8(max number of stacks)","= 0.82"],
+      "lines":["^x5CF0BBThe percentage of your max stacks that are applied on average if you are attacking constantly","","0.47 ^8(chance to hit)","* 0.20 ^8(chance to apply)","* (8.00 / 0.69) ^8(Duration / Attack Time)","* 2 ^8(DPS multiplier for this skill)","/ 1 ^8(max number of stacks)","= 2.14"],
       "type":"TEXT"
     }],
   "BlockChance":[{
@@ -412,7 +412,7 @@
       "type":"TEXT"
     }],
   "IgniteStackPotential":[{
-      "lines":["^x5CF0BBThe percentage of your max stacks that are applied on average if you are attacking constantly","","0.47 ^8(chance to hit)","* 0.00 ^8(chance to apply)","* (4.00 / 1.15) ^8(Duration / Attack Time)","* 2 ^8(DPS multiplier for this skill)","/ 1 ^8(max number of stacks)","= 0.00"],
+      "lines":["^x5CF0BBThe percentage of your max stacks that are applied on average if you are attacking constantly","","0.47 ^8(chance to hit)","* 0.00 ^8(chance to apply)","* (5.00 / 0.71) ^8(Duration / Attack Time)","* 2 ^8(DPS multiplier for this skill)","/ 1 ^8(max number of stacks)","= 0.00"],
       "type":"TEXT"
     }],
   "Life":[{
@@ -533,7 +533,7 @@
       "type":"TEXT"
     }],
   "MainHand.BleedDPS":[{
-      "lines":["Main Hand:","Damage from Non-crits:","9.5 ^8(source damage from non-crits)","x 0.977 ^8(portion of instances created by non-crits)","= 9.3","Damage from Crits:","19.0 ^8(source damage from crits)","x 0.023 ^8(portion of instances created by crits)","= 0.4","Total base DPS per Bleed:","9.3 + 0.4","= 9.7","x 0.15 ^8(ailment deals 15% per second)","x 1.00 ^8(ailment magnitude effect)","= 1.5","","Average DPS for all Bleeds:","1.5 ^8(base damage per second)","x 0.82 ^8(avg ailment stacks)","= 1.2 ^8per second","40.51% of Maximum ailment DPS","","DPS Range:","1 to 3 ^8(ailment DPS Range)"],
+      "lines":["Main Hand:","Damage from Non-crits:","10.4 ^8(source damage from non-crits)","x 0.950 ^8(portion of instances created by non-crits)","= 9.9","Damage from Crits:","20.8 ^8(source damage from crits)","x 0.050 ^8(portion of instances created by crits)","= 1.0","Total base DPS per Bleed:","9.9 + 1.0","= 10.9","x 0.30 ^8(ailment deals 30% per second)","x 1.00 ^8(ailment magnitude effect)","= 3.3","","Average DPS for all Bleeds:","= 3.3 ^8per second","45.52% of Maximum ailment DPS","","DPS Range:","2 to 7 ^8(ailment DPS Range)"],
       "type":"TEXT"
     }],
   "MainHand.Chaos":[{
@@ -622,11 +622,11 @@
       "type":"TEXT"
     }],
   "MainHand.IgniteChance":[{
-      "lines":["Main Hand:","Chance on Non-crit: 0%","Chance on Crit: 0%","Combined chance:","0 x (1 - 0.0235) ^8(chance from non-crits)","+ 0 x 0.0235 ^8(chance from crits)","= 0.00"],
+      "lines":["Main Hand:","Chance on Non-crit: 0%","Chance on Crit: 0%","Combined chance:","0 x (1 - 0.0235) ^8(chance from non-crits)","+ 0 x 0.0235 ^8(chance from crits)","= 0.04"],
       "type":"TEXT"
     }],
   "MainHand.IgniteDPS":[{
-      "lines":["Main Hand:","Damage from Non-crits:","12.5 ^8(source damage from non-crits)","x 0.954 ^8(portion of instances created by non-crits)","= 11.9","Damage from Crits:","25.0 ^8(source damage from crits)","x 0.046 ^8(portion of instances created by crits)","= 1.1","Total base DPS per Ignite:","11.9 + 1.1","= 13.1","x 0.20 ^8(ailment deals 20% per second)","x 1.00 ^8(ailment magnitude effect)","= 2.6","","Average DPS for all Ignites:","2.6 ^8(base damage per second)","x 0.00 ^8(avg ailment stacks)","x 0.500 ^8(effective DPS modifier from enemy debuffs)","= 0.0 ^8per second","40.86% of Maximum ailment DPS","","DPS Range:","0 to 0 ^8(ailment DPS Range)"],
+      "lines":["Main Hand:","Damage from Non-crits:","12.5 ^8(source damage from non-crits)","x 0.974 ^8(portion of instances created by non-crits)","= 12.2","Damage from Crits:","25.0 ^8(source damage from crits)","x 0.026 ^8(portion of instances created by crits)","= 0.6","Total base DPS per Ignite:","12.2 + 0.6","= 12.8","x 0.20 ^8(ailment deals 20% per second)","x 1.00 ^8(ailment magnitude effect)","= 2.6","","Average DPS for all Ignites:","2.6 ^8(base damage per second)","x 0.00 ^8(avg ailment stacks)","x 0.500 ^8(effective DPS modifier from enemy debuffs)","= 0.0 ^8per second","40.06% of Maximum ailment DPS","","DPS Range:","0 to 0 ^8(ailment DPS Range)"],
       "type":"TEXT"
     }],
   "MainHand.Lightning":[{
@@ -676,7 +676,7 @@
       "type":"TEXT"
     }],
   "MainHand.PoisonDPS":[{
-      "lines":["Main Hand:","Damage from Non-crits:","11.0 ^8(source damage from non-crits)","x 0.977 ^8(portion of instances created by non-crits)","= 10.7","Damage from Crits:","22.0 ^8(source damage from crits)","x 0.023 ^8(portion of instances created by crits)","= 0.5","Total base DPS per Poison:","10.7 + 0.5","= 11.3","x 0.20 ^8(ailment deals 20% per second)","x 1.00 ^8(ailment magnitude effect)","= 2.3","","Average DPS for all Poisons:","2.3 ^8(base damage per second)","x 0.41 ^8(avg ailment stacks)","= 0.9 ^8per second","40.21% of Maximum ailment DPS","","DPS Range:","1 to 2 ^8(ailment DPS Range)"],
+      "lines":["Main Hand:","Damage from Non-crits:","11.4 ^8(source damage from non-crits)","x 0.969 ^8(portion of instances created by non-crits)","= 11.1","Damage from Crits:","22.9 ^8(source damage from crits)","x 0.031 ^8(portion of instances created by crits)","= 0.7","Total base DPS per Poison:","11.1 + 0.7","= 11.8","x 0.20 ^8(ailment deals 20% per second)","x 1.00 ^8(ailment magnitude effect)","= 2.4","","Average DPS for all Poisons:","= 2.4 ^8per second","42.12% of Maximum ailment DPS","","DPS Range:","2 to 6 ^8(ailment DPS Range)"],
       "type":"TEXT"
     }],
   "MainHand.PreEffectiveCritChance":[{
@@ -684,11 +684,11 @@
       "type":"TEXT"
     }],
   "MainHand.Speed":[{
-      "lines":["0.87 ^8(base)","= 0.87 ^8casts per second"],
+      "lines":["1.40 ^8(base)","= 1.40 ^8casts per second"],
       "type":"TEXT"
     }],
   "MainHand.Time":[{
-      "lines":["1.15 ^8(base)","= 1.15 ^8seconds per attack"],
+      "lines":["0.71 ^8(base)","= 0.71 ^8seconds per attack"],
       "type":"TEXT"
     }],
   "Mana":[{
@@ -700,7 +700,7 @@
       "type":"TEXT"
     }],
   "ManaPerSecondCost":[{
-      "lines":["26.00 ^8(base mana cost)","x 0.87 ^8(attack speed)","= 22.62 per second"],
+      "lines":["26.00 ^8(base mana cost)","x 1.42 ^8(attack speed)","= 37.04 per second"],
       "type":"TEXT"
     }],
   "ManaRecoup":[{
@@ -709,18 +709,6 @@
     }],
   "ManaRegenRecovery":[{
       "lines":["Mana Regeneration:","6.9 ^8(base)","= 6.9 ^8per second"],
-      "type":"TEXT"
-    }],
-  "MaxEnergyShieldLeechRate":[{
-      "lines":["0 ^8(maximum energy shield)","x 10% ^8(percentage of energy shield to maximum leech rate)","= 0.0"],
-      "type":"TEXT"
-    }],
-  "MaxLifeLeechRate":[{
-      "lines":["447 ^8(maximum life)","x 20% ^8(percentage of life to maximum leech rate)","= 89.4"],
-      "type":"TEXT"
-    }],
-  "MaxManaLeechRate":[{
-      "lines":["172 ^8(maximum mana)","x 20% ^8(percentage of mana to maximum leech rate)","= 34.4"],
       "type":"TEXT"
     }],
   "MeleeEvadeChance":[{
@@ -748,7 +736,7 @@
       "type":"TEXT"
     }],
   "OffHand.BleedDPS":[{
-      "lines":["Off Hand:","Damage from Non-crits:","10.5 ^8(source damage from non-crits)","x 0.977 ^8(portion of instances created by non-crits)","= 10.3","Damage from Crits:","21.0 ^8(source damage from crits)","x 0.023 ^8(portion of instances created by crits)","= 0.5","Total base DPS per Bleed:","10.3 + 0.5","= 10.7","x 0.15 ^8(ailment deals 15% per second)","x 1.00 ^8(ailment magnitude effect)","= 1.6","","Average DPS for all Bleeds:","1.6 ^8(base damage per second)","x 0.82 ^8(avg ailment stacks)","= 1.3 ^8per second","41.33% of Maximum ailment DPS","","DPS Range:","1 to 3 ^8(ailment DPS Range)"],
+      "lines":["Off Hand:","Damage from Non-crits:","11.4 ^8(source damage from non-crits)","x 0.950 ^8(portion of instances created by non-crits)","= 10.8","Damage from Crits:","22.8 ^8(source damage from crits)","x 0.050 ^8(portion of instances created by crits)","= 1.1","Total base DPS per Bleed:","10.8 + 1.1","= 12.0","x 0.30 ^8(ailment deals 30% per second)","x 1.00 ^8(ailment magnitude effect)","= 3.6","","Average DPS for all Bleeds:","= 3.6 ^8per second","46.06% of Maximum ailment DPS","","DPS Range:","2 to 8 ^8(ailment DPS Range)"],
       "type":"TEXT"
     }],
   "OffHand.Chaos":[{
@@ -848,7 +836,7 @@
       "type":"TEXT"
     }],
   "OffHand.PoisonDPS":[{
-      "lines":["Off Hand:","Damage from Non-crits:","11.5 ^8(source damage from non-crits)","x 0.977 ^8(portion of instances created by non-crits)","= 11.2","Damage from Crits:","23.0 ^8(source damage from crits)","x 0.023 ^8(portion of instances created by crits)","= 0.5","Total base DPS per Poison:","11.2 + 0.5","= 11.8","x 0.20 ^8(ailment deals 20% per second)","x 1.00 ^8(ailment magnitude effect)","= 2.4","","Average DPS for all Poisons:","2.4 ^8(base damage per second)","x 0.41 ^8(avg ailment stacks)","= 1.0 ^8per second","42.04% of Maximum ailment DPS","","DPS Range:","1 to 2 ^8(ailment DPS Range)"],
+      "lines":["Off Hand:","Damage from Non-crits:","11.9 ^8(source damage from non-crits)","x 0.969 ^8(portion of instances created by non-crits)","= 11.5","Damage from Crits:","23.7 ^8(source damage from crits)","x 0.031 ^8(portion of instances created by crits)","= 0.7","Total base DPS per Poison:","11.5 + 0.7","= 12.2","x 0.20 ^8(ailment deals 20% per second)","x 1.00 ^8(ailment magnitude effect)","= 2.4","","Average DPS for all Poisons:","= 2.4 ^8per second","43.69% of Maximum ailment DPS","","DPS Range:","2 to 6 ^8(ailment DPS Range)"],
       "type":"TEXT"
     }],
   "OffHand.PreEffectiveCritChance":[{
@@ -856,11 +844,11 @@
       "type":"TEXT"
     }],
   "OffHand.Speed":[{
-      "lines":["0.87 ^8(base)","= 0.87 ^8casts per second"],
+      "lines":["1.45 ^8(base)","= 1.45 ^8casts per second"],
       "type":"TEXT"
     }],
   "OffHand.Time":[{
-      "lines":["1.15 ^8(base)","= 1.15 ^8seconds per attack"],
+      "lines":["0.69 ^8(base)","= 0.69 ^8seconds per attack"],
       "type":"TEXT"
     }],
   "PhysicalDotEHP":[{
@@ -945,15 +933,15 @@
       "type":"TEXT"
     }],
   "PoisonDPS":[{
-      "lines":["Non-Crit Dmg Derivation:","9 + (14 - 9) * 50.00%","^8min combined sources + (max combined sources - min combined sources) * average roll","= 11.50","","Crit Dmg Derivation:","18 + (28 - 18) * 50.00%","^8min combined sources + (max combined sources - min combined sources) * average roll","= 23.00","","100.00% of ailment stacks use maximum damage","Max Damage comes from Off Hand","= 1.0","","Total:","= 1.0"],
+      "lines":["Non-Crit Dmg Derivation:","9 + (14 - 9) * 57.25%","^8min combined sources + (max combined sources - min combined sources) * average roll","= 11.86","","Crit Dmg Derivation:","18 + (28 - 18) * 57.25%","^8min combined sources + (max combined sources - min combined sources) * average roll","= 23.72","","100.00% of ailment stacks use maximum damage","Max Damage comes from Off Hand","= 2.4","","Total:","= 2.4"],
       "type":"TEXT"
     }],
   "PoisonRollAverage":[{
-      "lines":["^x5CF0BBThis is the average roll of an ailment affecting the enemy if you are constantly attacking","^x5CF0BBUses a weighted average formula when stack potential is over 100%","^x5CF0BBIf hitting constantly, your average strongest ailment currently achieves ^750.00%^x5CF0BB of its max damage","","Average Roll:","50% (averaging <= 1 applications)"],
+      "lines":["^x5CF0BBThis is the average roll of an ailment affecting the enemy if you are constantly attacking","^x5CF0BBUses a weighted average formula when stack potential is over 100%","^x5CF0BBIf hitting constantly, your average strongest ailment currently achieves ^757.25%^x5CF0BB of its max damage","","Average Roll:","1.34 - (1.00 - 1)/2","/ (1.34 + 1)","= 57.25%"],
       "type":"TEXT"
     }],
   "PoisonStackPotential":[{
-      "lines":["^x5CF0BBThe percentage of your max stacks that are applied on average if you are attacking constantly","","0.47 ^8(chance to hit)","* 0.25 ^8(chance to apply)","* (2.00 / 1.15) ^8(Duration / Attack Time)","* 2 ^8(DPS multiplier for this skill)","/ 1 ^8(max number of stacks)","= 0.41"],
+      "lines":["^x5CF0BBThe percentage of your max stacks that are applied on average if you are attacking constantly","","0.47 ^8(chance to hit)","* 0.25 ^8(chance to apply)","* (4.00 / 0.69) ^8(Duration / Attack Time)","* 2 ^8(DPS multiplier for this skill)","/ 1 ^8(max number of stacks)","= 1.34"],
       "type":"TEXT"
     }],
   "PreEffectiveCritChance":[{
@@ -999,7 +987,7 @@
       "type":"TEXT"
     }],
   "Speed":[{
-      "lines":["Simultaneous hits from each weapon:","2 / (1 / 0.87 + 1 / 0.87)","0.87 ^8(hits twice per attack)","= 0.87"],
+      "lines":["Simultaneous hits from each weapon:","2 / (1 / 1.40 + 1 / 1.45)","1.42 ^8(hits twice per attack)","= 1.42"],
       "type":"TEXT"
     }],
   "SpellBlockChance":[{
@@ -1035,7 +1023,7 @@
       "type":"RADIUS"
     }],
   "TotalDPS":[{
-      "lines":["3.3 ^8(average damage)","x 0.87 ^8(attack rate)","x 2 ^8(DPS multiplier for this skill)","= 5.8"],
+      "lines":["3.3 ^8(average damage)","x 1.42 ^8(attack rate)","x 2 ^8(DPS multiplier for this skill)","= 9.4"],
       "type":"TEXT"
     }],
   "TotalEHP":[{
@@ -1071,7 +1059,7 @@
       "type":"TEXT"
     }],
   "WeaponRange":[{
-      "radius":17,
+      "radius":15,
       "type":"RADIUS"
     }],
   "preventedLifeLossTotal":[{

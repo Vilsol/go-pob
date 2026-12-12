@@ -3,7 +3,7 @@ package pob2
 // The build file as PoB-PoE2 writes it. Each type names the attributes and children its tab's Load reads and Save
 // writes; a pointer is an attribute or child that Save can leave out, Nil one that Save can write as "nil".
 
-//pob2:src/Modules/Build.lua:2691-2770
+//pob2:src/Modules/Build.lua:2694-2773
 type PathOfBuilding2 struct {
 	Build    Build    `pob:"Build"`
 	Calcs    Calcs    `pob:"Calcs"`
@@ -145,11 +145,13 @@ type Import struct {
 
 // Slots directly under Items are the pre-ItemSet layout Load still reads.
 //
-//pob2:src/Classes/ItemsTab.lua:1220-1439
+//pob2:src/Classes/ItemsTab.lua:1223-1442
 type Items struct {
-	ActiveItemSet       int       `pob:"activeItemSet,attr"`
-	UseSecondWeaponSet  Nil[bool] `pob:"useSecondWeaponSet,attr"`
-	ShowStatDifferences *bool     `pob:"showStatDifferences,attr"`
+	ActiveItemSet int `pob:"activeItemSet,attr"`
+	// UseSecondWeaponSet is the pre-third-set spelling of WeaponSet that Load still reads.
+	UseSecondWeaponSet  *Nil[bool] `pob:"useSecondWeaponSet,attr"`
+	WeaponSet           *int       `pob:"weaponSet,attr"`
+	ShowStatDifferences *bool      `pob:"showStatDifferences,attr"`
 
 	Items              []Item              `pob:"Item"`
 	Slots              []Slot              `pob:"Slot"`
@@ -179,9 +181,10 @@ type ModRange struct {
 }
 
 type ItemSet struct {
-	ID                 int       `pob:"id,attr"`
-	Title              *string   `pob:"title,attr"`
-	UseSecondWeaponSet Nil[bool] `pob:"useSecondWeaponSet,attr"`
+	ID                 int        `pob:"id,attr"`
+	Title              *string    `pob:"title,attr"`
+	UseSecondWeaponSet *Nil[bool] `pob:"useSecondWeaponSet,attr"`
+	WeaponSet          *int       `pob:"weaponSet,attr"`
 
 	Slots        []Slot        `pob:"Slot"`
 	SocketIDURLs []SocketIDURL `pob:"SocketIdURL"`
@@ -248,7 +251,7 @@ type PartyBuffs struct {
 
 // Skills directly under Skills are the pre-SkillSet layout Load still reads.
 //
-//pob2:src/Classes/SkillsTab.lua:401-566
+//pob2:src/Classes/SkillsTab.lua:420-586
 type Skills struct {
 	ActiveSkillSet                int      `pob:"activeSkillSet,attr"`
 	DefaultGemLevel               *string  `pob:"defaultGemLevel,attr"`
@@ -274,7 +277,7 @@ type SkillSet struct {
 
 // A socket group; Active is the legacy spelling of enabled that LoadSkill still reads.
 //
-//pob2:src/Classes/SkillsTab.lua:288-399
+//pob2:src/Classes/SkillsTab.lua:301-418
 type Skill struct {
 	Enabled              bool      `pob:"enabled,attr"`
 	Active               *bool     `pob:"active,attr"`
@@ -283,8 +286,9 @@ type Skill struct {
 	Label                *string   `pob:"label,attr"`
 	Slot                 *string   `pob:"slot,attr"`
 	Source               *string   `pob:"source,attr"`
-	Set1                 bool      `pob:"set1,attr"`
-	Set2                 bool      `pob:"set2,attr"`
+	Set1                 *bool     `pob:"set1,attr"`
+	Set2                 *bool     `pob:"set2,attr"`
+	Set3                 *bool     `pob:"set3,attr"`
 	MainActiveSkill      Nil[int]  `pob:"mainActiveSkill,attr"`
 	MainActiveSkillCalcs Nil[int]  `pob:"mainActiveSkillCalcs,attr"`
 	SkillPart            *int      `pob:"skillPart,attr"`
@@ -360,7 +364,7 @@ type Tree struct {
 
 // Nodes, the WeaponSet lists and the AttributeOverride lists are comma-joined node ids; NodeIDs reads them as Load does.
 //
-//pob2:src/Classes/PassiveSpec.lua:117-379
+//pob2:src/Classes/PassiveSpec.lua:117-422
 type Spec struct {
 	Title                  *string  `pob:"title,attr"`
 	TreeVersion            *string  `pob:"treeVersion,attr"`
@@ -375,6 +379,7 @@ type Spec struct {
 	URL        *URL       `pob:"URL"`
 	WeaponSet1 *WeaponSet `pob:"WeaponSet1"`
 	WeaponSet2 *WeaponSet `pob:"WeaponSet2"`
+	WeaponSet3 *WeaponSet `pob:"WeaponSet3"`
 	Sockets    *Sockets   `pob:"Sockets"`
 	Overrides  *Overrides `pob:"Overrides"`
 	NodeNotes  *NodeNotes `pob:"Notes"`

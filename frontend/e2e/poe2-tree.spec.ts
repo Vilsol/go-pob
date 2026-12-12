@@ -13,7 +13,7 @@ const FIXTURE = resolve(import.meta.dirname, '../../wasm2/exposition/testdata/so
 const code = (path = FIXTURE) => deflateSync(readFileSync(path)).toString('base64').replaceAll('+', '-').replaceAll('/', '_');
 
 type Probe = {
-  frames: { hovered?: number; alloc: number; renderer: string; overlays: number; heat?: number }[];
+  frames: { hovered?: number; alloc: number; renderer: string; overlays: number; overlayRadii: number[]; heat?: number }[];
   screenOf?: (id: number) => { x: number; y: number } | undefined;
 };
 
@@ -114,8 +114,9 @@ test('with the PoE2 flag on, clicking a tree node allocates it and recalculates 
   expect(errors).toEqual([]);
 });
 
-// radius_jewel.xml socket 26725 holds a Large jewel (jewelRadiusIndex 3 in PoB-PoE2); PassiveTreeView.lua:1340-1347
-// rings an allocated socket's jewel radius, and hovering the socket rings every full-disc radius (1318-1338)
+// radius_jewel.xml socket 26725 holds a Large jewel (jewelRadiusIndex 3 in PoB-PoE2); PassiveTreeView.lua:1276-1314,
+// 1349-1364 ring an allocated socket's jewel radius, and hovering the socket rings every full-disc radius that is not an
+// increased one (1324-1348); each radius is Data.lua:681-700's times PassiveTreeJewelDistanceMultiplier, 0.84 (Misc.lua:38)
 test('a socketed radius jewel draws its radius ring on the PoE2 tree', async ({ page }) => {
   const errors: string[] = [];
   await openPoe2(page, errors, resolve(import.meta.dirname, '../../calculator2/testdata/radius_jewel.xml'));
@@ -124,10 +125,13 @@ test('a socketed radius jewel draws its radius ring on the PoE2 tree', async ({ 
   await poe2Nav(page, 'Tree').click();
   await expect(view.getByRole('img', { name: 'Passive skill tree' })).toBeVisible({ timeout: 60_000 });
   await expect.poll(async () => (await lastFrame(page))?.overlays).toBe(1);
+  const f32 = (vs: number[]) => vs.map(Math.fround);
+  await expect.poll(async () => (await lastFrame(page))?.overlayRadii).toEqual(f32([1300 * 0.84]));
   const at = await screenOf(page, 26725);
   await page.mouse.move(at.x, at.y);
   await expect.poll(async () => (await lastFrame(page))?.hovered).toBe(26725);
   await expect.poll(async () => (await lastFrame(page))?.overlays).toBe(5);
+  await expect.poll(async () => (await lastFrame(page))?.overlayRadii).toEqual(f32([1000, 1150, 1300, 1500, 1300].map((r) => r * 0.84)));
   // PassiveTreeView.lua:565-572, 1704-1727 (PoB-PoE2): the socket's tooltip is its jewel's, and a right-click opens the
   // Items page on its slot
   const tip = view.getByRole('tooltip');

@@ -7,7 +7,7 @@ import (
 
 const RootElem = "PathOfBuilding2"
 
-//pob2:src/Modules/Build.lua:2691-2729
+//pob2:src/Modules/Build.lua:2694-2732
 func ParseBuild(xmlText []byte) (*PathOfBuilding2, error) {
 	dbXML, err := ParseXML(string(xmlText))
 	if err != nil {
@@ -23,7 +23,7 @@ func ParseBuild(xmlText []byte) (*PathOfBuilding2, error) {
 	return &build, nil
 }
 
-//pob2:src/Modules/Build.lua:2746-2770
+//pob2:src/Modules/Build.lua:2749-2773
 func SerializeBuild(build *PathOfBuilding2) ([]byte, error) {
 	node, err := encodeNode(RootElem, build)
 	if err != nil {

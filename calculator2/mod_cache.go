@@ -31,7 +31,7 @@ var (
 // one whose mods carry a tag or payload the mod package cannot express (ModCacheUnsupported), reads
 // as not understood: (nil, line).
 //
-//pob2:src/Modules/ModParser.lua:7435-7454
+//pob2:src/Modules/ModParser.lua:7471-7490
 func ModCache(line string) ([]mod.Mod, string) {
 	e := shippedCacheLookup(line)
 	if e == nil || e.err != nil {
@@ -276,6 +276,8 @@ func cacheTag(t map[string]any) (mod.Tag, error) {
 	var tag mod.Tag
 	switch typ {
 	case "Condition":
+		// ModStore's Condition test reads no actor; the parser leaves one on a tag it re-targets.
+		f.used["actor"] = true
 		tag = mod.Condition(f.strs("var", "varList")...).Neg(f.truthy("neg"))
 	case "ActorCondition":
 		tag = mod.ActorCondition(f.str("actor"), f.strs("var", "varList")...).Neg(f.truthy("neg"))
@@ -430,7 +432,7 @@ func cacheTag(t map[string]any) (mod.Tag, error) {
 		if l, ok := f.num("effectStackLimit"); ok {
 			g.EffectStackLimit(l)
 		}
-		g.ApplyNotPlayer(f.truthy("applyNotPlayer")).ApplyMinions(f.truthy("applyMinions")).AllowTotemBuff(f.truthy("allowTotemBuff"))
+		g.ApplyNotPlayer(f.truthy("applyNotPlayer")).ApplyMinions(f.truthy("applyMinions")).AllowTotemBuff(f.truthy("allowTotemBuff")).Remnant(f.truthy("remnant"))
 		tag = g.Unscalable(f.truthy("unscalable"))
 	case "GemTag":
 		tag = mod.GemTag(f.strs("gemTag", "gemTagList")...).Neg(f.truthy("neg"))
@@ -582,6 +584,9 @@ func cacheListValue(name string, value any) (any, error) {
 	case "ExtraSupport":
 		lvl, _ := f.num("level")
 		out = mod.ExtraSupport{SkillID: f.str("skillId"), Level: int(lvl)}
+	case "ExtraCurse":
+		lvl, _ := f.num("level")
+		out = mod.ExtraCurse{SkillID: f.str("skillId"), Level: int(lvl), ApplyToPlayer: f.truthy("applyToPlayer")}
 	case "SupportedGemProperty":
 		v, _ := f.num("value")
 		out = mod.SupportedGemProperty{Keyword: f.str("keyword"), Key: f.str("key"), Value: int(v)}

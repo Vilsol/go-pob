@@ -60,8 +60,8 @@ type ComparePowerBuilder struct {
 //pob2:src/Classes/CompareTab.lua:20
 const clusterNodeOffset = 65536
 
-//pob2:block:src/Classes/CompareTab.lua:2571-2573
-//pob2:block:src/Classes/CompareTab.lua:2675
+//pob2:block:src/Classes/CompareTab.lua:2594-2596
+//pob2:block:src/Classes/CompareTab.lua:2698
 func NewComparePowerBuilder(primary, compare ComparePowerSide, misc *MiscCalculator, tree *tree2.PassiveTree, stats []string, categories ComparePowerCategories) (*ComparePowerBuilder, error) {
 	b := &ComparePowerBuilder{primary: primary, compare: compare, misc: misc, tree: tree, base: powerOutput(misc.Base)}
 	for _, name := range stats {
@@ -101,7 +101,7 @@ func NewComparePowerBuilder(primary, compare ComparePowerSide, misc *MiscCalcula
 	return b, nil
 }
 
-//pob2:block:src/Classes/CalcsTab.lua:711-715
+//pob2:block:src/Classes/CalcsTab.lua:771-775
 func (b *ComparePowerBuilder) impactOf(o PowerOutput) []float64 {
 	out := make([]float64, len(b.stats))
 	for i, s := range b.stats {
@@ -153,7 +153,7 @@ func (b *ComparePowerBuilder) Report() []ComparePowerEntry {
 
 // PoB walks compareEntry.spec.allocNodes with pairs(); ids are walked sorted here.
 //
-//pob2:block:src/Classes/CompareTab.lua:2710-2763
+//pob2:block:src/Classes/CompareTab.lua:2733-2786
 func (b *ComparePowerBuilder) treeTasks() {
 	pSpec := b.primary.Env.Spec
 	keys := &PowerBuilder{m: b.misc, modKeys: map[int]string{}}
@@ -185,7 +185,7 @@ func (b *ComparePowerBuilder) treeTasks() {
 	}
 }
 
-//pob2:src/Classes/CompareTab.lua:3661-3667
+//pob2:src/Classes/CompareTab.lua:3684-3690
 func shouldShowRing3(primary, compare *Environment) bool {
 	return primary.ModDB.Flag(nil, "AdditionalRingSlot") || compare.ModDB.Flag(nil, "AdditionalRingSlot")
 }
@@ -203,7 +203,7 @@ func compareItemCopy(raw string) *Item {
 	return newItem
 }
 
-//pob2:block:src/Classes/CompareTab.lua:2768-2813
+//pob2:block:src/Classes/CompareTab.lua:2791-2836
 func (b *ComparePowerBuilder) itemTasks() {
 	baseSlots := []string{"Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt", "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3"}
 	if shouldShowRing3(b.primary.Env, b.compare.Env) {
@@ -235,8 +235,8 @@ type CompareJewelSlot struct {
 // socketLabel is itemsTab.sockets[nodeId].label after UpdateSockets: "Socket #n" for the nth allocated socket, else
 // the control's "Socket".
 //
-//pob2:block:src/Classes/ItemsTab.lua:342
-//pob2:block:src/Classes/ItemsTab.lua:1740-1758
+//pob2:block:src/Classes/ItemsTab.lua:344
+//pob2:block:src/Classes/ItemsTab.lua:1750-1768
 func socketLabel(tab *ItemsTab, spec *tree2.PassiveSpec, nodeID int) (string, bool) {
 	if tab == nil || tab.Sockets[nodeID] == nil {
 		return "", false
@@ -300,7 +300,7 @@ func CompareJewelSlots(primary, compare ComparePowerSide) []CompareJewelSlot {
 
 // The best socket is taken per stat.
 //
-//pob2:block:src/Classes/CompareTab.lua:2818-2898
+//pob2:block:src/Classes/CompareTab.lua:2841-2921
 func (b *ComparePowerBuilder) jewelTasks() {
 	pSpec := b.primary.Env.Spec
 	type socketInfo struct {
@@ -350,7 +350,7 @@ func (b *ComparePowerBuilder) jewelTasks() {
 	}
 }
 
-//pob2:src/Classes/CompareTab.lua:2523-2528
+//pob2:src/Classes/CompareTab.lua:2546-2551
 func gemGrantedEffectName(gem *GemInstance) (string, bool) {
 	if gem.GemData != nil && gem.GemData.GrantedEffect != nil {
 		return gem.GemData.GrantedEffect.Name, gem.GemData.GrantedEffect.Support
@@ -369,7 +369,7 @@ func gemName(gem *GemInstance) string {
 	return gem.NameSpec
 }
 
-//pob2:src/Classes/CompareTab.lua:2531-2541
+//pob2:src/Classes/CompareTab.lua:2554-2564
 func CompareSocketGroupSignature(group *SocketGroup) string {
 	var names []string
 	for _, gem := range group.GemList {
@@ -381,7 +381,7 @@ func CompareSocketGroupSignature(group *SocketGroup) string {
 	return strings.Join(names, "+")
 }
 
-//pob2:src/Classes/CompareTab.lua:2544-2568
+//pob2:src/Classes/CompareTab.lua:2567-2591
 func CompareSocketGroupLabel(group *SocketGroup) string {
 	var names []string
 	for _, gem := range group.GemList {
@@ -407,7 +407,7 @@ func CompareSocketGroupLabel(group *SocketGroup) string {
 
 // The group is added to the copy's saved groups, which the calculation reads as socketGroupList.
 //
-//pob2:block:src/Classes/CompareTab.lua:2903-2961
+//pob2:block:src/Classes/CompareTab.lua:2926-2984
 func (b *ComparePowerBuilder) skillGemTasks() {
 	pSignatures := map[string]bool{}
 	for _, group := range b.primary.Env.SocketGroupList {
@@ -442,7 +442,7 @@ func mainGroupOf(env *Environment) *SocketGroup {
 
 // A main group the calculation generated has no saved entry to add the gem to, and is skipped.
 //
-//pob2:block:src/Classes/CompareTab.lua:2966-3043
+//pob2:block:src/Classes/CompareTab.lua:2989-3066
 func (b *ComparePowerBuilder) supportGemTasks() {
 	cMainGroup, pMainGroup := mainGroupOf(b.compare.Env), mainGroupOf(b.primary.Env)
 	if cMainGroup == nil || pMainGroup == nil {
@@ -524,7 +524,7 @@ func normalizeConfigVals(varType string, pVal, cVal ConfigValue, pSet, cSet bool
 	return pVal, cVal
 }
 
-//pob2:block:src/Classes/CompareTab.lua:3048-3122
+//pob2:block:src/Classes/CompareTab.lua:3071-3145
 func (b *ComparePowerBuilder) configTasks() {
 	pInput, cInput := configInput(b.primary.Build), configInput(b.compare.Build)
 	for _, varData := range configVarList {

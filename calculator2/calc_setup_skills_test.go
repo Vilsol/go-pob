@@ -134,9 +134,9 @@ func TestActorWeaponData(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]float64{
-		"AttackRate": 1.62, "AttackSpeedInc": 12, "CritChance": 6.5, "ElementalDPS": 44.55, "LightningDPS": 44.55,
-		"LightningMax": 50, "LightningMin": 5, "PhysicalDPS": 314.28, "PhysicalMax": 231, "PhysicalMin": 157,
-		"TotalDPS": 358.83, "range": 13, "rangeBonus": 0,
+		"AttackRate": 1.57, "AttackSpeedInc": 12, "CritChance": 6.5, "ElementalDPS": 43.175, "LightningDPS": 43.175,
+		"LightningMax": 50, "LightningMin": 5, "PhysicalDPS": 316.355, "PhysicalMax": 240, "PhysicalMin": 163,
+		"TotalDPS": 359.53, "range": 13, "rangeBonus": 0,
 	}
 	got := env.Player.WeaponData1
 	if len(got) != len(want) {
@@ -200,33 +200,43 @@ func TestNodeExplodeSource(t *testing.T) {
 	}
 }
 
-// Rows are SkillsTab:ApplySocketGroupWeaponSetValidity's three branches (SkillsTab.lua 1458-1470).
+// Rows are SkillsTab:ApplySocketGroupWeaponSetValidity (SkillsTab.lua 1523-1538) run under luajit over two and three
+// weapon sets.
 func TestApplySocketGroupWeaponSetValidity(t *testing.T) {
 	cases := []struct {
-		set1, set2, valid1, valid2 bool
-		wantSet1, wantSet2         bool
-		wantChanged                bool
+		count                 int
+		sets, valid, wantSets [3]bool
+		wantChanged           bool
 	}{
-		{true, true, false, true, false, true, true},
-		{true, false, false, true, false, true, true},
-		{false, true, false, true, false, true, false},
-		{true, false, false, false, true, true, true},
-		{true, true, false, false, true, true, false},
-		{true, false, true, true, true, false, false},
-		{false, false, true, true, true, true, true},
+		{2, [3]bool{true, true, true}, [3]bool{false, true, false}, [3]bool{false, true, true}, true},
+		{2, [3]bool{true, false, true}, [3]bool{false, true, false}, [3]bool{false, true, true}, true},
+		{2, [3]bool{false, true, true}, [3]bool{false, true, false}, [3]bool{false, true, true}, false},
+		{2, [3]bool{true, false, true}, [3]bool{false, false, false}, [3]bool{true, true, true}, true},
+		{2, [3]bool{true, true, true}, [3]bool{false, false, false}, [3]bool{true, true, true}, false},
+		{2, [3]bool{true, false, true}, [3]bool{true, true, false}, [3]bool{true, false, true}, false},
+		{2, [3]bool{false, false, true}, [3]bool{true, true, false}, [3]bool{true, true, true}, true},
+		{3, [3]bool{true, true, true}, [3]bool{false, true, false}, [3]bool{false, true, false}, true},
+		{3, [3]bool{true, false, false}, [3]bool{false, true, true}, [3]bool{false, true, true}, true},
+		{3, [3]bool{false, false, true}, [3]bool{true, true, false}, [3]bool{true, true, false}, true},
+		{3, [3]bool{true, true, false}, [3]bool{true, true, true}, [3]bool{true, true, false}, false},
+		{3, [3]bool{false, true, true}, [3]bool{false, false, false}, [3]bool{true, true, true}, true},
 	}
 	for _, c := range cases {
-		g := &SocketGroup{Set1: c.set1, Set2: c.set2}
-		changed := applySocketGroupWeaponSetValidity(g, c.valid1, c.valid2)
-		if g.Set1 != c.wantSet1 || g.Set2 != c.wantSet2 || changed != c.wantChanged {
-			t.Errorf("sets %v/%v valid %v/%v: got %v/%v changed %v, want %v/%v changed %v", c.set1, c.set2, c.valid1, c.valid2, g.Set1, g.Set2, changed, c.wantSet1, c.wantSet2, c.wantChanged)
+		g := &SocketGroup{Set1: c.sets[0], Set2: c.sets[1], Set3: c.sets[2]}
+		validity := map[int]bool{}
+		for set := 1; set <= c.count; set++ {
+			validity[set] = c.valid[set-1]
+		}
+		changed := applySocketGroupWeaponSetValidity(g, validity, c.count)
+		if got := [3]bool{g.Set1, g.Set2, g.Set3}; got != c.wantSets || changed != c.wantChanged {
+			t.Errorf("%d sets %v valid %v: got %v changed %v, want %v changed %v", c.count, c.sets, c.valid, got, changed, c.wantSets, c.wantChanged)
 		}
 	}
 }
 
 // warrior_items.xml wields a Bandit Mace beside a Sceptre (no weapon data, so "Unarmed") and swaps to
-// a Twisted Wand beside a Tower Shield. PoB-PoE2's CharacterMeleeSkills.lua maps One Hand Mace /
-// Unarmed to SkillGemPlayerDefault1HMace (Melee1HMacePlayer) and has no Wand row.
+// a Twisted Wand beside a Tower Shield. PoB-PoE2's CharacterMeleeSkills.lua has no One Hand Mace / Unarmed
+// row and no Wand row, so neither set gets a Default Attack.
 //
 //pob2:block:src/Modules/CalcSetup.lua:1845-1858
 func TestDefaultAttackGroups(t *testing.T) {
@@ -249,7 +259,7 @@ func TestDefaultAttackGroups(t *testing.T) {
 			got = append(got, g.Slot+":"+g.GemList[0].SkillID+":"+strconv.FormatBool(g.GemList[0].FromItem))
 		}
 	}
-	if strings.Join(got, ",") != "Weapon 1:Melee1HMacePlayer:true" {
+	if len(got) != 0 {
 		t.Fatalf("Default Attack groups %v", got)
 	}
 }
@@ -305,6 +315,23 @@ func TestMainGroupRestartReadsOverrideMainSocketGroup(t *testing.T) {
 	testza.AssertEqual(t, 1, build.Build.MainSocketGroup)
 }
 
+// The expected values are PoB-PoE2's for the same file, loaded headless: the Calcs tab's pass takes its weapon set from
+// the socket group list the main pass left (skill_number 1 is Twister once the Default Attack group is removed), not
+// from the saved group 1, which is assigned only to weapon set 2.
+func TestCalcsWeaponSetReadsTheMainPassGroupList(t *testing.T) {
+	raw, err := os.ReadFile("testdata/main_group_other_weapon_set.xml")
+	testza.AssertNoError(t, err)
+	tree := loadTestTree(t)
+	build, err := pob2.ParseBuild(raw)
+	testza.AssertNoError(t, err)
+	env, err := BuildOutput(build, Options{Tree: tree, Items: NewItemsTab(build, tree, nil)})
+	testza.AssertNoError(t, err)
+	calcs := BuildCalcsOutput(env, BuildOutputUsed(env))
+	testza.AssertEqual(t, 1, calcs.WeaponSet)
+	testza.AssertEqual(t, 1, readCalcsInputs(build).SkillNumber)
+	testza.AssertEqual(t, "Twister", calcs.Player.MainSkill.ActiveEffect.GrantedEffect.Name)
+}
+
 // The expected values are PoB-PoE2's for the same file, loaded headless: the shield's generated Raise Shield group
 // (3, the Calcs tab's skill) merges into the user's legacy group (2), and skill_number follows it to 2.
 func TestMergedGrantedGroupKeepsCalcsSkill(t *testing.T) {
@@ -329,7 +356,7 @@ func TestMergedGrantedGroupKeepsCalcsSkill(t *testing.T) {
 		}
 		got = append(got, g.Source+"|"+g.Slot+"|"+skill)
 	}
-	want := []string{"||", "Item:2:Reinforced Vaal Tower Shield of the Lynx|Weapon 2 Swap|ShieldBlockPlayer", "Item:9:Mind Song, Twisted Wand|Weapon 1 Swap|CoilingBoltsPlayer", "Default Attack|Weapon 1|Melee1HMacePlayer"}
+	want := []string{"||", "Item:2:Reinforced Vaal Tower Shield of the Lynx|Weapon 2 Swap|ShieldBlockPlayer", "Item:9:Mind Song, Twisted Wand|Weapon 1 Swap|CoilingBoltsPlayer"}
 	if !slices.Equal(got, want) {
 		t.Errorf("groups %q, PoB-PoE2 %q", got, want)
 	}
@@ -379,7 +406,7 @@ func TestExplodeSourceSkillLabels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := [][]string{{"Mace Strike"}, {"From ^xFFFF77Doom Knuckle, Wooden Club", "From ^xFFFF77Storm Loop, Iron Ring"}}
+	want := [][]string{{"From ^xFFFF77Doom Knuckle, Wooden Club", "From ^xFFFF77Storm Loop, Iron Ring"}}
 	if len(env.SocketGroupList) != len(want) {
 		t.Fatalf("%d groups, PoB-PoE2 %d", len(env.SocketGroupList), len(want))
 	}

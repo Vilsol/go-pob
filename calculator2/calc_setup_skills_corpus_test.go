@@ -14,13 +14,13 @@ import (
 // poe2MainSkillFloors are the builds whose main skill name, and whose ordered support names, agree with
 // PoB-PoE2's dump, per corpus.
 var poe2MainSkillFloors = map[string][2]int{
-	"skills-off": {10000, 10000},
-	"skills-on":  {10000, 10000},
+	"skills-off": {9986, 9986},
+	"skills-on":  {9895, 9918},
 }
 
 // poe2GemRequirementStats are the requirement outputs the gem requirements feed, with the skills-off
 // builds whose nonzero value agrees with PoB-PoE2's oracle.
-var poe2GemRequirementFloors = map[string]int{"ReqStr": 6546, "ReqDex": 6961, "ReqInt": 8755}
+var poe2GemRequirementFloors = map[string]int{"ReqStr": 6603, "ReqDex": 6931, "ReqInt": 8775}
 
 type poe2SkillDump struct {
 	Meta struct {
@@ -42,7 +42,7 @@ func prepPoE2MainSkill() (*poe2Job, error) {
 	if os.Getenv("CORPUS") != "true" {
 		return nil, poe2SkipError("CORPUS=true reads the local PoE2 corpus")
 	}
-	oracleDir := filepath.Join("..", "testdata", "oracle-poe2-0.5")
+	oracleDir := filepath.Join("..", "testdata", poe2OracleName)
 	realOracle, err := filepath.EvalSymlinks(oracleDir)
 	if err != nil {
 		return nil, poe2SkipError(fmt.Sprintf("no PoE2 oracle at %s", oracleDir))
@@ -52,7 +52,7 @@ func prepPoE2MainSkill() (*poe2Job, error) {
 		return nil, poe2SkipError(poe2TreeSkip(err))
 	}
 	limit, _ := strconv.Atoi(os.Getenv("LIMIT"))
-	recs, err := sharedPoE2Oracle(filepath.Join(oracleDir, "output-poe2-0.5-skillsoff.jsonl.gz"))
+	recs, err := sharedPoE2Oracle(filepath.Join(oracleDir, poe2OracleFile+"-skillsoff.jsonl.gz"))
 	if err != nil {
 		return nil, err
 	}
@@ -63,8 +63,8 @@ func prepPoE2MainSkill() (*poe2Job, error) {
 	job := &poe2Job{}
 	var reports []func(t *testing.T)
 	for _, c := range []struct{ name, corpus, dumps string }{
-		{"skills-off", "corpus-poe2-0.5-skillsoff", "dumps-skillsoff"},
-		{"skills-on", "corpus-poe2-0.5", "dumps"},
+		{"skills-off", poe2CorpusName + "-skillsoff", "dumps-skillsoff"},
+		{"skills-on", poe2CorpusName, "dumps"},
 	} {
 		dumpDir := filepath.Join(root, c.dumps)
 		entries, err := os.ReadDir(dumpDir)

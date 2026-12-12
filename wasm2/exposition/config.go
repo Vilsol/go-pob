@@ -39,7 +39,7 @@ type CustomBlock struct {
 	Text    string
 }
 
-//pob2:block:src/Classes/ConfigTab.lua:1207-1210
+//pob2:block:src/Classes/ConfigTab.lua:1263-1266
 func ParseModLines(lines []string) []ModLine {
 	out := make([]ModLine, len(lines))
 	for i, line := range lines {

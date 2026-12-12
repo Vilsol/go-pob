@@ -26,6 +26,8 @@ const usage = `gopob <subcommand> [flags]
   fold-progress         how much of the Python/shell tooling has a VERIFIED Go port
   citation-triage [before] [after]
                         FLAGS=<file>: each flagged //pob: range with its Go symbol beside the Lua
+  poe2-testdata-links [--root DIR]
+                        link testdata/{corpus,oracle}-poe2-<version>* to a PoE2 corpus root
   citation-drift        for each //pob: citation, did the upstream Lua MOVE or CHANGE (OLD=<rev>)
   citation-audit [gofile]
                         FILE=<go file> or SWEEP=1: first and last Lua line of every //pob: range
@@ -230,6 +232,8 @@ func main() {
 		os.Exit(foldProgress(os.Args[2:]))
 	case "citation-triage":
 		os.Exit(citationTriage(os.Args[2:]))
+	case "poe2-testdata-links":
+		os.Exit(poe2TestdataLinks(os.Args[2:]))
 	case "citation-drift":
 		os.Exit(citationDrift(os.Args[2:]))
 	case "citation-audit":

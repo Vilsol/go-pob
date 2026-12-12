@@ -278,9 +278,7 @@ func poe2ConfigCorpus(argv []string) int {
 		machine = strings.TrimRight(string(o), "\n")
 	}
 	r := p2cRunner{pob: pob, luajit: luajit, machine: machine, nice: dpEnvOr("NICE", "15"), memMax: dpEnvOr("MEMORY_MAX", "8G"),
-		env: append(os.Environ(),
-			"LUA_PATH="+pob+"/runtime/lua/?.lua;"+pob+"/runtime/lua/?/init.lua;"+pob+"/.luarocks/share/lua/5.1/?.lua;"+pob+"/.luarocks/share/lua/5.1/?/init.lua;;",
-			"LUA_CPATH="+pob+"/.luarocks/lib/lua/5.1/?.so;;")}
+		env: p2cLuaEnv(pob)}
 	start := time.Now()
 
 	optPath := filepath.Join(dirs["oracle"], "options.tsv")

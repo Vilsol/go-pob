@@ -5,6 +5,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/Vilsol/go-pob/data/poe2"
 )
 
 var buildRawRangeRe = regexp.MustCompile(`\(-?[\d.]+--?[\d.]+\)`)
@@ -136,7 +138,7 @@ func joinSockets(n int, s string) string {
 
 // BuildRaw is the item's text as PoB-PoE2 writes it into a build file.
 //
-//pob2:src/Classes/Item.lua:1857-2132
+//pob2:src/Classes/Item.lua:2006-2291
 func (i *Item) BuildRaw() string {
 	var rawLines []string
 	usesVersionedOrGroupedVariants := i.UsesVersionedOrGroupedVariants()
@@ -148,6 +150,10 @@ func (i *Item) BuildRaw() string {
 		rawLines = append(rawLines, i.Title, i.BaseName)
 	} else {
 		rawLines = append(rawLines, i.NamePrefix+i.BaseName+i.NameSuffix)
+	}
+	// Items with base variants re-resolve from their tagged implicits instead
+	if i.Base != nil && poe2.BaseID(i.Base) != "" && i.BaseList == nil && len(poe2.BasesListed(i.BaseName)) > 1 {
+		rawLines = append(rawLines, "Base Type Id: "+poe2.BaseID(i.Base))
 	}
 	if i.CharmLimit != nil {
 		rawLines = append(rawLines, "Charm Slots: "+luaNum(*i.CharmLimit))
@@ -204,6 +210,12 @@ func (i *Item) BuildRaw() string {
 	if i.BaseList != nil {
 		for _, baseName := range i.BaseList {
 			rawLines = append(rawLines, "Base Variant: "+baseName)
+		}
+		for index := 1; index <= len(i.BaseList); index++ {
+			baseTypeID := i.BaseTypeIDs[index]
+			if base, ok := poe2.BaseByID(baseTypeID); ok && len(poe2.BasesListed(base.Name)) > 1 {
+				rawLines = append(rawLines, "Base Type Id: "+strconv.Itoa(index)+"="+baseTypeID)
+			}
 		}
 		if i.SelectedBase != nil {
 			rawLines = append(rawLines, "Selected Base Variant: "+strconv.Itoa(*i.SelectedBase))
@@ -312,7 +324,7 @@ func (i *Item) BuildRaw() string {
 	return strings.Join(rawLines, "\n")
 }
 
-//pob2:src/Classes/Item.lua:2134-2137
+//pob2:src/Classes/Item.lua:2293-2296
 func (i *Item) BuildAndParseRaw() {
 	i.ParseRaw(i.BuildRaw(), "", false)
 }

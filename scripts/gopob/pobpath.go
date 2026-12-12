@@ -11,8 +11,11 @@ import (
 // pobPinDir mirrors mise.toml's POB_DEFAULT: POB_DIR, else the PathOfBuilding checkout beside the repository.
 func pobPinDir() string { return pobPinResolve("POB_DIR", "PathOfBuilding") }
 
+// pob2Checkout mirrors mise.toml's POB2_CHECKOUT: the PoE2 pin's checkout beside the repository.
+const pob2Checkout = "PathOfBuilding-PoE2-1.0"
+
 // pob2PinDir mirrors POB2_DEFAULT for the PoE2 pin.
-func pob2PinDir() string { return pobPinResolve("POB2_DIR", "PathOfBuilding-PoE2") }
+func pob2PinDir() string { return pobPinResolve("POB2_DIR", pob2Checkout) }
 
 func pobPinResolve(env, name string) string {
 	if v := os.Getenv(env); v != "" {

@@ -56,8 +56,8 @@ func TestCorpusPoE2SetupVsOracle(t *testing.T) {
 	if os.Getenv("CORPUS") != "true" {
 		t.Skip("CORPUS=true reads the local PoE2 corpus")
 	}
-	corpusDir := filepath.Join("..", "testdata", "corpus-poe2-0.5")
-	oraclePath := filepath.Join("..", "testdata", "oracle-poe2-0.5", "output-poe2-0.5-skillsoff.jsonl.gz")
+	corpusDir := filepath.Join("..", "testdata", poe2CorpusName)
+	oraclePath := filepath.Join("..", "testdata", poe2OracleName, poe2OracleFile+"-skillsoff.jsonl.gz")
 	if _, err := os.Stat(oraclePath); err != nil {
 		t.Skipf("no PoE2 skills-off oracle at %s", oraclePath)
 	}

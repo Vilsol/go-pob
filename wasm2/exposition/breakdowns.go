@@ -125,7 +125,7 @@ func (c *Calculator) SidebarBreakdownKey(stat, childStat, breakdown string, hasB
 		return SidebarBreakdownRef{}, nil
 	}
 	ref := SidebarBreakdownRef{Key: key, Source: key}
-	//pob2:block:src/Modules/Build.lua:2279-2281
+	//pob2:block:src/Modules/Build.lua:2288-2290
 	if e := bd.Entries[key]; e != nil && e.BreakdownSource != "" {
 		ref.Source = e.BreakdownSource
 	}

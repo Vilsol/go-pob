@@ -33,7 +33,7 @@ var miscCalc struct {
 	misc *calculator2.MiscCalculator
 }
 
-//pob2:block:src/Classes/CalcsTab.lua:524-526
+//pob2:block:src/Classes/CalcsTab.lua:528-530
 func (c *Calculator) miscCalculator() (*calculator2.MiscCalculator, error) {
 	if c.env == nil || c.items == nil {
 		return nil, notCalculatedError{}

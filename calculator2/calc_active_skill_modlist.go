@@ -39,19 +39,21 @@ type supportedGemProperty struct {
 
 // skillBuff is one activeSkill.buffList entry.
 type skillBuff struct {
-	Type, Name       string
-	Cond, EnemyCond  string
-	StackVar         string
-	StackLimitVar    string
-	ModList          []mod.Mod
-	StackLimit       float64
-	AllowTotemBuff   bool
-	ApplyNotPlayer   bool
-	ApplyMinions     bool
-	ApplyAllies      bool
-	ActiveSkillBuff  bool
-	HasStackLimit    bool
-	HasAllowTotemBuf bool
+	Type, Name      string
+	Cond, EnemyCond string
+	StackVar        string
+	StackLimitVar   string
+	ModList         []mod.Mod
+	StackLimit      float64
+	AllowTotemBuff  bool
+	ApplyNotPlayer  bool
+	ApplyMinions    bool
+	ApplyAllies     bool
+	// RemnantsAffectAllies is remnantsAffectAllies: a remnant buff whose skill has RemnantsAffectAllies.
+	RemnantsAffectAllies bool
+	ActiveSkillBuff      bool
+	HasStackLimit        bool
+	HasAllowTotemBuf     bool
 }
 
 // skillGemCfg is cfg.skillGem: data.gems[id] as ModStore and calcLib read it.
@@ -84,7 +86,7 @@ func cfgSkillTypes(skillTypes map[string]bool) map[moddb.SkillType]bool {
 	return out
 }
 
-//pob2:block:src/Data/Global.lua:231-268
+//pob2:block:src/Data/Global.lua:235-272
 var modFlagByName = map[string]mod.MFlag{
 	"Attack": ModFlagAttack, "Spell": ModFlagSpell, "Hit": ModFlagHit, "Dot": ModFlagDot, "Cast": ModFlagCast,
 	"Thorns": ModFlagThorns, "Melee": ModFlagMelee, "Area": ModFlagArea, "Projectile": ModFlagProjectile,
@@ -424,7 +426,7 @@ func actorWeaponData(actor *Actor, i int) weaponDataView {
 // checkAsThoughWeaponTypes checks for an "asThoughUsing..." weaponTypes match, which is mechanically
 // different from "countAs...".
 //
-//pob2:src/Modules/CalcActiveSkill.lua:300-316
+//pob2:src/Modules/CalcActiveSkill.lua:304-320
 func checkAsThoughWeaponTypes(weaponData weaponDataView, weaponTypes []map[string]bool) bool {
 	if weaponData.asThoughUsing == nil {
 		return false
@@ -443,7 +445,7 @@ func checkAsThoughWeaponTypes(weaponData weaponDataView, weaponTypes []map[strin
 // getWeaponFlags gets the weapon flags and info for the given weapon; ok is false where Lua returns nil
 // flags, hasInfo where it returns info.
 //
-//pob2:src/Modules/CalcActiveSkill.lua:318-354
+//pob2:src/Modules/CalcActiveSkill.lua:322-358
 func getWeaponFlags(weaponData weaponDataView, weaponTypes []map[string]bool, gemTags map[string]bool) (mod.MFlag, bool, weaponType, bool) {
 	info, hasInfo := weaponTypeInfo[weaponData.typ]
 	if !hasInfo {
@@ -490,7 +492,7 @@ type totemBase struct {
 // that receive totem status via supports. Lua raises an error for a totem skill that neither summons
 // totems nor is used by one; that case returns no base here.
 //
-//pob2:src/Modules/CalcActiveSkill.lua:356-393
+//pob2:src/Modules/CalcActiveSkill.lua:360-397
 func getTotemBaseStats(activeSkill *ActiveSkill) totemBase {
 	var base totemBase
 	switch {
@@ -535,7 +537,7 @@ func getTotemBaseStats(activeSkill *ActiveSkill) totemBase {
 // "ExtraEmpowerMod" mods that match the conditions set by the empowering effect. No PoE2 mod line
 // produces ExtraEmpowerMod, so only the lookup is ported.
 //
-//pob2:src/Modules/CalcActiveSkill.lua:395-423
+//pob2:src/Modules/CalcActiveSkill.lua:399-427
 func applyExtraEmpowerMods(activeSkill *ActiveSkill) {
 	skillModList := activeSkill.SkillModList
 	var empoweredMod mod.Mod
@@ -577,7 +579,7 @@ func truthy(v any) bool {
 // mine and stage counts and totem level are not ported: PoE2's skill data here carries no parts and the
 // gem instance no saved counts.
 //
-//pob2:src/Modules/CalcActiveSkill.lua:425-1133
+//pob2:src/Modules/CalcActiveSkill.lua:429-1148
 func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	skillTypes := activeSkill.SkillTypes
 	activeEffect := activeSkill.ActiveEffect
@@ -604,8 +606,8 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 				// a skill to which this specific support instance was applied.
 				for _, supportEffect := range skill.EffectList {
 					if supportEffect.GrantedEffect.Support && supportEffect.SrcInstance == activeEffect.SrcInstance {
-						supportGrantedInheritedLevel = effect.Level
-						activeEffect.Level = effect.Level
+						supportGrantedInheritedLevel = max(effect.Level-effect.CorruptLevel, 1)
+						activeEffect.Level = supportGrantedInheritedLevel
 						activeSkill.SkillData["inheritsGemLevel"] = true
 						break
 					}
@@ -645,7 +647,10 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	activeSkill.SkillModList = skillModList
 	activeSkill.BaseSkillModList = skillModList
 
-	//pob2:block:src/Modules/CalcActiveSkill.lua:514-571
+	//pob2:block:src/Modules/CalcActiveSkill.lua:518-580
+	useMainHandMartialWeapon := activeSkill.Actor.GrenadesUseMainHandMartialWeapon &&
+		skillTypes["Grenade"] && skillTypes["Attack"] && activeSkill.SummonSkill == nil
+
 	if skillFlags["shieldAttack"] {
 		// Special handling for Spectral Shield Throw
 		skillFlags["weapon2Attack"] = true
@@ -653,7 +658,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	} else {
 		// Set weapon flags
 		var weaponTypes []map[string]bool
-		if activeGrantedEffect.WeaponTypes != nil {
+		if !useMainHandMartialWeapon && activeGrantedEffect.WeaponTypes != nil {
 			weaponTypes = append(weaponTypes, activeGrantedEffect.WeaponTypes)
 		}
 		for _, skillEffect := range activeSkill.EffectList {
@@ -667,7 +672,9 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 			weapon1Info, weapon1HasInfo = weaponTypeInfo["None"], true
 			weapon1Flags, weapon1OK = modFlagByName[weapon1Info.flag], true
 		}
-		if weapon1OK {
+		mainHand := activeSkill.Actor.ItemList["Weapon 1"]
+		missingMartialWeapon := useMainHandMartialWeapon && !(mainHand != nil && mainHand.Base != nil && mainHand.Base.Weapon != nil)
+		if weapon1OK && !missingMartialWeapon {
 			if skillFlags["attack"] || skillFlags["dotFromAttack"] {
 				// Concoction skills ignore weapon flags
 				if skillFlags["unarmed"] {
@@ -682,12 +689,12 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 					delete(skillFlags, "melee")
 				}
 			}
-		} else if (skillTypes["DualWieldOnly"] || skillTypes["MainHandOnly"] || skillFlags["forceMainHand"] || weapon1HasInfo) && activeSkill.SummonSkill == nil {
+		} else if (missingMartialWeapon || skillTypes["DualWieldOnly"] || skillTypes["MainHandOnly"] || skillFlags["forceMainHand"] || weapon1HasInfo) && activeSkill.SummonSkill == nil {
 			// Skill requires a compatible main hand weapon
 			skillFlags["disable"] = true
 			activeSkill.DisableReason = "Main Hand weapon is not usable with this skill"
 		}
-		if !skillTypes["MainHandOnly"] && !skillFlags["forceMainHand"] {
+		if !useMainHandMartialWeapon && !skillTypes["MainHandOnly"] && !skillFlags["forceMainHand"] {
 			weapon2Flags, weapon2OK, _, weapon2HasInfo := getWeaponFlags(actorWeaponData(activeSkill.Actor, 2), weaponTypes, activeGemTags)
 			if weapon2OK {
 				if skillTypes["DualWieldRequiresDifferentTypes"] && activeSkill.Actor.WeaponData1Type == activeSkill.Actor.WeaponData2Type {
@@ -727,7 +734,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	}
 
 	// Apply stat-map flagged skill flags.
-	//pob2:block:src/Modules/CalcActiveSkill.lua:573-579
+	//pob2:block:src/Modules/CalcActiveSkill.lua:582-588
 	if activeStatSet != nil {
 		stats := buildSkillInstanceStats(activeEffect, activeGrantedEffect, activeStatSet, env.useAltGemQualityStats)
 		for _, stat := range stats.order {
@@ -737,7 +744,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 		}
 	}
 	// Build skill mod flag set
-	//pob2:block:src/Modules/CalcActiveSkill.lua:580-603
+	//pob2:block:src/Modules/CalcActiveSkill.lua:589-612
 	var skillModFlags mod.MFlag
 	if skillFlags["hit"] {
 		skillModFlags |= ModFlagHit
@@ -764,7 +771,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	}
 
 	// Build skill keyword flag set
-	//pob2:block:src/Modules/CalcActiveSkill.lua:605-663
+	//pob2:block:src/Modules/CalcActiveSkill.lua:614-672
 	var skillKeywordFlags mod.KeywordFlag
 	if skillFlags["hit"] {
 		skillKeywordFlags |= KeywordFlagHit
@@ -808,7 +815,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	}
 
 	// Find totem base stats
-	//pob2:block:src/Modules/CalcActiveSkill.lua:665-685
+	//pob2:block:src/Modules/CalcActiveSkill.lua:674-694
 	if skillFlags["totem"] {
 		base := getTotemBaseStats(activeSkill)
 		if base.grantedEffect != nil && base.gemData != nil {
@@ -837,7 +844,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	}
 
 	// Calculate distance from enemy
-	//pob2:block:src/Modules/CalcActiveSkill.lua:687-714
+	//pob2:block:src/Modules/CalcActiveSkill.lua:696-723
 	effectiveRange := configNumberOr(env, enemyConfigPlaceholders(env), "enemyDistance", 20)
 
 	// Build config structure for modifier searches
@@ -878,7 +885,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 
 	// The damage fixup stat applies x% less base Attack Damage and x% more base Attack Speed as confirmed by Openarl Jan 4th 2024
 	// Implemented in this manner as the stat exists on the minion not the skills
-	//pob2:block:src/Modules/CalcActiveSkill.lua:716-725
+	//pob2:block:src/Modules/CalcActiveSkill.lua:725-734
 	if summon := activeSkill.SummonSkill; summon != nil && summon.Minion != nil && activeSkill.Actor == &summon.Minion.Actor && summon.Minion.MinionData != nil {
 		minionData := summon.Minion.MinionData
 		if minionData.DamageFixup != 0 {
@@ -890,7 +897,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcActiveSkill.lua:726-743
+	//pob2:block:src/Modules/CalcActiveSkill.lua:735-752
 	if skillModList.Flag(activeSkill.SkillCfg, "DisableSkill") && !skillModList.Flag(activeSkill.SkillCfg, "EnableSkill") {
 		skillFlags["disable"] = true
 		activeSkill.DisableReason = "Skills of this type are disabled"
@@ -906,12 +913,17 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 		return
 	}
 	// Add support gem modifiers to skill mod list
-	//pob2:block:src/Modules/CalcActiveSkill.lua:744-784
+	//pob2:block:src/Modules/CalcActiveSkill.lua:753-798
 	for _, skillEffect := range activeSkill.EffectList {
 		if !skillEffect.GrantedEffect.Support {
 			continue
 		}
 		mergeSkillInstanceMods(env, skillModList, skillEffect, nil, nil)
+		if skillEffect.GrantedEffect.ID == "SupportMetaTotemSpellTotemPlayer" {
+			totemEffect := skillEffect.GemData.GrantedEffect
+			stats := buildSkillInstanceStats(skillEffect, totemEffect, totemEffect.StatSets[0], env.useAltGemQualityStats)
+			skillModList.AddMod(newMod("ActiveTotemLimit", mod.TypeBase, stats.values["base_number_of_totems_allowed"], mod.Source("Skill:"+totemEffect.ID)))
+		}
 		modSource := mod.Source(skillEffect.GrantedEffect.ModSource)
 		var extra map[string]float64
 		if level := skillEffect.GrantedEffect.Levels[skillEffect.Level]; level != nil {
@@ -954,7 +966,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	}
 
 	// Apply gem/quality modifiers from support gems
-	//pob2:block:src/Modules/CalcActiveSkill.lua:786-811
+	//pob2:block:src/Modules/CalcActiveSkill.lua:800-825
 	gemMaxLevel := activeEffect.Level
 	gemMaxLevelSource := mod.Source("Max Level")
 	switch {
@@ -1005,7 +1017,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	}
 
 	// Add active gem modifiers
-	//pob2:block:src/Modules/CalcActiveSkill.lua:813-828
+	//pob2:block:src/Modules/CalcActiveSkill.lua:827-842
 	// activeSkill.actor.minionData: the actor is the summoning skill's minion.
 	activeEffect.HasActorLevel = false
 	if summon := activeSkill.SummonSkill; summon != nil && summon.Minion != nil && &summon.Minion.Actor == activeSkill.Actor {
@@ -1036,7 +1048,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	activeEffect.GrantedEffectLevel = level
 
 	// Add extra modifiers from granted effect level
-	//pob2:block:src/Modules/CalcActiveSkill.lua:830-856
+	//pob2:block:src/Modules/CalcActiveSkill.lua:844-870
 	modSource := mod.Source(activeGrantedEffect.ModSource)
 	if v, ok := level.Extra["reservationMultiplier"]; ok {
 		skillModList.AddMod(newMod("ReservationMultiplier", mod.TypeMore, v, modSource))
@@ -1059,7 +1071,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	}
 
 	// Add extra modifiers from other sources
-	//pob2:block:src/Modules/CalcActiveSkill.lua:858-865
+	//pob2:block:src/Modules/CalcActiveSkill.lua:872-879
 	activeSkill.ExtraSkillModList = nil
 	for _, v := range skillModList.List(activeSkill.SkillCfg, "ExtraSkillMod") {
 		var m mod.Mod
@@ -1079,7 +1091,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	applyExtraEmpowerMods(activeSkill)
 
 	// Determine if it possible to have a stage on this skill based upon skill parts.
-	//pob2:block:src/Modules/CalcActiveSkill.lua:890-900
+	//pob2:block:src/Modules/CalcActiveSkill.lua:904-914
 	stageName := strings.Join(strings.Fields(activeGrantedEffect.Name), "")
 	if skillModList.Sum(mod.TypeBase, activeSkill.SkillCfg, "Multiplier:"+stageName+"MaxStages") > 0 {
 		skillFlags["multiStage"] = true
@@ -1103,7 +1115,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	}
 
 	// Hollow Palm Technique added phys for skills that would use Quarterstaff
-	//pob2:block:src/Modules/CalcActiveSkill.lua:906-913
+	//pob2:block:src/Modules/CalcActiveSkill.lua:920-927
 	if activeSkill.Actor.ModDB.Conditions["HollowPalm"] && !(skillModList.Flag(nil, "UseFacebreakerItemDamage") && activeEffect.GrantedEffect.WeaponTypes != nil && activeEffect.GrantedEffect.WeaponTypes["One Hand Mace"]) && ((activeEffect.GrantedEffect.WeaponTypes != nil && activeEffect.GrantedEffect.WeaponTypes["Staff"]) || skillModList.Flag(activeSkill.SkillCfg, "UseHollowPalmDamage")) {
 		gemLevel := max(activeEffect.Level, 1)
 		if gemLevel <= len(poe2.HollowPalmAddedPhys) {
@@ -1115,7 +1127,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	}
 
 	// Extract skill data
-	//pob2:block:src/Modules/CalcActiveSkill.lua:915-921
+	//pob2:block:src/Modules/CalcActiveSkill.lua:929-935
 	for _, list := range [][]any{env.ModDB.List(activeSkill.SkillCfg, "SkillData"), skillModList.List(activeSkill.SkillCfg, "SkillData")} {
 		for _, v := range list {
 			var sd mod.SkillData
@@ -1135,7 +1147,7 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	createMinion(env, activeSkill)
 
 	// Separate global effect modifiers (mods that can affect defensive stats or other skills)
-	//pob2:block:src/Modules/CalcActiveSkill.lua:1053-1132
+	//pob2:block:src/Modules/CalcActiveSkill.lua:1067-1147
 	kept := make([]mod.Mod, 0, len(skillModList.Mods()))
 	for _, m := range skillModList.Mods() {
 		var effectTag *mod.GlobalEffectTag
@@ -1182,16 +1194,17 @@ func buildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 		}
 		if buff == nil {
 			buff = &skillBuff{
-				Type:           effectType,
-				Name:           effectName,
-				AllowTotemBuff: effectTag.AllowTotemBuffTag,
-				Cond:           effectTag.EffectCondTag,
-				EnemyCond:      effectTag.EffectEnemyCondTag,
-				StackVar:       effectTag.EffectStackVarTag,
-				StackLimit:     effectTag.EffectStackLimitTag,
-				StackLimitVar:  effectTag.EffectStackLimitVarTag,
-				ApplyNotPlayer: effectTag.ApplyNotPlayerTag,
-				ApplyMinions:   effectTag.ApplyMinionsTag,
+				Type:                 effectType,
+				Name:                 effectName,
+				AllowTotemBuff:       effectTag.AllowTotemBuffTag,
+				Cond:                 effectTag.EffectCondTag,
+				EnemyCond:            effectTag.EffectEnemyCondTag,
+				StackVar:             effectTag.EffectStackVarTag,
+				StackLimit:           effectTag.EffectStackLimitTag,
+				StackLimitVar:        effectTag.EffectStackLimitVarTag,
+				ApplyNotPlayer:       effectTag.ApplyNotPlayerTag,
+				ApplyMinions:         effectTag.ApplyMinionsTag,
+				RemnantsAffectAllies: effectTag.RemnantTag && skillModList.Flag(activeSkill.SkillCfg, "RemnantsAffectAllies"),
 			}
 			if m.GetSource() == modSource {
 				// Inherit buff configuration from the active skill
@@ -1265,7 +1278,7 @@ func upperFirst(s string) string {
 // setupWeaponData gets the weapon data tables for the equipped weapons. countsAsDualWielding is not
 // ported.
 //
-//pob2:block:src/Modules/CalcSetup.lua:2119-2153
+//pob2:block:src/Modules/CalcSetup.lua:2183-2217
 func setupWeaponData(env *Environment) {
 	env.Player.WeaponData1Type = "None"
 	weapon1 := env.Player.ItemList["Weapon 1"]

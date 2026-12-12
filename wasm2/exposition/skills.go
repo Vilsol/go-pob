@@ -24,7 +24,7 @@ var skillsUndoBuffers struct {
 	undo *calculator2.SkillsUndo
 }
 
-//pob2:block:src/Classes/SkillsTab.lua:448
+//pob2:block:src/Classes/SkillsTab.lua:467
 func (c *Calculator) skillsUndo() *calculator2.SkillsUndo {
 	if skillsUndoBuffers.calc != c {
 		skillsUndoBuffers.calc, skillsUndoBuffers.undo = c, &calculator2.SkillsUndo{}
@@ -41,7 +41,7 @@ func (c *Calculator) AddSkillsUndoState() {
 // SkillsUndo is Ctrl+Z (or Ctrl+Y with redo) on the Skills tab; it reports whether a state was restored, which the
 // build is then calculated with.
 //
-//pob2:block:src/Classes/SkillsTab.lua:594-599
+//pob2:block:src/Classes/SkillsTab.lua:614-619
 func (c *Calculator) SkillsUndo(redo bool) (bool, error) {
 	if c.env == nil {
 		return false, notCalculatedError{}
@@ -125,7 +125,7 @@ func (c *Calculator) SetSocketGroupCount(index, count int) error {
 	return calculator2.SetSocketGroupCount(c.build, c.env, index, count)
 }
 
-// SetSocketGroupWeaponSet sets whether the group is used in weapon set 1 or 2.
+// SetSocketGroupWeaponSet sets whether the group is used in weapon set 1, 2 or 3.
 func (c *Calculator) SetSocketGroupWeaponSet(index, set int, state bool) error {
 	if err := c.edited(); err != nil {
 		return err
@@ -143,7 +143,7 @@ func (c *Calculator) SetGem(group, gem int, gemID string) error {
 
 // AddGem sets a gem in the slot past the group's last gem, counted when the edit runs, not when it was asked for.
 //
-//pob2:block:src/Classes/SkillsTab.lua:815-875
+//pob2:block:src/Classes/SkillsTab.lua:836-896
 func (c *Calculator) AddGem(group int, gemID string) error {
 	gem := 1
 	if c.env != nil && group >= 1 && group <= len(c.env.SocketGroupList) {

@@ -12,7 +12,7 @@ var (
 	immuneAndRe  = regexp.MustCompile(`^(.*?) and (.*)`)
 )
 
-//pob2:block:src/Modules/ModParser.lua:6534-6556
+//pob2:block:src/Modules/ModParser.lua:6557-6579
 var statusToEffectMap = map[string]string{
 	"bleeding":           "Bleed",
 	"blinded":            "Blind",
@@ -40,7 +40,7 @@ func combineToUpper(str string) string {
 
 // immuneForm is the IMMUNE branch of parseMod; the form carries no value, so every mod is FLAG true.
 //
-//pob2:src/Modules/ModParser.lua:6874-6925
+//pob2:src/Modules/ModParser.lua:6910-6961
 func immuneForm(line string) (*modNameListType, []string, []float64, bool) {
 	effectLine := strings.ToLower(strings.TrimRight(line, " \t\n\r\f\v"))
 	numWords := len(immuneWordRe.FindAllString(effectLine, -1))
@@ -81,7 +81,7 @@ func immuneForm(line string) (*modNameListType, []string, []float64, bool) {
 
 // withTagActor is `newMod[1]["actor"] = "enemy"` on a copied mod; tags without an actor field are returned unchanged.
 //
-//pob2:block:src/Modules/ModParser.lua:7057-7061
+//pob2:block:src/Modules/ModParser.lua:7093-7097
 func withTagActor(t mod.Tag, actor string) mod.Tag {
 	switch tag := t.(type) {
 	case *mod.MultiplierTag:

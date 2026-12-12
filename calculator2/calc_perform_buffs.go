@@ -65,7 +65,7 @@ var cursePriority = map[string]float64{
 	"CurseFromAura":      20000,
 }
 
-//pob2:src/Modules/CalcPerform.lua:531-561
+//pob2:src/Modules/CalcPerform.lua:598-628
 func determineCursePriority(curseName string, activeSkill *ActiveSkill) float64 {
 	source := ""
 	slot := ""
@@ -83,7 +83,8 @@ func determineCursePriority(curseName string, activeSkill *ActiveSkill) float64 
 	}
 	basePriority := cursePriority[curseName]
 	socketPriority := float64(socket * cursePriority["SocketPriorityBase"])
-	slotPriority := cursePriority[strings.ReplaceAll(slot, " Swap", "")]
+	//pob2:block:src/Modules/Common.lua:605-607
+	slotPriority := cursePriority[baseWeaponSlotName(slot)]
 	sourcePriority := 0.0
 	if activeSkill != nil && activeSkill.SkillTypes["Aura"] {
 		sourcePriority = cursePriority["CurseFromAura"]
@@ -95,6 +96,66 @@ func determineCursePriority(curseName string, activeSkill *ActiveSkill) float64 
 		slotPriority = cursePriority["Ring 1"]
 	}
 	return basePriority + socketPriority + slotPriority + sourcePriority
+}
+
+//pob2:src/Modules/CalcPerform.lua:66-69
+func canReceiveRemnantBuffs(minion *Minion) bool {
+	return minion != nil && !minion.Hostile &&
+		(!minion.ModDB.Flag(nil, "HiddenMonster") || minion.ModDB.Flag(nil, "CanReceiveRemnantBuffs"))
+}
+
+// buildPurpleFlameBuff returns the buff and its remnantsAffectAllies; a nil buff is the Lua returning nothing. Go
+// must differ: the mod's remnant tag is not kept, as GlobalEffect tags have no field for it.
+//
+//pob2:src/Modules/CalcPerform.lua:87-118
+func buildPurpleFlameBuff(activeSkill *ActiveSkill, skillModList *moddb.ModList) (*skillBuff, bool) {
+	activeEffect := activeSkill.ActiveEffect
+	if statSetSkillFlags(activeSkill)["disable"] {
+		return nil, false
+	}
+	skillCfg := activeSkill.SkillCfg
+	baseChaosGain := skillModList.Sum(mod.TypeBase, skillCfg, "BreachFlameChaosGain")
+	if baseChaosGain <= 0 || skillModList.Flag(skillCfg, "BreachFlameOnlyRed", "BreachFlameOnlyBlue") {
+		return nil, false
+	}
+	stacks := skillModList.Sum(mod.TypeBase, skillCfg, "Multiplier:PurpleFlamesCount")
+	if stacks <= 0 {
+		return nil, false
+	}
+	affectsAllies := skillModList.Flag(skillCfg, "RemnantsAffectAllies")
+	effect := calcLibMod(skillModList, skillCfg, "RemnantEffect")
+	chaosGainPerFlame, _ := purpleFlameChaosGainPerFlame(skillModList, skillCfg, baseChaosGain, effect, affectsAllies)
+	chaosGain := chaosGainPerFlame * stacks
+	if chaosGain > 0 {
+		skill := activeEffect.GrantedEffect
+		// Resolve stacks and effect on the source skill before sharing the buff.
+		return &skillBuff{
+			Type: "Buff",
+			Name: skill.Name,
+			ModList: []mod.Mod{
+				newMod("DamageGainAsChaos", mod.TypeBase, chaosGain, mod.Source(skill.ModSource), mod.GlobalEffect("Buff").Name(skill.Name).Unscalable(true)),
+			},
+		}, affectsAllies
+	}
+	return nil, false
+}
+
+// Keep calculated buffs out of the skill's persistent list, which is reused across passes. Go must differ: the
+// buffs whose remnantsAffectAllies is set come back as a set, as skillBuff has no field for it.
+//
+//pob2:src/Modules/CalcPerform.lua:120-131
+func getSkillBuffs(env *Environment, activeSkill *ActiveSkill, skillModList *moddb.ModList) ([]*skillBuff, map[*skillBuff]bool) {
+	buffs := activeSkill.BuffList
+	var remnantsAffectAllies map[*skillBuff]bool
+	if env.ModeBuffs && skillModList != nil && activeSkill.SkillTypes["GeneratesRemnants"] {
+		if purpleFlameBuff, affectsAllies := buildPurpleFlameBuff(activeSkill, skillModList); purpleFlameBuff != nil {
+			buffs = append(slices.Clone(buffs), purpleFlameBuff)
+			if affectsAllies {
+				remnantsAffectAllies = map[*skillBuff]bool{purpleFlameBuff: true}
+			}
+		}
+	}
+	return buffs, remnantsAffectAllies
 }
 
 // Merge an instance of a buff, taking the highest value of each modifier
@@ -147,7 +208,7 @@ func statSetSkillFlags(activeSkill *ActiveSkill) map[string]bool {
 
 // extraEffectModList collects modDB:List(cfg, name) values' mods, summing those with equal parameters.
 //
-//pob2:block:src/Modules/CalcPerform.lua:2291-2304
+//pob2:block:src/Modules/CalcPerform.lua:2360-2373
 func extraEffectModList(modDB *moddb.ModDB, cfg *moddb.ListCfg, name string) []mod.Mod {
 	var extraModList []mod.Mod
 	for _, value := range modDB.List(cfg, name) {
@@ -180,7 +241,7 @@ func extraEffectModList(modDB *moddb.ModDB, cfg *moddb.ListCfg, name string) []m
 
 // Calculate number of active heralds and auras affecting self
 //
-//pob2:block:src/Modules/CalcPerform.lua:1994-2008
+//pob2:block:src/Modules/CalcPerform.lua:2049-2063
 func countHeraldsAndAuras(env *Environment) {
 	if !env.ModeBuffs {
 		return
@@ -204,7 +265,7 @@ func countHeraldsAndAuras(env *Environment) {
 // combineBuffs gathers the player's and env.minion's skill buffs, guards, debuffs and curses, and the party
 // tab's exports.
 //
-//pob2:block:src/Modules/CalcPerform.lua:2034-2050
+//pob2:block:src/Modules/CalcPerform.lua:2089-2105
 //pob2:block:src/Modules/CalcPerform.lua:2136-2610
 func combineBuffs(env *Environment) *buffState {
 	modDB := env.ModDB
@@ -212,18 +273,22 @@ func combineBuffs(env *Environment) *buffState {
 	st := &buffState{buffs: map[string]*moddb.ModList{}, guards: map[string]*moddb.ModList{}, debuffs: map[string]*moddb.ModList{}, notBuff: map[string]bool{}, minionBuffs: map[string]*moddb.ModList{}}
 	buffs, guards, debuffs, minionBuffs := st.buffs, st.guards, st.debuffs, st.minionBuffs
 	exports := env.partyExports
-	//pob2:block:src/Modules/CalcPerform.lua:2047
+	//pob2:block:src/Modules/CalcPerform.lua:2102
 	allyBuffs := env.partyMembers().Aura
 	// Spectre ally, minion and player modifiers (CalcPerform.lua:2049-2097) are absent: no PoE2 spectre
 	// carries AllyModifier, MinionModifier or PlayerModifier, and nothing reads minionCurses.limit.
 
 	appliedCombustion := false
 	warcryList := map[string]bool{}
+	//pob2:block:src/Modules/CalcPerform.lua:2193
+	minionCanReceiveRemnantBuffs := canReceiveRemnantBuffs(env.Minion)
 	for _, activeSkill := range env.Player.ActiveSkillList {
 		skillFlags := statSetSkillFlags(activeSkill)
 		skillModList := activeSkill.SkillModList
 		skillCfg := activeSkill.SkillCfg
-		for _, buff := range activeSkill.BuffList {
+		//pob2:block:src/Modules/CalcPerform.lua:2203
+		skillBuffs, remnantsAffectAllies := getSkillBuffs(env, activeSkill, skillModList)
+		for _, buff := range skillBuffs {
 			buffNameCompressed := strings.ReplaceAll(buff.Name, " ", "")
 			if c, _ := skillModList.GetCondition(buff.Cond, skillCfg, false); buff.Cond != "" && !c {
 				// Nothing!
@@ -242,7 +307,8 @@ func combineBuffs(env *Environment) *buffState {
 						buffCfg = skillCfg
 						modStore = skillModList
 					}
-					if !buff.ApplyNotPlayer {
+					//pob2:block:src/Modules/CalcPerform.lua:2212
+					if !buff.ApplyNotPlayer && !remnantsAffectAllies[buff] {
 						modDB.Conditions["AffectedBy"+buffNameCompressed] = true
 						srcList := newModList()
 						inc := modStore.Sum(mod.TypeIncrease, buffCfg, "BuffEffect", "BuffEffectOnSelf", "BuffEffectOnPlayer") + skillModList.Sum(mod.TypeIncrease, buffCfg, buffNameCompressed+"Effect")
@@ -253,8 +319,9 @@ func combineBuffs(env *Environment) *buffState {
 							st.notBuff[buff.Name] = true
 						}
 					}
-					//pob2:block:src/Modules/CalcPerform.lua:2168-2176
-					if env.Minion != nil && !env.Minion.Hostile && (buff.ApplyMinions || buff.ApplyAllies || skillModList.Flag(nil, "BuffAppliesToAllies") && !env.Minion.ModDB.Flag(nil, "HiddenMonster")) {
+					//pob2:block:src/Modules/CalcPerform.lua:2224-2235
+					if env.Minion != nil && !env.Minion.Hostile && (buff.ApplyMinions || buff.ApplyAllies || (remnantsAffectAllies[buff] && minionCanReceiveRemnantBuffs) ||
+						(skillModList.Flag(nil, "BuffAppliesToAllies") && !env.Minion.ModDB.Flag(nil, "HiddenMonster"))) {
 						minionDB := env.Minion.ModDB
 						minionDB.Conditions["AffectedBy"+buffNameCompressed] = true
 						srcList := newModList()
@@ -263,11 +330,28 @@ func combineBuffs(env *Environment) *buffState {
 						scaleAddList(srcList, buff.ModList, (1+inc/100)*more, false)
 						mergeBuff(srcList.Mods(), minionBuffs, buff.Name)
 					}
-					//pob2:block:src/Modules/CalcPerform.lua:2177-2182
-					if exports != nil && (buff.ApplyAllies || skillModList.Flag(nil, "BuffAppliesToAllies") || skillModList.Flag(nil, "BuffAppliesToPartyMembers")) {
+					//pob2:block:src/Modules/CalcPerform.lua:2236-2251
+					if exports != nil && (remnantsAffectAllies[buff] || buff.ApplyAllies || skillModList.Flag(nil, "BuffAppliesToAllies") || skillModList.Flag(nil, "BuffAppliesToPartyMembers")) {
+						otherEffects := exports.otherEffects
 						inc := modStore.Sum(mod.TypeIncrease, buffCfg, "BuffEffect") + skillModList.Sum(mod.TypeIncrease, buffCfg, buffNameCompressed+"Effect")
 						more := modStore.More(buffCfg, "BuffEffect") * calcLibMod(modStore, buffCfg, "Magnitude")
-						exports.otherEffects[buff.Name] = &partyBuffExport{effectMult: (1 + inc/100) * more, modList: buff.ModList}
+						effectMult := (1 + inc/100) * more
+						if remnantsAffectAllies[buff] {
+							srcList := newModList()
+							scaleAddList(srcList, buff.ModList, effectMult, false)
+							// Merge at full export strength so duplicates use their strongest modifier.
+							if otherEffects[buff.Name] == nil {
+								otherEffects[buff.Name] = &partyBuffExport{effectMult: 1}
+							}
+							merged := map[string]*moddb.ModList{"modList": newModList()}
+							for _, m := range otherEffects[buff.Name].modList {
+								merged["modList"].AddMod(m)
+							}
+							mergeBuff(srcList.Mods(), merged, "modList")
+							otherEffects[buff.Name].modList = merged["modList"].Mods()
+						} else {
+							otherEffects[buff.Name] = &partyBuffExport{effectMult: effectMult, modList: buff.ModList}
+						}
 					}
 				}
 			case "Guard":
@@ -396,7 +480,7 @@ func combineBuffs(env *Environment) *buffState {
 							inc := skillModList.Sum(mod.TypeIncrease, skillCfg, "AuraEffect", "BuffEffect") + minionDB.Sum(mod.TypeIncrease, skillCfg, "BuffEffectOnSelf", "AuraEffectOnSelf")
 							more := skillModList.More(skillCfg, "AuraEffect", "BuffEffect") * minionDB.More(skillCfg, "BuffEffectOnSelf", "AuraEffectOnSelf") * calcLibMod(skillModList, skillCfg, "Magnitude")
 							mult := (1 + inc/100) * more
-							//pob2:block:src/Modules/CalcPerform.lua:2327
+							//pob2:block:src/Modules/CalcPerform.lua:2396
 							if allyBuffs.weakerOrAbsent("Aura", buff.Name, mult) {
 								minionDB.Conditions["AffectedBy"+buffNameCompressed] = true
 								minionDB.Conditions["AffectedByAura"] = true
@@ -463,7 +547,7 @@ func combineBuffs(env *Environment) *buffState {
 					}
 				}
 			case "Debuff", "AuraDebuff":
-				//pob2:block:src/Modules/CalcPerform.lua:2422-2490
+				//pob2:block:src/Modules/CalcPerform.lua:2491-2559
 				var stackCount float64
 				if buff.StackVar != "" {
 					stackCount = skillModList.Sum(mod.TypeBase, skillCfg, "Multiplier:"+buff.StackVar)
@@ -491,11 +575,11 @@ func combineBuffs(env *Environment) *buffState {
 							inc := skillModList.Sum(mod.TypeIncrease, skillCfg, "AuraEffect", "BuffEffect", "DebuffEffect")
 							more := skillModList.More(skillCfg, "AuraEffect", "BuffEffect", "DebuffEffect") * calcLibMod(skillModList, skillCfg, "Magnitude")
 							mult = (1 + inc/100) * more
-							//pob2:block:src/Modules/CalcPerform.lua:2460-2471
+							//pob2:block:src/Modules/CalcPerform.lua:2529-2540
 							if exports != nil {
 								exports.setAuraDebuff(buff.Name, mult, joinMods(buff.ModList, extraAuraModList))
 							}
-							//pob2:block:src/Modules/CalcPerform.lua:2472-2474
+							//pob2:block:src/Modules/CalcPerform.lua:2541-2543
 							if allyBuffs.strongerThan("AuraDebuff", buff.Name, mult) {
 								mult = 0
 							}
@@ -582,6 +666,10 @@ func combineBuffs(env *Environment) *buffState {
 				effect = math.Floor(5 * (1 + modDB.Sum(mod.TypeIncrease, nil, "WitherEffect")/100))
 			}
 			modDB.AddMod(newMod("WitherEffectStack", mod.TypeMAX, effect, ""))
+			//pob2:block:src/Modules/CalcPerform.lua:2660-2662
+			if activeSkill.Minion == nil && modDB.Flag(nil, "WitheredAddsChaosHitDamageTaken") {
+				modDB.AddMod(newMod("WitherChaosHitEffectStack", mod.TypeMAX, effect, ""))
+			}
 		}
 		if activeSkill.SkillModList.Flag(nil, "ApplyCriticalWeakness") {
 			modDB.AddMod(newFlagMod("ApplyCriticalWeakness", ""))
@@ -655,7 +743,7 @@ func combineMinionSkillBuffs(env *Environment, st *buffState, activeSkill *Activ
 							exports.otherEffects[buff.Name] = &partyBuffExport{effectMult: (1 + inc/100) * more, modList: buff.ModList}
 						}
 					}
-					//pob2:block:src/Modules/CalcPerform.lua:2640-2657
+					//pob2:block:src/Modules/CalcPerform.lua:2712-2729
 					envMinionCheck := env.Minion != nil && !env.Minion.ModDB.Flag(nil, "HiddenMonster") && (env.Minion == castingMinion || buff.ApplyAllies)
 					if buff.ApplyMinions || envMinionCheck {
 						if envMinionCheck {
@@ -688,7 +776,7 @@ func combineMinionSkillBuffs(env *Environment, st *buffState, activeSkill *Activ
 							inc := skillModList.Sum(mod.TypeIncrease, skillCfg, "AuraEffect", "BuffEffect", "BuffEffectOnPlayer", "AuraBuffEffect") + modDB.Sum(mod.TypeIncrease, skillCfg, "BuffEffectOnSelf", "AuraEffectOnSelf")
 							more := skillModList.More(skillCfg, "AuraEffect", "BuffEffect", "AuraBuffEffect") * modDB.More(skillCfg, "BuffEffectOnSelf", "AuraEffectOnSelf") * calcLibMod(skillModList, skillCfg, "Magnitude")
 							mult := (1 + inc/100) * more
-							//pob2:block:src/Modules/CalcPerform.lua:2681
+							//pob2:block:src/Modules/CalcPerform.lua:2753
 							if allyBuffs.weakerOrAbsent("Aura", buff.Name, mult) {
 								modDB.Conditions["AffectedByAura"] = true
 								if strings.HasPrefix(buff.Name, "Vaal") {
@@ -719,7 +807,7 @@ func combineMinionSkillBuffs(env *Environment, st *buffState, activeSkill *Activ
 								mergeBuff(srcList.Mods(), minionBuffs, buff.Name)
 							}
 						}
-						//pob2:block:src/Modules/CalcPerform.lua:2710-2720
+						//pob2:block:src/Modules/CalcPerform.lua:2782-2792
 						if exports != nil {
 							inc := skillModList.Sum(mod.TypeIncrease, skillCfg, "AuraEffect", "BuffEffect")
 							more := skillModList.More(skillCfg, "AuraEffect", "BuffEffect") * calcLibMod(skillModList, skillCfg, "Magnitude")
@@ -829,7 +917,7 @@ func combineMinionSkillBuffs(env *Environment, st *buffState, activeSkill *Activ
 
 // setSpectreSource renames the sources of a spectre's buff mods.
 //
-//pob2:src/Modules/CalcPerform.lua:1169-1181
+//pob2:src/Modules/CalcPerform.lua:1246-1258
 func setSpectreSource(modList *moddb.ModList, sourceSkill string, activeSkill *ActiveSkill, castingMinion *Minion) {
 	if activeSkill.SkillFlags["spectre"] {
 		source := "Spectre:"
@@ -888,7 +976,7 @@ func applyCursesAndBuffs(env *Environment, st *buffState) {
 		output["EnemyCurseLimit"] = modDB.Sum(mod.TypeBase, nil, "EnemyCurseLimit")
 	}
 	output["EnemyMarkLimit"] = modDB.Sum(mod.TypeBase, nil, "EnemyMarkLimit")
-	//pob2:block:src/Modules/CalcPerform.lua:3028
+	//pob2:block:src/Modules/CalcPerform.lua:3102
 	if env.partyExports != nil {
 		env.partyExports.curseLimit = output["EnemyCurseLimit"] + output["EnemyMarkLimit"]
 	}
@@ -1020,7 +1108,7 @@ func applyCursesAndBuffs(env *Environment, st *buffState) {
 	}
 
 	// Apply buff/debuff modifiers
-	//pob2:block:src/Modules/CalcPerform.lua:3142-3181
+	//pob2:block:src/Modules/CalcPerform.lua:3216-3255
 	for _, name := range sortedModListKeys(buffs) {
 		modList := buffs[name]
 		modDB.AddList(modList)
@@ -1076,7 +1164,7 @@ func sortedModListKeys(m map[string]*moddb.ModList) []string {
 
 // applyExtraAuras fixes the configured impale stacks and applies the player's and allies' extra auras.
 //
-//pob2:block:src/Modules/CalcPerform.lua:3183-3263
+//pob2:block:src/Modules/CalcPerform.lua:3257-3337
 func applyExtraAuras(env *Environment) {
 	modDB := env.ModDB
 	enemyDB := env.Enemy.ModDB
@@ -1109,7 +1197,7 @@ func applyExtraAuras(env *Environment) {
 			modDB.Multipliers["BuffOnSelf"] = modDB.Multipliers["BuffOnSelf"] + 1
 		}
 		if !modDB.Flag(nil, "SelfAurasCannotAffectAllies") {
-			//pob2:block:src/Modules/CalcPerform.lua:3206-3211
+			//pob2:block:src/Modules/CalcPerform.lua:3280-3285
 			if env.Minion != nil && !env.Minion.ModDB.Flag(nil, "HiddenMonster") {
 				inc := env.Minion.ModDB.Sum(mod.TypeIncrease, nil, "BuffEffectOnSelf", "AuraEffectOnSelf")
 				more := env.Minion.ModDB.More(nil, "BuffEffectOnSelf", "AuraEffectOnSelf")
@@ -1140,7 +1228,7 @@ func applyExtraAuras(env *Environment) {
 
 	// Special handling for Dancing Dervish
 	if modDB.Flag(nil, "DisableWeapons") {
-		// TODO: env.player.weaponData1 = unarmedWeaponData (CalcPerform.lua:3256) is not ported.
+		// TODO: env.player.weaponData1 = unarmedWeaponData (CalcPerform.lua:3330) is not ported.
 		modDB.Conditions["Unarmed"] = true
 		if env.Player.ItemList["Gloves"] == nil {
 			modDB.Conditions["Unencumbered"] = true
@@ -1165,7 +1253,7 @@ const nonDamagingAilmentChillDefault = 30
 // it counted. output.HasBonechill is a boolean the output map does not hold, and Umbral Well's
 // infoMessage is not kept.
 //
-//pob2:block:src/Modules/CalcPerform.lua:1242-1247
+//pob2:block:src/Modules/CalcPerform.lua:1319-1324
 //pob2:block:src/Modules/CalcPerform.lua:1278-1447
 func performActiveSkills(env *Environment) int {
 	modDB := env.ModDB
@@ -1182,7 +1270,6 @@ func performActiveSkills(env *Environment) int {
 
 	minionTypeCount, ammoTypeCount, grenadeTypeCount := 0.0, 0.0, 0.0
 	minionCount, minionType, ammoType, grenadeType := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
-	maxPurpleFlameChaosGain := 0.0
 	for _, activeSkill := range env.Player.ActiveSkillList {
 		skillFlags := statSetSkillFlags(activeSkill)
 		skillModList := activeSkill.SkillModList
@@ -1202,7 +1289,8 @@ func performActiveSkills(env *Environment) int {
 			if o := mainSkill.SkillModList.Override(mainSkill.SkillCfg, "ActiveTotemLimit", "ActiveBallistaLimit"); o != nil {
 				limit = o.Float()
 			} else {
-				limit = mainSkill.SkillModList.Sum(mod.TypeBase, mainSkill.SkillCfg, "ActiveTotemLimit", "ActiveBallistaLimit")
+				//pob2:block:src/Modules/CalcPerform.lua:1376
+				limit = mainSkill.SkillModList.Sum(mod.TypeBase, mainSkill.SkillCfg, "ActiveTotemLimit", "ActiveBallistaLimit") * calcLibMod(mainSkill.SkillModList, mainSkill.SkillCfg, "ActiveTotemLimit")
 			}
 			output["ActiveTotemLimit"] = math.Max(limit, output["ActiveTotemLimit"])
 			output["TotemsSummoned"] = overrideOr(modDB, "TotemsSummoned", output["ActiveTotemLimit"])
@@ -1319,34 +1407,12 @@ func performActiveSkills(env *Environment) int {
 				modDB.AddMod(newFlagMod("InfernalActive", "")) // Prevents effect from applying multiple times
 			}
 		}
+		//pob2:block:src/Modules/CalcPerform.lua:1493-1497
 		if truthy(activeSkill.SkillData["triggeredOnDeath"]) && !skillFlags["minion"] {
 			activeSkill.SkillData["triggered"] = true
-			for _, value := range skillModList.Tabulate(mod.TypeIncrease, mainSkill.SkillCfg, "TriggeredDamage") {
-				skillModList.AddMod(value.Mod.Clone().SetName("Damage"))
-			}
-			for _, value := range skillModList.Tabulate(mod.TypeMore, mainSkill.SkillCfg, "TriggeredDamage") {
-				skillModList.AddMod(value.Mod.Clone().SetName("Damage"))
-			}
 			// Set trigger time to 1 min in ms ( == 6000 ). Technically any large value would do.
 			activeSkill.SkillData["triggerTime"] = 60.0 * 1000
 		}
-		// Into the Breach: only purple flames get calculated
-		if grantedEffect.Name == "Into the Breach" && !modDB.Flag(nil, "BreachFlameOnlyRed") && !modDB.Flag(nil, "BreachFlameOnlyBlue") {
-			baseChaosGain := skillModList.Sum(mod.TypeBase, nil, "BreachFlameChaosGain")
-			if baseChaosGain > 0 {
-				remnantEffectMod := calcLibMod(skillModList, nil, "RemnantEffect")
-				doubled := 1.0
-				if modDB.Flag(nil, "BreachFlameEffectDoubled") {
-					doubled = 2
-				}
-				chaosGainPerFlame := math.Floor(baseChaosGain * remnantEffectMod * doubled)
-				maxPurpleFlameChaosGain = math.Max(maxPurpleFlameChaosGain, chaosGainPerFlame)
-			}
-		}
-	}
-	purpleFlameCount := modDB.Sum(mod.TypeBase, nil, "Multiplier:PurpleFlamesCount")
-	if purpleFlameCount > 0 && maxPurpleFlameChaosGain > 0 {
-		modDB.AddMod(newMod("DamageGainAsChaos", mod.TypeBase, maxPurpleFlameChaosGain*purpleFlameCount, "Into the Breach", mod.GlobalEffect("Buff").Name("Into the Breach")))
 	}
 	return len(minionCount)
 }

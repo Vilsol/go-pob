@@ -46,7 +46,7 @@ func newFlaskState(env *Environment) *flaskState {
 
 // Merge flask modifiers
 //
-//pob2:block:src/Modules/CalcPerform.lua:1605-1648
+//pob2:block:src/Modules/CalcPerform.lua:1660-1703
 func (fs *flaskState) calcFlaskRecovery(typ string, item *Item) []mod.Mod {
 	modDB := fs.env.ModDB
 	out := []mod.Mod{}
@@ -121,7 +121,7 @@ func (fs *flaskState) appliesToMinion(item *Item, onlyRecovery, checkNonRecovery
 	return (!onlyRecovery || checkNonRecoveryFlasksForMinions) && (fs.flasksApplyToMinion || fs.quickSilverAppliesToAllies || (fs.nonUniqueFlasksApplyToMinion && item.Rarity != "UNIQUE" && item.Rarity != "RELIC"))
 }
 
-//pob2:block:src/Modules/CalcPerform.lua:1651-1702
+//pob2:block:src/Modules/CalcPerform.lua:1706-1757
 func (fs *flaskState) calcFlaskMods(item *Item, baseName string, buffModList, modList []mod.Mod, onlyMinion bool, t *flaskBuffTables, onlyRecovery, checkNonRecoveryFlasksForMinions bool) {
 	flaskEffectInc := fs.effectInc + item.FlaskData["effectInc"]
 	flaskEffectIncNonPlayer := fs.effectIncNonPlayer + item.FlaskData["effectInc"]
@@ -185,7 +185,7 @@ func orderedBySlot(env *Environment, items map[*Item]bool) []*Item {
 	return ordered
 }
 
-//pob2:block:src/Modules/CalcPerform.lua:1703-1777
+//pob2:block:src/Modules/CalcPerform.lua:1758-1832
 func (fs *flaskState) mergeFlasks(flasks map[*Item]bool, onlyRecovery, checkNonRecoveryFlasksForMinions bool) {
 	env := fs.env
 	modDB := env.ModDB

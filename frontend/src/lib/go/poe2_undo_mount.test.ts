@@ -110,7 +110,7 @@ describe('the PoE2 whole-build undo history', () => {
 
     const states = [worker2Instance.Serialize()];
     const edits: [string, () => Promise<unknown>][] = [
-      ['Reset passive tree Default', () => poe2Run((w) => w.TreeReset())],
+      ['Reset passive tree [0_5] Default', () => poe2Run((w) => w.TreeReset())],
       ['Enabled Rapid Casting I in Spark', () => poe2Run((w) => w.EditSkills({ op: 'gemEnabled', group: 1, gem: 2, state: true }))],
       ['Emptied Weapon 2', () => poe2Run((w) => w.EditItems({ op: 'equip', slot: 'Weapon 2', id: 0 }))],
       ['Turned on Do you use Power Charges', () => poe2Run((w) => w.SetConfigOption('usePowerCharges', true))],
@@ -148,7 +148,7 @@ describe('the PoE2 whole-build undo history', () => {
       'Set the character level to 45',
       'Emptied Weapon 2',
       'Enabled Rapid Casting I in Spark',
-      'Reset passive tree Default'
+      'Reset passive tree [0_5] Default'
     ]);
     vi.restoreAllMocks();
   }, 180_000);

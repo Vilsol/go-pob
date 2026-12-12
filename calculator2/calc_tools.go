@@ -77,7 +77,7 @@ var (
 // PoB fills data.gemForBaseName in pairs() order, so of two colliding names an arbitrary one wins;
 // ids are walked sorted here.
 //
-//pob2:block:src/Modules/Data.lua:987-995
+//pob2:block:src/Modules/Data.lua:1040-1050
 func gemByBaseName(name string) *poe2.Gem {
 	gemForBaseNameOnce.Do(func() {
 		gemForBaseName = make(map[string]*poe2.Gem, len(poe2.Gems))
@@ -91,9 +91,11 @@ func gemByBaseName(name string) *poe2.Gem {
 			if gem.Support && gem.GrantedEffectID != "SupportBarrage" {
 				baseName += " Support"
 			}
-			gemForBaseName[strings.ToLower(baseName)] = gem
-			if gem.BaseTypeName != "" && gem.BaseTypeName != baseName {
-				gemForBaseName[strings.ToLower(gem.BaseTypeName)] = gem
+			if !gem.UniqueTriggered {
+				gemForBaseName[strings.ToLower(baseName)] = gem
+				if gem.BaseTypeName != "" && gem.BaseTypeName != baseName {
+					gemForBaseName[strings.ToLower(gem.BaseTypeName)] = gem
+				}
 			}
 		}
 	})

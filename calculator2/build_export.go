@@ -157,8 +157,7 @@ func loadSavedSocketGroups(env *Environment, saved []pob2.Skill) []*SocketGroup 
 		if !node.MainActiveSkill.IsNil {
 			group.MainActiveSkill = node.MainActiveSkill.V
 		}
-		group.Set1 = node.Set1
-		group.Set2 = node.Set2
+		group.Set1, group.Set2, group.Set3 = loadSocketGroupSets(node)
 		for j := range node.Gems {
 			group.GemList = append(group.GemList, loadGemInstance(env, &node.Gems[j]))
 		}

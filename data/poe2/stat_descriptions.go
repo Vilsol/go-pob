@@ -128,7 +128,7 @@ func statFlags(handlers []rawdata.IndexHandler) []StatDescriptionFlag {
 	return flags
 }
 
-//pob2:src/Modules/Common.lua:1078-1084
+//pob2:src/Modules/Common.lua:1106-1112
 func escapeGGGString(text string) string {
 	text = gggMarkupRe.ReplaceAllString(text, "$1")
 	text = gggLinkRe.ReplaceAllString(text, "$1")

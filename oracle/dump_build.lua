@@ -154,6 +154,24 @@ end
 io.stderr:write(string.format(
 	"dump: skill level cost reset armed (%d levels snapshotted at boot)\n", levelCostCount))
 
+-- CalcDefence renames a companion's shared grantedEffect to "Companion: <minion>"; the next build in the process
+-- would read that name as its own mod source
+local skillName = {}
+local skillNameCount = 0
+for _, granted in pairs(data.skills) do
+	skillName[granted] = granted.name or false
+	skillNameCount = skillNameCount + 1
+end
+
+local function resetSkillNames()
+	for granted, name in pairs(skillName) do
+		granted.name = name or nil
+	end
+end
+
+io.stderr:write(string.format(
+	"dump: skill name reset armed (%d granted effects snapshotted at boot)\n", skillNameCount))
+
 local json = require("dkjson")
 local lfs = require("lfs")
 
@@ -389,6 +407,8 @@ for _, file in ipairs(builds) do
 		resetKeystoneSources()
 
 		resetLevelCosts()
+
+		resetSkillNames()
 
 		if emptyModCacheMode == "each" then
 			emptyModCache()

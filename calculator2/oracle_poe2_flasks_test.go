@@ -13,9 +13,9 @@ import (
 	"github.com/Vilsol/go-pob/pob2"
 )
 
-const poe2FlasksMatchedFloor = 738931
+const poe2FlasksMatchedFloor = 778507
 
-const poe2FlasksNonzeroFloor = 386369
+const poe2FlasksNonzeroFloor = 380547
 
 type poe2FlaskBuild struct {
 	built                bool
@@ -31,8 +31,8 @@ func TestCorpusPoE2FlasksVsOracle(t *testing.T) {
 	if os.Getenv("CORPUS") != "true" {
 		t.Skip("CORPUS=true reads the local PoE2 flask corpus")
 	}
-	corpusDir := filepath.Join("..", "testdata", "corpus-poe2-0.5-flasks")
-	oraclePath := filepath.Join("..", "testdata", "oracle-poe2-0.5-flasks", "output-poe2-0.5-flasks.jsonl.gz")
+	corpusDir := filepath.Join("..", "testdata", poe2CorpusName+"-flasks")
+	oraclePath := filepath.Join("..", "testdata", poe2OracleName+"-flasks", poe2OracleFile+"-flasks.jsonl.gz")
 	for _, p := range []string{oraclePath, corpusDir} {
 		if _, err := os.Stat(p); err != nil {
 			t.Skipf("no PoE2 flask corpus input at %s", p)
@@ -154,7 +154,7 @@ func TestCorpusPoE2FlasksVsOracle(t *testing.T) {
 	}
 
 	pct := func(a, b int) float64 { return 100 * float64(a) / float64(max(1, b)) }
-	fmt.Printf("\n=== CORPUS PoE2 0.5 FLASKS vs ORACLE PoE2 0.5 FLASKS (skills on, every flask and charm active) ===\n")
+	fmt.Printf("\n=== CORPUS " + poe2Label + " FLASKS vs ORACLE " + poe2Label + " FLASKS (skills on, every flask and charm active) ===\n")
 	fmt.Printf("%d graded, %d failed to calculate\n", built, failed)
 	if firstErr != "" {
 		fmt.Printf("first failure: %s\n", firstErr)

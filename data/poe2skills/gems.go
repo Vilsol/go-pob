@@ -24,7 +24,7 @@ func (s *Skills) Gem(id string) (*Gem, bool) {
 
 // setupGem links one gem to its granted effects.
 //
-//pob2:src/Modules/Data.lua:980-1051
+//pob2:src/Modules/Data.lua:1031-1106
 func (s *Skills) setupGem(gem *poe2.Gem) *Gem {
 	g := &Gem{Data: gem, GrantedEffect: s.byID[gem.GrantedEffectID]}
 	g.AdditionalGrantedEffects = []*GrantedEffect{}

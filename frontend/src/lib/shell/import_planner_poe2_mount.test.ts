@@ -145,7 +145,7 @@ describe('Export to in-game build planner, with a PoE2 build open', () => {
       cases: { specIndex: number; files: { fileName: string; build: Record<string, unknown> }[] }[];
     };
     const want = oracle.cases.find((c) => c.specIndex === 1)!;
-    expect(want.files.length).toBe(2);
+    expect(want.files.length).toBe(1);
     poe2Build.set(await worker2Instance.Open(await fixture('build_planner_loadouts.xml')));
     files.length = 0;
     (await import('./import_modal.svelte')).openImport('export');
@@ -154,10 +154,10 @@ describe('Export to in-game build planner, with a PoE2 build open', () => {
     await waitFor(() => expect(box.getByRole<HTMLSelectElement>('combobox', { name: 'Tree' }).options.length).toBe(2));
     await fireEvent.input(box.getByRole('textbox', { name: 'Build name' }), { target: { value: 'Planner build' } });
     await fireEvent.click(box.getByRole('button', { name: 'Export All Loadouts' }));
-    await waitFor(() => expect(files).toHaveLength(2));
+    await waitFor(() => expect(files).toHaveLength(1));
     expect(files.map((f) => f.name)).toEqual(want.files.map((f) => f.fileName));
     for (const [i, f] of want.files.entries()) expect(sorted(JSON.parse(files[i].json) as Record<string, unknown>)).toEqual(sorted(f.build));
-    expect(box.getByText(/^Wrote 2 file\(s\):/)).toBeTruthy();
+    expect(box.getByText(/^Wrote 1 file\(s\):/)).toBeTruthy();
     poe2Build.set(await worker2Instance.Open(await fixture('build_planner.xml')));
   });
 });

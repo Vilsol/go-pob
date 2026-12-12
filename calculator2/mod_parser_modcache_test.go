@@ -445,7 +445,7 @@ func mpcPob2Root(t *testing.T) string {
 	if err != nil {
 		t.Skipf("NOT-RUN: no $HOME: %v", err)
 	}
-	return filepath.Join(home, "Projects", "Vilsol", "PathOfBuilding-PoE2")
+	return filepath.Join(home, "Projects", "Vilsol", "PathOfBuilding-PoE2-1.0")
 }
 
 func mpcCachePath(t *testing.T) string {
@@ -781,6 +781,7 @@ func mpCanonOurTag(t mod.Tag) mpCanonTag {
 		setBool("applyNotPlayer", tag.ApplyNotPlayerTag)
 		setBool("applyMinions", tag.ApplyMinionsTag)
 		setBool("allowTotemBuff", tag.AllowTotemBuffTag)
+		setBool("remnant", tag.RemnantTag)
 		if tag.DivSet {
 			setNum("div", tag.DivTag)
 		}
@@ -1254,7 +1255,7 @@ var mpSkillTypeNumber = map[string]int{
 }
 
 // mpModCacheAgreeFloor is the number of ModCache lines ParseMod must agree with PoB-PoE2 on; it only goes up.
-const mpModCacheAgreeFloor = 9998
+const mpModCacheAgreeFloor = 10512
 
 func TestModCacheVsPoB(t *testing.T) {
 	rows, n, keys := mpcDiff(t)
@@ -1313,7 +1314,7 @@ var (
 // (presence, not activation).
 func mpcCorpusLineCounts(t *testing.T) (map[string]int, int) {
 	t.Helper()
-	dir := filepath.Join("..", "testdata", "corpus-poe2-0.5")
+	dir := filepath.Join("..", "testdata", poe2CorpusName)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Skipf("NOT-RUN: no PoE2 corpus at %s: %v", dir, err)

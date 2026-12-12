@@ -61,9 +61,9 @@ func prepPoE2Items() (*poe2Job, error) {
 	if os.Getenv("CORPUS") != "true" {
 		return nil, poe2SkipError("CORPUS=true reads the local PoE2 corpus")
 	}
-	corpus := "corpus-poe2-0.5-skillsoff"
-	oracleDir := filepath.Join("..", "testdata", "oracle-poe2-0.5")
-	oraclePath := filepath.Join(oracleDir, "output-poe2-0.5-skillsoff.jsonl.gz")
+	corpus := poe2CorpusName + "-skillsoff"
+	oracleDir := filepath.Join("..", "testdata", poe2OracleName)
+	oraclePath := filepath.Join(oracleDir, poe2OracleFile+"-skillsoff.jsonl.gz")
 	if _, err := os.Stat(oraclePath); err != nil {
 		return nil, poe2SkipError(fmt.Sprintf("no PoE2 skills-off oracle at %s", oraclePath))
 	}

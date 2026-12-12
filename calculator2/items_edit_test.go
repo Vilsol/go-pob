@@ -50,11 +50,11 @@ func itemsEditSteps(pastes []string) map[string]func(tab *ItemsTab, ring bool) e
 		"paste helmet":      paste(1),
 		"paste wand":        paste(2),
 		"paste second wand": paste(3),
-		"weapon set II":     func(tab *ItemsTab, _ bool) error { tab.SetUseSecondWeaponSet(true); return nil },
+		"weapon set II":     func(tab *ItemsTab, _ bool) error { tab.SetWeaponSet(2); return nil },
 		"equip second wand in set II": func(tab *ItemsTab, _ bool) error {
 			return tab.SetSlotItem("Weapon 1 Swap", 6)
 		},
-		"weapon set I": func(tab *ItemsTab, _ bool) error { tab.SetUseSecondWeaponSet(false); return nil },
+		"weapon set I": func(tab *ItemsTab, _ bool) error { tab.SetWeaponSet(1); return nil },
 		"body armour runes": func(tab *ItemsTab, ring bool) error {
 			if err := tab.EditItem(1); err != nil {
 				return err
@@ -211,8 +211,8 @@ func TestItemsEditMatchesPoB(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", row.Step, err)
 		}
-		if tab.ActiveItemSetID != row.ActiveItemSet || tab.UseSecondWeaponSet != row.UseSecondWeaponSet {
-			t.Errorf("%s: item set %d weapon set II %v, PoB-PoE2 %d %v", row.Step, tab.ActiveItemSetID, tab.UseSecondWeaponSet, row.ActiveItemSet, row.UseSecondWeaponSet)
+		if tab.ActiveItemSetID != row.ActiveItemSet || (tab.WeaponSet == 2) != row.UseSecondWeaponSet {
+			t.Errorf("%s: item set %d weapon set %d, PoB-PoE2 %d II %v", row.Step, tab.ActiveItemSetID, tab.WeaponSet, row.ActiveItemSet, row.UseSecondWeaponSet)
 		}
 		slots := map[string]int{}
 		for _, slot := range tab.OrderedSlots {
@@ -276,6 +276,9 @@ func TestItemsEditOracleIsCurrent(t *testing.T) {
 		got, err := os.ReadFile(out) //nolint:gosec // the test's own temp dir
 		if err != nil {
 			t.Fatal(err)
+		}
+		if recordPoE2Oracle(t, abs(c.want), got) {
+			continue
 		}
 		want, err := os.ReadFile(abs(c.want))
 		if err != nil {

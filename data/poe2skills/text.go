@@ -74,7 +74,7 @@ func hasHighByte(s string) bool {
 
 // escapeGGGString is Common.lua's escapeGGGString.
 //
-//pob2:src/Modules/Common.lua:1078-1084
+//pob2:src/Modules/Common.lua:1106-1112
 func escapeGGGString(text string) string {
 	text = escapeGGGBrace.ReplaceAllString(text, "$1")
 	text = escapeGGGPlain.ReplaceAllString(text, "$1")

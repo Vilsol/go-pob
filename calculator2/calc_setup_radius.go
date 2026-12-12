@@ -30,7 +30,7 @@ type radiusJewelCacheEntry struct {
 	notableModList   *moddb.ModList
 }
 
-//pob2:src/Modules/CalcSetup.lua:736-743
+//pob2:src/Modules/CalcSetup.lua:751-758
 func defaultRadiusJewelFunc(node *radiusJewelNode, out *moddb.ModList, d *radiusJewelData) {
 	if node != nil {
 		for _, stat := range []string{"Str", "Dex", "Int"} {
@@ -45,7 +45,7 @@ func (env *Environment) radiusNode(node *tree2.SpecNode) *radiusJewelNode {
 
 // The parsedLine rewrite is display-only and is not ported.
 //
-//pob2:src/Modules/CalcSetup.lua:128-165
+//pob2:src/Modules/CalcSetup.lua:125-162
 func runRadiusJewelFunc(rad *radiusJewel, node *radiusJewelNode, out *moddb.ModList, data *radiusJewelData) {
 	scale := rad.effectScale
 	if scale == 0 || scale == 1 {
@@ -68,7 +68,7 @@ func runRadiusJewelFunc(rad *radiusJewel, node *radiusJewelNode, out *moddb.ModL
 	out.ScaleAddList(scaledList, scale)
 }
 
-//pob2:src/Modules/CalcSetup.lua:167-185
+//pob2:src/Modules/CalcSetup.lua:164-182
 func refreshJewelStatCache(env *Environment) {
 	normalNode := &radiusJewelNode{nodeType: "Normal", modList: newModList()}
 	attributeNode := &radiusJewelNode{nodeType: "Normal", isAttribute: true, modList: newModList()}
@@ -101,7 +101,7 @@ func copyList(dst, src *moddb.ModList) {
 // radiusFirstPass runs the "Other" jewel functions over a node's own mods; Time-Lost and Timeless
 // jewels copy the cached prototype lists instead.
 //
-//pob2:block:src/Modules/CalcSetup.lua:215-238
+//pob2:block:src/Modules/CalcSetup.lua:212-235
 func radiusFirstPass(env *Environment, node *tree2.SpecNode, modList *moddb.ModList) {
 	if len(env.radiusJewelList) > 0 && env.radiusJewelData == nil {
 		refreshJewelStatCache(env)
@@ -134,7 +134,7 @@ func radiusFirstPass(env *Environment, node *tree2.SpecNode, modList *moddb.ModL
 
 // radiusSecondPass reports whether any jewel function ran (PoB's rescan).
 //
-//pob2:block:src/Modules/CalcSetup.lua:277-288
+//pob2:block:src/Modules/CalcSetup.lua:274-285
 func radiusSecondPass(env *Environment, node *tree2.SpecNode, modList *moddb.ModList) bool {
 	rescan := false
 	_, allocated := env.AllocNodes[node.ID]
@@ -148,7 +148,7 @@ func radiusSecondPass(env *Environment, node *tree2.SpecNode, modList *moddb.Mod
 	return rescan
 }
 
-//pob2:block:src/Modules/CalcSetup.lua:416-420
+//pob2:block:src/Modules/CalcSetup.lua:413-417
 func initRadiusJewels(env *Environment) {
 	for _, rad := range env.radiusJewelList {
 		rad.data = newRadiusJewelData(mod.Source("Tree:" + strconv.Itoa(rad.nodeID)))
@@ -159,7 +159,7 @@ func initRadiusJewels(env *Environment) {
 // allocated as a granted passive after it joined extraRadiusNodeList is skipped, as
 // addGrantedPassiveNode removes it from the list.
 //
-//pob2:block:src/Modules/CalcSetup.lua:442-461
+//pob2:block:src/Modules/CalcSetup.lua:439-458
 func finishRadiusJewels(env *Environment, modList *moddb.ModList, inc float64) {
 	ids := make([]int, 0, len(env.extraRadiusNodeList))
 	for id := range env.extraRadiusNodeList {
@@ -181,11 +181,17 @@ func finishRadiusJewels(env *Environment, modList *moddb.ModList, inc float64) {
 // addRadiusJewels adds a socketed jewel's functions to env.radiusJewelList. The override's
 // extraJewelFuncs are not ported.
 //
-//pob2:block:src/Modules/CalcSetup.lua:1293-1316
-func addRadiusJewels(env *Environment, slotNodeID int, item *Item) {
+//pob2:block:src/Modules/CalcSetup.lua:1332-1362
+func addRadiusJewels(env *Environment, slotNodeID int, item *Item, nodesModsList *moddb.ModList) {
 	node := env.Spec.Nodes[slotNodeID]
 	if item == nil || (node != nil && node.Sinister) || item.JewelRadiusIndex == 0 {
 		return
+	}
+	// Non-unique Time-Lost Jewels use an upgraded radius tier when the build
+	// has e.g. Baryanic Leylines allocated.
+	effectiveRadiusIndex := item.JewelRadiusIndex
+	if item.Base != nil && item.Base.SubType == "Radius" && item.Rarity != "UNIQUE" && item.Rarity != "RELIC" {
+		effectiveRadiusIndex = tree2.ResolveTimeLostRadiusIndex(effectiveRadiusIndex, nodesModsList.Sum(mod.TypeIncrease, nil, "NonUniqueTimeLostJewelRadius"))
 	}
 	var funcList []jewelFuncEntry
 	if fl, ok := item.JewelData["funcList"].([]any); ok {
@@ -201,8 +207,8 @@ func addRadiusJewels(env *Environment, slotNodeID int, item *Item) {
 		funcList = []jewelFuncEntry{{Type: "Self", Func: defaultRadiusJewelFunc}}
 	}
 	var nodes map[int]*tree2.Node
-	if node != nil && node.NodesInRadius != nil && item.JewelRadiusIndex <= len(node.NodesInRadius) {
-		nodes = node.NodesInRadius[item.JewelRadiusIndex-1]
+	if node != nil && node.NodesInRadius != nil && effectiveRadiusIndex <= len(node.NodesInRadius) {
+		nodes = node.NodesInRadius[effectiveRadiusIndex-1]
 	}
 	for _, f := range funcList {
 		env.radiusJewelList = append(env.radiusJewelList, &radiusJewel{
@@ -230,7 +236,7 @@ func addRadiusJewels(env *Environment, slotNodeID int, item *Item) {
 	}
 }
 
-//pob2:block:src/Modules/CalcSetup.lua:1350-1356
+//pob2:block:src/Modules/CalcSetup.lua:1396-1402
 func scaleRadiusJewels(env *Environment) {
 	for _, rad := range env.radiusJewelList {
 		effect := getCorruptedJewelEffect(env, rad.item, env.Spec.Nodes[rad.nodeID])

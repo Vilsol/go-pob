@@ -158,6 +158,11 @@ Regenerating the data tables or the oracle needs a Path of Building checkout of 
 v2.67.2, recorded in `scripts/pob_pin.json`), at `~/PathOfBuilding` or wherever `POB_DIR` points.
 `mise run task -- pob-pin` verifies that the checkout matches the pin.
 
+The Path of Exile 2 calculator's counterpart is a Path of Building PoE2 checkout recorded in
+`scripts/pob_pin_poe2.json`, beside the repository as `PathOfBuilding-PoE2-1.0` or wherever `POB2_DIR` points.
+`mise run pob-pin --game poe2` verifies it, and `mise run pob2-rocks` installs the Lua modules its headless
+dumpers load (`POB2_LUAROCKS` points them at another rocks tree).
+
 To debug PoB itself, run it under [EmmyLua](https://github.com/EmmyLua) and add the following to
 `.vscode/launch.json` in your PoB checkout, then start the debugger from the VS Code UI:
 ```json

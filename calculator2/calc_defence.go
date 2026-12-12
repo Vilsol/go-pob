@@ -121,7 +121,7 @@ func deflectChance(deflection, accuracy float64) float64 {
 	return math.Max(math.Min(100-round(chanceToNotDeflect), miscConstant("DeflectionChanceCap")), 0)
 }
 
-//pob2:src/Classes/Item.lua:2413-2419
+//pob2:src/Classes/Item.lua:2577-2583
 func itemArmourDataValue(item *Item, name string, level int) float64 {
 	if item == nil || item.ArmourData == nil {
 		return 0
@@ -142,7 +142,7 @@ func doActorDarkness(actor *Actor) {
 	output["UnreservedDarkness"] = output["Darkness"] - output["ReservedDarkness"]
 }
 
-//pob2:src/Modules/Common.lua:734-741
+//pob2:src/Modules/Common.lua:744-751
 func floor(val float64, dec ...int) float64 {
 	if len(dec) > 0 {
 		mult := math.Pow(10, float64(dec[0]))
@@ -374,7 +374,7 @@ type defenceResource struct {
 
 // The boolean outputs are Actor.OutputFlags.
 //
-//pob2:src/Modules/CalcDefence.lua:790-2051
+//pob2:src/Modules/CalcDefence.lua:790-2019
 func defence(env *Environment, actor *Actor) {
 	modDB := actor.ModDB
 	output := actor.Output
@@ -648,14 +648,14 @@ func defence(env *Environment, actor *Actor) {
 	primaryDefences(env, actor)
 	spellSuppressionChance := defenceSuppressionDodge(env, actor)
 
-	//pob2:block:src/Modules/CalcDefence.lua:1646-1652
+	//pob2:block:src/Modules/CalcDefence.lua:1648-1654
 	doActorLifeManaSpirit(actor, false)
 	doActorLifeManaSpiritReservation(actor)
 	doActorDarkness(actor)
 
 	defenceRecovery(actor)
 
-	//pob2:block:src/Modules/CalcDefence.lua:1909-1923
+	//pob2:block:src/Modules/CalcDefence.lua:1877-1891
 	damageReductionCap := miscConstant("DamageReductionCap")
 	if v := modDB.Max(nil, "DamageReductionMax"); v > 0 {
 		output["DamageReductionMax"] = v
@@ -685,7 +685,7 @@ func defence(env *Environment, actor *Actor) {
 		output["Base"+damageType+"DamageReductionWhenHit"] = globalMaxWhenHit
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:1926-1930
+	//pob2:block:src/Modules/CalcDefence.lua:1894-1898
 	if o := modDB.Override(nil, "MovementSpeed"); o != nil {
 		output["MovementSpeedMod"] = o.Float()
 	} else if v, ok := actor.partyOutput("MovementSpeedMod"); ok && modDB.Flag(nil, "MovementSpeedEqualHighestLinkedPlayers") {
@@ -697,7 +697,7 @@ func defence(env *Environment, actor *Actor) {
 		output["MovementSpeedMod"] = math.Max(output["MovementSpeedMod"], 1)
 	}
 	output["EffectiveMovementSpeedMod"] = round(output["MovementSpeedMod"]*output["ActionSpeedMod"], 3)
-	//pob2:block:src/Modules/CalcDefence.lua:1931-1938
+	//pob2:block:src/Modules/CalcDefence.lua:1899-1906
 	if breakdown := actor.Breakdown; breakdown != nil {
 		lines, _ := breakdown.multiChain(nil, multiChainSpec{
 			Links: []chainLink{link("%.3f ^8(movement speed modifier)", output["MovementSpeedMod"]), link("%.2f ^8(action speed modifier)", output["ActionSpeedMod"])},
@@ -766,7 +766,7 @@ func defenceBlock(env *Environment, actor *Actor) {
 	} else if o := modDB.Override(nil, "BlockChanceMax"); o != nil {
 		output["SpellBlockChanceMax"] = math.Min(o.Float(), blockChanceCap)
 	} else {
-		output["SpellBlockChanceMax"] = math.Min(modDB.Sum(mod.TypeBase, nil, "BaseSpellBlockChanceMax")+modDB.Sum(mod.TypeBase, nil, "SpellBlockChanceMax"), blockChanceCap)
+		output["SpellBlockChanceMax"] = math.Min(modDB.Sum(mod.TypeBase, nil, "BaseSpellBlockChanceMax")+modDB.Sum(mod.TypeBase, nil, "SpellBlockChanceMax")+modDB.Sum(mod.TypeBase, nil, "BlockChanceMax"), blockChanceCap)
 	}
 	switch {
 	case modDB.Flag(nil, "MaxSpellBlockIfNotBlockedRecently"):
@@ -779,7 +779,7 @@ func defenceBlock(env *Environment, actor *Actor) {
 	default:
 		inc := modDB.Sum(mod.TypeIncrease, nil, "BlockChance")
 		more := modDB.More(nil, "BlockChance")
-		totalSpellBlockChance := round(modDB.Sum(mod.TypeBase, nil, "SpellBlockChance") * (1 + inc/100) * more)
+		totalSpellBlockChance := round(output["BlockChance"] + float64(modDB.Sum(mod.TypeBase, nil, "SpellBlockChance")*(1+inc/100)*more))
 		output["SpellBlockChance"] = math.Min(totalSpellBlockChance, output["SpellBlockChanceMax"])
 		output["SpellBlockChanceOverCap"] = math.Max(0, totalSpellBlockChance-output["SpellBlockChanceMax"])
 		spellProjectileBlockChance := math.Min(output["SpellBlockChance"]+float64(modDB.Sum(mod.TypeBase, nil, "ProjectileSpellBlockChance")*calcLibMod(modDB, nil, "SpellBlockChance")), output["SpellBlockChanceMax"])
@@ -1237,7 +1237,7 @@ func getConvertedModTags(m mod.Mod, multiplier float64) []mod.Tag {
 	return modifiers
 }
 
-//pob2:block:src/Modules/Data.lua:409-412
+//pob2:block:src/Modules/Data.lua:418-421
 var (
 	dataAilmentTypeList             = []string{"Bleed", "Poison", "Ignite", "Chill", "Freeze", "Shock"}
 	dataElementalAilmentTypeList    = []string{"Ignite", "Chill", "Freeze", "Shock"}
@@ -1321,7 +1321,11 @@ func defenceSuppressionDodge(env *Environment, actor *Actor) float64 {
 	}
 	output["AttackDodgeChanceOverCap"] = math.Max(0, totalAttackDodgeChance-attackDodgeChanceMax)
 	output["SpellDodgeChanceOverCap"] = math.Max(0, totalSpellDodgeChance-spellDodgeChanceMax)
-	//pob2:block:src/Modules/CalcDefence.lua:1632-1643
+
+	//pob2:block:src/Modules/CalcDefence.lua:1632
+	output["enemySkillTime"] = configNumberOr(env, enemyConfigPlaceholders(env), "enemySpeed", 700) / (1 + enemyDB.Sum(mod.TypeIncrease, nil, "Speed")/100) / 1000 / actionSpeedMod(actor.Enemy)
+
+	//pob2:block:src/Modules/CalcDefence.lua:1634-1645
 	if breakdown := actor.Breakdown; breakdown != nil {
 		breakdown.set("AttackDodgeChance",
 			"Base: "+luaToString(totalAttackDodgeChance)+"%",
@@ -1340,14 +1344,12 @@ func defenceSuppressionDodge(env *Environment, actor *Actor) float64 {
 // recoveryResources is the regeneration block's `resources`.
 var recoveryResources = []string{"Mana", "Life", "Energy Shield", "Rage", "Ward"}
 
-// The parent leech-rate branch reads actor.parent, which a player does not have, so it is not ported.
-//
-//pob2:block:src/Modules/CalcDefence.lua:1654-1906
+//pob2:block:src/Modules/CalcDefence.lua:1656-1874
 func defenceRecovery(actor *Actor) {
 	modDB := actor.ModDB
 	output := actor.Output
 
-	//pob2:block:src/Modules/CalcDefence.lua:1655-1666
+	//pob2:block:src/Modules/CalcDefence.lua:1657-1668
 	if modDB.Conditions["AffectedByArcaneSurge"] || modDB.Flag(nil, "Condition:ArcaneSurge") {
 		modDB.Conditions["AffectedByArcaneSurge"] = true
 		effect := 1 + modDB.Sum(mod.TypeIncrease, nil, "ArcaneSurgeEffect", "BuffEffectOnSelf")/100
@@ -1368,7 +1370,7 @@ func defenceRecovery(actor *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:1669-1674
+	//pob2:block:src/Modules/CalcDefence.lua:1671-1676
 	output["LifeRecoveryRateMod"] = 1
 	if !modDB.Flag(nil, "CannotRecoverLifeOutsideLeech") {
 		output["LifeRecoveryRateMod"] = calcLibMod(modDB, nil, "LifeRecoveryRate")
@@ -1376,38 +1378,7 @@ func defenceRecovery(actor *Actor) {
 	output["ManaRecoveryRateMod"] = calcLibMod(modDB, nil, "ManaRecoveryRate")
 	output["EnergyShieldRecoveryRateMod"] = calcLibMod(modDB, nil, "EnergyShieldRecoveryRate")
 
-	//pob2:block:src/Modules/CalcDefence.lua:1677-1702
-	output["MaxLifeLeechInstance"] = output["Life"] * calcLibVal(modDB, "MaxLifeLeechInstance", nil) / 100
-	output["MaxLifeLeechRatePercent"] = calcLibVal(modDB, "MaxLifeLeechRate", nil)
-	//pob2:block:src/Modules/CalcDefence.lua:1681-1682
-	if !modDB.Flag(nil, "MaximumLifeLeechIsEqualToParent") && modDB.Flag(nil, "MaximumLifeLeechIsEqualToPartyMember") && actor.partyMembers != nil {
-		output["MaxLifeLeechRatePercent"] = actor.partyMembers.output["MaxLifeLeechRatePercent"]
-	}
-	output["MaxLifeLeechRate"] = output["Life"] * output["MaxLifeLeechRatePercent"] / 100
-	output["MaxEnergyShieldLeechInstance"] = output["EnergyShield"] * calcLibVal(modDB, "MaxEnergyShieldLeechInstance", nil) / 100
-	output["MaxEnergyShieldLeechRate"] = output["EnergyShield"] * calcLibVal(modDB, "MaxEnergyShieldLeechRate", nil) / 100
-	output["MaxManaLeechInstance"] = output["Mana"] * calcLibVal(modDB, "MaxManaLeechInstance", nil) / 100
-	output["MaxManaLeechRate"] = output["Mana"] * calcLibVal(modDB, "MaxManaLeechRate", nil) / 100
-	//pob2:block:src/Modules/CalcDefence.lua:1685-1709
-	if breakdown := actor.Breakdown; breakdown != nil {
-		breakdown.set("MaxLifeLeechRate",
-			sFormat("%d ^8(maximum life)", output["Life"]),
-			sFormat("x %d%% ^8(percentage of life to maximum leech rate)", output["MaxLifeLeechRatePercent"]),
-			sFormat("= %.1f", output["MaxLifeLeechRate"]),
-		)
-		breakdown.set("MaxEnergyShieldLeechRate",
-			sFormat("%d ^8(maximum energy shield)", output["EnergyShield"]),
-			sFormat("x %d%% ^8(percentage of energy shield to maximum leech rate)", calcLibVal(modDB, "MaxEnergyShieldLeechRate", nil)),
-			sFormat("= %.1f", output["MaxEnergyShieldLeechRate"]),
-		)
-		breakdown.set("MaxManaLeechRate",
-			sFormat("%d ^8(maximum mana)", output["Mana"]),
-			sFormat("x %d%% ^8(percentage of mana to maximum leech rate)", calcLibVal(modDB, "MaxManaLeechRate", nil)),
-			sFormat("= %.1f", output["MaxManaLeechRate"]),
-		)
-	}
-
-	//pob2:block:src/Modules/CalcDefence.lua:1712-1789
+	//pob2:block:src/Modules/CalcDefence.lua:1679-1756
 	for i, resourceName := range recoveryResources {
 		resource := strings.ReplaceAll(resourceName, " ", "")
 		pool := output[resource]
@@ -1470,7 +1441,7 @@ func defenceRecovery(actor *Actor) {
 		if pool > 0 {
 			output[resource+"RegenPercent"] = round(output[resource+"RegenRecovery"]/pool*100, 1)
 		}
-		//pob2:block:src/Modules/CalcDefence.lua:1761-1788
+		//pob2:block:src/Modules/CalcDefence.lua:1728-1755
 		if breakdown := actor.Breakdown; breakdown != nil {
 			key := resource + "RegenRecovery"
 			base := link("%.1f ^8(base)", baseRegen)
@@ -1499,46 +1470,50 @@ func defenceRecovery(actor *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:1792-1850
+	//pob2:block:src/Modules/CalcDefence.lua:1759-1818
 	rechargeAppliesToLife := modDB.Flag(nil, "EnergyShieldRechargeAppliesToLife") && !modDB.Flag(nil, "CannotRecoverLifeOutsideLeech")
-	rechargeAppliesToEnergyShield := !(modDB.Flag(nil, "NoEnergyShieldRecharge") || modDB.Flag(nil, "CannotGainEnergyShield") || rechargeAppliesToLife)
+	rechargeAppliesToEnergyShield := !(modDB.Flag(nil, "NoEnergyShieldRecharge") || modDB.Flag(nil, "CannotGainEnergyShield"))
 	actor.setOutputFlag("EnergyShieldRechargeAppliesToLife", rechargeAppliesToLife)
 	actor.setOutputFlag("EnergyShieldRechargeAppliesToEnergyShield", rechargeAppliesToEnergyShield)
 	if rechargeAppliesToLife || rechargeAppliesToEnergyShield {
 		inc := modDB.Sum(mod.TypeIncrease, nil, "EnergyShieldRecharge")
 		more := modDB.More(nil, "EnergyShieldRecharge")
-		pool, key := "EnergyShield", "EnergyShieldRecharge"
-		if rechargeAppliesToLife {
-			pool, key = "Life", "LifeRecharge"
-		}
 		rechargeRate := miscConstant("EnergyShieldRechargeBase")
-		recharge := output[pool] * rechargeRate * (1 + inc/100) * more
-		output[key] = round(recharge*output[pool+"RecoveryRateMod"], 1)
-		//pob2:block:src/Modules/CalcDefence.lua:1801-1816,src/Modules/CalcDefence.lua:1820-1835
-		if breakdown := actor.Breakdown; breakdown != nil {
-			base := link("%.1f ^8(%.1f%% per second)", output[pool]*rechargeRate)
-			base.Args = []any{rechargeRate * 100}
-			lines, _ := breakdown.multiChain(nil, multiChainSpec{
-				Label: "Recharge rate:",
-				Base:  &base,
-				Links: []chainLink{link("%.2f ^8(increased/reduced)", 1+inc/100), link("%.2f ^8(more/less)", more)},
-				Total: sFormat("= %.1f ^8per second", recharge),
-			})
-			effBase := link("%.1f", recharge)
-			lines, _ = breakdown.multiChain(lines, multiChainSpec{
-				Label: "Effective Recharge rate:",
-				Base:  &effBase,
-				Links: []chainLink{link("%.2f ^8(recovery rate modifier)", output[pool+"RecoveryRateMod"])},
-				Total: sFormat("= %.1f ^8per second", output[key]),
-			})
-			breakdown.set(key, lines...)
+		//pob2:block:src/Modules/CalcDefence.lua:1765-1804
+		applyRecharge := func(pool, key string) {
+			recharge := output[pool] * rechargeRate * (1 + inc/100) * more
+			output[key] = round(recharge*output[pool+"RecoveryRateMod"], 1)
+			if breakdown := actor.Breakdown; breakdown != nil {
+				base := link("%.1f ^8(%.1f%% per second)", output[pool]*rechargeRate)
+				base.Args = []any{rechargeRate * 100}
+				lines, _ := breakdown.multiChain(nil, multiChainSpec{
+					Label: "Recharge rate:",
+					Base:  &base,
+					Links: []chainLink{link("%.2f ^8(increased/reduced)", 1+inc/100), link("%.2f ^8(more/less)", more)},
+					Total: sFormat("= %.1f ^8per second", recharge),
+				})
+				effBase := link("%.1f", recharge)
+				lines, _ = breakdown.multiChain(lines, multiChainSpec{
+					Label: "Effective Recharge rate:",
+					Base:  &effBase,
+					Links: []chainLink{link("%.2f ^8(recovery rate modifier)", output[pool+"RecoveryRateMod"])},
+					Total: sFormat("= %.1f ^8per second", output[key]),
+				})
+				breakdown.set(key, lines...)
+			}
+		}
+		if rechargeAppliesToLife {
+			applyRecharge("Life", "LifeRecharge")
+		}
+		if rechargeAppliesToEnergyShield {
+			applyRecharge("EnergyShield", "EnergyShieldRecharge")
 		}
 		rechargeBase := miscConstant("EnergyShieldRechargeDelay") + modDB.Sum(mod.TypeBase, nil, "EnergyShieldRechargeFaster")
 		if o := modDB.Override(nil, "EnergyShieldRechargeBase"); o != nil {
 			rechargeBase = o.Float()
 		}
 		output["EnergyShieldRechargeDelay"] = rechargeBase / (1 + modDB.Sum(mod.TypeIncrease, nil, "EnergyShieldRechargeFaster")/100)
-		//pob2:block:src/Modules/CalcDefence.lua:1839-1847
+		//pob2:block:src/Modules/CalcDefence.lua:1807-1815
 		if breakdown := actor.Breakdown; breakdown != nil && output["EnergyShieldRechargeDelay"] != rechargeBase {
 			breakdown.set("EnergyShieldRechargeDelay",
 				sFormat("%.2fs ^8(base)", rechargeBase),
@@ -1550,7 +1525,7 @@ func defenceRecovery(actor *Actor) {
 		output["EnergyShieldRecharge"] = 0
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:1854-1905
+	//pob2:block:src/Modules/CalcDefence.lua:1822-1873
 	output["anyRecoup"] = 0
 	recoupTypeList := []string{"Life", "Mana", "EnergyShield"}
 	for _, recoupType := range recoupTypeList {
@@ -1585,7 +1560,7 @@ func defenceRecovery(actor *Actor) {
 				key := "PhysicalDamageMitigated" + resource + "PseudoRecoup"
 				output[key] = pseudoRecoup * (1 + inc/100) * more * output[resource+"RecoveryRateMod"]
 				output["anyRecoup"] += output[key]
-				//pob2:block:src/Modules/CalcDefence.lua:1890-1902
+				//pob2:block:src/Modules/CalcDefence.lua:1858-1870
 				if breakdown := actor.Breakdown; breakdown != nil {
 					var lines []string
 					if output[resource+"RecoveryRateMod"] != 1 || inc != 0 || more != 1 {
@@ -1628,7 +1603,7 @@ func calcRecoup(actor *Actor, recoup float64, recoupType, damageType string) {
 	}
 }
 
-//pob2:block:src/Modules/CalcDefence.lua:1940-2050
+//pob2:block:src/Modules/CalcDefence.lua:1908-2018
 func defenceAvoidance(actor *Actor, spellSuppressionChance float64) {
 	modDB := actor.ModDB
 	enemyDB := actor.Enemy.ModDB
@@ -1642,7 +1617,7 @@ func defenceAvoidance(actor *Actor, spellSuppressionChance float64) {
 	output["WeaponSwapSpeedMod"] = calcLibMod(modDB, nil, "WeaponSwapSpeed")
 	output["WeaponSwapSpeed"] = output["WeaponSwapSpeed"] / output["WeaponSwapSpeedMod"]
 
-	//pob2:block:src/Modules/CalcDefence.lua:1949-1962
+	//pob2:block:src/Modules/CalcDefence.lua:1917-1930
 	output["LifeOnBlock"] = 0
 	output["LifeOnSuppress"] = 0
 	if !modDB.Flag(nil, "CannotRecoverLifeOutsideLeech") {
@@ -1655,7 +1630,7 @@ func defenceAvoidance(actor *Actor, spellSuppressionChance float64) {
 	output["EnergyShieldOnSpellBlock"] = modDB.Sum(mod.TypeBase, nil, "EnergyShieldOnSpellBlock")
 	output["EnergyShieldOnSuppress"] = modDB.Sum(mod.TypeBase, nil, "EnergyShieldOnSuppress")
 
-	//pob2:block:src/Modules/CalcDefence.lua:1965-1977
+	//pob2:block:src/Modules/CalcDefence.lua:1933-1945
 	avoidChanceCap := miscConstant("AvoidChanceCap")
 	actor.SpecificTypeAvoidance = false
 	for _, damageType := range dmgTypeList {
@@ -1676,13 +1651,13 @@ func defenceAvoidance(actor *Actor, spellSuppressionChance float64) {
 	output["BlindAvoidChance"] = avoidOrImmune(modDB.Flag(nil, "BlindImmune"), "AvoidBlind")
 	output["ImpaleAvoidChance"] = avoidOrImmune(modDB.Flag(nil, "ImpaleImmune"), "AvoidImpale")
 	// Status effect / ailment immunities
-	//pob2:block:src/Modules/CalcDefence.lua:1979-1982
+	//pob2:block:src/Modules/CalcDefence.lua:1947-1950
 	actor.setOutputFlag("CorruptedBloodImmunity", modDB.Flag(nil, "CorruptedBloodImmune"))
 	actor.setOutputFlag("MaimImmunity", modDB.Flag(nil, "MaimImmune"))
 	actor.setOutputFlag("HinderImmunity", modDB.Flag(nil, "HinderImmune"))
 	actor.setOutputFlag("KnockbackImmunity", modDB.Flag(nil, "KnockbackImmune"))
 
-	//pob2:block:src/Modules/CalcDefence.lua:1984-1996
+	//pob2:block:src/Modules/CalcDefence.lua:1952-1964
 	if modDB.Flag(nil, "SpellSuppressionAppliesToAilmentAvoidance") {
 		spellSuppressionToAilmentPercent := modDB.Sum(mod.TypeBase, nil, "SpellSuppressionAppliesToAilmentAvoidancePercent") / 100
 		modDB.AddMod(newMod("AvoidElementalAilments", mod.TypeBase, math.Floor(spellSuppressionToAilmentPercent*spellSuppressionChance), "Ancestral Vision"))
@@ -1693,7 +1668,7 @@ func defenceAvoidance(actor *Actor, spellSuppressionChance float64) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:1999-2017
+	//pob2:block:src/Modules/CalcDefence.lua:1967-1985
 	output["AilmentThreshold"] = calcLibVal(modDB, "AilmentThreshold", nil)
 	for _, ailment := range dataNonElementalAilmentTypeList {
 		output[ailment+"AvoidChance"] = math.Floor(avoidOrImmune(modDB.Flag(nil, ailment+"Immune"), "Avoid"+ailment, "AvoidAilments"))
@@ -1721,7 +1696,7 @@ func defenceAvoidance(actor *Actor, spellSuppressionChance float64) {
 	output["ExposureEffectOnSelf"] = modDB.More(nil, "ExposureEffectOnSelf") * (100 + modDB.Sum(mod.TypeIncrease, nil, "ExposureEffectOnSelf"))
 	output["WitherEffectOnSelf"] = modDB.More(nil, "WitherEffectOnSelf") * (100 + modDB.Sum(mod.TypeIncrease, nil, "WitherEffectOnSelf"))
 
-	//pob2:block:src/Modules/CalcDefence.lua:2020-2050
+	//pob2:block:src/Modules/CalcDefence.lua:1988-2018
 	output["DebuffExpirationRate"] = modDB.Sum(mod.TypeBase, nil, "SelfDebuffExpirationRate")
 	output["DebuffExpirationModifier"] = 10000 / (100 + output["DebuffExpirationRate"])
 	actor.setOutputFlag("showDebuffExpirationModifier", output["DebuffExpirationModifier"] != 100)

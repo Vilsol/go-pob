@@ -3,6 +3,7 @@ package calculator2
 import (
 	"maps"
 
+	"github.com/Vilsol/go-pob/data/poe2"
 	"github.com/Vilsol/go-pob/mod"
 )
 
@@ -58,7 +59,7 @@ func createActiveSkill(activeEffect *GemEffect, supportList []*GemEffect, env *E
 		// Pass 1: Add skill types from compatible supports
 		if canGrantedEffectSupportActiveSkill(env, supportEffect.GrantedEffect, activeSkill) {
 			for _, skillType := range supportEffect.GrantedEffect.AddSkillTypes {
-				activeSkill.SkillTypes[skillType] = true
+				poe2.SetSkillType(activeSkill.SkillTypes, skillType)
 			}
 		} else {
 			rejectedSupportsIndices = append(rejectedSupportsIndices, index)
@@ -79,7 +80,7 @@ func createActiveSkill(activeEffect *GemEffect, supportList []*GemEffect, env *E
 				notAddedNewSupport = false
 				rejectedSupportsIndices[i] = -1
 				for _, skillType := range supportEffect.GrantedEffect.AddSkillTypes {
-					activeSkill.SkillTypes[skillType] = true
+					poe2.SetSkillType(activeSkill.SkillTypes, skillType)
 				}
 			}
 		}
@@ -114,7 +115,7 @@ func createActiveSkill(activeEffect *GemEffect, supportList []*GemEffect, env *E
 // createMinionSkills initialises the active skill's minion skills, each with the stat set its gem saved, and picks the
 // minion's main skill.
 //
-//pob2:src/Modules/CalcActiveSkill.lua:1136-1205
+//pob2:src/Modules/CalcActiveSkill.lua:1151-1220
 func createMinionSkills(env *Environment, activeSkill *ActiveSkill) {
 	minion := activeSkill.Minion
 	minionData := minion.MinionData
@@ -149,7 +150,7 @@ func createMinionSkills(env *Environment, activeSkill *ActiveSkill) {
 		minionStatSetLookup = lookup[activeSkill.ActiveEffect.GrantedEffect.ID]
 	}
 	for skillIndex, skillID := range skillIDList {
-		//pob2:block:src/Modules/CalcActiveSkill.lua:1157-1170
+		//pob2:block:src/Modules/CalcActiveSkill.lua:1172-1185
 		statSetIndex := 1
 		if i, ok := minionStatSetLookup[skillIndex+1]; ok {
 			statSetIndex = i
@@ -178,7 +179,7 @@ func createMinionSkills(env *Environment, activeSkill *ActiveSkill) {
 		minionSkill.SkillData["damageEffectiveness"] = 1 + minionDamageEffectiveness/100
 		minion.ActiveSkillList = append(minion.ActiveSkillList, minionSkill)
 	}
-	//pob2:block:src/Modules/CalcActiveSkill.lua:1194-1204
+	//pob2:block:src/Modules/CalcActiveSkill.lua:1209-1219
 	var saved *int
 	if srcInstance != nil {
 		saved = srcInstance.SkillMinionSkill

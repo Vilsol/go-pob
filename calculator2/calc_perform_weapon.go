@@ -9,7 +9,7 @@ import (
 
 // actor.weaponData<i> is the item's weaponData[i] here, as CalcSetup sets it for an equipped weapon.
 //
-//pob2:src/Modules/CalcPerform.lua:161-180
+//pob2:src/Modules/CalcPerform.lua:228-247
 func addWeaponBaseStats(actor *Actor) {
 	output := actor.Output
 	dmgTypeList := []string{"Physical", "Lightning", "Cold", "Fire", "Chaos"}

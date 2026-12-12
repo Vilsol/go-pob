@@ -27,8 +27,8 @@ func (c *Calculator) TreeNodeNote(nodeID int) string {
 
 // SetTreeNodeNote is the Shift+right-click note popup's Save; an empty note removes it.
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:556-564
-//pob2:block:src/Modules/Main.lua:1818-1823
+//pob2:block:src/Classes/PassiveTreeView.lua:578-586
+//pob2:block:src/Modules/Main.lua:1822-1827
 func (c *Calculator) SetTreeNodeNote(nodeID int, text string) {
 	s := &c.build.Tree.Specs[c.activeSpecIndex()-1]
 	var notes []pob2.NodeNote

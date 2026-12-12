@@ -31,8 +31,8 @@ func configPlaceholder(v float64) *float64 {
 // configPlaceholders is the active config set's placeholder table after Load: each option's
 // defaultPlaceholderState, then the saved Placeholder elements.
 //
-//pob2:block:src/Classes/ConfigTab.lua:1323-1331
-//pob2:block:src/Classes/ConfigTab.lua:907-913
+//pob2:block:src/Classes/ConfigTab.lua:1379-1387
+//pob2:block:src/Classes/ConfigTab.lua:933-939
 func configPlaceholders(env *Environment) map[string]float64 {
 	placeholder := map[string]float64{}
 	for _, v := range configVarList {
@@ -58,7 +58,7 @@ func configPlaceholders(env *Environment) map[string]float64 {
 // its defaultState or defaultIndex value) and, for the number types, its placeholder when the input is
 // unset.
 //
-//pob2:block:src/Classes/ConfigTab.lua:1177-1199
+//pob2:block:src/Classes/ConfigTab.lua:1233-1255
 func applyConfigVars(env *Environment, modList, enemyModList *moddb.ModList) {
 	c := &configApply{env: env, modList: modList, enemyModList: enemyModList, placeholder: configPlaceholders(env)}
 	env.configPlaceholder = c.placeholder

@@ -13,7 +13,7 @@ type ModCacheRow struct {
 
 // ModCacheByLine is modLib.parseModCache[line].
 //
-//pob2:block:src/Modules/ModParser.lua:7435-7454
+//pob2:block:src/Modules/ModParser.lua:7471-7490
 func ModCacheByLine(line string) (*ModCacheRow, bool) {
 	i := sort.Search(len(ModCacheRows), func(i int) bool { return ModCacheRows[i].Line >= line })
 	if i < len(ModCacheRows) && ModCacheRows[i].Line == line {

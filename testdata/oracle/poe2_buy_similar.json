@@ -41,37 +41,37 @@
         },
         "stats":[{
             "filters":[{
-                "id":"explicit.stat_3299347043",
                 "value":{
                   "max":999,
                   "min":90
-                }
+                },
+                "id":"explicit.stat_3299347043"
               },{
-                "id":"explicit.stat_4220027924",
                 "value":{
                   "min":18
-                }
+                },
+                "id":"explicit.stat_4220027924"
               },{
-                "id":"explicit.stat_3372524247",
                 "value":{
                   "max":999,
                   "min":35
-                }
+                },
+                "id":"explicit.stat_3372524247"
               }],
             "type":"and"
           },{
             "filters":[{
-                "id":"explicit.stat_1062208444",
                 "value":{
                   "max":999,
                   "min":85
-                }
+                },
+                "id":"explicit.stat_1062208444"
               },{
-                "id":"explicit.stat_2866361420",
                 "value":{
                   "max":999,
                   "min":85
-                }
+                },
+                "id":"explicit.stat_2866361420"
               }],
             "type":"count",
             "value":{
@@ -79,15 +79,15 @@
             }
           },{
             "filters":[{
-                "id":"explicit.stat_3484657501",
                 "value":{
                   "min":120
-                }
+                },
+                "id":"explicit.stat_3484657501"
               },{
-                "id":"explicit.stat_809229260",
                 "value":{
                   "min":120
-                }
+                },
+                "id":"explicit.stat_809229260"
               }],
             "type":"count",
             "value":{
@@ -150,14 +150,6 @@
       "base":"https://www.pathofexile.com/trade2/search/poe2/Rise%20of%20the%20Abyssal",
       "query":{
         "filters":{
-          "equipment_filters":{
-            "filters":{
-              "ar":{
-                "max":5000,
-                "min":928
-              }
-            }
-          },
           "type_filters":{
             "filters":{
               "category":{
@@ -170,6 +162,14 @@
               "ilvl":{
                 "max":85,
                 "min":70
+              }
+            }
+          },
+          "equipment_filters":{
+            "filters":{
+              "ar":{
+                "max":5000,
+                "min":928
               }
             }
           }
@@ -231,26 +231,26 @@
         },
         "stats":[{
             "filters":[{
-                "id":"explicit.stat_4220027924",
                 "value":{
                   "max":999,
                   "min":25
-                }
+                },
+                "id":"explicit.stat_4220027924"
               }],
             "type":"and"
           },{
             "filters":[{
-                "id":"explicit.stat_53045048",
                 "value":{
                   "max":999,
                   "min":30
-                }
+                },
+                "id":"explicit.stat_53045048"
               },{
-                "id":"explicit.stat_2144192055",
                 "value":{
                   "max":999,
                   "min":30
-                }
+                },
+                "id":"explicit.stat_2144192055"
               }],
             "type":"count",
             "value":{
@@ -258,15 +258,15 @@
             }
           },{
             "filters":[{
-                "id":"explicit.stat_4052037485",
                 "value":{
                   "min":15
-                }
+                },
+                "id":"explicit.stat_4052037485"
               },{
-                "id":"explicit.stat_3489782002",
                 "value":{
                   "min":15
-                }
+                },
+                "id":"explicit.stat_3489782002"
               }],
             "type":"count",
             "value":{
@@ -311,17 +311,6 @@
       "base":"https://www.pathofexile.com/trade2/search/poe2/Rise%20of%20the%20Abyssal",
       "query":{
         "filters":{
-          "equipment_filters":{
-            "filters":{
-              "es":{
-                "min":28
-              },
-              "ev":{
-                "max":5000,
-                "min":58
-              }
-            }
-          },
           "type_filters":{
             "filters":{
               "category":{
@@ -334,6 +323,17 @@
               "ilvl":{
                 "max":85,
                 "min":70
+              }
+            }
+          },
+          "equipment_filters":{
+            "filters":{
+              "ev":{
+                "max":5000,
+                "min":58
+              },
+              "es":{
+                "min":28
               }
             }
           }
@@ -375,42 +375,42 @@
         "stats":[{
             "type":"and",
             "filters":[{
-                "id":"explicit.stat_734614379",
                 "value":{
                   "min":10
-                }
+                },
+                "id":"explicit.stat_734614379"
               },{
-                "id":"explicit.stat_4139681126",
                 "value":{
                   "max":999,
                   "min":10
-                }
+                },
+                "id":"explicit.stat_4139681126"
               },{
-                "id":"explicit.stat_656461285",
                 "value":{
                   "min":10
-                }
+                },
+                "id":"explicit.stat_656461285"
               },{
-                "id":"explicit.stat_1263695895",
                 "value":{
                   "max":-20,
                   "min":-999
-                }
+                },
+                "id":"explicit.stat_1263695895"
               }]
           },{
             "type":"count",
             "filters":[{
-                "id":"explicit.stat_1062208444",
                 "value":{
                   "max":999,
                   "min":65
-                }
+                },
+                "id":"explicit.stat_1062208444"
               },{
-                "id":"explicit.stat_2866361420",
                 "value":{
                   "max":999,
                   "min":65
-                }
+                },
+                "id":"explicit.stat_2866361420"
               }],
             "value":{
               "min":1
@@ -524,22 +524,22 @@
         },
         "stats":[{
             "filters":[{
-                "id":"enchant.stat_2901986750",
                 "value":{
                   "max":999,
                   "min":5
-                }
+                },
+                "id":"enchant.stat_2901986750"
               },{
-                "id":"explicit.stat_1050105434",
                 "value":{
                   "min":40
-                }
+                },
+                "id":"explicit.stat_1050105434"
               },{
-                "id":"explicit.stat_1671376347",
                 "value":{
                   "max":999,
                   "min":20
-                }
+                },
+                "id":"explicit.stat_1671376347"
               }],
             "type":"and"
           }],
@@ -648,11 +648,11 @@
         },
         "stats":[{
             "filters":[{
-                "id":"explicit.stat_1545858329",
                 "value":{
                   "max":999,
                   "min":1
-                }
+                },
+                "id":"explicit.stat_1545858329"
               }],
             "type":"and"
           }],
@@ -746,17 +746,17 @@
             "type":"and"
           },{
             "filters":[{
-                "id":"explicit.stat_210067635",
                 "value":{
                   "max":999,
                   "min":8
-                }
+                },
+                "id":"explicit.stat_210067635"
               },{
-                "id":"explicit.stat_681332047",
                 "value":{
                   "max":999,
                   "min":8
-                }
+                },
+                "id":"explicit.stat_681332047"
               }],
             "type":"count",
             "value":{
@@ -866,14 +866,6 @@
       "base":"https://www.pathofexile.com/trade2/search/poe2/Rise%20of%20the%20Abyssal",
       "query":{
         "filters":{
-          "equipment_filters":{
-            "filters":{
-              "es":{
-                "max":5000,
-                "min":12
-              }
-            }
-          },
           "type_filters":{
             "filters":{
               "category":{
@@ -886,6 +878,14 @@
               "ilvl":{
                 "max":85,
                 "min":70
+              }
+            }
+          },
+          "equipment_filters":{
+            "filters":{
+              "es":{
+                "max":5000,
+                "min":12
               }
             }
           }

@@ -12,7 +12,7 @@ import "sort"
 // half of its data.skills entry (Name through HasQualityStats, and each set's Label through Levels) is
 // written here instead; it is unset on every other effect.
 //
-//pob2:src/Modules/Data.lua:926-928
+//pob2:src/Modules/Data.lua:971-973
 type SkillOverlay struct {
 	ID                 string
 	Hidden             bool
@@ -106,7 +106,7 @@ type StatMapItem struct {
 
 // SkillOverlayByID is the hand-written part of data.skills[id].
 //
-//pob2:block:src/Modules/Data.lua:929-933
+//pob2:block:src/Modules/Data.lua:974-984
 func SkillOverlayByID(id string) (*SkillOverlay, bool) {
 	i := sort.Search(len(SkillOverlays), func(i int) bool { return SkillOverlays[i].ID >= id })
 	if i < len(SkillOverlays) && SkillOverlays[i].ID == id {
@@ -126,19 +126,47 @@ func StatMapLookup(entries []StatMapEntry, stat string) (*StatMapEntry, bool) {
 
 // SkillStatMapEntry is data.skillStatMap[stat], the global map a stat set's statMap falls back to.
 //
-//pob2:block:src/Modules/Data.lua:915-915
+//pob2:block:src/Modules/Data.lua:960-960
 func SkillStatMapEntry(stat string) (*StatMapEntry, bool) {
 	return StatMapLookup(SkillStatMap, stat)
 }
 
+// skillTypeNamesByID is every SkillType name of one id, sorted; a type renamed in 1.0 keeps its old name.
+//
+//pob2:block:src/Data/Global.lua:630-635
+var skillTypeNamesByID = func() map[int][]string {
+	out := make(map[int][]string, len(SkillType))
+	for name, id := range SkillType {
+		out[id] = append(out[id], name)
+	}
+	for _, names := range out {
+		sort.Strings(names)
+	}
+	return out
+}()
+
+// SetSkillType is skillTypes[SkillType[name]] = true. PoB keys the set by id; a Go set keyed by name takes
+// every name of the id, so a read by either name of a renamed type answers.
+func SetSkillType(skillTypes map[string]bool, name string) {
+	id, ok := SkillType[name]
+	if !ok {
+		skillTypes[name] = true
+		return
+	}
+	for _, n := range skillTypeNamesByID[id] {
+		skillTypes[n] = true
+	}
+}
+
 // SkillTypeName is SkillTypeName[id], Global.lua's reverse lookup.
 //
-//pob2:block:src/Data/Global.lua:629-632
+// Of an id with two names it is the first sorted; the Lua's pick follows pairs() order.
+//
+//pob2:block:src/Data/Global.lua:683-686
 func SkillTypeName(id int) (string, bool) {
-	for name, v := range SkillType {
-		if v == id {
-			return name, true
-		}
+	names := skillTypeNamesByID[id]
+	if len(names) == 0 {
+		return "", false
 	}
-	return "", false
+	return names[0], true
 }

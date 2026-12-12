@@ -644,7 +644,7 @@ describe('the PoE2 Compare page', () => {
     await waitFor(() => expect(worker2Instance.CompareSides()?.a.items.map((i) => i.slot)).toContain('Weapon 1'));
     await fireEvent.click(page.getByRole('tab', { name: 'Tree' }));
     await fireEvent.click(await page.findByRole('button', { name: 'Copy and use' }));
-    await waitFor(() => expect(view()?.treeSpecs?.labels.at(-1)).toBe('Default (Compared)'));
+    await waitFor(() => expect(view()?.treeSpecs?.labels.at(-1)).toBe('[0_5] Default (Compared)'));
     expect(view()?.className).toBe('Warrior');
   });
 });

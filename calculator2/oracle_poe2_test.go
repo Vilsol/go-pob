@@ -33,7 +33,7 @@ func poe2OracleClose(got, want, tolerance float64) bool {
 	return math.Abs(got-want)/math.Abs(want) <= tolerance
 }
 
-const poe2MatchedFloor = 180000
+const poe2MatchedFloor = 179748
 
 const poe2NaNCeiling = 0
 
@@ -100,9 +100,9 @@ func prepPoE2VsOracle() (*poe2Job, error) {
 	if os.Getenv("CORPUS") != "true" {
 		return nil, poe2SkipError("CORPUS=true reads the local PoE2 corpus")
 	}
-	corpus := "corpus-poe2-0.5-skillsoff"
+	corpus := poe2CorpusName + "-skillsoff"
 	corpusDir := filepath.Join("..", "testdata", corpus)
-	oraclePath := filepath.Join("..", "testdata", "oracle-poe2-0.5", "output-poe2-0.5-skillsoff.jsonl.gz")
+	oraclePath := filepath.Join("..", "testdata", poe2OracleName, poe2OracleFile+"-skillsoff.jsonl.gz")
 	if _, err := os.Stat(oraclePath); err != nil {
 		return nil, poe2SkipError(fmt.Sprintf("no PoE2 skills-off oracle at %s", oraclePath))
 	}
@@ -228,7 +228,7 @@ func prepPoE2VsOracle() (*poe2Job, error) {
 			}
 		}
 
-		fmt.Printf("\n=== CORPUS PoE2 0.5 vs ORACLE PoE2 0.5 (skills off, defence slice) ===\n")
+		fmt.Printf("\n=== CORPUS " + poe2Label + " vs ORACLE " + poe2Label + " (skills off, defence slice) ===\n")
 		fmt.Printf("%d graded, %d failed to calculate\n", built, failed)
 		fmt.Printf("matched %d / %d  (%.4f%%)   NaN/Inf on our side: %d\n", matched, total, 100*float64(matched)/float64(max(1, total)), nan)
 		if firstErr != "" {

@@ -96,6 +96,9 @@ func TestWeaponSetsOracleIsCurrent(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if recordPoE2Oracle(t, filepath.Join("testdata", "weapon_sets_"+name+"_pob.json"), got) {
+			continue
+		}
 		want, err := os.ReadFile(filepath.Join("testdata", "weapon_sets_"+name+"_pob.json"))
 		if err != nil {
 			t.Fatal(err)

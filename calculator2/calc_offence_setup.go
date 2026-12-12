@@ -1,6 +1,7 @@
 package calculator2
 
 import (
+	"maps"
 	"math"
 	"strconv"
 
@@ -12,9 +13,9 @@ import (
 )
 
 // offenceStatConversions applies the "X applies to Y" stat conversions. The Law of the Wilds claw
-// conversions to minions (CalcOffence.lua:1031-1048) are absent: no PoE2 mod sets their flags.
+// conversions to minions (CalcOffence.lua 1177-1194) are absent: no PoE2 mod sets their flags.
 //
-//pob2:block:src/Modules/CalcOffence.lua:874-1106
+//pob2:block:src/Modules/CalcOffence.lua:1017-1252
 func offenceStatConversions(env *Environment, actor *Actor, activeSkill *ActiveSkill, skillFlags map[string]bool, skillCfg *moddb.ListCfg) {
 	skillModList := activeSkill.SkillModList
 	modDB := actor.ModDB
@@ -34,10 +35,11 @@ func offenceStatConversions(env *Environment, actor *Actor, activeSkill *ActiveS
 	}
 	if skillModList.Flag(nil, "CompanionDamageAppliesToPlayer") {
 		// Companion Damage conversion from Inspiring Ally
-		// copyTable(skillCfg, true) is shallow: the tag lands in the skill's own skillTypes and stays there.
 		tempCfg := *skillCfg
+		// The shallow copy shares skillTypes with the skill itself; give the temporary cfg its own table,
+		// otherwise the skill stays tagged as CreatesCompanion for every later pass that reuses it
+		tempCfg.SkillTypes = maps.Clone(skillCfg.SkillTypes)
 		tempCfg.SkillTypes["CreatesCompanion"] = true // Add companion skill tag to cfg so it doesn't fail
-		activeSkill.SkillTypes["CreatesCompanion"] = true
 		for _, value := range skillModList.Tabulate(mod.TypeList, &tempCfg, "MinionModifier") {
 			m := minionModifierMod(value.Mod.Value().List())
 			if modHasSkillType(value.Mod, "CreatesCompanion") && m != nil && m.Name() == "Damage" && m.Type() == mod.TypeIncrease {
@@ -214,7 +216,7 @@ func offenceStatConversions(env *Environment, actor *Actor, activeSkill *ActiveS
 	}
 }
 
-//pob2:block:src/Modules/CalcOffence.lua:708-724
+//pob2:block:src/Modules/CalcOffence.lua:851-867
 func modHasSkillType(m mod.Mod, skillType string) bool {
 	for _, tag := range m.Tags() {
 		if st, ok := tag.(*mod.SkillTypeTag); ok {
@@ -228,7 +230,7 @@ func modHasSkillType(m mod.Mod, skillType string) bool {
 	return false
 }
 
-//pob2:block:src/Modules/CalcOffence.lua:1129-1233
+//pob2:block:src/Modules/CalcOffence.lua:1275-1379
 func offenceRepeats(env *Environment, activeSkill *ActiveSkill, skillFlags map[string]bool, output map[string]float64) {
 	skillModList := activeSkill.SkillModList
 	skillCfg := activeSkill.SkillCfg
@@ -345,7 +347,7 @@ func offenceRepeats(env *Environment, activeSkill *ActiveSkill, skillFlags map[s
 	}
 }
 
-//pob2:block:src/Modules/CalcOffence.lua:1234-1271
+//pob2:block:src/Modules/CalcOffence.lua:1380-1417
 func offenceWeaponSpellDamage(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	skillModList := activeSkill.SkillModList
 	skillData := activeSkill.SkillData
@@ -384,7 +386,7 @@ func offenceWeaponSpellDamage(env *Environment, actor *Actor, activeSkill *Activ
 	}
 }
 
-//pob2:block:src/Modules/CalcOffence.lua:1337-1397
+//pob2:block:src/Modules/CalcOffence.lua:1483-1543
 func offenceRandomElement(env *Environment, activeSkill *ActiveSkill, skillFlags map[string]bool) {
 	skillModList := activeSkill.SkillModList
 	skillCfg := activeSkill.SkillCfg
@@ -461,12 +463,12 @@ func (s preDamageSkill) Sum(modType, name string) float64 {
 	return s.activeSkill.SkillModList.Sum(mod.Type(modType), s.activeSkill.SkillCfg, name)
 }
 
-func (s preDamageSkill) NewMod(name, modType string, value any, source string) {
+func (s preDamageSkill) NewMod(name, modType string, value any, source string, flags int64) {
 	switch v := value.(type) {
 	case bool:
-		s.activeSkill.SkillModList.AddMod(mod.NewFlag(name, v).Source(mod.Source(source)))
+		s.activeSkill.SkillModList.AddMod(mod.NewFlag(name, v).Source(mod.Source(source)).Flag(mod.MFlag(flags)))
 	case float64:
-		s.activeSkill.SkillModList.AddMod(newMod(name, mod.Type(modType), v, mod.Source(source)))
+		s.activeSkill.SkillModList.AddMod(newMod(name, mod.Type(modType), v, mod.Source(source)).Flag(mod.MFlag(flags)))
 	}
 }
 
@@ -529,7 +531,7 @@ func (o preDamageOutput) Set(key string, v float64) {
 // offencePreDamage runs the grantedEffect's preDamageFunc, then handles corpse and enemy explosions.
 // A preDamageFunc's Lua error has no counterpart here; the skill's state stays as the error left it.
 //
-//pob2:block:src/Modules/CalcOffence.lua:2407-2423
+//pob2:block:src/Modules/CalcOffence.lua:2558-2574
 func offencePreDamage(env *Environment, activeSkill *ActiveSkill, skillFlags map[string]bool, output map[string]float64) float64 {
 	if fn := activeSkill.ActiveEffect.GrantedEffect.PreDamageFunc(); fn != nil {
 		_ = fn(preDamageSkill{activeSkill: activeSkill}, preDamageOutput(output))

@@ -12,7 +12,7 @@ import (
 // The Items page's unique and rare databases (Main.lua's uniqueDB and rareDB) and their list control (ItemDBControl).
 
 func addRuneforgingBaseMappings(item *Item, bases []runeforgingBase) {
-	//pob2:block:src/Modules/ItemTools.lua:14-42
+	//pob2:block:src/Modules/ItemTools.lua:23-55
 	currentBaseLine := item.baseLines[item.BaseName]
 	if item.VariantList != nil && !item.UsesVersionedOrGroupedVariants() && currentBaseLine.variantList != nil {
 		for variantID := 1; variantID <= len(item.VariantList); variantID++ {
@@ -33,10 +33,18 @@ func addRuneforgingBaseMappings(item *Item, bases []runeforgingBase) {
 		item.baseLines[name] = baseLine
 	}
 	item.BaseList = []string{}
+	item.BaseTypeIDs = map[int]string{}
 	for baseID, base := range bases {
 		item.BaseList = append(item.BaseList, base.variantName)
+		item.BaseTypeIDs[baseID+1] = poe2.BaseID(base.base)
 		if baseID > 0 {
-			item.baseLines[base.name] = baseLine{line: base.name, baseVariantList: map[int]bool{baseID + 1: true}}
+			// Same name crafts share one base line. Parsing resolves them from their implicits
+			bl, ok := item.baseLines[base.name]
+			if !ok {
+				bl = baseLine{line: base.name, baseVariantList: map[int]bool{}}
+			}
+			bl.baseVariantList[baseID+1] = true
+			item.baseLines[base.name] = bl
 		}
 	}
 }
@@ -52,7 +60,7 @@ func implicitLines(implicit string) []string {
 }
 
 func addRuneforgingImplicits(item *Item, bases []runeforgingBase) {
-	//pob2:block:src/Modules/ItemTools.lua:44-82
+	//pob2:block:src/Modules/ItemTools.lua:57-95
 	originalBaseImplicits := map[string]bool{}
 	for _, line := range implicitLines(item.Base.Implicit) {
 		originalBaseImplicits[line] = true
@@ -63,7 +71,7 @@ func addRuneforgingImplicits(item *Item, bases []runeforgingBase) {
 	}
 	originalImplicitCount := len(item.ImplicitModLines)
 	for baseID := 2; baseID <= len(bases); baseID++ {
-		baseData, _ := poe2.BaseByName(bases[baseID-1].name)
+		baseData := bases[baseID-1].base
 		craftImplicits := map[string]bool{}
 		for implicitIndex, line := range implicitLines(baseData.Implicit) {
 			craftImplicits[line] = true
@@ -92,26 +100,43 @@ func addRuneforgingImplicits(item *Item, bases []runeforgingBase) {
 	}
 }
 
-type runeforgingBase struct{ name, variantName string }
+type runeforgingBase struct {
+	name, variantName string
+	base              *poe2.ItemBase
+}
 
 // AddRuneforgingBaseVariants adds a unique's runeforged and runemastered bases as base variants.
 //
-//pob2:src/Modules/ItemTools.lua:85-109
+//pob2:src/Modules/ItemTools.lua:98-134
 func AddRuneforgingBaseVariants(item *Item) {
-	if item.Rarity != "UNIQUE" || len(item.BaseList) > 0 {
+	if item.Rarity != "UNIQUE" || item.Base == nil || len(item.BaseList) > 0 {
 		return
 	}
-	bases := []runeforgingBase{{name: item.BaseName, variantName: "Regular Base"}}
-	seenBases := map[string]bool{item.BaseName: true}
+	// Choice 1 always represents the original item, including its legacy bases.
+	bases := []runeforgingBase{{name: item.BaseName, base: item.Base, variantName: "Regular Base"}}
+	seenBases := map[string]bool{poe2.BaseID(item.Base): true}
+	var craftBases []*poe2.ItemBase
 	for _, craft := range poe2.RuneforgingCraftsOf(item.BaseName) {
-		if _, ok := poe2.BaseByName(craft.Name); !seenBases[craft.Name] && ok {
-			seenBases[craft.Name] = true
-			variantName := "Runemastered"
-			if strings.Contains(craft.Name, "Runeforged") {
-				variantName = "Runeforged"
-			}
-			bases = append(bases, runeforgingBase{name: craft.Name, variantName: variantName})
+		if base, ok := poe2.BaseByID(craft.BaseTypeID); ok && !seenBases[poe2.BaseID(base)] {
+			seenBases[poe2.BaseID(base)] = true
+			craftBases = append(craftBases, base)
 		}
+	}
+	for _, base := range craftBases {
+		variantName := runeforgedPrefix(base.Name)
+		if variantName == "" {
+			variantName = base.Name
+		}
+		var sameName []*poe2.ItemBase
+		for _, other := range craftBases {
+			if other.Name == base.Name {
+				sameName = append(sameName, other)
+			}
+		}
+		if len(sameName) > 1 {
+			variantName += ": " + poe2.BaseDistinction(base, sameName)
+		}
+		bases = append(bases, runeforgingBase{name: base.Name, base: base, variantName: variantName})
 	}
 	if len(bases) == 1 {
 		return
@@ -375,7 +400,7 @@ func doesItemMatchFilters(kind ItemDBKind, item *Item, f ItemDBFilter, ctx ItemD
 	return found
 }
 
-//pob2:src/Modules/Common.lua:1009-1050
+//pob2:src/Modules/Common.lua:1037-1078
 func matchOrPattern(s, pattern string) bool {
 	for p := range generateOrPatterns(pattern) {
 		lit, ok := escapedLiteral(p)
@@ -494,8 +519,8 @@ func (tab *ItemsTab) AddDBItem(kind ItemDBKind, name string, equip, second, addi
 	tab.AddItem(newItem, true, additionalRingSlot)
 	slotName := newItem.GetPrimarySlot()
 	if slot := tab.Slots[slotName]; slot != nil && equip {
-		if slot.WeaponSet == 1 && tab.activeItemSet().UseSecondWeaponSet {
-			slotName += " Swap"
+		if slot.WeaponSet != 0 {
+			slotName = weaponSetSlotName(slotName, tab.activeItemSet().WeaponSet)
 		}
 		if second {
 			altSlot := strings.ReplaceAll(slotName, "1", "2")

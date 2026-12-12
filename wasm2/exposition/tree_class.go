@@ -12,7 +12,7 @@ type TreeClassRow struct {
 	Ascendancies []string
 }
 
-//pob2:src/Modules/Build.lua:1519-1540
+//pob2:src/Modules/Build.lua:1528-1549
 func TreeClassList(treeVersion string) ([]TreeClassRow, error) {
 	t, err := loadTree(treeVersion)
 	if err != nil {
@@ -48,7 +48,7 @@ func (c *Calculator) ChangeTreeClass(classID int, choice int) (bool, error) {
 	if classID == spec.CurClassID || spec.Tree.Classes[classID] == nil {
 		return false, nil
 	}
-	if used, _, _, _, _, _ := spec.CountAllocNodes(); used != 0 && !spec.IsClassConnected(classID) {
+	if used, _, _, _, _, _, _ := spec.CountAllocNodes(); used != 0 && !spec.IsClassConnected(classID) {
 		switch choice {
 		case TreeClassAsk:
 			return true, nil

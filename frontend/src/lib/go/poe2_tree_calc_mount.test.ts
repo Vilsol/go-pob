@@ -115,7 +115,7 @@ describe('the PoE2 tree calculations', () => {
     poe2Build.set(await worker2Instance.Open(await readFile(resolve(CALC2_FIXTURES, 'warrior_ascendancy.xml'), 'utf8')));
     let tree: ReturnType<typeof import('./engine_poe2_tree.svelte').poe2TreeModel> | undefined;
     render(TreeHost, { onmodel: (m: typeof tree) => (tree = m) });
-    await vi.waitFor(() => expect(tree?.specs).toEqual(['Default', 'Respec']));
+    await vi.waitFor(() => expect(tree?.specs).toEqual(['[0_5] Default', '[0_5] Respec']));
 
     tree!.calc.hoverNode(27418);
     await vi.waitFor(() => expect(tree!.calc.tip?.pathLines).toEqual(['14520 Gold required to unallocate this node']));

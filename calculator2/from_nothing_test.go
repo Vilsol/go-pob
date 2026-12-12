@@ -28,14 +28,15 @@ func allocatedIDs(t *testing.T, raw []byte) []int {
 }
 
 // The expected sets are PoB-PoE2's spec.allocNodes for the same file loaded headless: the From Nothing
-// jewel keeps Momentum, Bannerman and a Life Leech node in Vaal Pact's radius allocated although
-// they are not connected to the tree; without the socketed jewel PoB prunes them.
+// jewel keeps Momentum and Bannerman in Vaal Pact's radius allocated although they are not connected
+// to the tree; without the socketed jewel PoB prunes them. The Life Leech node beside them is outside
+// the radius and is pruned.
 func TestFromNothingKeepsUnconnectedNodes(t *testing.T) {
 	raw, err := os.ReadFile("testdata/from_nothing.xml")
 	testza.AssertNoError(t, err)
 	testza.AssertEqual(t, []int{
 		1207, 1913, 3936, 4665, 5710, 6839, 13397, 16725, 22928, 23570, 26725, 27373, 33556, 36709, 38323,
-		38646, 39274, 39581, 41031, 46325, 47175, 54232, 54811, 55473, 57703, 61534, 62455, 63393, 63579,
+		38646, 39581, 41031, 46325, 47175, 54232, 54811, 55473, 57703, 61534, 62455, 63393, 63579,
 	}, allocatedIDs(t, raw))
 
 	unsocketed := strings.Replace(string(raw), `<Socket itemId="1" nodeId="26725"/>`, "", 1)

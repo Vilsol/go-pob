@@ -12,6 +12,7 @@ local cases = {
 	{ name = "BonestormNil", id = "BonestormPlayer", sums = { ["BASE:Multiplier:BonestormStage"] = 7 } },
 	{ name = "Flameblast", id = "FlameblastPlayer", sums = { ["BASE:Multiplier:FlameblastStage"] = 10 } },
 	{ name = "FlickerStrike", id = "FlickerStrikePlayer", sums = { ["BASE:AdditionalFlickersPerPowerCharge"] = 2 } },
+	{ name = "FlickerStrikeNoCharges", id = "FlickerStrikePlayer" },
 	{ name = "GatheringStorm", id = "GatheringStormPlayer", skillData = { channelPercentOfAttackTime = 1.5 } },
 	{ name = "Incinerate", id = "IncineratePlayer", sums = { ["BASE:Multiplier:IncinerateStage"] = 3 } },
 	{ name = "PlasmaBlast", id = "PlasmaBlastPlayer", skillData = { channelTimeMultiplier = 4 } },
@@ -88,8 +89,9 @@ for _, case in ipairs(cases) do
 			Sum = function(_, modType, _, name)
 				return (case.sums or {})[modType .. ":" .. name] or 0
 			end,
-			NewMod = function(_, name, modType, value, source)
+			NewMod = function(_, name, modType, value, source, flags)
 				newMods[#newMods + 1] = name .. "|" .. modType .. "|" .. (type(value) == "number" and num(value) or tostring(value)) .. "|" .. tostring(source)
+					.. ((flags and flags ~= 0) and ("|" .. string.format("%d", flags)) or "")
 			end,
 			List = function()
 				return case.list or {}

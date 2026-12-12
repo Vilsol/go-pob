@@ -6,10 +6,22 @@ import (
 	"github.com/Vilsol/go-pob/mod"
 )
 
+//pob2:src/Modules/CalcPerform.lua:71-80
+func isRemnantBuff(modList []mod.Mod) bool {
+	for _, m := range modList {
+		for _, tag := range m.Tags() {
+			if g, ok := tag.(*mod.GlobalEffectTag); ok && g.RemnantTag {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // applyAllyBuffs adds the party tab's other effects, auras, aura debuffs, warcries and links. PoB walks each
 // list in pairs() order; names are walked sorted here.
 //
-//pob2:block:src/Modules/CalcPerform.lua:2824-2943
+//pob2:block:src/Modules/CalcPerform.lua:2896-3017
 func applyAllyBuffs(env *Environment, st *buffState) {
 	modDB := env.ModDB
 	enemyDB := env.Enemy.ModDB
@@ -19,10 +31,12 @@ func applyAllyBuffs(env *Environment, st *buffState) {
 		return env.Minion != nil && !env.Minion.ModDB.Flag(nil, "HiddenMonster")
 	}
 
-	//pob2:block:src/Modules/CalcPerform.lua:2824-2841
+	minionCanReceiveRemnantBuffs := canReceiveRemnantBuffs(env.Minion)
+	//pob2:block:src/Modules/CalcPerform.lua:2896-2915
 	if others := allyBuffs.byType["otherEffects"]; others != nil {
 		for _, buffName := range sortedPartyBuffNames(others.buffs) {
 			buff := others.buffs[buffName]
+			remnantBuff := isRemnantBuff(buff.modList.Mods())
 			buffNameCompressed := strings.ReplaceAll(buffName, " ", "")
 			modDB.Conditions["AffectedBy"+buffNameCompressed] = true
 			inc := modDB.Sum(mod.TypeIncrease, nil, "BuffEffectOnSelf", "AuraEffectOnSelf")
@@ -30,7 +44,7 @@ func applyAllyBuffs(env *Environment, st *buffState) {
 			srcList := newModList()
 			scaleAddList(srcList, buff.modList.Mods(), (buff.effectMult+inc)/100*more, false)
 			mergeBuff(srcList.Mods(), buffs, buffName)
-			if minionAffected() {
+			if (remnantBuff && minionCanReceiveRemnantBuffs) || (!remnantBuff && minionAffected()) {
 				env.Minion.ModDB.Conditions["AffectedBy"+buffNameCompressed] = true
 				inc := env.Minion.ModDB.Sum(mod.TypeIncrease, nil, "BuffEffectOnSelf", "AuraEffectOnSelf")
 				more := env.Minion.ModDB.More(nil, "BuffEffectOnSelf", "AuraEffectOnSelf")
@@ -133,7 +147,7 @@ func applyAllyBuffs(env *Environment, st *buffState) {
 // allyCurses is the party tab's curses, each a curse of priority 0. PoB walks them in pairs() order; names
 // are walked sorted here.
 //
-//pob2:block:src/Modules/CalcPerform.lua:3001-3022
+//pob2:block:src/Modules/CalcPerform.lua:3075-3096
 func allyCurses(env *Environment) []*performCurse {
 	enemyDB := env.Enemy.ModDB
 	allyPartyCurses := env.partyMembers().Curse.byType["Curse"]
@@ -159,7 +173,7 @@ func allyCurses(env *Environment) []*performCurse {
 // applyAllyExtraAuras adds the party tab's extra auras to the player and the minion. PoB walks them in pairs()
 // order; names are walked sorted here.
 //
-//pob2:block:src/Modules/CalcPerform.lua:3230-3242
+//pob2:block:src/Modules/CalcPerform.lua:3304-3316
 func applyAllyExtraAuras(env *Environment) {
 	extra := env.partyMembers().Aura.byType["extraAura"]
 	if extra == nil {

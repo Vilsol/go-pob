@@ -8,11 +8,19 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Vilsol/go-pob/data/poe2"
 )
+
+func TestPoE2CorpusVersionIsTheDataVersion(t *testing.T) {
+	if poe2CorpusVersion != poe2.DataVersion {
+		t.Fatalf("gate-poe2 keys on the %s corpus links, but data/poe2 reads %s", poe2CorpusVersion, poe2.DataVersion)
+	}
+}
 
 const gp2Output = `=== RUN   TestCorpusPoE2VsOracle
 
-=== CORPUS PoE2 0.5 vs ORACLE PoE2 0.5 (skills off, defence slice) ===
+=== CORPUS PoE2 1.0 vs ORACLE PoE2 1.0 (skills off, defence slice) ===
 9990 graded, 0 failed to calculate
 matched 180123 / 181000  (99.5155%)   NaN/Inf on our side: 0
   stat                     seen       ok  nonzero  nonzeroOK
@@ -24,8 +32,8 @@ matched 900 / 1000  (90.0000%)   nonzero matched 400 / 500  (80.0000%)   12 dist
 `
 
 const (
-	gp2Corpus = "testdata/corpus-poe2-0.5-skillsoff"
-	gp2Oracle = "testdata/oracle-poe2-0.5/output-poe2-0.5-skillsoff.jsonl.gz"
+	gp2Corpus = "testdata/corpus-poe2-" + poe2CorpusVersion + "-skillsoff"
+	gp2Oracle = "testdata/oracle-poe2-" + poe2CorpusVersion + "/output-poe2-" + poe2CorpusVersion + "-skillsoff.jsonl.gz"
 )
 
 func gp2Repo(t *testing.T) string {

@@ -3,7 +3,6 @@ package calculator2
 import (
 	"sort"
 	"strconv"
-	"strings"
 
 	"github.com/Vilsol/go-pob/data/tree2"
 )
@@ -28,7 +27,7 @@ type ItemOverride struct {
 
 // The base pass's Full DPS result cache (fullDPSCache) is not ported.
 //
-//pob2:block:src/Modules/Calcs.lua:92-105
+//pob2:block:src/Modules/Calcs.lua:91-104
 func NewMiscCalculator(main *Environment) *MiscCalculator {
 	m := &MiscCalculator{main: main}
 	m.Base = m.calc(calcOverride{}, false)
@@ -40,10 +39,10 @@ func NewMiscCalculator(main *Environment) *MiscCalculator {
 	return m
 }
 
-// calc is the calculator function's full pass for one override; useFullDPS false is the caller passing false
-// outside the tree view.
+// calc is the calculator function's full pass for one override; useFullDPS false is the caller passing false. The
+// trigger source cache and skipEHP are not ported.
 //
-//pob2:block:src/Modules/Calcs.lua:132-145
+//pob2:block:src/Modules/Calcs.lua:134-146
 func (m *MiscCalculator) calc(override calcOverride, useFullDPS bool) *Environment {
 	env := newWeaponSetEnv(m.main, "CALCULATOR", override)
 	initEnv(env)
@@ -62,7 +61,7 @@ func (m *MiscCalculator) Calc(o ItemOverride) *Environment {
 // CalcFullDPSOnly is the calculator function with fastCalcOptions.fullDPSOnly: the Full DPS roll-up alone when the
 // base pass found any, else the full pass without it. The accelerated pass is a full one here.
 //
-//pob2:block:src/Modules/Calcs.lua:108-130
+//pob2:block:src/Modules/Calcs.lua:107-132
 func (m *MiscCalculator) CalcFullDPSOnly(useFullDPS bool) *Environment {
 	if useFullDPS && m.usedFullDPS {
 		fullDPS := calcFullDPS(m.main, "CALCULATOR", calcOverride{})
@@ -110,15 +109,15 @@ func (tab *ItemsTab) slotLabel(slot *ItemSlot) string {
 	case slot.ParentSlot != nil:
 		return "Jewel #" + strconv.Itoa(slot.SlotNum)
 	}
-	return strings.TrimSuffix(slot.SlotName, " Swap")
+	return baseWeaponSlotName(slot.SlotName)
 }
 
 // ItemCompares is the stat difference blocks AddItemTooltip shows for the item: activating or deactivating a flask
 // or charm, else equipping it in, or removing it from, each slot it fits in the weapon set in use. Headers are without
 // their colour codes.
 //
-//pob2:block:src/Classes/ItemsTab.lua:4382-4389
-//pob2:block:src/Classes/ItemsTab.lua:4417-4424
+//pob2:block:src/Classes/ItemsTab.lua:4406-4413
+//pob2:block:src/Classes/ItemsTab.lua:4441-4448
 //pob2:block:src/Classes/ItemsTab.lua:4426-4538
 //nolint:gocyclo // mirrors the Lua
 func (tab *ItemsTab) ItemCompares(item *Item, m *MiscCalculator, additionalRingSlot bool) []ItemCompare {

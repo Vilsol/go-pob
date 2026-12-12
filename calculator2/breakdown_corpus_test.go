@@ -24,13 +24,14 @@ var (
 // poe2BreakdownMatchedFloor is the (build, stat) breakdowns from the Calcs tab calculation that agree with the dumps,
 // and poe2BreakdownExtraCeiling the ones we write that PoB does not, over the whole corpus.
 const (
-	poe2BreakdownMatchedFloor = 1336651
+	poe2BreakdownMatchedFloor = 1291025
 	poe2BreakdownExtraCeiling = 0
 )
 
 // the generator functions the breakdown table also holds, which the dumper prints as "function: 0x..."
 var breakdownGenerators = map[string]bool{
-	"multiChain": true, "simple": true, "mod": true, "slot": true, "area": true, "effMult": true, "dot": true, "critDot": true, "leech": true,
+	"multiChain": true, "simple": true, "mod": true, "slot": true, "area": true, "effMult": true, "dot": true, "critDot": true,
+	"leechBase": true, "leechDuration": true, "leechAmount": true, "leechRate": true, "leechGain": true,
 }
 
 // dumpStripColor is the dumper's stripColor.
@@ -91,7 +92,7 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 	if os.Getenv("CORPUS") != "true" {
 		return nil, poe2SkipError("CORPUS=true reads the local PoE2 corpus")
 	}
-	oracleDir := filepath.Join("..", "testdata", "oracle-poe2-0.5")
+	oracleDir := filepath.Join("..", "testdata", poe2OracleName)
 	realOracle, err := filepath.EvalSymlinks(oracleDir)
 	if err != nil {
 		return nil, poe2SkipError(fmt.Sprintf("no PoE2 oracle at %s", oracleDir))
@@ -100,7 +101,7 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 	if d := os.Getenv("BREAKDOWN_DUMPS"); d != "" {
 		dumpDir = d
 	}
-	corpus := "corpus-poe2-0.5"
+	corpus := poe2CorpusName
 	entries, err := os.ReadDir(dumpDir)
 	if err != nil {
 		return nil, poe2SkipError(fmt.Sprintf("no PoE2 dumps at %s", dumpDir))
@@ -120,10 +121,11 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 	}
 
 	type result struct {
-		err  error
-		pob  map[string][]string
-		ours map[string][]string
-		main map[string][]string
+		err       error
+		dumpError bool
+		pob       map[string][]string
+		ours      map[string][]string
+		main      map[string][]string
 	}
 	results := make([]result, len(builds))
 	visit := func(_, i int, c *poe2Calc) {
@@ -135,9 +137,13 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 			}
 			var d struct {
 				Breakdown map[string][]string `json:"breakdown"`
+				Error     string              `json:"error"`
 			}
 			if err := json.Unmarshal(raw, &d); err != nil {
 				return result{err: err}
+			}
+			if d.Error != "" {
+				return result{dumpError: true}
 			}
 			res.pob = d.Breakdown
 			for k := range breakdownGenerators {
@@ -167,7 +173,7 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 		}()
 	}
 	report := func(t *testing.T) {
-		type stat struct{ pob, ours, ok, extra int }
+		type stat struct{ pob, ours, ok, extra, mainOk, mainExtra int }
 		stats := map[string]*stat{}
 		get := func(k string) *stat {
 			if stats[k] == nil {
@@ -185,9 +191,13 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 			w = bufio.NewWriter(f)
 			defer w.Flush()
 		}
-		failed, matched, total, extra, reordered := 0, 0, 0, 0, 0
+		failed, dumpErrors, matched, total, extra, reordered := 0, 0, 0, 0, 0, 0
 		mainMatched, mainExtra := 0, 0
 		for i, r := range results {
+			if r.dumpError {
+				dumpErrors++
+				continue
+			}
 			if r.err != nil {
 				failed++
 				continue
@@ -195,11 +205,16 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 			for k, want := range r.pob {
 				if got, ok := r.main[k]; ok && strings.Join(got, "\n") == strings.Join(want, "\n") {
 					mainMatched++
+					get(k).mainOk++
 				}
 			}
-			for k := range r.main {
+			for k, got := range r.main {
 				if _, ok := r.pob[k]; !ok {
 					mainExtra++
+					get(k).mainExtra++
+					if w != nil {
+						fmt.Fprintf(w, "%s\t%s\tMAIN EXTRA\n\tours: %q\n", builds[i], k, got)
+					}
 				}
 			}
 			for k, want := range r.pob {
@@ -215,8 +230,13 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 					matched++
 				} else if ok && sameLines(got, want) {
 					reordered++
+					if w != nil {
+						fmt.Fprintf(w, "%s\t%s\tREORDERED\n\tpob:  %q\n\tours: %q\n", builds[i], k, want, got)
+					}
 				} else if w != nil && ok {
 					fmt.Fprintf(w, "%s\t%s\n\tpob:  %q\n\tours: %q\n", builds[i], k, want, got)
+				} else if w != nil {
+					fmt.Fprintf(w, "%s\t%s\tMISSING\n\tpob:  %q\n", builds[i], k, want)
 				}
 			}
 			for k, got := range r.ours {
@@ -229,8 +249,8 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 				}
 			}
 		}
-		t.Logf("=== CORPUS PoE2 0.5 player breakdowns vs DUMPS (skills on) ===")
-		t.Logf("%d builds, %d failed", len(builds), failed)
+		t.Logf("=== CORPUS " + poe2Label + " player breakdowns vs DUMPS (skills on) ===")
+		t.Logf("%d builds, %d failed, %d PoB's dumper failed on", len(builds), failed, dumpErrors)
 		t.Logf("matched %d / %d (build, stat) pairs PoB writes; %d we write that PoB does not; %d more hold PoB's lines in another order", matched, total, extra, reordered)
 		t.Logf("main calculation: matched %d / %d; %d we write that PoB does not", mainMatched, total, mainExtra)
 		if limit, _ := strconv.Atoi(os.Getenv("LIMIT")); limit == 0 && os.Getenv("BREAKDOWN_DUMPS") == "" {
@@ -245,14 +265,14 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 		}
 		keys := make([]string, 0, len(stats))
 		for k, s := range stats {
-			if s.ours > 0 || s.extra > 0 {
+			if s.ours > 0 || s.extra > 0 || s.mainExtra > 0 {
 				keys = append(keys, k)
 			}
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
 			s := stats[k]
-			t.Logf("  %-40s matched %d / %d   ours %d   extra %d", k, s.ok, s.pob, s.ours, s.extra)
+			t.Logf("  %-40s matched %d / %d   ours %d   extra %d   main %d extra %d", k, s.ok, s.pob, s.ours, s.extra, s.mainOk, s.mainExtra)
 		}
 		if os.Getenv("BREAKDOWN_CENSUS") == "" {
 			return
@@ -260,7 +280,7 @@ func prepPoE2Breakdowns() (*poe2Job, error) {
 		// BREAKDOWN_CENSUS=1: the keys PoB writes and we never do, by the builds carrying them
 		var left []string
 		for k, s := range stats {
-			if s.ours == 0 && s.extra == 0 {
+			if s.ours == 0 && s.extra == 0 && s.mainExtra == 0 {
 				left = append(left, k)
 			}
 		}
@@ -298,7 +318,7 @@ func TestCorpusPoE2ModSectionsVsLua(t *testing.T) {
 	if err != nil {
 		t.Skipf("no mod table dumps at %s", dir)
 	}
-	corpusDir := filepath.Join("..", "testdata", "corpus-poe2-0.5")
+	corpusDir := filepath.Join("..", "testdata", poe2CorpusName)
 	tree := loadTestTree(t)
 	type oracleEntry struct {
 		Multi bool   `json:"multi"`
@@ -404,7 +424,7 @@ func TestCorpusPoE2ModSectionsVsLua(t *testing.T) {
 			byEntry[k] = s
 		}
 	}
-	t.Logf("=== CORPUS PoE2 0.5 Calcs mod tables vs PoB-PoE2 (main calculation) ===")
+	t.Logf("=== CORPUS " + poe2Label + " Calcs mod tables vs PoB-PoE2 (main calculation) ===")
 	t.Logf("%d builds, %d failed, %d entries PoB errors on", builds, failed, luaErrors)
 	t.Logf("matched %d / %d (build, entry) tables with rows on either side (%d PoB rows); %d more hold PoB's rows in another order", matched, total, rowsTotal, reordered)
 	keys := make([]string, 0, len(byEntry))

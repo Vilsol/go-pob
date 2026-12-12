@@ -112,6 +112,6 @@ for _, slot in ipairs(itemsTab.orderedSlots) do
 end
 
 local o = assert(io.open(outPath, "w"))
-o:write(json.encode(stable({ groups = groups, useSecondWeaponSet = itemsTab.activeItemSet.useSecondWeaponSet and true or false, items = items }), { indent = true }))
+o:write(json.encode(stable({ groups = groups, useSecondWeaponSet = itemsTab.activeItemSet.weaponSet == 2, items = items }), { indent = true }))
 o:write("\n")
 o:close()

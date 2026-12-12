@@ -586,7 +586,7 @@ func TestPoE2OptimizeNodesKeepEachPoolWithinItsMaximum(t *testing.T) {
 func TestPoE2OptimizeNodesAndSupportsTogether(t *testing.T) {
 	s := testServer2(t)
 	h := importPoE2(t, s)
-	supports := []string{"Cold Attunement", "Lightning Penetration"}
+	supports := []string{"Cold Attunement", "Elemental Penetration"}
 	args := map[string]any{"handle": h, "top": 5, "objective": map[string]any{"stat": mainDPS}, "slots": []any{
 		map[string]any{"kind": "nodes", "candidates": []string{"51184", "22419"}},
 		map[string]any{"kind": "supports", "k": 1, "candidates": supports},

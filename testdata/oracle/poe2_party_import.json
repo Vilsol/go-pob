@@ -41,8 +41,8 @@
           "text":"Condition:AgainstDamageOverTime\nCondition:AlreadyChilled\nCondition:AlreadyShocked\nCondition:Burning\nCondition:ChampionIntimidate\nCondition:PinnacleBoss\nCondition:Poisoned\nCondition:RareOrUnique\nCondition:Unique"
         }],
       "attrib":{
-        "ShowAdvanceTools":"false",
         "append":"false",
+        "ShowAdvanceTools":"false",
         "destination":"All"
       }
     },{
@@ -95,8 +95,8 @@
           "text":"Shock\n10|Skill:Shock|DamageTaken|INC|-|-|-"
         }],
       "attrib":{
-        "ShowAdvanceTools":"false",
         "append":"true",
+        "ShowAdvanceTools":"false",
         "destination":"All"
       }
     },{
@@ -149,8 +149,8 @@
           "text":"Shock\n10|Skill:Shock|DamageTaken|INC|-|-|-\nShock\n10|Skill:Shock|DamageTaken|INC|-|-|-"
         }],
       "attrib":{
-        "ShowAdvanceTools":"false",
         "append":"true",
+        "ShowAdvanceTools":"false",
         "destination":"All"
       }
     },{
@@ -203,8 +203,8 @@
           "text":"Shock\n10|Skill:Shock|DamageTaken|INC|-|-|-"
         }],
       "attrib":{
-        "ShowAdvanceTools":"false",
         "append":"true",
+        "ShowAdvanceTools":"false",
         "destination":"Curse"
       }
     },{
@@ -253,8 +253,8 @@
           "text":"Shock\n10|Skill:Shock|DamageTaken|INC|-|-|-"
         }],
       "attrib":{
-        "ShowAdvanceTools":"false",
         "append":"false",
+        "ShowAdvanceTools":"false",
         "destination":"EnemyMods"
       }
     },{
@@ -279,8 +279,8 @@
           "text":"PartyMemberMaximumEnduranceChargesEqualToYours\nEnduranceChargesMax=6\nPartyMemberFortifyEqualToYours\nFortificationStacks=10\nMovementSpeedMod|percent|max=140\nMainHand.CritChance=12\nEnemyLightningResistEqualToYours\nLightningResist=40\nBlockChance=30\nBlockChanceMax=60\nMaxLifeLeechRatePercent=35\nEnergyShieldRecoveryCap=500"
         }],
       "attrib":{
-        "ShowAdvanceTools":"false",
         "append":"false",
+        "ShowAdvanceTools":"false",
         "destination":"Party Member Stats"
       }
     },{
@@ -327,8 +327,8 @@
           "text":"Shock\n10|Skill:Shock|DamageTaken|INC|-|-|-"
         }],
       "attrib":{
-        "ShowAdvanceTools":"false",
         "append":"false",
+        "ShowAdvanceTools":"false",
         "destination":"Aura"
       }
     },{
@@ -365,8 +365,8 @@
           "text":"Destructive Link\n100\ntrue|Skill:DestructiveLinkPlayer|MainHandCritIsEqualToParent|FLAG|-|-|type=GlobalEffect/effectType=Link\n5|Skill:DestructiveLinkPlayer|Damage|INC|-|-|type=GlobalEffect/effectType=Link,type=Multiplier/var=PowerCharge/actor=parent\n---\nSoul Link\n100\ntrue|Skill:SoulLinkPlayer|BlockAttackChanceIsEqualToParent|FLAG|-|-|type=GlobalEffect/effectType=Link\ntrue|Skill:SoulLinkPlayer|MaximumBlockAttackChanceIsEqualToParent|FLAG|-|-|type=GlobalEffect/effectType=Link\ntrue|Skill:SoulLinkPlayer|MaximumLifeLeechIsEqualToParent|FLAG|-|-|type=GlobalEffect/effectType=Link\ntrue|Skill:SoulLinkPlayer|MovementSpeedEqualHighestLinkedPlayers|FLAG|-|-|type=GlobalEffect/effectType=Link\n20|Skill:SoulLinkPlayer|TakenFromParentESBeforeYou|BASE|-|-|type=GlobalEffect/effectType=Link\n---"
         }],
       "attrib":{
-        "ShowAdvanceTools":"false",
         "append":"true",
+        "ShowAdvanceTools":"false",
         "destination":"Warcry Skills"
       }
     },{
@@ -389,8 +389,8 @@
       },
       "saved":[],
       "attrib":{
-        "ShowAdvanceTools":"false",
         "append":"false",
+        "ShowAdvanceTools":"false",
         "destination":"All"
       }
     }]

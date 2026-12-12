@@ -85,7 +85,7 @@ func p2sGlobals(body []byte) (string, error) {
 		return "", err
 	}
 	var b strings.Builder
-	p2sHeader(&b, "globals", "src/Data/Global.lua:231-626")
+	p2sHeader(&b, "globals", "src/Data/Global.lua:235-680")
 	for _, e := range []struct {
 		goName, goType, doc string
 		rows                []p2sEnumRow
@@ -337,7 +337,7 @@ func p2sOverlay(body []byte) (string, error) {
 		}
 	}
 	var b strings.Builder
-	p2sHeader(&b, "overlay", "src/Modules/Data.lua:926-928")
+	p2sHeader(&b, "overlay", "src/Modules/Data.lua:971-973")
 	fmt.Fprintf(&b, "// SkillOverlays is the hand-written half of data.skills, %d granted effects sorted by id; the %d with\n// NoTemplate are PoB-authored in full, game fields included, since no game row exists for them.\nvar SkillOverlays = []SkillOverlay{\n", len(rows), noTemplate)
 	for i, r := range rows {
 		if i > 0 && rows[i-1].ID == r.ID {

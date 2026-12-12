@@ -20,7 +20,7 @@ type SkillDPS struct {
 // fullDPSHarvest is captureFields' snapshot of one calc pass's output.
 type fullDPSHarvest map[string]float64
 
-//pob2:block:src/Modules/Calcs.lua:149-158
+//pob2:block:src/Modules/Calcs.lua:150-159
 var harvestFields = []string{"TotalDPS", "BleedDPS", "CorruptingBloodDPS", "IgniteDPS", "BurningGroundDPS", "PoisonDPS", "CausticGroundDPS", "ImpaleDPS", "DecayDPS", "TotalDot", "CullMultiplier"}
 
 func captureFields(output map[string]float64) fullDPSHarvest {
@@ -38,7 +38,7 @@ type mergeStat struct {
 	scaled            bool
 }
 
-//pob2:block:src/Modules/Calcs.lua:160-170
+//pob2:block:src/Modules/Calcs.lua:161-171
 var mergeStatsSpec = []mergeStat{
 	{key: "BleedDPS", target: "bleedDPS", mode: "max"},
 	{key: "CorruptingBloodDPS", target: "corruptingBloodDPS", mode: "max"},
@@ -111,7 +111,7 @@ func mergeFullDPSPass(fullDPS *FullDPS, sources map[string]string, actors []full
 	}
 }
 
-//pob2:src/Modules/Calcs.lua:254-259
+//pob2:src/Modules/Calcs.lua:255-260
 func getSocketGroupOverride(main *Environment, override calcOverride, socketGroup *SocketGroup) calcOverride {
 	skillOverride := override
 	skillOverride.WeaponSet = socketGroup.UsingSkillSet
@@ -119,7 +119,7 @@ func getSocketGroupOverride(main *Environment, override calcOverride, socketGrou
 	return skillOverride
 }
 
-//pob2:src/Modules/Calcs.lua:261-268
+//pob2:src/Modules/Calcs.lua:262-269
 func findActiveSkillInEnv(env *Environment, sourceSkill *ActiveSkill) *ActiveSkill {
 	for _, candidate := range env.Player.ActiveSkillList {
 		if candidate.SocketGroup == sourceSkill.SocketGroup && candidate.ActiveEffect.SrcInstance == sourceSkill.ActiveEffect.SrcInstance &&
@@ -154,11 +154,10 @@ func initFullDPSEnvSpec(main *Environment, mode string, override calcOverride, s
 }
 
 // calcFullDPS runs every skill of a group included in Full DPS as the main skill and sums their DPS. main is the
-// build: its socket group list, items and tree. The per-skill result cache (specEnv.fullDPSCache) and perform's
-// skipEHP are not ported; every skill is calculated, and with its EHP. The mirage branch is dropped, as calcs.mirages
-// never runs.
+// build: its socket group list, items and tree. The per-skill result cache (specEnv.fullDPSCache), the trigger source
+// cache and perform's skipEHP are not ported; every skill is calculated, and with its EHP.
 //
-//pob2:src/Modules/Calcs.lua:270-486
+//pob2:src/Modules/Calcs.lua:271-476
 //nolint:gocyclo // mirrors the Lua
 func calcFullDPS(main *Environment, mode string, override calcOverride) *FullDPS {
 	fullDPS := &FullDPS{Skills: []SkillDPS{}, totals: map[string]float64{}}
@@ -254,9 +253,9 @@ func calcFullDPS(main *Environment, mode string, override calcOverride) *FullDPS
 			}
 		}
 		if nextSkill != nil {
-			if fullEnv.WeaponSetEnvs != nil || nextSkill.SocketGroup.UsingSkillSet != fullEnv.WeaponSet {
-				// Per-set databases cannot be reused across a set transition, and paired
-				// environments share auxiliary skill objects mutated by perform().
+			if (skillEnv != fullEnv && fullEnv.WeaponSetEnvs != nil) || nextSkill.SocketGroup.UsingSkillSet != fullEnv.WeaponSet {
+				// Per-set databases cannot be reused across a set transition, and a pass on
+				// the paired environment leaves its database dirty for the composed skill list.
 				fullEnv, cachedPlayerDB, cachedEnemyDB, cachedMinionDB = initFullDPSEnvSpec(main, mode, getSocketGroupOverride(main, override, nextSkill.SocketGroup), &specEnv{})
 			} else {
 				accelerationTbl := accelerate{
@@ -331,7 +330,7 @@ func setFullDPS(env *Environment, fullDPS *FullDPS) {
 
 // SortSkillDPS is the sidebar's in-place sort of output.SkillDPS by dps * count, the order Save then writes.
 //
-//pob2:block:src/Modules/Build.lua:2391-2394
+//pob2:block:src/Modules/Build.lua:2400-2403
 func SortSkillDPS(rows []SkillDPS) {
 	luaSort(rows, func(a, b SkillDPS) bool { return a.DPS*a.Count > b.DPS*b.Count })
 }

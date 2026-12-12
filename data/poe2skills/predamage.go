@@ -14,8 +14,8 @@ type PreDamageSkill interface {
 	SetSkillData(key string, v float64, ok bool)
 	// Sum is activeSkill.skillModList:Sum(modType, activeSkill.skillCfg, name).
 	Sum(modType, name string) float64
-	// NewMod is activeSkill.skillModList:NewMod(name, modType, value, source); "" is no source.
-	NewMod(name, modType string, value any, source string)
+	// NewMod is activeSkill.skillModList:NewMod(name, modType, value, source, flags); "" is no source, 0 no flags.
+	NewMod(name, modType string, value any, source string, flags int64)
 	// StatSetIndex is (activeSkill.activeEffect.statSet or activeSkill.activeEffect.statSetCalcs).index.
 	StatSetIndex() int
 	// ExplodeMods is activeSkill.skillModList:List(activeSkill.skillCfg, "ExplodeMod").
@@ -82,21 +82,21 @@ var preDamageFuncs = map[string]PreDamageFunc{
 	"ChaosFrogExplosionPlayer": chaosFrogExplosionPreDamage,
 }
 
-//pob2:src/Data/Skills/act_dex.lua:1186-1189
+//pob2:src/Data/Skills/act_dex.lua:1187-1190
 func detonatingArrowPreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	activeSkill.SetSkillData("hitTimeMultiplier", activeSkill.Sum("BASE", "Multiplier:DetonatingArrowStage"), true)
 	activeSkill.SetSkillData("channelTimeMultiplier", activeSkill.Sum("BASE", "Multiplier:DetonatingArrowStage"), true)
 	return nil
 }
 
-//pob2:src/Data/Skills/act_dex.lua:7276-7279
+//pob2:src/Data/Skills/act_dex.lua:7281-7284
 func snipePreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	return copyChannelPercent(activeSkill)
 }
 
 // `/ output.ProjectileCount or 1` divides first, so the `or 1` never applies.
 //
-//pob2:src/Data/Skills/act_int.lua:1863-1867
+//pob2:src/Data/Skills/act_int.lua:1873-1877
 func bonestormPreDamage(activeSkill PreDamageSkill, output PreDamageOutput) error {
 	projectileCount, ok := output.Get("ProjectileCount")
 	if !ok {
@@ -108,56 +108,64 @@ func bonestormPreDamage(activeSkill PreDamageSkill, output PreDamageOutput) erro
 	return nil
 }
 
-//pob2:src/Data/Skills/act_int.lua:8517-8519
+//pob2:src/Data/Skills/act_int.lua:9060-9062
 func flameblastPreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	activeSkill.SetSkillData("channelTimeMultiplier", activeSkill.Sum("BASE", "Multiplier:FlameblastStage"), true)
 	return nil
 }
 
-//pob2:src/Data/Skills/act_int.lua:8672-8675
+// modFlagAttack is ModFlag.Attack.
+const modFlagAttack = 0x01
+
+//pob2:src/Data/Skills/act_int.lua:9215-9223
 func flickerStrikePreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
-	strikesPerCharge := activeSkill.Sum("BASE", "AdditionalFlickersPerPowerCharge")
-	activeSkill.SetSkillData("averageBurstHits", 1+strikesPerCharge, true)
+	additionalStrikes := activeSkill.Sum("BASE", "AdditionalFlickersPerPowerCharge")
+	activeSkill.SetSkillData("averageBurstHits", 1+additionalStrikes, true)
+	// Only the additional strikes have 285% more Attack Speed, so average it over the whole sequence
+	if additionalStrikes > 0 {
+		averageMore := (1 + additionalStrikes) / (1 + additionalStrikes/3.85)
+		activeSkill.NewMod("Speed", "MORE", (averageMore-1)*100, "Flicker Strike additional strikes", modFlagAttack)
+	}
 	return nil
 }
 
-//pob2:src/Data/Skills/act_int.lua:10496-10499
+//pob2:src/Data/Skills/act_int.lua:11042-11045
 func gatheringStormPreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	return copyChannelPercent(activeSkill)
 }
 
-//pob2:src/Data/Skills/act_int.lua:13623-13625
+//pob2:src/Data/Skills/act_int.lua:14174-14176
 func incineratePreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	activeSkill.SetSkillData("channelTimeMultiplier", activeSkill.Sum("BASE", "Multiplier:IncinerateStage"), true)
 	return nil
 }
 
-//pob2:src/Data/Skills/act_str.lua:11638-11640
+//pob2:src/Data/Skills/act_str.lua:11671-11673
 func plasmaBlastPreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	activeSkill.SetSkillData("channelTimeMultiplier", 1, true)
 	return nil
 }
 
-//pob2:src/Data/Skills/act_str.lua:15069-15072
+//pob2:src/Data/Skills/act_str.lua:15114-15117
 func perfectStrikePreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	return copyChannelPercent(activeSkill)
 }
 
-//pob2:src/Data/Skills/act_str.lua:17069-17072
+//pob2:src/Data/Skills/act_str.lua:17124-17127
 func shieldChargePreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	activeSkill.SetSkillData("hitTimeMultiplier", 1, true)
 	activeSkill.SetSkillData("channelTimeMultiplier", 1, true)
 	return nil
 }
 
-//pob2:src/Data/Skills/act_str.lua:18887-18890
+//pob2:src/Data/Skills/act_str.lua:18941-18944
 func superchargedSlamPreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	activeSkill.SetSkillData("hitTimeMultiplier", activeSkill.Sum("BASE", "Multiplier:SuperchargedSlamStage"), true)
 	activeSkill.SetSkillData("channelTimeMultiplier", activeSkill.Sum("BASE", "Multiplier:SuperchargedSlamStage"), true)
 	return nil
 }
 
-//pob2:src/Data/Skills/minion.lua:1108-1112
+//pob2:src/Data/Skills/minion.lua:1106-1110
 func minionInstabilityPreDamage(activeSkill PreDamageSkill, output PreDamageOutput) error {
 	life, ok := output.Get("Life")
 	mult, okMult := activeSkill.SkillData("selfFireExplosionLifeMultiplier")
@@ -169,7 +177,7 @@ func minionInstabilityPreDamage(activeSkill PreDamageSkill, output PreDamageOutp
 	return nil
 }
 
-//pob2:src/Data/Skills/other.lua:18232-18234
+//pob2:src/Data/Skills/other.lua:18466-18468
 func temperWeaponPreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	activeSkill.SetSkillData("channelTimeMultiplier", activeSkill.Sum("BASE", "Multiplier:TemperWeaponStage"), true)
 	return nil
@@ -183,7 +191,7 @@ func addSkillData(activeSkill PreDamageSkill, key string, v float64) {
 // The per-type sums run over Lua tables with pairs, whose order PoB does not fix; they run here in list
 // order.
 //
-//pob2:src/Data/Skills/other.lua:21146-21195
+//pob2:src/Data/Skills/other.lua:21378-21427
 func enemyExplodePreDamage(activeSkill PreDamageSkill, output PreDamageOutput) error {
 	output.Set("ExplodeChance", 0)
 	index := activeSkill.StatSetIndex()
@@ -249,7 +257,7 @@ func enemyExplodePreDamage(activeSkill PreDamageSkill, output PreDamageOutput) e
 				output.Set("ExplodeChance", 1-float64((1-explodeChance)*(1-chance)))
 			}
 			if typ == "Physical" && physExplodeChance != 0 {
-				activeSkill.NewMod("CalcArmourAsThoughDealing", "MORE", 100/math.Min(physExplodeChance, 1)-100, "")
+				activeSkill.NewMod("CalcArmourAsThoughDealing", "MORE", 100/math.Min(physExplodeChance, 1)-100, "", 0)
 			}
 		}
 	}
@@ -258,13 +266,13 @@ func enemyExplodePreDamage(activeSkill PreDamageSkill, output PreDamageOutput) e
 	return nil
 }
 
-//pob2:src/Data/Skills/sup_int.lua:3184-3193
+//pob2:src/Data/Skills/sup_int.lua:3199-3208
 func chaosFrogExplosionPreDamage(activeSkill PreDamageSkill, _ PreDamageOutput) error {
 	interval := activeSkill.Sum("BASE", "ToadSpawnInterval")
 	if interval == 0 {
 		// An inactive support cannot spawn toads or deal damage, including ailments.
 		activeSkill.SetSkillData("hitTimeMultiplier", math.Inf(1), true)
-		activeSkill.NewMod("DealNoDamage", "FLAG", true, "Doedre's Undoing")
+		activeSkill.NewMod("DealNoDamage", "FLAG", true, "Doedre's Undoing", 0)
 	} else {
 		activeSkill.SetSkillData("hitTimeMultiplier", interval/1000, true)
 	}

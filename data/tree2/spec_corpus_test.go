@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/Vilsol/go-pob/data/poe2"
 )
 
 // specXML is the slice of a PoE2 build file this package needs; the build-file types live elsewhere.
@@ -174,12 +176,12 @@ func readProbe(t *testing.T, path string) map[string]probeRow {
 // every Tree:<id> mod source in the build's dump must be allocated here, under the same node name
 // (switchable and attribute replacements included), with the same class and ascendancy. With
 // POE2_ALLOC_PROBE=<jsonl> (one PoB allocNodes row per build) the whole allocated set is compared too.
-// Gated by CORPUS=true and the local-only testdata/corpus-poe2-0.5; dumps from POE2_DUMPS or beside the corpus.
+// Gated by CORPUS=true and the local-only testdata/corpus-poe2-<data version>; dumps from POE2_DUMPS or beside the corpus.
 func TestPoE2SpecAllocationVsOracle(t *testing.T) {
 	if os.Getenv("CORPUS") != "true" {
 		t.Skip("CORPUS=true not set")
 	}
-	corpus := filepath.Join("..", "..", "testdata", "corpus-poe2-0.5")
+	corpus := filepath.Join("..", "..", "testdata", "corpus-poe2-"+poe2.DataVersion)
 	files, _ := filepath.Glob(filepath.Join(corpus, "*.xml"))
 	if len(files) == 0 {
 		t.Skipf("no PoE2 corpus at %s", corpus)
@@ -227,6 +229,7 @@ func TestPoE2SpecAllocationVsOracle(t *testing.T) {
 		bi := readBuildItems(t, tree, raw)
 		spec := NewPassiveSpec(tree)
 		spec.AllocateFromNodeRadius = oracleRadiusRows
+		spec.AlternateClassStart = oracleAlternateClassStart
 		spec.Items = func(id int) *Item { return bi.items[id] }
 		if err := spec.Load(in); err != nil {
 			t.Fatalf("%s: %v", base, err)

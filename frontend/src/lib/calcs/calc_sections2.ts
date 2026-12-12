@@ -3003,75 +3003,45 @@ export const calcSections2 = [
             }
           },
           "17": {
-            "flag": "addsCastTime",
-            "label": "Cast Time",
+            "flag": "triggered",
+            "haveOutput": "TriggerRateCap",
+            "label": "Trigger Rate Cap",
             "0": {
-              "format": "{2:output:addsCastTime}",
+              "format": "{2:output:TriggerRateCap}",
               "0": {
-                "breakdown": "AddedCastTime"
+                "breakdown": "TriggerRateCap"
+              },
+              "1": {
+                "cfg": "skill",
+                "modName": "CooldownRecovery",
+                "modType": "INC"
               }
             }
           },
           "18": {
-            "flag": "triggered",
-            "label": "Trigger Rate Cap",
-            "notFlagList": [
-              "focused",
-              "hasOverride"
-            ],
+            "haveOutput": "MaxEnergy",
+            "label": "Maximum Energy",
             "0": {
-              "format": "{2:output:TriggerRateCap}",
+              "format": "{0:output:MaxEnergy}",
               "0": {
-                "breakdown": "TriggerRateCap"
-              },
-              "1": {
-                "cfg": "skill",
-                "modName": "CooldownRecovery",
-                "modType": "INC"
+                "breakdown": "MaxEnergy"
               }
             }
           },
           "19": {
-            "flagList": [
-              "triggered",
-              "hasOverride"
-            ],
-            "label": "Trigger Rate Cap",
-            "notFlag": "focused",
+            "haveOutput": "EnergyPerSecond",
+            "label": "Energy per second",
             "0": {
-              "format": "{2:output:TriggerRateCap}",
+              "format": "{2:output:EnergyPerSecond}",
               "0": {
-                "breakdown": "TriggerRateCap"
-              },
-              "1": {
-                "cfg": "skill",
-                "modName": "CooldownRecovery",
-                "modType": "OVERRIDE"
+                "breakdown": "EnergyPerSecond"
               }
             }
           },
           "20": {
-            "flagList": [
-              "triggered",
-              "focused"
-            ],
-            "label": "Trigger Rate Cap",
-            "0": {
-              "format": "{2:output:TriggerRateCap}",
-              "0": {
-                "breakdown": "TriggerRateCap"
-              },
-              "1": {
-                "cfg": "skill",
-                "modName": "FocusCooldownRecovery",
-                "modType": "INC"
-              }
-            }
-          },
-          "21": {
             "flag": "triggered",
+            "haveOutput": "EffectiveSourceRate",
             "label": "Eff. Source Rate",
-            "notFlag": "globalTrigger",
             "0": {
               "format": "{2:output:EffectiveSourceRate}",
               "0": {
@@ -3079,42 +3049,28 @@ export const calcSections2 = [
               }
             }
           },
-          "22": {
+          "21": {
             "flag": "triggered",
             "label": "Skill Trigger Rate",
-            "notFlag": "focused",
             "0": {
               "format": "{2:output:SkillTriggerRate}",
               "0": {
                 "breakdown": "SkillTriggerRate"
-              },
-              "1": {
-                "breakdown": "SimData"
+              }
+            }
+          },
+          "22": {
+            "flag": "triggered",
+            "haveOutput": "TriggerOverlaps",
+            "label": "Avg. Overlapping",
+            "0": {
+              "format": "{2:output:TriggerOverlaps}",
+              "0": {
+                "breakdown": "TriggerOverlaps"
               }
             }
           },
           "23": {
-            "flagList": [
-              "triggered",
-              "focused"
-            ],
-            "label": "Skill Trigger Rate",
-            "0": {
-              "format": "{2:output:SkillTriggerRate}",
-              "0": {
-                "breakdown": "SkillTriggerRate"
-              },
-              "1": {
-                "breakdown": "SimData"
-              },
-              "2": {
-                "cfg": "skill",
-                "modName": "FocusCooldownRecovery",
-                "modType": "INC"
-              }
-            }
-          },
-          "24": {
             "flag": "spell",
             "label": "Cast time",
             "notFlag": "triggered",
@@ -3122,18 +3078,7 @@ export const calcSections2 = [
               "format": "{2:output:Time}s"
             }
           },
-          "25": {
-            "flag": "triggered",
-            "haveOutput": "CWDTThreshold",
-            "label": "CWDT Threshold",
-            "0": {
-              "format": "{2:output:CWDTThreshold}",
-              "0": {
-                "breakdown": "CWDTThreshold"
-              }
-            }
-          },
-          "26": {
+          "24": {
             "flag": "channelRelease",
             "haveOutput": "ChannelTime",
             "label": "Channel time",
@@ -3144,7 +3089,7 @@ export const calcSections2 = [
               }
             }
           },
-          "27": {
+          "25": {
             "haveOutput": "HitSpeed",
             "label": "Hit Rate",
             "0": {
@@ -4793,6 +4738,17 @@ export const calcSections2 = [
             }
           },
           "69": {
+            "haveOutput": "RemnantsAffectAllies",
+            "label": "Remnant Recipient",
+            "0": {
+              "format": "Allies in Presence",
+              "0": {
+                "cfg": "skill",
+                "modName": "RemnantsAffectAllies"
+              }
+            }
+          },
+          "70": {
             "haveOutput": "LifeGainPerRemnant",
             "label": "Life per Remnant",
             "0": {
@@ -4802,7 +4758,7 @@ export const calcSections2 = [
               }
             }
           },
-          "70": {
+          "71": {
             "haveOutput": "ManaGainPerRemnant",
             "label": "Mana per Remnant",
             "0": {
@@ -4812,7 +4768,7 @@ export const calcSections2 = [
               }
             }
           },
-          "71": {
+          "72": {
             "haveOutput": "ChaosGainPerFlame",
             "label": "Chaos Gain/Flame",
             "0": {
@@ -4822,7 +4778,7 @@ export const calcSections2 = [
               }
             }
           },
-          "72": {
+          "73": {
             "haveOutput": "BreachFlameLifeLeech",
             "label": "Life Leech/Flame",
             "0": {
@@ -4832,7 +4788,7 @@ export const calcSections2 = [
               }
             }
           },
-          "73": {
+          "74": {
             "haveOutput": "BreachFlameManaLeech",
             "label": "Mana Leech/Flame",
             "0": {
@@ -4842,7 +4798,7 @@ export const calcSections2 = [
               }
             }
           },
-          "74": {
+          "75": {
             "haveOutput": "AreaOfEffectMod",
             "label": "Area of Effect Mod",
             "0": {
@@ -4856,7 +4812,7 @@ export const calcSections2 = [
               }
             }
           },
-          "75": {
+          "76": {
             "haveOutput": "AreaOfEffectRadius",
             "label": "Radius",
             "0": {
@@ -4866,7 +4822,7 @@ export const calcSections2 = [
               }
             }
           },
-          "76": {
+          "77": {
             "haveOutput": "AreaOfEffectRadiusSecondary",
             "label": "Secondary Radius",
             "0": {
@@ -4881,7 +4837,7 @@ export const calcSections2 = [
               }
             }
           },
-          "77": {
+          "78": {
             "haveOutput": "AreaOfEffectRadiusTertiary",
             "label": "Tertiary Radius",
             "0": {
@@ -4896,7 +4852,7 @@ export const calcSections2 = [
               }
             }
           },
-          "78": {
+          "79": {
             "haveOutput": "WeaponRange",
             "label": "Weapon Range",
             "0": {
@@ -4906,7 +4862,7 @@ export const calcSections2 = [
               }
             }
           },
-          "79": {
+          "80": {
             "haveOutput": "StrikeTargets",
             "label": "Strike Targets",
             "0": {
@@ -4920,7 +4876,7 @@ export const calcSections2 = [
               }
             }
           },
-          "80": {
+          "81": {
             "flag": "brand",
             "label": "Attachment Range",
             "0": {
@@ -4934,7 +4890,7 @@ export const calcSections2 = [
               }
             }
           },
-          "81": {
+          "82": {
             "haveOutput": "MaxExplosiveArrowFuseCalculated",
             "label": "Max Sust. Fuses",
             "0": {
@@ -4944,7 +4900,7 @@ export const calcSections2 = [
               }
             }
           },
-          "82": {
+          "83": {
             "haveOutput": "MaxExplosiveArrowFuseCalculated",
             "label": "Explosions /s",
             "0": {
@@ -4954,7 +4910,7 @@ export const calcSections2 = [
               }
             }
           },
-          "83": {
+          "84": {
             "haveOutput": "OverlapChance",
             "label": "Overlap Chance",
             "0": {
@@ -4964,7 +4920,7 @@ export const calcSections2 = [
               }
             }
           },
-          "84": {
+          "85": {
             "haveOutput": "TrapCooldown",
             "label": "Trap Cooldown",
             "0": {
@@ -4981,7 +4937,7 @@ export const calcSections2 = [
               }
             }
           },
-          "85": {
+          "86": {
             "haveOutput": "WavePulseRate",
             "label": "Wave Pulse Rate",
             "0": {
@@ -4998,7 +4954,7 @@ export const calcSections2 = [
               }
             }
           },
-          "86": {
+          "87": {
             "haveOutput": "PulsesPerTrap",
             "label": "Pulses Per Trap",
             "0": {
@@ -5008,7 +4964,7 @@ export const calcSections2 = [
               }
             }
           },
-          "87": {
+          "88": {
             "haveOutput": "SmallExplosionsPerTrap",
             "label": "Small Explosions",
             "0": {
@@ -5020,7 +4976,7 @@ export const calcSections2 = [
               }
             }
           },
-          "88": {
+          "89": {
             "haveOutput": "NormalHitsPerCast",
             "label": "Normal Hits/Cast",
             "0": {
@@ -5030,7 +4986,7 @@ export const calcSections2 = [
               }
             }
           },
-          "89": {
+          "90": {
             "haveOutput": "SuperchargedHitsPerCast",
             "label": "Super Hits/Cast",
             "0": {
@@ -5040,7 +4996,7 @@ export const calcSections2 = [
               }
             }
           },
-          "90": {
+          "91": {
             "haveOutput": "SkillDPSMultiplier",
             "label": "DPS Multiplier",
             "0": {
@@ -5050,7 +5006,7 @@ export const calcSections2 = [
               }
             }
           },
-          "91": {
+          "92": {
             "haveOutput": "AverageActiveTraps",
             "label": "Avg. Active Traps",
             "0": {
@@ -5060,7 +5016,7 @@ export const calcSections2 = [
               }
             }
           },
-          "92": {
+          "93": {
             "flag": "trap",
             "label": "Active Trap Limit",
             "0": {
@@ -5071,7 +5027,7 @@ export const calcSections2 = [
               }
             }
           },
-          "93": {
+          "94": {
             "flag": "trap",
             "label": "Trap Throw Rate",
             "0": {
@@ -5085,7 +5041,7 @@ export const calcSections2 = [
               }
             }
           },
-          "94": {
+          "95": {
             "flag": "trap",
             "label": "Trap Throw Time",
             "0": {
@@ -5095,7 +5051,7 @@ export const calcSections2 = [
               }
             }
           },
-          "95": {
+          "96": {
             "flag": "trap",
             "label": "Avg. Traps per Throw",
             "0": {
@@ -5106,7 +5062,7 @@ export const calcSections2 = [
               }
             }
           },
-          "96": {
+          "97": {
             "flag": "trap",
             "label": "Trap Trigg. Radius",
             "0": {
@@ -5121,7 +5077,7 @@ export const calcSections2 = [
               }
             }
           },
-          "97": {
+          "98": {
             "haveOutput": "SealMax",
             "label": "Seal Gain Rate",
             "0": {
@@ -5135,7 +5091,7 @@ export const calcSections2 = [
               }
             }
           },
-          "98": {
+          "99": {
             "haveOutput": "ParryDebuffMagnitudeMod",
             "label": "Parry Effect Mod",
             "0": {
@@ -5155,7 +5111,7 @@ export const calcSections2 = [
               }
             }
           },
-          "99": {
+          "100": {
             "haveOutput": "ParryDebuffDuration",
             "label": "Parry Duration",
             "0": {
@@ -5175,7 +5131,7 @@ export const calcSections2 = [
               }
             }
           },
-          "100": {
+          "101": {
             "haveOutput": "ParryRangeNonProj",
             "label": "Parry Range",
             "0": {
@@ -5190,7 +5146,7 @@ export const calcSections2 = [
               }
             }
           },
-          "101": {
+          "102": {
             "haveOutput": "ParryRangeProj",
             "label": "Parry Range Proj",
             "0": {
@@ -5205,7 +5161,7 @@ export const calcSections2 = [
               }
             }
           },
-          "102": {
+          "103": {
             "flag": "mine",
             "label": "Active Mine Limit",
             "0": {
@@ -5216,7 +5172,7 @@ export const calcSections2 = [
               }
             }
           },
-          "103": {
+          "104": {
             "flag": "mine",
             "label": "Mine Throw Rate",
             "0": {
@@ -5230,7 +5186,7 @@ export const calcSections2 = [
               }
             }
           },
-          "104": {
+          "105": {
             "flag": "mine",
             "label": "Mine Throw Time",
             "0": {
@@ -5240,7 +5196,7 @@ export const calcSections2 = [
               }
             }
           },
-          "105": {
+          "106": {
             "flag": "mine",
             "label": "Avg. Mines per Throw",
             "0": {
@@ -5251,7 +5207,7 @@ export const calcSections2 = [
               }
             }
           },
-          "106": {
+          "107": {
             "flag": "mine",
             "label": "Mine Deton. Radius",
             "0": {
@@ -5266,7 +5222,7 @@ export const calcSections2 = [
               }
             }
           },
-          "107": {
+          "108": {
             "haveOutput": "MineAuraRadius",
             "label": "Mine Aura Radius",
             "0": {
@@ -5276,7 +5232,7 @@ export const calcSections2 = [
               }
             }
           },
-          "108": {
+          "109": {
             "flag": "totem",
             "label": "Totem Place Time",
             "notFlag": "triggered",
@@ -5291,7 +5247,7 @@ export const calcSections2 = [
               }
             }
           },
-          "109": {
+          "110": {
             "flag": "totem",
             "label": "Active Totem Limit",
             "notFlag": "triggered",
@@ -5309,7 +5265,7 @@ export const calcSections2 = [
               }
             }
           },
-          "110": {
+          "111": {
             "flagList": [
               "duration",
               "totem"
@@ -5330,7 +5286,7 @@ export const calcSections2 = [
               }
             }
           },
-          "111": {
+          "112": {
             "flagList": [
               "duration",
               "totem"
@@ -5343,7 +5299,7 @@ export const calcSections2 = [
               }
             }
           },
-          "112": {
+          "113": {
             "flag": "totem",
             "label": "Totem Life Mod",
             "notFlag": "triggered",
@@ -5358,7 +5314,7 @@ export const calcSections2 = [
               }
             }
           },
-          "113": {
+          "114": {
             "flag": "totem",
             "label": "Totem Life",
             "notFlag": "triggered",
@@ -5369,7 +5325,7 @@ export const calcSections2 = [
               }
             }
           },
-          "114": {
+          "115": {
             "haveOutput": "TotemEnergyShield",
             "label": "Totem ES",
             "0": {
@@ -5383,7 +5339,7 @@ export const calcSections2 = [
               }
             }
           },
-          "115": {
+          "116": {
             "haveOutput": "TotemBlockChance",
             "label": "Totem Block Chance",
             "0": {
@@ -5397,7 +5353,7 @@ export const calcSections2 = [
               }
             }
           },
-          "116": {
+          "117": {
             "haveOutput": "TotemArmour",
             "label": "Totem Armour",
             "0": {
@@ -5411,7 +5367,7 @@ export const calcSections2 = [
               }
             }
           },
-          "117": {
+          "118": {
             "flag": "brand",
             "label": "Active Brand Limit",
             "0": {
@@ -5422,7 +5378,7 @@ export const calcSections2 = [
               }
             }
           },
-          "118": {
+          "119": {
             "flag": "totem",
             "label": "Totem Fire Res",
             "notFlag": "triggered",
@@ -5441,7 +5397,7 @@ export const calcSections2 = [
               }
             }
           },
-          "119": {
+          "120": {
             "flag": "totem",
             "label": "Totem Cold Res",
             "notFlag": "triggered",
@@ -5460,7 +5416,7 @@ export const calcSections2 = [
               }
             }
           },
-          "120": {
+          "121": {
             "flag": "totem",
             "label": "Totem Light. Res",
             "notFlag": "triggered",
@@ -5479,7 +5435,7 @@ export const calcSections2 = [
               }
             }
           },
-          "121": {
+          "122": {
             "flag": "totem",
             "label": "Totem Chaos Res",
             "notFlag": "triggered",
@@ -5496,7 +5452,7 @@ export const calcSections2 = [
               }
             }
           },
-          "122": {
+          "123": {
             "haveOutput": "CorpseLevel",
             "label": "Corpse Level",
             "0": {
@@ -5510,7 +5466,7 @@ export const calcSections2 = [
               }
             }
           },
-          "123": {
+          "124": {
             "haveOutput": "CorpseLife",
             "label": "Corpse Life",
             "0": {
@@ -5524,7 +5480,7 @@ export const calcSections2 = [
               }
             }
           },
-          "124": {
+          "125": {
             "haveOutput": "ShowBurst",
             "label": "Burst Damage",
             "0": {
@@ -7015,27 +6971,18 @@ export const calcSections2 = [
         "data": {
           "0": {
             "flag": "leechLife",
-            "label": "Life Leech Cap",
+            "haveOutput": "LifeLeechBaseMax",
+            "label": "Life Leech Base",
+            "notFlag": "attack",
             "0": {
-              "format": "{1:output:MaxLifeLeechRate}",
+              "format": "{0:output:LifeLeechBaseEffective}",
               "0": {
-                "breakdown": "MaxLifeLeechRate"
+                "breakdown": "LifeLeechBase"
               },
               "1": {
-                "modName": "MaxLifeLeechRate"
-              }
-            }
-          },
-          "1": {
-            "flag": "leechLife",
-            "label": "Life Leech Rate",
-            "notFlag": "showAverage",
-            "0": {
-              "format": "{1:output:LifeLeechRate}",
-              "0": {
-                "breakdown": "LifeLeech"
+                "breakdown": "LifeLeechBaseCrit"
               },
-              "1": {
+              "2": {
                 "cfg": "skill",
                 "label": "Player modifiers",
                 "modName": [
@@ -7049,14 +6996,63 @@ export const calcSections2 = [
                   "ElementalDamageLifeLeech"
                 ],
                 "modType": "BASE",
-                "notFlagList": [
-                  "totem",
-                  "attack"
+                "notFlag": "totem"
+              },
+              "3": {
+                "cfg": "skill",
+                "flag": "totem",
+                "label": "Totem modifiers",
+                "modName": [
+                  "DamageLifeLeechToPlayer"
+                ],
+                "modType": "BASE"
+              },
+              "4": {
+                "enemy": true,
+                "label": "Enemy modifiers",
+                "modName": [
+                  "SelfDamageLifeLeech"
+                ],
+                "modType": "BASE"
+              },
+              "5": {
+                "cfg": "skill",
+                "label": "Leech Conversion",
+                "modName": [
+                  "LifeLeechBasedOnPhysicalDamage",
+                  "LifeLeechBasedOnColdDamage",
+                  "LifeLeechBasedOnFireDamage",
+                  "LifeLeechBasedOnLightningDamage",
+                  "LifeLeechBasedOnElementalDamage",
+                  "LifeLeechBasedOnChaosDamage",
+                  "Condition:NoLifeLeechFromPhysicalDamage",
+                  "Condition:NoLifeLeechFromColdDamage",
+                  "Condition:NoLifeLeechFromFireDamage",
+                  "Condition:NoLifeLeechFromLightningDamage",
+                  "Condition:NoLifeLeechFromElementalDamage",
+                  "Condition:NoLifeLeechFromChaosDamage"
                 ]
+              }
+            }
+          },
+          "1": {
+            "bgCol": "^x071907",
+            "flagList": [
+              "leechLife",
+              "weapon1Attack"
+            ],
+            "haveOutput": "MainHand.LifeLeechBaseMax",
+            "label": "MH Life Leech Base",
+            "0": {
+              "format": "{0:output:MainHand.LifeLeechBaseEffective}",
+              "0": {
+                "breakdown": "MainHand.LifeLeechBase"
+              },
+              "1": {
+                "breakdown": "MainHand.LifeLeechBaseCrit"
               },
               "2": {
                 "cfg": "weapon1",
-                "flag": "weapon1Attack",
                 "label": "Main Hand",
                 "modName": [
                   "DamageLeech",
@@ -7072,23 +7068,6 @@ export const calcSections2 = [
                 "notFlag": "totem"
               },
               "3": {
-                "cfg": "weapon2",
-                "flag": "weapon2Attack",
-                "label": "Off Hand",
-                "modName": [
-                  "DamageLeech",
-                  "DamageLifeLeech",
-                  "PhysicalDamageLifeLeech",
-                  "LightningDamageLifeLeech",
-                  "ColdDamageLifeLeech",
-                  "FireDamageLifeLeech",
-                  "ChaosDamageLifeLeech",
-                  "ElementalDamageLifeLeech"
-                ],
-                "modType": "BASE",
-                "notFlag": "totem"
-              },
-              "4": {
                 "cfg": "skill",
                 "flag": "totem",
                 "label": "Totem modifiers",
@@ -7097,7 +7076,7 @@ export const calcSections2 = [
                 ],
                 "modType": "BASE"
               },
-              "5": {
+              "4": {
                 "enemy": true,
                 "label": "Enemy modifiers",
                 "modName": [
@@ -7105,8 +7084,8 @@ export const calcSections2 = [
                 ],
                 "modType": "BASE"
               },
-              "6": {
-                "cfg": "skill",
+              "5": {
+                "cfg": "weapon1",
                 "label": "Leech Conversion",
                 "modName": [
                   "LifeLeechBasedOnPhysicalDamage",
@@ -7126,55 +7105,23 @@ export const calcSections2 = [
             }
           },
           "2": {
+            "bgCol": "^x070719",
             "flagList": [
               "leechLife",
-              "showAverage"
+              "weapon2Attack"
             ],
-            "label": "Life Leech per Hit",
+            "haveOutput": "OffHand.LifeLeechBaseMax",
+            "label": "OH Life Leech Base",
             "0": {
-              "format": "{1:output:LifeLeechPerHit}",
+              "format": "{0:output:OffHand.LifeLeechBaseEffective}",
               "0": {
-                "breakdown": "LifeLeech"
+                "breakdown": "OffHand.LifeLeechBase"
               },
               "1": {
-                "cfg": "skill",
-                "label": "Player modifiers",
-                "modName": [
-                  "DamageLeech",
-                  "DamageLifeLeech",
-                  "PhysicalDamageLifeLeech",
-                  "LightningDamageLifeLeech",
-                  "ColdDamageLifeLeech",
-                  "FireDamageLifeLeech",
-                  "ChaosDamageLifeLeech",
-                  "ElementalDamageLifeLeech"
-                ],
-                "modType": "BASE",
-                "notFlagList": [
-                  "totem",
-                  "attack"
-                ]
+                "breakdown": "OffHand.LifeLeechBaseCrit"
               },
               "2": {
-                "cfg": "weapon1",
-                "flag": "weapon1Attack",
-                "label": "Main Hand",
-                "modName": [
-                  "DamageLeech",
-                  "DamageLifeLeech",
-                  "PhysicalDamageLifeLeech",
-                  "LightningDamageLifeLeech",
-                  "ColdDamageLifeLeech",
-                  "FireDamageLifeLeech",
-                  "ChaosDamageLifeLeech",
-                  "ElementalDamageLifeLeech"
-                ],
-                "modType": "BASE",
-                "notFlag": "totem"
-              },
-              "3": {
                 "cfg": "weapon2",
-                "flag": "weapon2Attack",
                 "label": "Off Hand",
                 "modName": [
                   "DamageLeech",
@@ -7189,7 +7136,7 @@ export const calcSections2 = [
                 "modType": "BASE",
                 "notFlag": "totem"
               },
-              "4": {
+              "3": {
                 "cfg": "skill",
                 "flag": "totem",
                 "label": "Totem modifiers",
@@ -7198,7 +7145,7 @@ export const calcSections2 = [
                 ],
                 "modType": "BASE"
               },
-              "5": {
+              "4": {
                 "enemy": true,
                 "label": "Enemy modifiers",
                 "modName": [
@@ -7206,8 +7153,8 @@ export const calcSections2 = [
                 ],
                 "modType": "BASE"
               },
-              "6": {
-                "cfg": "skill",
+              "5": {
+                "cfg": "weapon2",
                 "label": "Leech Conversion",
                 "modName": [
                   "LifeLeechBasedOnPhysicalDamage",
@@ -7227,33 +7174,106 @@ export const calcSections2 = [
             }
           },
           "3": {
+            "flag": "leechLife",
+            "label": "Life Leech Duration",
+            "0": {
+              "format": "{2:output:LifeLeechDuration}s",
+              "0": {
+                "breakdown": "LifeLeechDuration"
+              },
+              "1": {
+                "cfg": "skill",
+                "label": "Leech Speed",
+                "modName": "LifeLeechRate"
+              }
+            }
+          },
+          "4": {
+            "flag": "leechLife",
+            "label": "Life Leech Amount",
+            "0": {
+              "format": "{1:output:LifeLeechAmountTotal}",
+              "0": {
+                "breakdown": "LifeLeechAmount"
+              },
+              "1": {
+                "modName": "LifeLeechAmount"
+              }
+            }
+          },
+          "5": {
+            "flag": "leechLife",
+            "label": "Life Leech Rate",
+            "notFlag": "showAverage",
+            "0": {
+              "format": "{1:output:LifeLeechRateTotal}",
+              "0": {
+                "breakdown": "LifeLeech"
+              },
+              "1": {
+                "label": "Recovery Rate",
+                "modName": "LifeRecoveryRate"
+              },
+              "2": {
+                "cfg": "skill",
+                "label": "Instant Leech",
+                "modName": "InstantLifeLeech"
+              }
+            }
+          },
+          "6": {
+            "flagList": [
+              "leechLife",
+              "showAverage"
+            ],
+            "label": "Life Leech per Hit",
+            "0": {
+              "format": "{1:output:LifeLeechAmountPerHit}",
+              "0": {
+                "breakdown": "LifeLeech"
+              },
+              "1": {
+                "label": "Recovery Rate",
+                "modName": "LifeRecoveryRate"
+              },
+              "2": {
+                "cfg": "skill",
+                "label": "Instant Leech",
+                "modName": "InstantLifeLeech"
+              }
+            }
+          },
+          "7": {
             "haveOutput": "LifeOnHitRate",
             "label": "Life Gain Rate",
             "notFlag": "showAverage",
             "0": {
               "format": "{1:output:LifeOnHitRate}",
               "0": {
+                "breakdown": "LifeOnHitRate"
+              },
+              "1": {
                 "cfg": "skill",
                 "label": "Player modifiers",
                 "modName": "LifeOnHit",
                 "modType": "BASE",
                 "notFlag": "attack"
               },
-              "1": {
+              "2": {
                 "cfg": "weapon1",
                 "flag": "weapon1Attack",
                 "label": "Main Hand",
                 "modName": "LifeOnHit",
                 "modType": "BASE"
               },
-              "2": {
+              "3": {
                 "cfg": "weapon2",
                 "flag": "weapon2Attack",
                 "label": "Off Hand",
                 "modName": "LifeOnHit",
                 "modType": "BASE"
               },
-              "3": {
+              "4": {
                 "cfg": "skill",
                 "enemy": true,
                 "label": "Enemy modifiers",
@@ -7264,7 +7284,7 @@ export const calcSections2 = [
               }
             }
           },
-          "4": {
+          "8": {
             "flag": "showAverage",
             "haveOutput": "LifeOnHit",
             "label": "Life Gain per Hit",
@@ -7302,7 +7322,7 @@ export const calcSections2 = [
               }
             }
           },
-          "5": {
+          "9": {
             "haveOutput": "LifeOnKill",
             "label": "Life Gain on Kill",
             "0": {
@@ -7312,50 +7332,22 @@ export const calcSections2 = [
               }
             }
           },
-          "6": {
+          "10": {
             "flag": "leechES",
-            "label": "ES Leech Cap",
+            "haveOutput": "EnergyShieldLeechBaseMax",
+            "label": "ES Leech Base",
+            "notFlag": "attack",
             "0": {
-              "format": "{1:output:MaxEnergyShieldLeechRate}",
+              "format": "{0:output:EnergyShieldLeechBaseEffective}",
               "0": {
-                "breakdown": "MaxEnergyShieldLeechRate"
+                "breakdown": "EnergyShieldLeechBase"
               },
               "1": {
-                "modName": "MaxEnergyShieldLeechRate"
-              }
-            }
-          },
-          "7": {
-            "flag": "leechES",
-            "label": "ES Leech Rate",
-            "notFlag": "showAverage",
-            "0": {
-              "format": "{1:output:EnergyShieldLeechRate}",
-              "0": {
-                "breakdown": "EnergyShieldLeech"
-              },
-              "1": {
-                "cfg": "skill",
-                "label": "Player modifiers",
-                "modName": [
-                  "DamageEnergyShieldLeech",
-                  "PhysicalDamageEnergyShieldLeech",
-                  "LightningDamageEnergyShieldLeech",
-                  "ColdDamageEnergyShieldLeech",
-                  "FireDamageEnergyShieldLeech",
-                  "ChaosDamageEnergyShieldLeech",
-                  "ElementalDamageEnergyShieldLeech"
-                ],
-                "modType": "BASE",
-                "notFlagList": [
-                  "totem",
-                  "attack"
-                ]
+                "breakdown": "EnergyShieldLeechBaseCrit"
               },
               "2": {
-                "cfg": "weapon1",
-                "flag": "weapon1Attack",
-                "label": "Main Hand",
+                "cfg": "skill",
+                "label": "Player modifiers",
                 "modName": [
                   "DamageEnergyShieldLeech",
                   "PhysicalDamageEnergyShieldLeech",
@@ -7369,22 +7361,6 @@ export const calcSections2 = [
                 "notFlag": "totem"
               },
               "3": {
-                "cfg": "weapon2",
-                "flag": "weapon2Attack",
-                "label": "Off Hand",
-                "modName": [
-                  "DamageEnergyShieldLeech",
-                  "PhysicalDamageEnergyShieldLeech",
-                  "LightningDamageEnergyShieldLeech",
-                  "ColdDamageEnergyShieldLeech",
-                  "FireDamageEnergyShieldLeech",
-                  "ChaosDamageEnergyShieldLeech",
-                  "ElementalDamageEnergyShieldLeech"
-                ],
-                "modType": "BASE",
-                "notFlag": "totem"
-              },
-              "4": {
                 "cfg": "skill",
                 "flag": "totem",
                 "label": "Totem modifiers",
@@ -7393,7 +7369,7 @@ export const calcSections2 = [
                 ],
                 "modType": "BASE"
               },
-              "5": {
+              "4": {
                 "enemy": true,
                 "label": "Enemy modifiers",
                 "modName": [
@@ -7401,7 +7377,7 @@ export const calcSections2 = [
                 ],
                 "modType": "BASE"
               },
-              "6": {
+              "5": {
                 "cfg": "skill",
                 "label": "Leech Conversion",
                 "modName": [
@@ -7421,132 +7397,243 @@ export const calcSections2 = [
               }
             }
           },
-          "8": {
+          "11": {
+            "bgCol": "^x071907",
+            "flagList": [
+              "leechES",
+              "weapon1Attack"
+            ],
+            "haveOutput": "MainHand.EnergyShieldLeechBaseMax",
+            "label": "MH ES Leech Base",
+            "0": {
+              "format": "{0:output:MainHand.EnergyShieldLeechBaseEffective}",
+              "0": {
+                "breakdown": "MainHand.EnergyShieldLeechBase"
+              },
+              "1": {
+                "breakdown": "MainHand.EnergyShieldLeechBaseCrit"
+              },
+              "2": {
+                "cfg": "weapon1",
+                "label": "Main Hand",
+                "modName": [
+                  "DamageEnergyShieldLeech",
+                  "PhysicalDamageEnergyShieldLeech",
+                  "LightningDamageEnergyShieldLeech",
+                  "ColdDamageEnergyShieldLeech",
+                  "FireDamageEnergyShieldLeech",
+                  "ChaosDamageEnergyShieldLeech",
+                  "ElementalDamageEnergyShieldLeech"
+                ],
+                "modType": "BASE",
+                "notFlag": "totem"
+              },
+              "3": {
+                "cfg": "skill",
+                "flag": "totem",
+                "label": "Totem modifiers",
+                "modName": [
+                  "DamageEnergyShieldLeechToPlayer"
+                ],
+                "modType": "BASE"
+              },
+              "4": {
+                "enemy": true,
+                "label": "Enemy modifiers",
+                "modName": [
+                  "SelfDamageEnergyShieldLeech"
+                ],
+                "modType": "BASE"
+              },
+              "5": {
+                "cfg": "weapon1",
+                "label": "Leech Conversion",
+                "modName": [
+                  "EnergyShieldLeechBasedOnPhysicalDamage",
+                  "EnergyShieldLeechBasedOnColdDamage",
+                  "EnergyShieldLeechBasedOnFireDamage",
+                  "EnergyShieldLeechBasedOnLightningDamage",
+                  "EnergyShieldLeechBasedOnElementalDamage",
+                  "EnergyShieldLeechBasedOnChaosDamage",
+                  "Condition:NoEnergyShieldLeechFromPhysicalDamage",
+                  "Condition:NoEnergyShieldLeechFromColdDamage",
+                  "Condition:NoEnergyShieldLeechFromFireDamage",
+                  "Condition:NoEnergyShieldLeechFromLightningDamage",
+                  "Condition:NoEnergyShieldLeechFromElementalDamage",
+                  "Condition:NoEnergyShieldLeechFromChaosDamage"
+                ]
+              }
+            }
+          },
+          "12": {
+            "bgCol": "^x070719",
+            "flagList": [
+              "leechES",
+              "weapon2Attack"
+            ],
+            "haveOutput": "OffHand.EnergyShieldLeechBaseMax",
+            "label": "OH ES Leech Base",
+            "0": {
+              "format": "{0:output:OffHand.EnergyShieldLeechBaseEffective}",
+              "0": {
+                "breakdown": "OffHand.EnergyShieldLeechBase"
+              },
+              "1": {
+                "breakdown": "OffHand.EnergyShieldLeechBaseCrit"
+              },
+              "2": {
+                "cfg": "weapon2",
+                "label": "Off Hand",
+                "modName": [
+                  "DamageEnergyShieldLeech",
+                  "PhysicalDamageEnergyShieldLeech",
+                  "LightningDamageEnergyShieldLeech",
+                  "ColdDamageEnergyShieldLeech",
+                  "FireDamageEnergyShieldLeech",
+                  "ChaosDamageEnergyShieldLeech",
+                  "ElementalDamageEnergyShieldLeech"
+                ],
+                "modType": "BASE",
+                "notFlag": "totem"
+              },
+              "3": {
+                "cfg": "skill",
+                "flag": "totem",
+                "label": "Totem modifiers",
+                "modName": [
+                  "DamageEnergyShieldLeechToPlayer"
+                ],
+                "modType": "BASE"
+              },
+              "4": {
+                "enemy": true,
+                "label": "Enemy modifiers",
+                "modName": [
+                  "SelfDamageEnergyShieldLeech"
+                ],
+                "modType": "BASE"
+              },
+              "5": {
+                "cfg": "weapon2",
+                "label": "Leech Conversion",
+                "modName": [
+                  "EnergyShieldLeechBasedOnPhysicalDamage",
+                  "EnergyShieldLeechBasedOnColdDamage",
+                  "EnergyShieldLeechBasedOnFireDamage",
+                  "EnergyShieldLeechBasedOnLightningDamage",
+                  "EnergyShieldLeechBasedOnElementalDamage",
+                  "EnergyShieldLeechBasedOnChaosDamage",
+                  "Condition:NoEnergyShieldLeechFromPhysicalDamage",
+                  "Condition:NoEnergyShieldLeechFromColdDamage",
+                  "Condition:NoEnergyShieldLeechFromFireDamage",
+                  "Condition:NoEnergyShieldLeechFromLightningDamage",
+                  "Condition:NoEnergyShieldLeechFromElementalDamage",
+                  "Condition:NoEnergyShieldLeechFromChaosDamage"
+                ]
+              }
+            }
+          },
+          "13": {
+            "flag": "leechES",
+            "label": "ES Leech Duration",
+            "0": {
+              "format": "{2:output:EnergyShieldLeechDuration}s",
+              "0": {
+                "breakdown": "EnergyShieldLeechDuration"
+              },
+              "1": {
+                "cfg": "skill",
+                "label": "Leech Speed",
+                "modName": "EnergyShieldLeechRate"
+              }
+            }
+          },
+          "14": {
+            "flag": "leechES",
+            "label": "ES Leech Amount",
+            "0": {
+              "format": "{1:output:EnergyShieldLeechAmountTotal}",
+              "0": {
+                "breakdown": "EnergyShieldLeechAmount"
+              },
+              "1": {
+                "modName": "EnergyShieldLeechAmount"
+              }
+            }
+          },
+          "15": {
+            "flag": "leechES",
+            "label": "ES Leech Rate",
+            "notFlag": "showAverage",
+            "0": {
+              "format": "{1:output:EnergyShieldLeechRateTotal}",
+              "0": {
+                "breakdown": "EnergyShieldLeech"
+              },
+              "1": {
+                "label": "Recovery Rate",
+                "modName": "EnergyShieldRecoveryRate"
+              },
+              "2": {
+                "cfg": "skill",
+                "label": "Instant Leech",
+                "modName": "InstantEnergyShieldLeech"
+              }
+            }
+          },
+          "16": {
             "flagList": [
               "leechES",
               "showAverage"
             ],
             "label": "ES Leech per Hit",
             "0": {
-              "format": "{1:output:EnergyShieldLeechPerHit}",
+              "format": "{1:output:EnergyShieldLeechAmountPerHit}",
               "0": {
                 "breakdown": "EnergyShieldLeech"
               },
               "1": {
-                "cfg": "skill",
-                "label": "Player modifiers",
-                "modName": [
-                  "DamageEnergyShieldLeech",
-                  "PhysicalDamageEnergyShieldLeech",
-                  "LightningDamageEnergyShieldLeech",
-                  "ColdDamageEnergyShieldLeech",
-                  "FireDamageEnergyShieldLeech",
-                  "ChaosDamageEnergyShieldLeech",
-                  "ElementalDamageEnergyShieldLeech"
-                ],
-                "modType": "BASE",
-                "notFlagList": [
-                  "totem",
-                  "attack"
-                ]
+                "label": "Recovery Rate",
+                "modName": "EnergyShieldRecoveryRate"
               },
               "2": {
-                "cfg": "weapon1",
-                "flag": "weapon1Attack",
-                "label": "Main Hand",
-                "modName": [
-                  "DamageEnergyShieldLeech",
-                  "PhysicalDamageEnergyShieldLeech",
-                  "LightningDamageEnergyShieldLeech",
-                  "ColdDamageEnergyShieldLeech",
-                  "FireDamageEnergyShieldLeech",
-                  "ChaosDamageEnergyShieldLeech",
-                  "ElementalDamageEnergyShieldLeech"
-                ],
-                "modType": "BASE",
-                "notFlag": "totem"
-              },
-              "3": {
-                "cfg": "weapon2",
-                "flag": "weapon2Attack",
-                "label": "Off Hand",
-                "modName": [
-                  "DamageEnergyShieldLeech",
-                  "PhysicalDamageEnergyShieldLeech",
-                  "LightningDamageEnergyShieldLeech",
-                  "ColdDamageEnergyShieldLeech",
-                  "FireDamageEnergyShieldLeech",
-                  "ChaosDamageEnergyShieldLeech",
-                  "ElementalDamageEnergyShieldLeech"
-                ],
-                "modType": "BASE",
-                "notFlag": "totem"
-              },
-              "4": {
                 "cfg": "skill",
-                "flag": "totem",
-                "label": "Totem modifiers",
-                "modName": [
-                  "DamageEnergyShieldLeechToPlayer"
-                ],
-                "modType": "BASE"
-              },
-              "5": {
-                "enemy": true,
-                "label": "Enemy modifiers",
-                "modName": [
-                  "SelfDamageEnergyShieldLeech"
-                ],
-                "modType": "BASE"
-              },
-              "6": {
-                "cfg": "skill",
-                "label": "Leech Conversion",
-                "modName": [
-                  "EnergyShieldLeechBasedOnPhysicalDamage",
-                  "EnergyShieldLeechBasedOnColdDamage",
-                  "EnergyShieldLeechBasedOnFireDamage",
-                  "EnergyShieldLeechBasedOnLightningDamage",
-                  "EnergyShieldLeechBasedOnElementalDamage",
-                  "EnergyShieldLeechBasedOnChaosDamage",
-                  "Condition:NoEnergyShieldLeechFromPhysicalDamage",
-                  "Condition:NoEnergyShieldLeechFromColdDamage",
-                  "Condition:NoEnergyShieldLeechFromFireDamage",
-                  "Condition:NoEnergyShieldLeechFromLightningDamage",
-                  "Condition:NoEnergyShieldLeechFromElementalDamage",
-                  "Condition:NoEnergyShieldLeechFromChaosDamage"
-                ]
+                "label": "Instant Leech",
+                "modName": "InstantEnergyShieldLeech"
               }
             }
           },
-          "9": {
+          "17": {
             "haveOutput": "EnergyShieldOnHitRate",
             "label": "ES Gain Rate",
             "notFlag": "showAverage",
             "0": {
               "format": "{1:output:EnergyShieldOnHitRate}",
               "0": {
+                "breakdown": "EnergyShieldOnHitRate"
+              },
+              "1": {
                 "cfg": "skill",
                 "label": "Player modifiers",
                 "modName": "EnergyShieldOnHit",
                 "modType": "BASE",
                 "notFlag": "attack"
               },
-              "1": {
+              "2": {
                 "cfg": "weapon1",
                 "flag": "weapon1Attack",
                 "label": "Main Hand",
                 "modName": "EnergyShieldOnHit",
                 "modType": "BASE"
               },
-              "2": {
+              "3": {
                 "cfg": "weapon2",
                 "flag": "weapon2Attack",
                 "label": "Off Hand",
                 "modName": "EnergyShieldOnHit",
                 "modType": "BASE"
               },
-              "3": {
+              "4": {
                 "enemy": true,
                 "label": "Enemy modifiers",
                 "modName": [
@@ -7556,7 +7643,7 @@ export const calcSections2 = [
               }
             }
           },
-          "10": {
+          "18": {
             "flag": "showAverage",
             "haveOutput": "EnergyShieldOnHit",
             "label": "ES Gain per Hit",
@@ -7594,7 +7681,7 @@ export const calcSections2 = [
               }
             }
           },
-          "11": {
+          "19": {
             "haveOutput": "EnergyShieldOnKill",
             "label": "ES Gain on Kill",
             "0": {
@@ -7604,48 +7691,22 @@ export const calcSections2 = [
               }
             }
           },
-          "12": {
+          "20": {
             "flag": "leechMana",
-            "label": "Mana Leech Cap",
+            "haveOutput": "ManaLeechBaseMax",
+            "label": "Mana Leech Base",
+            "notFlag": "attack",
             "0": {
-              "format": "{1:output:MaxManaLeechRate}",
+              "format": "{0:output:ManaLeechBaseEffective}",
               "0": {
-                "breakdown": "MaxManaLeechRate"
+                "breakdown": "ManaLeechBase"
               },
               "1": {
-                "modName": "MaxManaLeechRate"
-              }
-            }
-          },
-          "13": {
-            "flag": "leechMana",
-            "label": "Mana Leech Rate",
-            "notFlag": "showAverage",
-            "0": {
-              "format": "{1:output:ManaLeechRate}",
-              "0": {
-                "breakdown": "ManaLeech"
-              },
-              "1": {
-                "cfg": "skill",
-                "label": "Player modifiers",
-                "modName": [
-                  "DamageLeech",
-                  "DamageManaLeech",
-                  "PhysicalDamageManaLeech",
-                  "LightningDamageManaLeech",
-                  "ColdDamageManaLeech",
-                  "FireDamageManaLeech",
-                  "ChaosDamageManaLeech",
-                  "ElementalDamageManaLeech"
-                ],
-                "modType": "BASE",
-                "notFlag": "attack"
+                "breakdown": "ManaLeechBaseCrit"
               },
               "2": {
-                "cfg": "weapon1",
-                "flag": "weapon1Attack",
-                "label": "Main Hand",
+                "cfg": "skill",
+                "label": "Player modifiers",
                 "modName": [
                   "DamageLeech",
                   "DamageManaLeech",
@@ -7659,22 +7720,6 @@ export const calcSections2 = [
                 "modType": "BASE"
               },
               "3": {
-                "cfg": "weapon2",
-                "flag": "weapon2Attack",
-                "label": "Off Hand",
-                "modName": [
-                  "DamageLeech",
-                  "DamageManaLeech",
-                  "PhysicalDamageManaLeech",
-                  "LightningDamageManaLeech",
-                  "ColdDamageManaLeech",
-                  "FireDamageManaLeech",
-                  "ChaosDamageManaLeech",
-                  "ElementalDamageManaLeech"
-                ],
-                "modType": "BASE"
-              },
-              "4": {
                 "cfg": "skill",
                 "enemy": true,
                 "label": "Enemy modifiers",
@@ -7683,7 +7728,7 @@ export const calcSections2 = [
                 ],
                 "modType": "BASE"
               },
-              "5": {
+              "4": {
                 "cfg": "skill",
                 "label": "Leech Conversion",
                 "modName": [
@@ -7703,121 +7748,227 @@ export const calcSections2 = [
               }
             }
           },
-          "14": {
+          "21": {
+            "bgCol": "^x071907",
+            "flagList": [
+              "leechMana",
+              "weapon1Attack"
+            ],
+            "haveOutput": "MainHand.ManaLeechBaseMax",
+            "label": "MH Mana Leech Base",
+            "0": {
+              "format": "{0:output:MainHand.ManaLeechBaseEffective}",
+              "0": {
+                "breakdown": "MainHand.ManaLeechBase"
+              },
+              "1": {
+                "breakdown": "MainHand.ManaLeechBaseCrit"
+              },
+              "2": {
+                "cfg": "weapon1",
+                "label": "Main Hand",
+                "modName": [
+                  "DamageLeech",
+                  "DamageManaLeech",
+                  "PhysicalDamageManaLeech",
+                  "LightningDamageManaLeech",
+                  "ColdDamageManaLeech",
+                  "FireDamageManaLeech",
+                  "ChaosDamageManaLeech",
+                  "ElementalDamageManaLeech"
+                ],
+                "modType": "BASE"
+              },
+              "3": {
+                "cfg": "skill",
+                "enemy": true,
+                "label": "Enemy modifiers",
+                "modName": [
+                  "SelfDamageManaLeech"
+                ],
+                "modType": "BASE"
+              },
+              "4": {
+                "cfg": "weapon1",
+                "label": "Leech Conversion",
+                "modName": [
+                  "ManaLeechBasedOnPhysicalDamage",
+                  "ManaLeechBasedOnColdDamage",
+                  "ManaLeechBasedOnFireDamage",
+                  "ManaLeechBasedOnLightningDamage",
+                  "ManaLeechBasedOnElementalDamage",
+                  "ManaLeechBasedOnChaosDamage",
+                  "Condition:NoManaLeechFromPhysicalDamage",
+                  "Condition:NoManaLeechFromColdDamage",
+                  "Condition:NoManaLeechFromFireDamage",
+                  "Condition:NoManaLeechFromLightningDamage",
+                  "Condition:NoManaLeechFromElementalDamage",
+                  "Condition:NoManaLeechFromChaosDamage"
+                ]
+              }
+            }
+          },
+          "22": {
+            "bgCol": "^x070719",
+            "flagList": [
+              "leechMana",
+              "weapon2Attack"
+            ],
+            "haveOutput": "OffHand.ManaLeechBaseMax",
+            "label": "OH Mana Leech Base",
+            "0": {
+              "format": "{0:output:OffHand.ManaLeechBaseEffective}",
+              "0": {
+                "breakdown": "OffHand.ManaLeechBase"
+              },
+              "1": {
+                "breakdown": "OffHand.ManaLeechBaseCrit"
+              },
+              "2": {
+                "cfg": "weapon2",
+                "label": "Off Hand",
+                "modName": [
+                  "DamageLeech",
+                  "DamageManaLeech",
+                  "PhysicalDamageManaLeech",
+                  "LightningDamageManaLeech",
+                  "ColdDamageManaLeech",
+                  "FireDamageManaLeech",
+                  "ChaosDamageManaLeech",
+                  "ElementalDamageManaLeech"
+                ],
+                "modType": "BASE"
+              },
+              "3": {
+                "cfg": "skill",
+                "enemy": true,
+                "label": "Enemy modifiers",
+                "modName": [
+                  "SelfDamageManaLeech"
+                ],
+                "modType": "BASE"
+              },
+              "4": {
+                "cfg": "weapon2",
+                "label": "Leech Conversion",
+                "modName": [
+                  "ManaLeechBasedOnPhysicalDamage",
+                  "ManaLeechBasedOnColdDamage",
+                  "ManaLeechBasedOnFireDamage",
+                  "ManaLeechBasedOnLightningDamage",
+                  "ManaLeechBasedOnElementalDamage",
+                  "ManaLeechBasedOnChaosDamage",
+                  "Condition:NoManaLeechFromPhysicalDamage",
+                  "Condition:NoManaLeechFromColdDamage",
+                  "Condition:NoManaLeechFromFireDamage",
+                  "Condition:NoManaLeechFromLightningDamage",
+                  "Condition:NoManaLeechFromElementalDamage",
+                  "Condition:NoManaLeechFromChaosDamage"
+                ]
+              }
+            }
+          },
+          "23": {
+            "flag": "leechMana",
+            "label": "Mana Leech Duration",
+            "0": {
+              "format": "{2:output:ManaLeechDuration}s",
+              "0": {
+                "breakdown": "ManaLeechDuration"
+              },
+              "1": {
+                "cfg": "skill",
+                "label": "Leech Speed",
+                "modName": "ManaLeechRate"
+              }
+            }
+          },
+          "24": {
+            "flag": "leechMana",
+            "label": "Mana Leech Amount",
+            "0": {
+              "format": "{1:output:ManaLeechAmountTotal}",
+              "0": {
+                "breakdown": "ManaLeechAmount"
+              },
+              "1": {
+                "modName": "ManaLeechAmount"
+              }
+            }
+          },
+          "25": {
+            "flag": "leechMana",
+            "label": "Mana Leech Rate",
+            "notFlag": "showAverage",
+            "0": {
+              "format": "{1:output:ManaLeechRateTotal}",
+              "0": {
+                "breakdown": "ManaLeech"
+              },
+              "1": {
+                "label": "Recovery Rate",
+                "modName": "ManaRecoveryRate"
+              },
+              "2": {
+                "cfg": "skill",
+                "label": "Instant Leech",
+                "modName": "InstantManaLeech"
+              }
+            }
+          },
+          "26": {
             "flagList": [
               "leechMana",
               "showAverage"
             ],
             "label": "Mana Leech per Hit",
             "0": {
-              "format": "{1:output:ManaLeechPerHit}",
+              "format": "{1:output:ManaLeechAmountPerHit}",
               "0": {
                 "breakdown": "ManaLeech"
               },
               "1": {
-                "cfg": "skill",
-                "label": "Player modifiers",
-                "modName": [
-                  "DamageLeech",
-                  "DamageManaLeech",
-                  "PhysicalDamageManaLeech",
-                  "LightningDamageManaLeech",
-                  "ColdDamageManaLeech",
-                  "FireDamageManaLeech",
-                  "ChaosDamageManaLeech",
-                  "ElementalDamageManaLeech"
-                ],
-                "modType": "BASE",
-                "notFlag": "attack"
+                "label": "Recovery Rate",
+                "modName": "ManaRecoveryRate"
               },
               "2": {
-                "cfg": "weapon1",
-                "flag": "weapon1Attack",
-                "label": "Main Hand",
-                "modName": [
-                  "DamageLeech",
-                  "DamageManaLeech",
-                  "PhysicalDamageManaLeech",
-                  "LightningDamageManaLeech",
-                  "ColdDamageManaLeech",
-                  "FireDamageManaLeech",
-                  "ChaosDamageManaLeech",
-                  "ElementalDamageManaLeech"
-                ],
-                "modType": "BASE"
-              },
-              "3": {
-                "cfg": "weapon2",
-                "flag": "weapon2Attack",
-                "label": "Off Hand",
-                "modName": [
-                  "DamageLeech",
-                  "DamageManaLeech",
-                  "PhysicalDamageManaLeech",
-                  "LightningDamageManaLeech",
-                  "ColdDamageManaLeech",
-                  "FireDamageManaLeech",
-                  "ChaosDamageManaLeech",
-                  "ElementalDamageManaLeech"
-                ],
-                "modType": "BASE"
-              },
-              "4": {
-                "enemy": true,
-                "label": "Enemy modifiers",
-                "modName": [
-                  "SelfDamageManaLeech"
-                ],
-                "modType": "BASE"
-              },
-              "5": {
                 "cfg": "skill",
-                "label": "Leech Conversion",
-                "modName": [
-                  "ManaLeechBasedOnPhysicalDamage",
-                  "ManaLeechBasedOnColdDamage",
-                  "ManaLeechBasedOnFireDamage",
-                  "ManaLeechBasedOnLightningDamage",
-                  "ManaLeechBasedOnElementalDamage",
-                  "ManaLeechBasedOnChaosDamage",
-                  "Condition:NoManaLeechFromPhysicalDamage",
-                  "Condition:NoManaLeechFromColdDamage",
-                  "Condition:NoManaLeechFromFireDamage",
-                  "Condition:NoManaLeechFromLightningDamage",
-                  "Condition:NoManaLeechFromElementalDamage",
-                  "Condition:NoManaLeechFromChaosDamage"
-                ]
+                "label": "Instant Leech",
+                "modName": "InstantManaLeech"
               }
             }
           },
-          "15": {
+          "27": {
             "haveOutput": "ManaOnHitRate",
             "label": "Mana Gain Rate",
             "notFlag": "showAverage",
             "0": {
               "format": "{1:output:ManaOnHitRate}",
               "0": {
+                "breakdown": "ManaOnHitRate"
+              },
+              "1": {
                 "cfg": "skill",
                 "label": "Player modifiers",
                 "modName": "ManaOnHit",
                 "modType": "BASE",
                 "notFlag": "attack"
               },
-              "1": {
+              "2": {
                 "cfg": "weapon1",
                 "flag": "weapon1Attack",
                 "label": "Main Hand",
                 "modName": "ManaOnHit",
                 "modType": "BASE"
               },
-              "2": {
+              "3": {
                 "cfg": "weapon2",
                 "flag": "weapon2Attack",
                 "label": "Off Hand",
                 "modName": "ManaOnHit",
                 "modType": "BASE"
               },
-              "3": {
+              "4": {
                 "cfg": "skill",
                 "enemy": true,
                 "label": "Enemy modifiers",
@@ -7828,7 +7979,7 @@ export const calcSections2 = [
               }
             }
           },
-          "16": {
+          "28": {
             "flag": "showAverage",
             "haveOutput": "ManaOnHit",
             "label": "Mana Gain per Hit",
@@ -7866,7 +8017,7 @@ export const calcSections2 = [
               }
             }
           },
-          "17": {
+          "29": {
             "haveOutput": "ManaOnKill",
             "label": "Mana Gain on Kill",
             "0": {

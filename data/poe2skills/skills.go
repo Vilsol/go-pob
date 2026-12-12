@@ -32,6 +32,7 @@ type GrantedEffect struct {
 	Description       string
 	Icon              string
 	ModSource         string
+	SupportContext    string
 	RequireSkillTypes []string
 	AddSkillTypes     []string
 	ExcludeSkillTypes []string

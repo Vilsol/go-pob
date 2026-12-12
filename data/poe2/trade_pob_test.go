@@ -41,7 +41,7 @@ func pobTradeDataRun(t *testing.T) pobTradeData {
 	main := filepath.Dir(strings.TrimSpace(string(common)))
 	pob := os.Getenv("POB2_DIR")
 	if pob == "" {
-		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2")
+		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2-1.0")
 	}
 	luajit := filepath.Join(main, ".luajit-det", "bin", "luajit")
 	for _, p := range []string{filepath.Join(pob, "src", "Data", "TradeSiteStats.lua"), luajit} {

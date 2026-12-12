@@ -323,7 +323,7 @@ func TestPoE2RankSupportsMatchEditSkills(t *testing.T) {
 	s := testServer2(t)
 	h := importApp(t, s, "sorceress_items.xml")
 	group := int(call(t, s, "get_build", map[string]any{"handle": h})["main_skill"].(map[string]any)["group"].(float64))
-	call(t, s, "edit_skills", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "add_gem", "group": group, "gem": "Lightning Penetration"}}})
+	call(t, s, "edit_skills", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "add_gem", "group": group, "gem": "Elemental Penetration"}}})
 	res := call(t, s, "rank_candidates", map[string]any{"handle": h, "kind": "supports", "limit": 5})
 	swaps := 0
 	for _, r := range rows2(t, res, 3) {

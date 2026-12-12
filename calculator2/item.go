@@ -246,11 +246,16 @@ type Item struct {
 	HasAltVariant, HasAltVariant2, HasAltVariant3, HasAltVariant4, HasAltVariant5 bool
 	VariantList                                                                   []string
 	BaseList                                                                      []string
-	VersionList                                                                   []string
-	SelectedVersion                                                               *int
-	SelectedBase                                                                  *int
-	VariantGroups                                                                 map[int]map[int]map[int]bool
-	VariantGroupSelections                                                        map[int]int
+	// BaseTypeIDs is self.baseTypeIds: each base variant's saved base type id, by option index.
+	BaseTypeIDs map[int]string
+	// BaseCandidates is self.baseCandidates: the bases sharing the item's base name while there is more than one.
+	BaseCandidates         []*poe2.ItemBase
+	CanHaveCatalyst        bool
+	VersionList            []string
+	SelectedVersion        *int
+	SelectedBase           *int
+	VariantGroups          map[int]map[int]map[int]bool
+	VariantGroupSelections map[int]int
 
 	Requirements ItemRequirements
 	baseLines    map[string]baseLine
@@ -308,7 +313,7 @@ func hasTag(b *poe2.ItemBase, tag string) bool {
 
 // ParseItem is new("Item"):Item(raw).
 //
-//pob2:src/Classes/Item.lua:93-98
+//pob2:src/Classes/Item.lua:94-99
 func ParseItem(raw string, modSource ItemModSource) *Item {
 	item := &Item{modSource: modSource, ID: -1}
 	item.ParseRaw(sanitiseText(raw), "", false)
@@ -385,7 +390,7 @@ func itemLines(raw string) []string {
 	return out
 }
 
-//pob2:src/Classes/Item.lua:32-63
+//pob2:src/Classes/Item.lua:33-64
 func getCatalystScalar(catalystID int, ml *ModLine, quality *float64) float64 {
 	if ml.Unscalable {
 		return 1
@@ -417,89 +422,108 @@ func getCatalystScalar(catalystID int, ml *ModLine, quality *float64) float64 {
 
 var grantsSkillRangeRe = regexp.MustCompile(`\(\d+-\d+\)`)
 
-//pob2:src/Classes/Item.lua:116-126
-func baseHasImplicitLine(base *poe2.ItemBase, line string) bool {
-	if base == nil || base.Implicit == "" {
-		return false
+//pob2:src/Classes/Item.lua:117-128
+func baseHasImplicitLine(item *Item, line string) bool {
+	bases := item.BaseCandidates
+	if bases == nil && item.Base != nil {
+		bases = []*poe2.ItemBase{item.Base}
 	}
-	for _, implicitLine := range strings.Split(base.Implicit, "\n") {
-		if implicitLine == "" || !strings.HasPrefix(implicitLine, "Grants Skill:") {
-			continue
-		}
-		if implicitLine == line {
-			return true
-		}
-		pat := grantsSkillRangeRe.ReplaceAllString(implicitLine, "%d+")
-		if re, ok := luaPattern("^" + pat + "$"); ok && re.MatchString(line) {
-			return true
+	for _, base := range bases {
+		for _, implicitLine := range strings.Split(base.Implicit, "\n") {
+			if implicitLine == "" || !strings.HasPrefix(implicitLine, "Grants Skill:") {
+				continue
+			}
+			if implicitLine == line {
+				return true
+			}
+			pat := grantsSkillRangeRe.ReplaceAllString(implicitLine, "%d+")
+			if re, ok := luaPattern("^" + pat + "$"); ok && re.MatchString(line) {
+				return true
+			}
 		}
 	}
 	return false
 }
 
+var balancedBraceRe = regexp.MustCompile(`\{[^{}]*\}`)
+
+// Copied items list granted skills in their own section, without an "(implicit)" tag
+//
+//pob2:src/Classes/Item.lua:129-142
+func isGrantedSkillSection(rawLines []string, l int) bool {
+	foundSkill := false
+	for ; l < len(rawLines) && rawLines[l] != "--------"; l++ {
+		line := balancedBraceRe.ReplaceAllString(rawLines[l], "")
+		if line != "" {
+			if !strings.HasPrefix(line, "Grants Skill:") {
+				return false
+			}
+			foundSkill = true
+		}
+	}
+	return foundSkill
+}
+
 var (
-	specToNumberRe   = regexp.MustCompile(`^([+-]?[\d.]+)`)
-	itemSpecRe       = regexp.MustCompile(`^([A-Za-z ()]+:?): (.+)$`)
-	itemSpecReqRe    = regexp.MustCompile(`^(Requires [A-Za-z]+) (.+)$`)
-	idSpecRe         = regexp.MustCompile(`\d+`)
-	variantNameRe    = regexp.MustCompile(`\{([\w_]+)\}(.+)`)
-	variantGroupRe   = regexp.MustCompile(`^(\d+)\s*=\s*(\d+)$`)
-	variantTagRe     = regexp.MustCompile(`\{variant:([^}]*)\}`)
-	versionTagRe     = regexp.MustCompile(`\{version:([^}]*)\}`)
-	groupTagRe       = regexp.MustCompile(`\{group:([^}]*)\}`)
-	baseTagRe        = regexp.MustCompile(`\{base:([^}]*)\}`)
-	rarityLineRe     = regexp.MustCompile(`^Rarity: ([A-Za-z]+)`)
-	reminderRe       = regexp.MustCompile(`^\([A-Za-z]+`)
-	flaskRecoversRe  = regexp.MustCompile(`^Recovers .+ over .+ Seconds?$`)
-	flaskConsumesRe  = regexp.MustCompile(`^Consumes \d+.*? of \d+.*? Charges on use$`)
-	flaskCurrentRe   = regexp.MustCompile(`^Currently has \d+ Charges$`)
-	advCopyFullRe    = regexp.MustCompile(`^\{ (.*?) - (.*?)  - (\d*).*\}$`)
-	advCopyTagsRe    = regexp.MustCompile(`^\{ (.*?) - (.*?) \}$`)
-	advCopyNameRe    = regexp.MustCompile(`^\{ (.*?) \}$`)
-	advCopyModRe     = regexp.MustCompile(`^.*Modifier "(.*)"`)
-	advCopyEnhRe     = regexp.MustCompile(`(.*)Enhancement.*`)
-	advCopyFlagsRe   = regexp.MustCompile(`(.*)Modifier.*`)
-	alphaWordRe      = regexp.MustCompile(`[A-Za-z]+`)
-	whitespaceRe     = regexp.MustCompile(`\s+`)
-	levelReqRe       = regexp.MustCompile(`^Requires:? Level (\d+)`)
-	catalystSpecRe   = regexp.MustCompile(`Quality \([A-Za-z]+ Modifiers\)`)
-	catalystNameRe   = regexp.MustCompile(`Quality \(([A-Za-z\s]+) Modifiers\)`)
-	pctNumberRe      = regexp.MustCompile(`(\d+)%`)
-	radiusLabelRe    = regexp.MustCompile(`^[A-Za-z ]+`)
-	radiusWordRe     = regexp.MustCompile(`^[A-Za-z]+`)
-	fracturedSpecRe  = regexp.MustCompile(`^\{fractured\}`)
-	affixRangeRe     = regexp.MustCompile(`\{range:([^}]+)\}(.+)`)
-	braceTagRe       = regexp.MustCompile(`\{([A-Za-z]*):?([^}]*)\}`)
-	lowerFlagRe      = regexp.MustCompile(` \(([a-z]+)\)`)
-	parenSuffixRe    = regexp.MustCompile(` \(.+\)`)
-	superiorRe       = regexp.MustCompile(`^Superior `)
-	bondedLineRe     = regexp.MustCompile(`^Bonded:\s+`)
-	unscalableRe     = regexp.MustCompile(` - Unscalable Value$`)
-	unscalableEmRe   = regexp.MustCompile(` — Unscalable Value$`)
-	fixedValueRe     = regexp.MustCompile(`(-?\d+\.?\d*)\((-?\d+\.?\d*)\)`)
-	advRollRe        = regexp.MustCompile(`(-?\d+\.?\d*)\((-?\d+\.?\d*--?\d+\.?\d*)\)`)
-	advRollSplitRe   = regexp.MustCompile(`(-?\d+\.?\d*)-(-?\d+\.?\d*)`)
-	advRollStripRe   = regexp.MustCompile(`(-?\d+\.?\d*)\(-?\d+\.?\d*--?\d+\.?\d*\)`)
-	pendingRangeRe   = regexp.MustCompile(`-?\d+\.?\d*\(`)
-	numberRe         = regexp.MustCompile(`-?\d+\.?\d*`)
-	braceBlockRe     = regexp.MustCompile(`\{[^{}]*\}`)
-	optLowerFlagRe   = regexp.MustCompile(` ?\([a-z]+\)`)
-	prefixAllowedRe  = regexp.MustCompile(` prefix modifiers? allowed`)
-	prefixPlusRe     = regexp.MustCompile(`\+(\d+) prefix modifiers? allowed`)
-	prefixMinusRe    = regexp.MustCompile(`-(\d+) prefix modifiers? allowed`)
-	suffixAllowedRe  = regexp.MustCompile(` suffix modifiers? allowed`)
-	suffixPlusRe     = regexp.MustCompile(`\+(\d+) suffix modifiers? allowed`)
-	suffixMinusRe    = regexp.MustCompile(`-(\d+) suffix modifiers? allowed`)
-	augmentOverRe    = regexp.MustCompile(`^this item gains bonuses from socketed items as though it was a? ?(.+)$`)
-	soulCoreTypeRe   = regexp.MustCompile(`^this item gains bonuses from socketed soul cores as though it was also a? ?(.+)$`)
-	requiresClassRe  = regexp.MustCompile(`Requires Class (.+)`)
-	variantStripRe   = regexp.MustCompile(`\{variant:([\d,]+)\}`)
-	runeDigitsRe     = regexp.MustCompile(`(\d\.?\d*)`)
-	runeBondedPrefix = "Bonded: "
-	bondedStripRe    = regexp.MustCompile(`^Bonded:\s*`)
-	normaliseNumRe   = regexp.MustCompile(`\d+\.?\d*`)
-	normaliseRangeRe = regexp.MustCompile(`\(-?#-#\)`)
-	runeforgedRe     = regexp.MustCompile(`Runeforged|Runemastered`)
+	specToNumberRe         = regexp.MustCompile(`^([+-]?[\d.]+)`)
+	itemSpecRe             = regexp.MustCompile(`^([A-Za-z ()]+:?): (.+)$`)
+	itemSpecReqRe          = regexp.MustCompile(`^(Requires [A-Za-z]+) (.+)$`)
+	idSpecRe               = regexp.MustCompile(`\d+`)
+	variantNameRe          = regexp.MustCompile(`\{([\w_]+)\}(.+)`)
+	variantGroupRe         = regexp.MustCompile(`^(\d+)\s*=\s*(\d+)$`)
+	variantTagRe           = regexp.MustCompile(`\{variant:([^}]*)\}`)
+	versionTagRe           = regexp.MustCompile(`\{version:([^}]*)\}`)
+	groupTagRe             = regexp.MustCompile(`\{group:([^}]*)\}`)
+	baseTagRe              = regexp.MustCompile(`\{base:([^}]*)\}`)
+	rarityLineRe           = regexp.MustCompile(`^Rarity: ([A-Za-z]+)`)
+	reminderRe             = regexp.MustCompile(`^\([A-Za-z]+`)
+	flaskRecoversRe        = regexp.MustCompile(`^Recovers .+ over .+ Seconds?$`)
+	flaskConsumesRe        = regexp.MustCompile(`^Consumes \d+.*? of \d+.*? Charges on use$`)
+	flaskCurrentRe         = regexp.MustCompile(`^Currently has \d+ Charges$`)
+	advCopyFullRe          = regexp.MustCompile(`^\{ (.*?) - (.*?)  - (\d*).*\}$`)
+	advCopyTagsRe          = regexp.MustCompile(`^\{ (.*?) - (.*?) \}$`)
+	advCopyNameRe          = regexp.MustCompile(`^\{ (.*?) \}$`)
+	advCopyModRe           = regexp.MustCompile(`^.*Modifier "(.*)"`)
+	advCopyEnhRe           = regexp.MustCompile(`(.*)Enhancement.*`)
+	advCopyFlagsRe         = regexp.MustCompile(`(.*)Modifier.*`)
+	alphaWordRe            = regexp.MustCompile(`[A-Za-z]+`)
+	whitespaceRe           = regexp.MustCompile(`\s+`)
+	levelReqRe             = regexp.MustCompile(`^Requires:? Level (\d+)`)
+	catalystSpecRe         = regexp.MustCompile(`Quality \([A-Za-z]+ Modifiers\)`)
+	catalystNameRe         = regexp.MustCompile(`Quality \(([A-Za-z\s]+) Modifiers\)`)
+	pctNumberRe            = regexp.MustCompile(`(\d+)%`)
+	radiusLabelRe          = regexp.MustCompile(`^[A-Za-z ]+`)
+	radiusWordRe           = regexp.MustCompile(`^[A-Za-z]+`)
+	fracturedSpecRe        = regexp.MustCompile(`^\{fractured\}`)
+	affixRangeRe           = regexp.MustCompile(`\{range:([^}]+)\}(.+)`)
+	braceTagRe             = regexp.MustCompile(`\{([A-Za-z]*):?([^}]*)\}`)
+	lowerFlagRe            = regexp.MustCompile(` \(([a-z]+)\)`)
+	parenSuffixRe          = regexp.MustCompile(` \(.+\)`)
+	superiorRe             = regexp.MustCompile(`^Superior `)
+	bondedLineRe           = regexp.MustCompile(`^Bonded:\s+`)
+	unscalableRe           = regexp.MustCompile(` - Unscalable Value$`)
+	unscalableEmRe         = regexp.MustCompile(` — Unscalable Value$`)
+	fixedValueRe           = regexp.MustCompile(`(-?\d+\.?\d*)\((-?\d+\.?\d*)\)`)
+	advRollRe              = regexp.MustCompile(`(-?\d+\.?\d*)\((-?\d+\.?\d*--?\d+\.?\d*)\)`)
+	advRollSplitRe         = regexp.MustCompile(`(-?\d+\.?\d*)-(-?\d+\.?\d*)`)
+	advRollStripRe         = regexp.MustCompile(`(-?\d+\.?\d*)\(-?\d+\.?\d*--?\d+\.?\d*\)`)
+	pendingRangeRe         = regexp.MustCompile(`-?\d+\.?\d*\(`)
+	numberRe               = regexp.MustCompile(`-?\d+\.?\d*`)
+	braceBlockRe           = regexp.MustCompile(`\{[^{}]*\}`)
+	optLowerFlagRe         = regexp.MustCompile(` ?\([a-z]+\)`)
+	augmentOverRe          = regexp.MustCompile(`^this item gains bonuses from socketed items as though it was a? ?(.+)$`)
+	soulCoreTypeRe         = regexp.MustCompile(`^this item gains bonuses from socketed soul cores as though it was also a? ?(.+)$`)
+	requiresClassRe        = regexp.MustCompile(`Requires Class (.+)`)
+	variantStripRe         = regexp.MustCompile(`\{variant:([\d,]+)\}`)
+	runeDigitsRe           = regexp.MustCompile(`(\d\.?\d*)`)
+	runeBondedPrefix       = "Bonded: "
+	bondedStripRe          = regexp.MustCompile(`^Bonded:\s*`)
+	normaliseNumRe         = regexp.MustCompile(`\d+\.?\d*`)
+	normaliseRangeRe       = regexp.MustCompile(`\(-?#-#\)`)
+	baseTypeIDOptionRe     = regexp.MustCompile(`^(\d+)=(.+)$`)
+	physicalRangeRe        = regexp.MustCompile(`^(\d+)-(\d+)`)
+	reportedAttributeReqRe = regexp.MustCompile(`(\d+) ?\(?[A-Za-z]*\)? ([A-Za-z]{3})`)
+	baseNameSuffixRe       = regexp.MustCompile(` \(.+\)$`)
 
 	//pob2:block:src/Classes/Item.lua:1256-1260
 	modMagnitudePatterns = []*regexp.Regexp{
@@ -509,7 +533,7 @@ var (
 	}
 )
 
-//pob2:src/Classes/Item.lua:324-327
+//pob2:src/Classes/Item.lua:340-343
 func specToNumber(s string) *float64 {
 	m := specToNumberRe.FindStringSubmatch(s)
 	if m == nil {
@@ -530,7 +554,7 @@ func specToInt(s string) *int {
 	return intp(int(*v))
 }
 
-//pob2:src/Classes/Item.lua:329-337
+//pob2:src/Classes/Item.lua:345-353
 func parseItemSpec(line string) (string, string) {
 	if m := itemSpecRe.FindStringSubmatch(line); m != nil {
 		if m[1] == "Class:" {
@@ -544,7 +568,7 @@ func parseItemSpec(line string) (string, string) {
 	return "", ""
 }
 
-//pob2:src/Classes/Item.lua:339-348
+//pob2:src/Classes/Item.lua:355-364
 func parseIDSpec(spec string, positiveOnly bool) map[int]bool {
 	ids := map[int]bool{}
 	for _, s := range idSpecRe.FindAllString(spec, -1) {
@@ -562,17 +586,17 @@ var variantSelectionSpecNames = map[string]bool{
 	"Selected Variant Group": true, "Selected Variant": true, "Selected Base Variant": true,
 }
 
-//pob2:src/Classes/Item.lua:360-362
+//pob2:src/Classes/Item.lua:376-378
 func (i *Item) HasVariantGroups() bool {
 	return len(i.VariantGroups) > 0
 }
 
-//pob2:src/Classes/Item.lua:364-366
+//pob2:src/Classes/Item.lua:380-382
 func (i *Item) HasIndependentVariants() bool {
 	return i.VersionList != nil && i.VariantList != nil && !i.HasVariantGroups()
 }
 
-//pob2:src/Classes/Item.lua:368-370
+//pob2:src/Classes/Item.lua:384-386
 func (i *Item) UsesVersionedOrGroupedVariants() bool {
 	return i.VersionList != nil || i.HasVariantGroups()
 }
@@ -595,7 +619,7 @@ func sortedIntKeys[V any](m map[int]V) []int {
 	return keys
 }
 
-//pob2:src/Classes/Item.lua:378-400
+//pob2:src/Classes/Item.lua:394-416
 func (i *Item) getVariantGroupOptions(groupID int, excludeSelected bool) []int {
 	var options []int
 	if i.VariantGroups[groupID] == nil {
@@ -675,10 +699,25 @@ func (i *Item) normaliseVariantSelections() {
 }
 
 // ParseRaw parses the item text; rarity "" is Lua's nil.
-//
-//pob2:src/Classes/Item.lua:472-1826
-//nolint:gocyclo,maintidx // mirrors ParseRaw
 func (i *Item) ParseRaw(raw, rarity string, highQuality bool) {
+	i.parseRaw(raw, rarity, highQuality, "")
+}
+
+// rawParseState is the ParseRaw locals parseLine shares.
+type rawParseState struct {
+	savedBaseID           string
+	reportedAttributeReq  map[string]float64
+	reportedWeaponStats   map[string]float64
+	inGrantedSkillSection bool
+	// hasSerializedCraftedAffixes is a Prefix or Suffix spec line read
+	hasSerializedCraftedAffixes bool
+}
+
+// parseRaw is ParseRaw(raw, rarity, highQuality, forcedBaseId); forcedBaseID "" is nil.
+//
+//pob2:src/Classes/Item.lua:504-1899
+//nolint:gocyclo,maintidx // mirrors ParseRaw
+func (i *Item) parseRaw(raw, rarity string, highQuality bool, forcedBaseID string) {
 	i.Raw = raw
 	i.Name = "?"
 	i.NamePrefix = ""
@@ -693,6 +732,8 @@ func (i *Item) ParseRaw(raw, rarity string, highQuality bool) {
 	i.RunicItem = false
 	i.Quality = nil
 	i.CanBeAnointed = false
+	i.Fractured = false
+	i.CanHaveCatalyst = false
 	i.rawLines = nil
 	for _, line := range itemLines(raw) {
 		i.rawLines = append(i.rawLines, escapeGGGString(line))
@@ -745,7 +786,7 @@ func (i *Item) ParseRaw(raw, rarity string, highQuality bool) {
 			if uok && !iok {
 				unidentified = true
 				i.Name = "Unidentified item"
-				i.BaseName = cur
+				i.BaseName = unidentifiedBase.Name
 				i.Base = unidentifiedBase
 			} else {
 				i.Name = cur
@@ -782,6 +823,7 @@ func (i *Item) ParseRaw(raw, rarity string, highQuality bool) {
 	skippedRuneLines := 0
 	i.VariantList = nil
 	i.BaseList = nil
+	i.BaseTypeIDs = nil
 	i.VersionList = nil
 	i.VariantGroups = map[int]map[int]map[int]bool{}
 	if i.VariantGroupSelections == nil {
@@ -881,7 +923,9 @@ func (i *Item) ParseRaw(raw, rarity string, highQuality bool) {
 	i.PrefixLimit, i.SuffixLimit = nil, nil
 	i.Requirements = ItemRequirements{}
 	i.baseLines = map[string]baseLine{}
+	i.BaseCandidates = nil
 	var importedLevelReq *float64
+	ps := &rawParseState{savedBaseID: forcedBaseID, reportedAttributeReq: map[string]float64{}, reportedWeaponStats: map[string]float64{}}
 	var charmBuffLines map[string]bool
 	deferJewelRadiusIndexAssignment := false
 	gameModeStage := "FINDIMPLICIT"
@@ -895,6 +939,7 @@ func (i *Item) ParseRaw(raw, rarity string, highQuality bool) {
 		case line == "--------":
 			linePrefix, linePostfix = "", ""
 			i.CheckSection = true
+			ps.inGrantedSkillSection = false
 		case line == "Sanctified":
 			i.Sanctified = true
 			i.Corruptible = false
@@ -951,10 +996,25 @@ func (i *Item) ParseRaw(raw, rarity string, highQuality bool) {
 		default:
 			i.parseLine(&l, linePrefix+line+linePostfix, mode, itemClass, &implicitLines, &skippedRuneLines,
 				&gameModeStage, &foundExplicit, &foundImplicit, &importedLevelReq, &charmBuffLines,
-				&deferJewelRadiusIndexAssignment, selectionTagsByLine)
+				&deferJewelRadiusIndexAssignment, selectionTagsByLine, ps)
 		}
 	}
-	if runeforgedRe.MatchString(i.BaseName) {
+	//pob2:block:src/Classes/Item.lua:1425-1442
+	i.clampVariants()
+	if i.BaseCandidates != nil {
+		reportedLevel := i.Requirements.Level
+		if reportedLevel == nil {
+			reportedLevel = importedLevelReq
+		}
+		savedBaseID := ps.savedBaseID
+		if savedBaseID == "" && i.BaseTypeIDs != nil && i.SelectedBase != nil {
+			savedBaseID = i.BaseTypeIDs[*i.SelectedBase]
+		}
+		if base := i.ResolveBaseCandidate(savedBaseID, reportedLevel, ps.reportedAttributeReq, ps.reportedWeaponStats); base != i.Base {
+			i.SetBase(base)
+		}
+	}
+	if i.BaseName != "" && runeforgedPrefix(i.BaseName) != "" {
 		i.RunicItem = true
 	}
 	if i.BaseName != "" && i.Title != "" {
@@ -998,8 +1058,73 @@ func (i *Item) ParseRaw(raw, rarity string, highQuality bool) {
 		}
 		i.Requirements.Level = floatp(math.Max(math.Max(*i.Requirements.Level, *i.Requirements.NaturalLevel), i.Requirements.RuneLevel))
 	}
-	i.applyAffixLimit()
-	//pob2:block:src/Classes/Item.lua:1793-1810
+	//pob2:block:src/Classes/Item.lua:1821-1826
+	// Count rune capacity after named and inferred runes have been resolved.
+	for _, ml := range i.RuneModLines {
+		if !ml.Disabled && !ml.Bonded && i.CheckModLineVariant(ml) {
+			i.addAffixLimitChange(strings.ToLower(ml.Line))
+		}
+	}
+	trimmedAffixes, needsRecraft := i.applyAffixLimit()
+	if i.Quality == nil {
+		i.NormaliseQuality()
+		if highQuality {
+			i.NormaliseQuality()
+		}
+	}
+	// Advanced copies can infer more affixes than the controls support. Keep their imported lines.
+	if ps.hasSerializedCraftedAffixes && needsRecraft {
+		// Craft reparses the rebuilt item. Each retry has fewer selected affixes.
+		i.Craft()
+		return
+	}
+	i.BuildModList()
+	if deferJewelRadiusIndexAssignment {
+		if v, ok := i.JewelData["radiusIndex"].(float64); ok {
+			i.JewelRadiusIndex = int(v)
+		} else {
+			i.JewelRadiusIndex = 0
+		}
+	}
+	if v, ok := i.JewelData["timeLostJewelRadiusOverride"].(float64); ok {
+		i.JewelRadiusIndex = int(v)
+	}
+	if ps.hasSerializedCraftedAffixes && trimmedAffixes {
+		i.Raw = i.BuildRaw()
+	}
+}
+
+var affixLimitChangeRe = regexp.MustCompile(`([+-]\d+) ([A-Za-z]+) modifiers? allowed`)
+
+//pob2:src/Classes/Item.lua:488-493
+func getAffixLimitChange(line string) (string, int) {
+	if m := affixLimitChangeRe.FindStringSubmatch(line); m != nil && (m[2] == "prefix" || m[2] == "suffix") {
+		change, _ := strconv.Atoi(strings.TrimPrefix(m[1], "+"))
+		return m[2], change
+	}
+	return "", 0
+}
+
+//pob2:src/Classes/Item.lua:495-501
+func (i *Item) addAffixLimitChange(line string) {
+	affixType, change := getAffixLimitChange(line)
+	var limit **int
+	switch affixType {
+	case "prefix":
+		limit = &i.PrefixLimit
+	case "suffix":
+		limit = &i.SuffixLimit
+	default:
+		return
+	}
+	n := change
+	if *limit != nil {
+		n += **limit
+	}
+	*limit = &n
+}
+
+func (i *Item) clampVariants() {
 	if !i.UsesVersionedOrGroupedVariants() && i.VariantList != nil {
 		n := len(i.VariantList)
 		clamp := func(p *int) *int {
@@ -1025,37 +1150,26 @@ func (i *Item) ParseRaw(raw, rarity string, highQuality bool) {
 			i.VariantAlt5 = clamp(i.VariantAlt5)
 		}
 	}
-	if i.Quality == nil {
-		i.NormaliseQuality()
-		if highQuality {
-			i.NormaliseQuality()
-		}
-	}
-	i.BuildModList()
-	if deferJewelRadiusIndexAssignment {
-		if v, ok := i.JewelData["radiusIndex"].(float64); ok {
-			i.JewelRadiusIndex = int(v)
-		} else {
-			i.JewelRadiusIndex = 0
-		}
-	}
-	if v, ok := i.JewelData["timeLostJewelRadiusOverride"].(float64); ok {
-		i.JewelRadiusIndex = int(v)
-	}
 }
 
 // parseLine is ParseRaw's else-branch for one line; a return is Lua's `goto continue`.
 //
-//pob2:src/Classes/Item.lua:769-1375
+//pob2:src/Classes/Item.lua:811-1421
 //nolint:gocyclo,maintidx // mirrors ParseRaw's line branch
 func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, skippedRuneLines *int,
 	gameModeStage *string, foundExplicit, foundImplicit *bool, importedLevelReq **float64,
 	charmBuffLines *map[string]bool, deferJewelRadius *bool, selectionTagsByLine map[int]*selectionTags,
+	ps *rawParseState,
 ) {
 	l := *lp
-	lineIsBaseImplicit := mode == "GAME" && !i.Crafted && baseHasImplicitLine(i.Base, line)
+	lineIsBaseImplicit := mode == "GAME" && !i.Crafted && baseHasImplicitLine(i, line)
 	if i.CheckSection {
 		switch {
+		case mode == "GAME" && *gameModeStage != "EXPLICIT" && *gameModeStage != "DONE" && isGrantedSkillSection(i.rawLines, l):
+			// Granted skills are implicits, so the explicits are still to come
+			*gameModeStage = "IMPLICIT"
+			*foundImplicit = true
+			ps.inGrantedSkillSection = true
 		case *gameModeStage == "IMPLICIT":
 			if *foundImplicit && !lineIsBaseImplicit {
 				*gameModeStage = "EXPLICIT"
@@ -1075,14 +1189,32 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 	if m := levelReqRe.FindStringSubmatch(line); m != nil {
 		v, _ := luaToNumber(m[1])
 		i.Requirements.Level = &v
+		// e.g. 115 (unmet) Dex
+		for _, g := range reportedAttributeReqRe.FindAllStringSubmatch(line, -1) {
+			if n, ok := luaToNumber(g[1]); ok {
+				ps.reportedAttributeReq[strings.ToLower(g[2])] = n
+			}
+		}
 		return
 	}
 	specName, specVal := parseItemSpec(line)
 	if specName != "" {
-		//pob2:block:src/Classes/Item.lua:796-972
+		//pob2:block:src/Classes/Item.lua:847-1031
 		switch {
 		case specName == "Unique ID":
 			i.UniqueID = specVal
+			return
+		case specName == "Base Type Id":
+			// Base variants save one Id per option as "<option>=<id>"
+			if m := baseTypeIDOptionRe.FindStringSubmatch(specVal); m != nil {
+				index, _ := strconv.Atoi(m[1])
+				if i.BaseTypeIDs == nil {
+					i.BaseTypeIDs = map[int]string{}
+				}
+				i.BaseTypeIDs[index] = m[2]
+			} else if ps.savedBaseID == "" {
+				ps.savedBaseID = specVal
+			}
 			return
 		case specName == "Item Level":
 			i.ItemLevel = specToNumber(specVal)
@@ -1141,16 +1273,8 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 			switch specName {
 			case "Evasion Rating":
 				specName = "Evasion"
-				if i.BaseName == "Two-Toned Boots (Armour/Energy Shield)" {
-					i.BaseName = "Two-Toned Boots (Armour/Evasion)"
-					i.Base, _ = poe2.BaseByName(i.BaseName)
-				}
 			case "Energy Shield":
 				specName = "EnergyShield"
-				if i.BaseName == "Two-Toned Boots (Armour/Evasion)" {
-					i.BaseName = "Two-Toned Boots (Evasion/Energy Shield)"
-					i.Base, _ = poe2.BaseByName(i.BaseName)
-				}
 			case "Runic Ward":
 				specName = "Ward"
 			}
@@ -1200,7 +1324,8 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 		case specName == "Implicit":
 			i.Implicit = true
 		case specName == "Prefix" || specName == "Suffix":
-			//pob2:block:src/Classes/Item.lua:910-931
+			//pob2:block:src/Classes/Item.lua:961-983
+			ps.hasSerializedCraftedAffixes = true
 			affixes := &i.Prefixes
 			if specName == "Suffix" {
 				affixes = &i.Suffixes
@@ -1258,7 +1383,27 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 			specName == "Reload Time" || specName == "Chance to Block" || specName == "Block chance" ||
 			specName == "Armour" || specName == "Energy Shield" || specName == "Evasion" || specName == "Requires":
 			i.HiddenSpecs = true
-		case !lineIsBaseImplicit && !(luaFind(i.Name, specName) && luaFind(i.Name, specVal)):
+			setStat := func(k string, v *float64) {
+				if v != nil {
+					ps.reportedWeaponStats[k] = *v
+				} else {
+					delete(ps.reportedWeaponStats, k)
+				}
+			}
+			switch specName {
+			case "Attacks per Second":
+				setStat("AttackRate", specToNumber(specVal))
+			case "Critical Hit Chance":
+				setStat("CritChance", specToNumber(specVal))
+			case "Physical Damage":
+				var minV, maxV *float64
+				if m := physicalRangeRe.FindStringSubmatch(specVal); m != nil {
+					minV, maxV = specToNumber(m[1]), specToNumber(m[2])
+				}
+				setStat("PhysicalMin", minV)
+				setStat("PhysicalMax", maxV)
+			}
+		case !lineIsBaseImplicit && !ps.inGrantedSkillSection && !(luaFind(i.Name, specName) && luaFind(i.Name, specVal)):
 			*foundExplicit = true
 			*gameModeStage = "EXPLICIT"
 		}
@@ -1344,7 +1489,7 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 		i.Fractured = true
 	}
 
-	//pob2:block:src/Classes/Item.lua:1031-1129
+	//pob2:block:src/Classes/Item.lua:1091-1173
 	baseName := ""
 	if i.Base == nil && (i.Rarity == "NORMAL" || i.Rarity == "MAGIC") {
 		if strings.Contains(i.Name, "Energy Blade") && itemClass != "" {
@@ -1354,13 +1499,11 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 				i.Name = "Energy Blade Two Handed"
 			}
 		}
-		if _, ok := poe2.BaseByName(i.Name); ok {
+		if poe2.BasesListed(i.Name) != nil {
 			baseName = i.Name
 		} else {
 			bestLen, bestS, bestE, best := -1, 0, 0, ""
-			bases := poe2.ItemBases()
-			for idx := range bases {
-				name := bases[idx].Name
+			try := func(name string) {
 				if s := strings.Index(i.Name, name); s >= 0 && name != "" {
 					e := s + len(name) - 1
 					if e-s > bestLen {
@@ -1368,17 +1511,19 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 					}
 				}
 			}
+			bases := poe2.ItemBases()
+			for idx := range bases {
+				if idx == 0 || bases[idx-1].Name != bases[idx].Name {
+					try(bases[idx].Name)
+				}
+			}
+			for _, r := range poe2.RenamedBases {
+				try(r.Old)
+			}
 			if best != "" {
 				i.NamePrefix = i.Name[:bestS]
 				i.NameSuffix = i.Name[bestE+1:]
 				baseName = best
-			}
-		}
-		if baseName == "" {
-			if s := strings.Index(i.Name, "Two-Toned Boots"); s >= 0 {
-				baseName = "Two-Toned Boots"
-				i.NamePrefix = i.Name[:s]
-				i.NameSuffix = i.Name[s+len("Two-Toned Boots"):]
 			}
 		}
 		i.Name = parenSuffixRe.ReplaceAllString(i.Name, "")
@@ -1386,10 +1531,13 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 	if baseName == "" {
 		baseName = superiorRe.ReplaceAllString(line, "")
 	}
-	if baseName == "Two-Toned Boots" {
-		baseName = "Two-Toned Boots (Armour/Energy Shield)"
+	if poe2.BasesListed(baseName) == nil {
+		// Older builds saved some same-named bases with a suffix, e.g. "Shrine Sceptre (Purity of Fire)"
+		baseName = baseNameSuffixRe.ReplaceAllString(baseName, "")
 	}
-	if base, ok := poe2.BaseByName(baseName); ok {
+	if baseCandidates := poe2.BasesListed(baseName); baseCandidates != nil {
+		// Old base names resolve to the renamed base
+		baseName = baseCandidates[0].Name
 		i.baseLines[baseName] = baseLine{
 			line: baseName, variantList: ml.VariantList, baseVariantList: ml.BaseVariantList,
 			versionList: ml.VersionList, variantGroupList: ml.VariantGroupList,
@@ -1407,21 +1555,12 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 			if !(i.Rarity == "NORMAL" || i.Rarity == "MAGIC") {
 				i.Title = i.Name
 			}
-			i.Type = base.Type
-			i.Base = base
-			i.affixes = itemAffixesFor(base)
-			i.CharmLimit = nil
-			if base.HasCharmLimit {
-				i.CharmLimit = floatp(base.CharmLimit)
+			// Same-named bases are resolved after all lines are parsed
+			if len(baseCandidates) > 1 {
+				i.BaseCandidates = baseCandidates
 			}
-			i.SpiritValue = nil
-			if base.Spirit != 0 {
-				i.SpiritValue = floatp(base.Spirit)
-			}
-			i.Corruptible = base.Type != "Flask" && base.Type != "Charm" && base.Type != "Transcendent Limb"
-			i.Requirements.Str = base.Req.Str
-			i.Requirements.Dex = base.Req.Dex
-			i.Requirements.Int = base.Req.Int
+			i.SetBase(baseCandidates[0])
+			base := i.Base
 			if base.Charm != nil && base.Charm.Buff != nil && *charmBuffLines == nil {
 				*charmBuffLines = map[string]bool{}
 				for _, bl := range base.Charm.Buff {
@@ -1483,12 +1622,10 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 	switch {
 	case lineLower == "implicit modifiers cannot be changed":
 		i.ImplicitsCannotBeChanged = true
-	case prefixAllowedRe.MatchString(lineLower):
-		i.PrefixLimit = affixLimitFromLine(i.PrefixLimit, lineLower, prefixPlusRe, prefixMinusRe)
-	case suffixAllowedRe.MatchString(lineLower):
-		i.SuffixLimit = affixLimitFromLine(i.SuffixLimit, lineLower, suffixPlusRe, suffixMinusRe)
 	case lineLower == "this item can be anointed by cassia" || lineLower == "raven-touched":
 		i.CanBeAnointed = true
+	case lineLower == "catalysts can be applied to this item":
+		i.CanHaveCatalyst = true
 	case lineLower == "can have 1 additional instilled modifier" || lineLower == "can have an additional instilled modifier":
 		i.CanHaveTwoEnchants = true
 	case lineLower == "can have 2 additional instilled modifiers":
@@ -1498,6 +1635,9 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 		i.CanHaveTwoEnchants = true
 		i.CanHaveThreeEnchants = true
 		i.CanHaveFourEnchants = true
+	}
+	if !ml.Rune {
+		i.addAffixLimitChange(lineLower)
 	}
 	if m := augmentOverRe.FindStringSubmatch(lineLower); m != nil {
 		ml.SocketedAugmentTypeOverride = m[1]
@@ -1555,7 +1695,7 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 		}
 	}
 
-	//pob2:block:src/Classes/Item.lua:1323-1374
+	//pob2:block:src/Classes/Item.lua:1368-1420
 	var target *[]*ModLine
 	switch {
 	case ml.Rune:
@@ -1599,7 +1739,7 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 			*foundExplicit = true
 		}
 	} else if mode == "GAME" {
-		_, isBase := poe2.BaseByName(line)
+		isBase := poe2.BasesListed(line) != nil
 		baseTypeLine := i.Base != nil && (line == i.Base.Type || (i.Base.SubType != "" && line == i.Base.SubType+" "+i.Base.Type))
 		if *gameModeStage == "IMPLICIT" || *gameModeStage == "EXPLICIT" || (*gameModeStage == "FINDIMPLICIT" && !isBase && i.Name != line && !strings.Contains(line, "Two-Toned") && !baseTypeLine) {
 			ml.ModList = []mod.Mod{}
@@ -1608,7 +1748,8 @@ func (i *Item) parseLine(lp *int, line, mode, itemClass string, implicitLines, s
 		} else if *gameModeStage == "FINDEXPLICIT" {
 			*gameModeStage = "DONE"
 		}
-	} else if *foundExplicit || *gameModeStage == "EXPLICIT" {
+	} else if *foundExplicit || *gameModeStage == "EXPLICIT" || i.Base != nil {
+		// Outside of game mode every line after the base line is a modifier, so keep unsupported ones
 		ml.ModList = []mod.Mod{}
 		ml.Extra = line
 		*target = append(*target, ml)
@@ -1672,7 +1813,7 @@ func luaPatternQuoteNumber(value string) string {
 	return strings.ReplaceAll(value, "-", "%-")
 }
 
-//pob2:src/Classes/Item.lua:65-69
+//pob2:src/Classes/Item.lua:66-70
 func normaliseModLine(line string) string {
 	line = normaliseNumRe.ReplaceAllString(line, "#")
 	line = normaliseRangeRe.ReplaceAllString(line, "#")
@@ -1704,7 +1845,7 @@ var uniqueModStatOrder = sync.OnceValue(func() uniqueModStatOrders {
 // orderUniqueModLines gives an advanced-copy unique's explicit lines the stat order of the unique mod that carries
 // them, or none.
 //
-//pob2:block:src/Classes/Item.lua:1628-1645
+//pob2:block:src/Classes/Item.lua:1698-1715
 func (i *Item) orderUniqueModLines() {
 	u := uniqueModStatOrder()
 	for _, modLine := range i.ExplicitModLines {
@@ -1719,7 +1860,7 @@ func (i *Item) orderUniqueModLines() {
 	}
 }
 
-//pob2:src/Classes/Item.lua:73-88
+//pob2:src/Classes/Item.lua:74-89
 func sortCraftedModLines(modLines []*ModLine) {
 	group := func(ml *ModLine) int {
 		switch {
@@ -1831,7 +1972,7 @@ func (i *Item) applyModMagnitude() {
 	}
 }
 
-//pob2:src/Classes/Item.lua:1828-1836
+//pob2:src/Classes/Item.lua:1977-1985
 func (i *Item) NormaliseQuality() {
 	if i.Base != nil && i.Base.Quality != 0 {
 		if i.Quality == nil {
@@ -1842,7 +1983,7 @@ func (i *Item) NormaliseQuality() {
 	}
 }
 
-//pob2:src/Classes/Item.lua:2323-2358
+//pob2:src/Classes/Item.lua:2487-2522
 func (i *Item) CheckModLineVariant(ml *ModLine) bool {
 	if i.UsesVersionedOrGroupedVariants() {
 		if ml.VersionList != nil && (i.SelectedVersion == nil || !ml.VersionList[*i.SelectedVersion]) {
@@ -1928,7 +2069,7 @@ func (i *Item) GetSocketedAugmentTypes() (string, string) {
 	return baseType, specificType
 }
 
-//pob2:src/Classes/Item.lua:2395-2411
+//pob2:src/Classes/Item.lua:2559-2575
 func (i *Item) GetPrimarySlot() string {
 	switch {
 	case i.Base.Weapon != nil || i.Base.Type == "Wand" || i.Base.Type == "Sceptre" || i.Base.Type == "Staff":
@@ -1995,4 +2136,142 @@ func (i *Item) parseLineRolls(line string, ml *ModLine) string {
 		ml.Range = floatp(bestPrecisionRange)
 	}
 	return line
+}
+
+//pob2:src/Classes/Item.lua:1901-1914
+func (i *Item) SetBase(base *poe2.ItemBase) {
+	i.Type = base.Type
+	i.Base = base
+	i.CharmLimit = nil
+	if base.HasCharmLimit {
+		i.CharmLimit = floatp(base.CharmLimit)
+	}
+	i.SpiritValue = nil
+	if base.Spirit != 0 {
+		i.SpiritValue = floatp(base.Spirit)
+	}
+	i.affixes = itemAffixesFor(base)
+	i.Corruptible = !i.Sanctified && base.Type != "Flask" && base.Type != "Charm" && base.Type != "Transcendent Limb"
+	i.Requirements.Str = base.Req.Str
+	i.Requirements.Dex = base.Req.Dex
+	i.Requirements.Int = base.Req.Int
+}
+
+var tagBraceRe = regexp.MustCompile(`\{[^}]*\}`)
+
+// Base implicits can carry tags, e.g. "{variant:1}Grants Skill: Level (1-20) Arctic Armour"
+//
+//pob2:src/Classes/Item.lua:1917-1919
+func implicitMatchKey(line string) string {
+	return normaliseModLine(tagBraceRe.ReplaceAllString(line, ""))
+}
+
+func baseReqLevel(base *poe2.ItemBase) float64 {
+	if base.Req.Level == 0 {
+		return 1
+	}
+	return base.Req.Level
+}
+
+func baseReqAttribute(base *poe2.ItemBase, attribute string) float64 {
+	switch attribute {
+	case "str":
+		return base.Req.Str
+	case "dex":
+		return base.Req.Dex
+	case "int":
+		return base.Req.Int
+	}
+	return 0
+}
+
+// ResolveBaseCandidate picks the base among same-named candidates that best fits the parsed implicits and
+// requirements; savedBaseID "" and reportedLevel nil are Lua's nil.
+//
+//pob2:src/Classes/Item.lua:1922-1976
+func (i *Item) ResolveBaseCandidate(savedBaseID string, reportedLevel *float64, reportedAttributeReq, reportedWeaponStats map[string]float64) *poe2.ItemBase {
+	for _, base := range i.BaseCandidates {
+		if savedBaseID != "" && poe2.BaseID(base) == savedBaseID {
+			return base
+		}
+	}
+	implicitKeys := map[string]bool{}
+	for _, ml := range i.ImplicitModLines {
+		if i.CheckModLineVariant(ml) {
+			implicitKeys[implicitMatchKey(ml.Line)] = true
+		}
+	}
+	// Score candidates for matching implicits, levels, and attributes, keeping all that tie for the best score
+	var bestBases []*poe2.ItemBase
+	var bestScore *float64
+	for _, base := range i.BaseCandidates {
+		score := 0.0
+		for _, line := range strings.Split(base.Implicit, "\n") {
+			if line == "" {
+				continue
+			}
+			if implicitKeys[implicitMatchKey(line)] {
+				score++
+			} else {
+				score--
+			}
+		}
+		if reportedLevel != nil {
+			baseLevel := baseReqLevel(base)
+			if baseLevel == *reportedLevel {
+				score++
+			} else if baseLevel > *reportedLevel {
+				score--
+			}
+		}
+		for attribute, value := range reportedAttributeReq {
+			if value == baseReqAttribute(base, attribute) {
+				score++
+			} else {
+				score--
+			}
+		}
+		if bestScore == nil || score > *bestScore {
+			bestBases, bestScore = []*poe2.ItemBase{base}, &score
+		} else if score == *bestScore {
+			bestBases = append(bestBases, base)
+		}
+	}
+	if len(bestBases) == 1 || bestBases[0].Weapon == nil || len(reportedWeaponStats) == 0 {
+		return bestBases[0]
+	}
+	// Pasted weapon stats include local mods, so compare against a copy of this item on each tied base
+	var bestBase *poe2.ItemBase
+	var bestWeaponScore *float64
+	for _, base := range bestBases {
+		cp := &Item{modSource: i.modSource, ID: -1}
+		cp.parseRaw(i.Raw, "", false, poe2.BaseID(base))
+		weaponData := cp.WeaponData[1]
+		score := 0.0
+		for stat, value := range reportedWeaponStats {
+			if math.Abs(weaponData[stat]-value) < 0.01 {
+				score++
+			} else {
+				score--
+			}
+		}
+		if bestWeaponScore == nil || score > *bestWeaponScore {
+			bestBase, bestWeaponScore = base, &score
+		}
+	}
+	return bestBase
+}
+
+var runeforgedPrefixes = []string{"Runeforged", "Runemastered", "Runefather's"}
+
+// runeforgedPrefix is itemLib.getRuneforgedPrefix: the runeforging prefix a base name starts with, or "".
+//
+//pob2:src/Modules/ItemTools.lua:14-21
+func runeforgedPrefix(baseName string) string {
+	for _, prefix := range runeforgedPrefixes {
+		if strings.HasPrefix(baseName, prefix+" ") {
+			return prefix
+		}
+	}
+	return ""
 }

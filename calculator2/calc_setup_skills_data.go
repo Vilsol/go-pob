@@ -77,7 +77,7 @@ var loadSkillData = sync.OnceValues(func() (*skillData, error) {
 // PoB takes variants[next(variants)], an arbitrary variant when a game id has several; the first
 // variant id in sort order is taken here.
 //
-//pob2:block:src/Modules/Data.lua:1072-1081
+//pob2:block:src/Modules/Data.lua:1126-1135
 func (d *skillData) resolveCharacterMeleeSkills(byGameID map[string]map[string][]string) map[string]map[string][]*poe2skills.Gem {
 	out := make(map[string]map[string][]*poe2skills.Gem, len(byGameID))
 	for mainHand, offHandSkills := range byGameID {
@@ -104,7 +104,7 @@ func (d *skillData) resolveCharacterMeleeSkills(byGameID map[string]map[string][
 // PoB fills gemForSkill in pairs() order, so of two gems granting one effect an arbitrary one wins;
 // ids are walked sorted here and the last wins.
 //
-//pob2:block:src/Modules/Data.lua:980-986
+//pob2:block:src/Modules/Data.lua:1031-1037
 func newSkillData(skills *poe2skills.Skills) *skillData {
 	d := &skillData{
 		skills:       skills,

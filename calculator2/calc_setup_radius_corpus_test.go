@@ -50,9 +50,9 @@ func prepPoE2RadiusJewels() (*poe2Job, error) {
 	if os.Getenv("CORPUS") != "true" {
 		return nil, poe2SkipError("CORPUS=true reads the local PoE2 corpus")
 	}
-	corpus := "corpus-poe2-0.5-skillsoff"
+	corpus := poe2CorpusName + "-skillsoff"
 	corpusDir := filepath.Join("..", "testdata", corpus)
-	oracleDir := filepath.Join("..", "testdata", "oracle-poe2-0.5")
+	oracleDir := filepath.Join("..", "testdata", poe2OracleName)
 	realOracle, err := filepath.EvalSymlinks(oracleDir)
 	if err != nil {
 		return nil, poe2SkipError(fmt.Sprintf("no PoE2 oracle at %s", oracleDir))

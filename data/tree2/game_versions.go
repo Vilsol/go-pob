@@ -10,7 +10,7 @@ import (
 // 0_1. Appending a version makes it the latest.
 //
 //pob2:block:src/GameVersions.lua:9-11
-var TreeVersionList = []string{"0_5"}
+var TreeVersionList = []string{"0_5", "1_0"}
 
 // LatestTreeVersion is latestTreeVersion, the tree new builds and imports use.
 //
@@ -25,12 +25,12 @@ const DefaultTreeVersion = "0_1"
 
 // TreeVersionDisplay is treeVersions[v].display, which GameVersions.lua sets to the version key itself.
 //
-//pob2:block:src/GameVersions.lua:16-39
+//pob2:block:src/GameVersions.lua:16-43
 func TreeVersionDisplay(v string) string { return v }
 
 // TreeVersionNum is treeVersions[v].num, the key read as major.minor.
 //
-//pob2:block:src/GameVersions.lua:16-39
+//pob2:block:src/GameVersions.lua:16-43
 func TreeVersionNum(v string) float64 {
 	num, _ := strconv.ParseFloat(strings.Replace(v, "_", ".", 1), 64)
 	return num

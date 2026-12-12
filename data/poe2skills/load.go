@@ -2,6 +2,7 @@ package poe2skills
 
 import (
 	"encoding/json"
+	"regexp"
 	"sync"
 
 	"github.com/Vilsol/go-pob/data/poe2"
@@ -10,6 +11,8 @@ import (
 // statMapMu guards what reading a stat map changes: PoB's fallback copies the global entry into the set's
 // map and may set hasGlobalEffect.
 var statMapMu sync.Mutex
+
+var supportContextRe = regexp.MustCompile(`^(.*?)\s*\(<<support_context_([A-Za-z]+)>>\)$`)
 
 func decodeMod(s string) Mod {
 	var m Mod
@@ -59,7 +62,7 @@ func processMod(ge *GrantedEffect, mod Mod, statName string) {
 
 // processGroup is processMod on a group: the metatable hands the group itself to processMod.
 //
-//pob2:block:src/Modules/Data.lua:919-921
+//pob2:block:src/Modules/Data.lua:964-966
 func processGroup(ge *GrantedEffect, item *StatMapItem, statName string) {
 	item.GroupSource = ge.ModSource
 	notMinionStat := false
@@ -103,8 +106,13 @@ func newStatMap(entry *poe2.StatMapEntry) *StatMap {
 
 // loadGrantedEffect is Data.lua's pass over one loaded skill.
 //
-//pob2:block:src/Modules/Data.lua:929-966
+//pob2:block:src/Modules/Data.lua:974-1017
 func loadGrantedEffect(ge *GrantedEffect, id string) {
+	// Supports granting both an Attack and a Spell version of a skill, e.g. "Mana Flare (<<support_context_spell>>)"
+	if m := supportContextRe.FindStringSubmatch(ge.Name); m != nil {
+		ge.Name = m[1]
+		ge.SupportContext = m[2]
+	}
 	ge.Name = sanitiseText(ge.Name)
 	ge.ID = id
 	ge.ModSource = "Skill:" + id
@@ -150,7 +158,7 @@ func loadGrantedEffect(ge *GrantedEffect, id string) {
 // StatMap is statSet.statMap[stat]: the set's own entry, else a processed copy of data.skillStatMap's,
 // which it keeps, as the metatable does.
 //
-//pob2:src/Modules/Data.lua:913-925
+//pob2:src/Modules/Data.lua:958-970
 func (set *StatSet) StatMap(stat string) (*StatMap, bool) {
 	statMapMu.Lock()
 	defer statMapMu.Unlock()

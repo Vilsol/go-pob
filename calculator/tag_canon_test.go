@@ -332,6 +332,7 @@ func canonOurTag(t mod.Tag) canonTag {
 		setBool("applyNotPlayer", tag.ApplyNotPlayerTag)
 		setBool("applyMinions", tag.ApplyMinionsTag)
 		setBool("allowTotemBuff", tag.AllowTotemBuffTag)
+		setBool("remnant", tag.RemnantTag)
 		if tag.DivSet {
 			setNum("div", tag.DivTag)
 		}

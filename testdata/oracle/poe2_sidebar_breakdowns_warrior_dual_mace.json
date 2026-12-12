@@ -190,7 +190,7 @@
       },{
         "breakdown":"OffHand.PoisonDPS"
       }],
-    "index":44,
+    "index":43,
     "key":"PoisonDPS",
     "stat":"PoisonDPS"
   },{
@@ -201,7 +201,7 @@
         "label":"Area of Effect Mod",
         "modName":["AreaOfEffect"]
       }],
-    "index":67,
+    "index":63,
     "key":"AreaOfEffectRadius",
     "modNames":["AreaOfEffect"],
     "stat":"AreaOfEffectRadiusMetres"
@@ -211,7 +211,7 @@
       },{
         "modName":["ManaCost","Cost","ManaCostNoMult"]
       }],
-    "index":70,
+    "index":66,
     "key":"ManaCost",
     "stat":"ManaCost"
   },{
@@ -220,7 +220,7 @@
       },{
         "modName":["ManaCost","Cost","ManaCostNoMult"]
       }],
-    "index":72,
+    "index":68,
     "key":"ManaPerSecondCost",
     "stat":"ManaPerSecondCost"
   },{
@@ -230,7 +230,7 @@
       },{
         "modName":["Str"]
       }],
-    "index":88,
+    "index":84,
     "key":"Str",
     "modNames":[""],
     "stat":"Str"
@@ -238,7 +238,7 @@
     "cells":[{
         "breakdown":"ReqStr"
       }],
-    "index":89,
+    "index":85,
     "key":"ReqStr",
     "stat":"ReqStr"
   },{
@@ -248,7 +248,7 @@
       },{
         "modName":["Dex"]
       }],
-    "index":90,
+    "index":86,
     "key":"Dex",
     "modNames":[""],
     "stat":"Dex"
@@ -259,7 +259,7 @@
       },{
         "modName":["Int"]
       }],
-    "index":92,
+    "index":88,
     "key":"Int",
     "modNames":[""],
     "stat":"Int"
@@ -267,49 +267,49 @@
     "cells":[{
         "breakdown":"TotalEHP"
       }],
-    "index":98,
+    "index":94,
     "key":"TotalEHP",
     "stat":"TotalEHP"
   },{
     "cells":[{
         "breakdown":"PhysicalMaximumHitTaken"
       }],
-    "index":100,
+    "index":96,
     "key":"PhysicalMaximumHitTaken",
     "stat":"PhysicalMaximumHitTaken"
   },{
     "cells":[{
         "breakdown":"LightningMaximumHitTaken"
       }],
-    "index":101,
+    "index":97,
     "key":"LightningMaximumHitTaken",
     "stat":"LightningMaximumHitTaken"
   },{
     "cells":[{
         "breakdown":"FireMaximumHitTaken"
       }],
-    "index":102,
+    "index":98,
     "key":"FireMaximumHitTaken",
     "stat":"FireMaximumHitTaken"
   },{
     "cells":[{
         "breakdown":"ColdMaximumHitTaken"
       }],
-    "index":103,
+    "index":99,
     "key":"ColdMaximumHitTaken",
     "stat":"ColdMaximumHitTaken"
   },{
     "cells":[{
         "breakdown":"LightningMaximumHitTaken"
       }],
-    "index":104,
+    "index":100,
     "key":"LightningMaximumHitTaken",
     "stat":"LightningMaximumHitTaken"
   },{
     "cells":[{
         "breakdown":"ChaosMaximumHitTaken"
       }],
-    "index":105,
+    "index":101,
     "key":"ChaosMaximumHitTaken",
     "stat":"ChaosMaximumHitTaken"
   },{
@@ -319,7 +319,7 @@
         "modName":["Accuracy"]
       }],
     "childStat":"Accuracy",
-    "index":107,
+    "index":103,
     "key":"MainHand.Accuracy",
     "stat":"MainHand"
   },{
@@ -329,7 +329,7 @@
         "modName":["Accuracy"]
       }],
     "childStat":"Accuracy",
-    "index":108,
+    "index":104,
     "key":"OffHand.Accuracy",
     "stat":"OffHand"
   },{
@@ -344,7 +344,7 @@
         "modName":["Spirit"],
         "modType":"INC"
       }],
-    "index":113,
+    "index":109,
     "key":"Spirit",
     "modNames":["Spirit"],
     "stat":"Spirit"
@@ -364,7 +364,7 @@
         "modName":["Life"],
         "modType":"MORE"
       }],
-    "index":117,
+    "index":113,
     "key":"Life",
     "modNames":["Life"],
     "stat":"Life"
@@ -375,7 +375,7 @@
       },{
         "modName":["ExtraLifeReserved"]
       }],
-    "index":119,
+    "index":115,
     "key":"LifeReserved",
     "modNames":[""],
     "stat":"LifeUnreserved"
@@ -386,7 +386,7 @@
       },{
         "modName":["ExtraLifeReserved"]
       }],
-    "index":121,
+    "index":117,
     "key":"LifeReserved",
     "modNames":[""],
     "stat":"LifeUnreservedPercent"
@@ -407,7 +407,7 @@
         "modName":["LifeRegen","LifeRecoveryRate"],
         "modType":"MORE"
       }],
-    "index":122,
+    "index":118,
     "key":"LifeRegenRecovery",
     "stat":"LifeRegenRecovery"
   },{
@@ -427,7 +427,7 @@
         "modName":["LifeRegen","LifeRecoveryRate"],
         "modType":"MORE"
       }],
-    "index":123,
+    "index":119,
     "key":"LifeRegenRecovery",
     "stat":"LifeRegenRecovery"
   },{
@@ -442,7 +442,7 @@
         "modName":["Mana"],
         "modType":"INC"
       }],
-    "index":127,
+    "index":125,
     "key":"Mana",
     "modNames":["Mana"],
     "stat":"Mana"
@@ -462,7 +462,7 @@
         "modName":["ManaRegen","ManaRecoveryRate"],
         "modType":"MORE"
       }],
-    "index":131,
+    "index":129,
     "key":"ManaRegenRecovery",
     "stat":"ManaRegenRecovery"
   },{
@@ -481,7 +481,7 @@
         "modName":["ManaRegen","ManaRecoveryRate"],
         "modType":"MORE"
       }],
-    "index":132,
+    "index":130,
     "key":"ManaRegenRecovery",
     "stat":"ManaRegenRecovery"
   },{
@@ -558,7 +558,7 @@
         "modName":["WardRegen","WardRecoveryRate"],
         "modType":"MORE"
       }],
-    "index":145,
+    "index":147,
     "key":"WardRegenRecovery",
     "stat":"WardRegenRecovery"
   },{
@@ -577,7 +577,7 @@
         "modName":["WardRegen","WardRecoveryRate"],
         "modType":"MORE"
       }],
-    "index":146,
+    "index":148,
     "key":"WardRegenRecovery",
     "stat":"WardRegenRecovery"
   },{
@@ -599,7 +599,7 @@
         "label":"Recovery modifiers",
         "modName":["RageRecoveryRate"]
       }],
-    "index":149,
+    "index":151,
     "key":"RageRegenRecovery",
     "stat":"RageRegenRecovery"
   },{
@@ -618,7 +618,7 @@
         "modName":["Evasion","ArmourAndEvasion","Defences"],
         "modType":"MORE"
       }],
-    "index":158,
+    "index":160,
     "key":"Evasion",
     "modNames":["Evasion","ArmourAndEvasion","Defences"],
     "stat":"Evasion"
@@ -632,7 +632,7 @@
         "label":"Enemy modifiers",
         "modName":["Accuracy","HitChance"]
       }],
-    "index":160,
+    "index":162,
     "key":"EvadeChance",
     "stat":"EvadeChance"
   },{
@@ -645,7 +645,7 @@
         "label":"Enemy modifiers",
         "modName":["Accuracy","HitChance"]
       }],
-    "index":161,
+    "index":163,
     "key":"MeleeEvadeChance",
     "stat":"MeleeEvadeChance"
   },{
@@ -658,7 +658,7 @@
         "label":"Enemy modifiers",
         "modName":["Accuracy","HitChance"]
       }],
-    "index":162,
+    "index":164,
     "key":"ProjectileEvadeChance",
     "stat":"ProjectileEvadeChance"
   },{
@@ -671,7 +671,7 @@
         "label":"Enemy modifiers",
         "modName":["Accuracy","HitChance"]
       }],
-    "index":163,
+    "index":165,
     "key":"SpellEvadeChance",
     "stat":"SpellEvadeChance"
   },{
@@ -684,7 +684,7 @@
         "label":"Enemy modifiers",
         "modName":["Accuracy","HitChance"]
       }],
-    "index":164,
+    "index":166,
     "key":"SpellProjectileEvadeChance",
     "stat":"SpellProjectileEvadeChance"
   },{
@@ -694,7 +694,7 @@
       },{
         "modName":["EvasionGainAsDeflection","ArmourGainAsDeflection","DeflectionRating"]
       }],
-    "index":165,
+    "index":167,
     "key":"",
     "modNames":["EvasionGainAsDeflection","ArmourGainAsDeflection","DeflectionRating"],
     "stat":"DeflectionRating"
@@ -708,7 +708,7 @@
         "label":"Enemy modifiers",
         "modName":["Accuracy"]
       }],
-    "index":166,
+    "index":168,
     "key":"DeflectChance",
     "stat":"DeflectChance"
   },{
@@ -727,7 +727,7 @@
         "modName":["Armour","ArmourAndEvasion","Defences"],
         "modType":"MORE"
       }],
-    "index":168,
+    "index":170,
     "key":"Armour",
     "modNames":["Armour","ArmourAndEvasion","Defences","ArmourDefense"],
     "stat":"Armour"
@@ -738,7 +738,7 @@
       },{
         "modName":["BlockChance","ReplaceShieldBlock","BlockChanceMax"]
       }],
-    "index":172,
+    "index":174,
     "key":"BlockChance",
     "stat":"EffectiveBlockChance"
   },{
@@ -746,7 +746,7 @@
     "cells":[{
         "breakdown":"SpellBlockChance"
       }],
-    "index":173,
+    "index":175,
     "key":"SpellBlockChance",
     "stat":"EffectiveSpellBlockChance"
   },{
@@ -755,7 +755,7 @@
       },{
         "modName":["AttackDodgeChance"]
       }],
-    "index":174,
+    "index":176,
     "key":"AttackDodgeChance",
     "stat":"AttackDodgeChance"
   },{
@@ -764,7 +764,7 @@
       },{
         "modName":["SpellDodgeChanceMax","SpellDodgeChance"]
       }],
-    "index":175,
+    "index":177,
     "key":"SpellDodgeChance",
     "stat":"SpellDodgeChance"
   },{
@@ -774,7 +774,7 @@
       },{
         "modName":["SpellSuppressionChance"]
       }],
-    "index":176,
+    "index":178,
     "key":"",
     "modNames":["SpellSuppressionChance"],
     "stat":"EffectiveSpellSuppressionChance"
@@ -784,7 +784,7 @@
       },{
         "modName":["FireResistMax","ElementalResistMax","FireResist","ElementalResist"]
       }],
-    "index":178,
+    "index":180,
     "key":"FireResist",
     "stat":"FireResist"
   },{
@@ -793,7 +793,7 @@
       },{
         "modName":["ColdResistMax","ElementalResistMax","ColdResist","ElementalResist"]
       }],
-    "index":180,
+    "index":182,
     "key":"ColdResist",
     "stat":"ColdResist"
   },{
@@ -802,7 +802,7 @@
       },{
         "modName":["LightningResistMax","ElementalResistMax","LightningResist","ElementalResist"]
       }],
-    "index":182,
+    "index":184,
     "key":"LightningResist",
     "stat":"LightningResist"
   },{
@@ -811,7 +811,7 @@
       },{
         "modName":["ChaosResistMax","ChaosResist"]
       }],
-    "index":184,
+    "index":186,
     "key":"ChaosResist",
     "stat":"ChaosResist"
   },{
@@ -820,7 +820,7 @@
       },{
         "modName":["MovementSpeed","MovementSpeedEqualHighestLinkedPlayers"]
       }],
-    "index":188,
+    "index":190,
     "key":"EffectiveMovementSpeedMod",
     "stat":"EffectiveMovementSpeedMod"
   }]

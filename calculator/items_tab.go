@@ -394,7 +394,7 @@ func (m *MiscCalculator) AddItem(text string) (int, string) {
 	return id, slotName
 }
 
-//pob:block:src/Classes/ItemsTab.lua:2729-2732,src/Classes/ItemsTab.lua:1712-1714,src/Classes/ItemsTab.lua:1804-1814
+//pob:block:src/Classes/ItemsTab.lua:2815-2818,src/Classes/ItemsTab.lua:1782-1784,src/Classes/ItemsTab.lua:1874-1884
 func (m *MiscCalculator) ReplaceItem(id int, text string) bool {
 	oldText, ok := buildItemText(m.build, id)
 	if !ok || !m.build.SetItemText(id, text) {

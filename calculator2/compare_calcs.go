@@ -73,7 +73,7 @@ func modRowValue(row moddb.ModResult, n int) string {
 // CompareModRowsMatch is whether a sectionData's mod rows match between the two calculations' players: the same rows
 // by source (an item's id left out), name, type and value, in any order.
 //
-//pob2:block:src/Classes/CompareTab.lua:4546-4561
+//pob2:block:src/Classes/CompareTab.lua:4582-4597
 func CompareModRowsMatch(primary, compare *Environment, sd ModSectionData) bool {
 	primaryRows := tabulateMods(sd, primary.Player)
 	compareRows := tabulateMods(sd, compare.Player)

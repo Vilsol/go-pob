@@ -811,7 +811,7 @@ func CalcBuildActiveSkillModList(env *Environment, activeSkill *ActiveSkill) {
 	if level.StoredUses != nil {
 		activeSkill.SkillData.StoredUses = utils.Ptr(*level.StoredUses)
 	}
-	//pob:src/Modules/CalcActiveSkill.lua:599-601
+	//pob:src/Modules/CalcActiveSkill.lua:618-620
 	if level.SkillUseStorage != nil && activeSkill.SkillData.StoredUses == nil {
 		activeSkill.SkillData.StoredUses = utils.Ptr(*level.SkillUseStorage)
 	}

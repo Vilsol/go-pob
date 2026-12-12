@@ -70,7 +70,7 @@ type Rules struct {
 	//pob2:block:src/Classes/ModStore.lua:868
 	GemIsType func(gem any, keyword string) bool
 	// nil uses PoE1's table.
-	//pob2:block:src/Modules/Data.lua:482-603
+	//pob2:block:src/Modules/Data.lua:491-612
 	HighPrecisionMods map[string]map[mod.Type]int
 }
 

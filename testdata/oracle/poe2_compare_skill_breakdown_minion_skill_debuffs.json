@@ -8,17 +8,17 @@
     },{
       "Name":"Blind Effect",
       "Source":"Skill",
-      "SourceName":"Blind II",
-      "Value":"20% increased"
+      "SourceName":"Blinding Potency",
+      "Value":"40% increased"
     },{
       "Name":"Blind Effect",
       "Source":"Skill",
-      "SourceName":"Blind II",
-      "Value":"20% increased"
+      "SourceName":"Blinding Potency",
+      "Value":"40% increased"
     },{
       "Name":"Blind Effect",
       "Source":"Skill",
-      "SourceName":"Blind II",
-      "Value":"20% increased"
+      "SourceName":"Blinding Potency",
+      "Value":"40% increased"
     }]
 }

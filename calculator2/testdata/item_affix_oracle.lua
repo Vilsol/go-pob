@@ -88,7 +88,7 @@ local cases = {
 }
 for _, c in ipairs(cases) do
 	local rarity, baseName, steps = c[1], c[2], c[3]
-	local base = data.itemBases[baseName]
+	local base = data.itemBasesByName[baseName] and data.itemBasesByName[baseName][1]
 	assert(base and not base.hidden, "REFUSING: no shown base " .. baseName)
 	local typ = base.type .. (base.subType and (": " .. base.subType) or "")
 	tab:CraftItem()
@@ -101,7 +101,7 @@ for _, c in ipairs(cases) do
 		end
 	end
 	for i, b in ipairs(controls.base.list) do
-		if b.name == baseName then
+		if b.base == base then
 			controls.base.selIndex = i
 		end
 	end

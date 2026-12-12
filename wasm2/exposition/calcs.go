@@ -96,7 +96,7 @@ func (c *Calculator) calcsActor(env *calculator2.Environment) *calculator2.Actor
 
 // calcs is calcsTab.calcsEnv, the Calcs tab's own calculation after the last main one.
 //
-//pob2:block:src/Classes/CalcsTab.lua:512-513
+//pob2:block:src/Classes/CalcsTab.lua:516-517
 func (c *Calculator) calcs() (*calculator2.Environment, error) {
 	if c.env == nil {
 		return nil, notCalculatedError{}
@@ -164,21 +164,21 @@ func (c *Calculator) CalcsInputs() (calculator2.CalcsInputs, error) {
 
 // SetCalcsSkillNumber is the tab's Socket Group dropdown.
 //
-//pob2:block:src/Classes/CalcsTab.lua:43-46
+//pob2:block:src/Classes/CalcsTab.lua:46-49
 func (c *Calculator) SetCalcsSkillNumber(n int) {
 	calculator2.SetCalcsInputNumber(c.build, "skill_number", float64(n))
 }
 
 // SetCalcsBuffMode is the tab's Calculation Mode dropdown.
 //
-//pob2:block:src/Classes/CalcsTab.lua:165-168
+//pob2:block:src/Classes/CalcsTab.lua:168-171
 func (c *Calculator) SetCalcsBuffMode(mode string) {
 	calculator2.SetCalcsInputString(c.build, "misc_buffMode", mode)
 }
 
 // SetCalcsShowMinion is the tab's Show Minion Stats check box.
 //
-//pob2:block:src/Classes/CalcsTab.lua:102-105
+//pob2:block:src/Classes/CalcsTab.lua:105-108
 func (c *Calculator) SetCalcsShowMinion(show bool) {
 	calculator2.SetCalcsInputBool(c.build, "showMinion", show)
 }

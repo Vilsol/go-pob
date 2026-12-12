@@ -73,7 +73,7 @@ func luaD(v float64) int64 { return int64(v) }
 // itemExpanded is DrawItemExpanded's lines for item, its mod lines marked against otherModMap; level is the primary
 // build's character level.
 //
-//pob2:src/Classes/CompareTab.lua:3494-3659
+//pob2:src/Classes/CompareTab.lua:3517-3682
 func itemExpanded(item *calculator2.Item, otherModMap map[string]tradeModEntry, level int) []string {
 	if item == nil {
 		return []string{"^8(empty)"}
@@ -182,7 +182,7 @@ type CompareItemCardsView struct {
 
 // CompareItemCards is the expanded mode's two items of slotName, each marked against the other.
 //
-//pob2:block:src/Classes/CompareTab.lua:3803-3807
+//pob2:block:src/Classes/CompareTab.lua:3834-3838
 func (c *Calculator) CompareItemCards(from *Calculator, slotName string) (*CompareItemCardsView, error) {
 	if from == nil {
 		return nil, errNoCompare

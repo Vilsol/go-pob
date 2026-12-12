@@ -256,7 +256,7 @@
         "enemyColdResist":50,
         "enemyCritChance":5,
         "enemyCritDamage":30,
-        "enemyCriticalWeaknessStacks":20,
+        "enemyCriticalWeaknessStacks":10,
         "enemyDamageRollRange":70,
         "enemyDistance":20,
         "enemyEvasion":1175,
@@ -270,12 +270,13 @@
         "enemyPhysicalDamage":965,
         "enemyRadius":3,
         "enemySpeed":700,
+        "monsterPower":20,
         "multiplierCurrentEnergyShield":100,
         "multiplierDifferentAmmoFired":1,
         "multiplierDifferentGrenadeFired":1,
         "multiplierStunnedRecently":1,
         "multiplierWarcryUsedRecently":1,
-        "multiplierWitheredStackCountSelf":15,
+        "multiplierWitheredStackCountSelf":10,
         "sigilOfPowerStages":1
       }
     },{
@@ -291,7 +292,7 @@
         "enemyColdDamage":31,
         "enemyCritChance":5,
         "enemyCritDamage":30,
-        "enemyCriticalWeaknessStacks":20,
+        "enemyCriticalWeaknessStacks":10,
         "enemyDamageRollRange":70,
         "enemyDistance":20,
         "enemyEvasion":347,
@@ -301,12 +302,13 @@
         "enemyPhysicalDamage":31,
         "enemyRadius":3,
         "enemySpeed":700,
+        "monsterPower":20,
         "multiplierCurrentEnergyShield":100,
         "multiplierDifferentAmmoFired":1,
         "multiplierDifferentGrenadeFired":1,
         "multiplierStunnedRecently":1,
         "multiplierWarcryUsedRecently":1,
-        "multiplierWitheredStackCountSelf":15,
+        "multiplierWitheredStackCountSelf":10,
         "sigilOfPowerStages":1
       }
     },{
@@ -324,7 +326,7 @@
         "enemyColdResist":30,
         "enemyCritChance":5,
         "enemyCritDamage":30,
-        "enemyCriticalWeaknessStacks":20,
+        "enemyCriticalWeaknessStacks":10,
         "enemyDamageRollRange":70,
         "enemyDistance":20,
         "enemyEvasion":347,
@@ -336,12 +338,13 @@
         "enemyPhysicalDamage":123,
         "enemyRadius":3,
         "enemySpeed":700,
+        "monsterPower":20,
         "multiplierCurrentEnergyShield":100,
         "multiplierDifferentAmmoFired":1,
         "multiplierDifferentGrenadeFired":1,
         "multiplierStunnedRecently":1,
         "multiplierWarcryUsedRecently":1,
-        "multiplierWitheredStackCountSelf":15,
+        "multiplierWitheredStackCountSelf":10,
         "sigilOfPowerStages":1
       }
     },{
@@ -360,7 +363,7 @@
         "enemyColdResist":50,
         "enemyCritChance":5,
         "enemyCritDamage":30,
-        "enemyCriticalWeaknessStacks":20,
+        "enemyCriticalWeaknessStacks":10,
         "enemyDamageRollRange":70,
         "enemyDistance":20,
         "enemyEvasion":1097,
@@ -374,12 +377,13 @@
         "enemyPhysicalDamage":1248,
         "enemyRadius":11,
         "enemySpeed":700,
+        "monsterPower":20,
         "multiplierCurrentEnergyShield":100,
         "multiplierDifferentAmmoFired":1,
         "multiplierDifferentGrenadeFired":1,
         "multiplierStunnedRecently":1,
         "multiplierWarcryUsedRecently":1,
-        "multiplierWitheredStackCountSelf":15,
+        "multiplierWitheredStackCountSelf":10,
         "sigilOfPowerStages":1
       }
     },{
@@ -395,7 +399,7 @@
         "enemyColdResist":50,
         "enemyCritChance":0,
         "enemyCritDamage":30,
-        "enemyCriticalWeaknessStacks":20,
+        "enemyCriticalWeaknessStacks":10,
         "enemyDamageRollRange":70,
         "enemyDistance":20,
         "enemyEvasion":1175,
@@ -406,12 +410,13 @@
         "enemyLightningResist":50,
         "enemyRadius":3,
         "enemySpeed":25000,
+        "monsterPower":20,
         "multiplierCurrentEnergyShield":100,
         "multiplierDifferentAmmoFired":1,
         "multiplierDifferentGrenadeFired":1,
         "multiplierStunnedRecently":1,
         "multiplierWarcryUsedRecently":1,
-        "multiplierWitheredStackCountSelf":15,
+        "multiplierWitheredStackCountSelf":10,
         "sigilOfPowerStages":1
       }
     },{
@@ -427,7 +432,7 @@
         "enemyColdResist":50,
         "enemyCritChance":0,
         "enemyCritDamage":30,
-        "enemyCriticalWeaknessStacks":20,
+        "enemyCriticalWeaknessStacks":10,
         "enemyDamageRollRange":70,
         "enemyDistance":20,
         "enemyEvasion":1161,
@@ -437,12 +442,13 @@
         "enemyPhysicalDamage":10717,
         "enemyRadius":3,
         "enemySpeed":1755,
+        "monsterPower":20,
         "multiplierCurrentEnergyShield":100,
         "multiplierDifferentAmmoFired":1,
         "multiplierDifferentGrenadeFired":1,
         "multiplierStunnedRecently":1,
         "multiplierWarcryUsedRecently":1,
-        "multiplierWitheredStackCountSelf":15,
+        "multiplierWitheredStackCountSelf":10,
         "sigilOfPowerStages":1
       }
     }]

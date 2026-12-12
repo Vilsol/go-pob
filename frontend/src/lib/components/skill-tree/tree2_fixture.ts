@@ -15,7 +15,7 @@ const node = (id: number, x: number, y: number, extra: Partial<Tree2['nodes'][nu
 });
 
 // a group-orbit arc (2-3), an orbit-radius arc (3-4), a line (4-5), a class start, an OnlyImage, an ascendancy start
-// and a radius socket with data.jewelRadius's first five radii (Data.lua:668-675, times PassiveTreeJewelDistanceMultiplier)
+// and a radius socket with data.jewelRadius (Data.lua:681-700, times PassiveTreeJewelDistanceMultiplier 0.84)
 export const tinyTree = (): Tree2 => ({
   orbitRadii: [0, 82, 162, 335],
   groups: [
@@ -35,13 +35,29 @@ export const tinyTree = (): Tree2 => ({
     node(5, 1000, 0, { group: 3, isAttribute: true, name: 'Attribute' }),
     node(6, 500, 300, { group: 2, type: 'OnlyImage' }),
     node(7, 0, 600, { group: 4, type: 'AscendClassStart', isAscendancyStart: true, ascendancy: 'Lich' }),
-    node(8, 500, -400, { group: 5, type: 'Socket', name: 'Jewel Socket', nodesInRadius: [[4], [4, 3], [4, 3, 2], [4, 3, 2, 5], [5]] })
+    node(8, 500, -400, {
+      group: 5,
+      type: 'Socket',
+      name: 'Jewel Socket',
+      nodesInRadius: [[4], [4, 3], [4, 3, 2], [4, 3, 2, 5], [5], [], [], [], [], [], [], [], [4, 3], [4, 3, 2], [4, 3, 2, 5], [4, 3, 2, 5]]
+    })
   ],
   jewelRadius: [
-    { inner: 0, outer: 1200, col: '#bb6600' },
-    { inner: 0, outer: 1380, col: '#66ffcc' },
-    { inner: 0, outer: 1560, col: '#2222cc' },
-    { inner: 0, outer: 1800, col: '#c100ff' },
-    { inner: 780, outer: 1140, col: '#d35400' }
+    { inner: 0, outer: 840, col: '#bb6600' },
+    { inner: 0, outer: 966, col: '#66ffcc' },
+    { inner: 0, outer: 1092, col: '#2222cc' },
+    { inner: 0, outer: 1260, col: '#c100ff' },
+    { inner: 546, outer: 798, col: '#d35400' },
+    { inner: 672, outer: 924, col: '#66ffcc' },
+    { inner: 798, outer: 1050, col: '#2222cc' },
+    { inner: 924, outer: 1176, col: '#c100ff' },
+    { inner: 1050, outer: 1302, col: '#0b9300' },
+    { inner: 1176, outer: 1428, col: '#ffcc00' },
+    { inner: 1386, outer: 1638, col: '#ff6600' },
+    { inner: 1512, outer: 1764, col: '#0099ff' },
+    { inner: 0, outer: 1176, col: '#bb6600', increased: true },
+    { inner: 0, outer: 1352.4, col: '#66ffcc', increased: true },
+    { inner: 0, outer: 1528.8, col: '#2222cc', increased: true },
+    { inner: 0, outer: 1764, col: '#c100ff', increased: true }
   ]
 });

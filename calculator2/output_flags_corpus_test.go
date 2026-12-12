@@ -22,7 +22,7 @@ func TestOutputFlagsVsPoBPoE2Corpus(t *testing.T) {
 	if os.Getenv("CORPUS") != "true" {
 		t.Skip("SKIP: reads the local PoE2 corpus; set CORPUS=true")
 	}
-	dir := filepath.Join("..", "testdata", "corpus-poe2-0.5")
+	dir := filepath.Join("..", "testdata", poe2CorpusName)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Skipf("SKIP: no PoE2 corpus at %s: %v", dir, err)

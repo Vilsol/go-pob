@@ -165,9 +165,9 @@ func TestPerformAttributeRequirementsFixture(t *testing.T) {
 	env, err := BuildOutput(build, Options{Tree: tree, Items: NewItemsTab(build, tree, nil)})
 	testza.AssertNoError(t, err)
 	assertPoE2Outputs(t, env, map[string]float64{
-		"ReqStr": 104, "ReqStrString": 104, "ReqDex": 44, "ReqInt": 92,
+		"ReqStr": 104, "ReqStrString": 104, "ReqDex": 42, "ReqInt": 96,
 		"StrRequirementsOnBody Armour": 60, "StrRequirementsOnBoots": 101, "StrRequirementsOnWeapon 1": 104,
-		"DexRequirementsOnGloves": 44, "IntRequirementsOnGloves": 44, "IntRequirementsOnWeapon 2": 92,
+		"DexRequirementsOnGloves": 42, "IntRequirementsOnGloves": 42, "IntRequirementsOnWeapon 2": 96,
 	})
 }
 
@@ -181,7 +181,7 @@ func TestPerformWeaponBaseStatsFixture(t *testing.T) {
 	env, err := BuildOutput(build, Options{Tree: tree, Items: NewItemsTab(build, tree, nil)})
 	testza.AssertNoError(t, err)
 	assertPoE2Outputs(t, env, map[string]float64{
-		"AccuracyOnWeapon 1": 150, "PhysicalMinOnWeapon 1": 157, "PhysicalMaxOnWeapon 1": 231,
+		"AccuracyOnWeapon 1": 150, "PhysicalMinOnWeapon 1": 163, "PhysicalMaxOnWeapon 1": 240,
 		"LightningMinOnWeapon 1": 5, "LightningMaxOnWeapon 1": 50,
 	})
 	if _, ok := env.Player.Output["FireMinOnWeapon 1"]; ok {
@@ -331,11 +331,12 @@ func TestPerformMinionSkillDebuffsFixture(t *testing.T) {
 	testza.AssertNoError(t, err)
 
 	testza.AssertLen(t, env.Enemy.ModDB.Mods["BlindEffect"], 3)
-	testza.AssertEqual(t, 60.0, env.Enemy.ModDB.Sum(mod.TypeIncrease, nil, "BlindEffect"))
+	testza.AssertEqual(t, 120.0, env.Enemy.ModDB.Sum(mod.TypeIncrease, nil, "BlindEffect"))
 }
 
 // The expected values are PoB-PoE2's output and modDB for the same file, loaded headless: Mace Strike
-// with Infernal Cry and Fortifying Cry at 20 warcry power. Only Infernal Cry empowers attacks.
+// with Infernal Cry and Fortifying Cry at 20 warcry power. Only Infernal Cry empowers attacks, and Fortifying Cry,
+// a shield skill, buffs nothing without a shield.
 func TestPerformWarcryBuffsFixture(t *testing.T) {
 	env := offenceFixtureEnv(t, "testdata/warcry_buffs.xml")
 	testza.AssertEqual(t, "Mace Strike", env.Player.MainSkill.ActiveEffect.GrantedEffect.Name)
@@ -350,10 +351,11 @@ func TestPerformWarcryBuffsFixture(t *testing.T) {
 			t.Errorf("%s: PoB-PoE2 %v, ours %v", name, want, got)
 		}
 	}
-	for _, cond := range []string{"AffectedByInfernal", "AffectedByFortifying"} {
-		if !env.ModDB.Conditions[cond] {
-			t.Errorf("condition %s: PoB-PoE2 true, ours false", cond)
-		}
+	if !env.ModDB.Conditions["AffectedByInfernal"] {
+		t.Error("condition AffectedByInfernal: PoB-PoE2 true, ours false")
+	}
+	if env.ModDB.Conditions["AffectedByFortifying"] {
+		t.Error("condition AffectedByFortifying: PoB-PoE2 unset, ours true")
 	}
 }
 
@@ -371,9 +373,9 @@ func TestPerformMinionActorFixture(t *testing.T) {
 	testza.AssertNotNil(t, env.Minion)
 	testza.AssertEqual(t, "UnearthBoneConstruct", env.Minion.Type)
 	hit := ModFlagHit
-	testza.AssertEqual(t, 40.0, env.Enemy.ModDB.Sum(mod.TypeIncrease, &moddb.ListCfg{Flags: &hit}, "PhysicalDamageTaken"))
+	testza.AssertEqual(t, 50.0, env.Enemy.ModDB.Sum(mod.TypeIncrease, &moddb.ListCfg{Flags: &hit}, "PhysicalDamageTaken"))
 	for stat, want := range map[string]float64{"Life": 731, "Armour": 317, "Evasion": 306, "StunDuration": 2.937,
-		"TotalDPS": 163.641509434, "AverageDamage": 173.46, "Speed": 0.943396226415, "HitChance": 100} {
+		"TotalDPS": 175.33018867925, "AverageDamage": 185.85, "Speed": 0.94339622641509, "HitChance": 100} {
 		if got := env.Minion.Output[stat]; math.Abs(got-want) > 1e-3 {
 			t.Errorf("minion %s: PoB-PoE2 %v, ours %v", stat, want, got)
 		}
@@ -393,12 +395,12 @@ func TestPerformMinionDamageMultiplierFixture(t *testing.T) {
 
 	testza.AssertNotNil(t, env.Minion)
 	for stat, want := range map[string]float64{"PhysicalMinBase": 82, "FireMinBase": 9, "FireMaxBase": 13.5,
-		"TotalMin": 119.3, "TotalMax": 222.6} {
+		"TotalMin": 127.5, "TotalMax": 238} {
 		if got := env.Minion.OutputMainHand[stat]; math.Abs(got-want) > 1e-6 {
 			t.Errorf("minion MainHand %s: PoB-PoE2 %v, ours %v", stat, want, got)
 		}
 	}
-	if got, want := env.Minion.Output["TotalDPS"], 169.337264150943; math.Abs(got-want) > 1e-6 {
+	if got, want := env.Minion.Output["TotalDPS"], 181.02594339623; math.Abs(got-want) > 1e-6 {
 		t.Errorf("minion TotalDPS: PoB-PoE2 %v, ours %v", want, got)
 	}
 }
@@ -441,8 +443,8 @@ func TestPerformMinionItemSetFixture(t *testing.T) {
 		itemSet                   string
 		fireResist, totalMin, dps float64
 	}{
-		{`skillMinionItemSet="2"`, 25, 15.75, 30.282525},
-		{`skillMinionItemSet="1"`, 0, 13, 23.6824875},
+		{`skillMinionItemSet="2"`, 25, 16.5, 30.550275},
+		{`skillMinionItemSet="1"`, 0, 13.5, 23.9904},
 	} {
 		build, err := pob2.ParseBuild(bytes.Replace(raw, []byte(`skillMinionItemSet="2"`), []byte(tc.itemSet), 1))
 		testza.AssertNoError(t, err)

@@ -43,7 +43,7 @@ func minionData() poe2minions.Minions {
 
 // spectreList and beastList are build.spectreList and build.beastList: the saved ids data.minions has.
 //
-//pob2:block:src/Modules/Build.lua:1146-1156
+//pob2:block:src/Modules/Build.lua:1155-1165
 func (env *Environment) minionIDList(ids []string) []string {
 	minions := minionData()
 	var out []string
@@ -94,7 +94,7 @@ func skillDataNumber(v any) (float64, bool) {
 // createMinion is buildActiveSkillModList's minion: the list a skill picks its minion from and the
 // minion actor.
 //
-//pob2:block:src/Modules/CalcActiveSkill.lua:923-1051
+//pob2:block:src/Modules/CalcActiveSkill.lua:937-1065
 func createMinion(env *Environment, activeSkill *ActiveSkill) {
 	activeEffect := activeSkill.ActiveEffect
 	activeGrantedEffect := activeEffect.GrantedEffect
@@ -187,7 +187,7 @@ func createMinion(env *Environment, activeSkill *ActiveSkill) {
 	if !data.BaseDamageIgnoresAttackSpeed { // minions with this flag do not factor attack time into their base damage
 		damage = damage * attackTime
 	}
-	//pob2:block:src/Modules/CalcActiveSkill.lua:990-1005
+	//pob2:block:src/Modules/CalcActiveSkill.lua:1004-1019
 	if overlay.MinionHasItemSet {
 		if tab := env.items; tab != nil && srcInstance != nil {
 			if env.Mode == "CALCS" && activeSkill == env.Player.MainSkill {
@@ -206,7 +206,7 @@ func createMinion(env *Environment, activeSkill *ActiveSkill) {
 		srcInstance.SkillMinionItemSetCalcs = 0
 		srcInstance.SkillMinionItemSet = 0
 	}
-	//pob2:block:src/Modules/CalcActiveSkill.lua:1006-1042
+	//pob2:block:src/Modules/CalcActiveSkill.lua:1020-1056
 	minion.weaponDataSet = true
 	switch {
 	case truthy(skillData["minionUseBowAndQuiver"]) && env.Player.WeaponData1Type == "Bow",
@@ -228,11 +228,7 @@ func createMinion(env *Environment, activeSkill *ActiveSkill) {
 	minion.WeaponData2, minion.WeaponData2Type = map[string]float64{}, ""
 	if minion.Uses["Weapon 1"] {
 		if minion.ItemSet != nil {
-			slotName := "Weapon 1"
-			if minion.ItemSet.UseSecondWeaponSet {
-				slotName = "Weapon 1 Swap"
-			}
-			if item := env.items.Items[minion.ItemSet.SelItemID(slotName)]; item != nil && item.WeaponData != nil {
+			if item := env.items.Items[minion.ItemSet.SelItemID(weaponSetSlotName("Weapon 1", minion.ItemSet.WeaponSet))]; item != nil && item.WeaponData != nil {
 				minion.WeaponData1, minion.WeaponData1Type = item.WeaponData[1], item.Base.Type
 			}
 		} else {
@@ -241,11 +237,7 @@ func createMinion(env *Environment, activeSkill *ActiveSkill) {
 	}
 	if minion.Uses["Weapon 2"] {
 		if minion.ItemSet != nil {
-			slotName := "Weapon 2"
-			if minion.ItemSet.UseSecondWeaponSet {
-				slotName = "Weapon 2 Swap"
-			}
-			if item := env.items.Items[minion.ItemSet.SelItemID(slotName)]; item != nil && item.WeaponData != nil {
+			if item := env.items.Items[minion.ItemSet.SelItemID(weaponSetSlotName("Weapon 2", minion.ItemSet.WeaponSet))]; item != nil && item.WeaponData != nil {
 				minion.WeaponData2, minion.WeaponData2Type = item.WeaponData[2], item.Base.Type
 			}
 		} else {
@@ -258,7 +250,7 @@ func createMinion(env *Environment, activeSkill *ActiveSkill) {
 // resists), monster type mods and player-granted mods, for the given owning skill. The bow and quiver a
 // minion may use (minionUseBowAndQuiver) are not ported.
 //
-//pob2:src/Modules/CalcPerform.lua:1049-1156
+//pob2:src/Modules/CalcPerform.lua:1126-1233
 func initMinionModDB(env *Environment, activeSkill *ActiveSkill) {
 	skillFlags := statSetSkillFlags(activeSkill)
 	modDB := env.ModDB
@@ -313,15 +305,15 @@ func initMinionModDB(env *Environment, activeSkill *ActiveSkill) {
 	if env.TheIronMass != nil && minion.Type == "RaisedSkeleton" {
 		minion.ModDB.AddList(env.TheIronMass)
 	}
-	//pob2:block:src/Modules/CalcPerform.lua:1122-1140
+	//pob2:block:src/Modules/CalcPerform.lua:1199-1217
 	if (minion.ItemSet != nil || minion.Uses != nil) && env.items != nil {
 		for _, slot := range env.items.OrderedSlots {
 			slotName := slot.SlotName
 			if minion.Uses[slotName] {
 				var item *Item
 				if minion.ItemSet != nil {
-					if slot.WeaponSet == 1 && minion.ItemSet.UseSecondWeaponSet {
-						slotName += " Swap"
+					if slot.WeaponSet != 0 {
+						slotName = weaponSetSlotName(slotName, minion.ItemSet.WeaponSet)
 					}
 					item = env.items.Items[minion.ItemSet.SelItemID(slotName)]
 				} else {
@@ -377,7 +369,7 @@ func orOne(v float64) float64 {
 // addMinionModifiers adds the MinionModifier mods of modList to the minion. No PoE2 MinionModifier
 // carries a minion type.
 //
-//pob2:src/Modules/CalcPerform.lua:1161-1167
+//pob2:src/Modules/CalcPerform.lua:1238-1244
 func addMinionModifiers(modList moddb.ModStoreFuncs, skillCfg *moddb.ListCfg, minion *Minion) {
 	for _, value := range modList.List(skillCfg, "MinionModifier") {
 		if m := minionModifierMod(value); m != nil {
@@ -389,7 +381,7 @@ func addMinionModifiers(modList moddb.ModStoreFuncs, skillCfg *moddb.ListCfg, mi
 // newMinionModDBs is perform's minion half of building the skill mod lists: each minion gets a fresh
 // modifier database and its skills.
 //
-//pob2:block:src/Modules/CalcPerform.lua:1206-1211
+//pob2:block:src/Modules/CalcPerform.lua:1283-1288
 func newMinionModDBs(env *Environment) {
 	for _, activeSkill := range env.Player.ActiveSkillList {
 		if minion := activeSkill.Minion; minion != nil {
@@ -424,7 +416,7 @@ func addMinionKeystones(env *Environment, minion *Minion) {
 // calcMinionLifePool is the total life of the player's minions the include function selects; env.minion
 // keeps the database perform built for it.
 //
-//pob2:src/Modules/CalcPerform.lua:3391-3420
+//pob2:src/Modules/CalcPerform.lua:3467-3496
 func calcMinionLifePool(env *Environment, buffs map[string]*moddb.ModList, includeSkill func(*ActiveSkill, map[string]bool) bool) (float64, []minionLife) {
 	totalLife := 0.0
 	var lifeList []minionLife
@@ -473,9 +465,9 @@ func sortedBuffNames(buffs map[string]*moddb.ModList) []string {
 }
 
 // minionLifePools are the spectre and companion life pools that "% of Damage from Hits is taken from your
-// Spectres' / Companion's Life before you" read.
+// Spectres' / Companion's Life before you" read. skipEHP is not ported, so both always run.
 //
-//pob2:block:src/Modules/CalcPerform.lua:3422-3438
+//pob2:block:src/Modules/CalcPerform.lua:3498-3515
 func minionLifePools(env *Environment, buffs map[string]*moddb.ModList) {
 	modDB := env.ModDB
 	// Total life of spectres, for "% of Damage from Hits is taken from your Spectres' Life before you"

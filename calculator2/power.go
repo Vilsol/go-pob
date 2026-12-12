@@ -20,11 +20,12 @@ type PowerStat struct {
 	ReverseSort    bool
 	ItemField      string
 	Negate         bool
+	RequiresEHP    bool
 }
 
 // PowerStatList is data.powerStatList; the Name entry's transform strips a leading "The ".
 //
-//pob2:block:src/Modules/Data.lua:131-184
+//pob2:block:src/Modules/Data.lua:132-190
 var PowerStatList = []PowerStat{
 	{Label: "Offence/Defence", CombinedOffDef: true, IgnoreForItems: true},
 	{Label: "Name", ItemField: "Name", IgnoreForNodes: true, ReverseSort: true},
@@ -40,16 +41,16 @@ var PowerStatList = []PowerStat{
 	{Stat: "PoisonDPS", Label: "Poison DPS"},
 	{Stat: "Life", Label: "Life"},
 	{Stat: "LifeRegen", Label: "Life regen"},
-	{Stat: "LifeLeechRate", Label: "Life leech"},
+	{Stat: "LifeLeechRateTotal", Label: "Life leech"},
 	{Stat: "Armour", Label: "Armour"},
 	{Stat: "Evasion", Label: "Evasion"},
 	{Stat: "EnergyShield", Label: "Energy Shield"},
 	{Stat: "EnergyShieldRecoveryCap", Label: "Recoverable ES"},
 	{Stat: "EnergyShieldRegen", Label: "Energy Shield regen"},
-	{Stat: "EnergyShieldLeechRate", Label: "Energy Shield leech"},
+	{Stat: "EnergyShieldLeechRateTotal", Label: "Energy Shield leech"},
 	{Stat: "Mana", Label: "Mana"},
 	{Stat: "ManaRegen", Label: "Mana regen"},
-	{Stat: "ManaLeechRate", Label: "Mana leech"},
+	{Stat: "ManaLeechRateTotal", Label: "Mana leech"},
 	{Stat: "Ward", Label: "Runic Ward"},
 	{Stat: "Spirit", Label: "Spirit"},
 	{Stat: "Str", Label: "Strength"},
@@ -59,13 +60,18 @@ var PowerStatList = []PowerStat{
 	{Stat: "MeleeAvoidChance", Label: "Melee avoid chance"},
 	{Stat: "SpellAvoidChance", Label: "Spell avoid chance"},
 	{Stat: "ProjectileAvoidChance", Label: "Projectile avoid chance"},
-	{Stat: "TotalEHP", Label: "Effective Hit Pool"},
-	{Stat: "SecondMinimalMaximumHitTaken", Label: "Eff. Maximum Hit Taken"},
-	{Stat: "PhysicalTakenHit", Label: "Taken Phys dmg", Negate: true},
-	{Stat: "LightningTakenHit", Label: "Taken Lightning dmg", Negate: true},
-	{Stat: "ColdTakenHit", Label: "Taken Cold dmg", Negate: true},
-	{Stat: "FireTakenHit", Label: "Taken Fire dmg", Negate: true},
-	{Stat: "ChaosTakenHit", Label: "Taken Chaos dmg", Negate: true},
+	{Stat: "TotalEHP", Label: "Effective Hit Pool", RequiresEHP: true},
+	{Stat: "SecondMinimalMaximumHitTaken", Label: "Eff. Maximum Hit Taken", RequiresEHP: true},
+	{Stat: "PhysicalMaximumHitTaken", Label: "Physical Max Hit", RequiresEHP: true},
+	{Stat: "LightningMaximumHitTaken", Label: "Lightning Max Hit", RequiresEHP: true},
+	{Stat: "ColdMaximumHitTaken", Label: "Cold Max Hit", RequiresEHP: true},
+	{Stat: "FireMaximumHitTaken", Label: "Fire Max Hit", RequiresEHP: true},
+	{Stat: "ChaosMaximumHitTaken", Label: "Chaos Max Hit", RequiresEHP: true},
+	{Stat: "PhysicalTakenHit", Label: "Taken Phys dmg", Negate: true, RequiresEHP: true},
+	{Stat: "LightningTakenHit", Label: "Taken Lightning dmg", Negate: true, RequiresEHP: true},
+	{Stat: "ColdTakenHit", Label: "Taken Cold dmg", Negate: true, RequiresEHP: true},
+	{Stat: "FireTakenHit", Label: "Taken Fire dmg", Negate: true, RequiresEHP: true},
+	{Stat: "ChaosTakenHit", Label: "Taken Chaos dmg", Negate: true, RequiresEHP: true},
 	{Stat: "CritChance", Label: "Crit Chance"},
 	{Stat: "CritMultiplier", Label: "Crit Multiplier"},
 	{Stat: "BleedChance", Label: "Bleed Chance"},
@@ -96,7 +102,7 @@ func powerOutput(env *Environment) PowerOutput {
 
 // GetFromOutput is data.powerStatList.GetFromOutput.
 //
-//pob2:block:src/Modules/Data.lua:190-216
+//pob2:block:src/Modules/Data.lua:196-222
 func (s *PowerStat) GetFromOutput(o PowerOutput) float64 {
 	v := s.entry(o)
 	if s.Negate {
@@ -122,7 +128,7 @@ func (s *PowerStat) entry(o PowerOutput) float64 {
 	return o.Output[s.Stat]
 }
 
-//pob2:block:src/Classes/CalcsTab.lua:711-715
+//pob2:block:src/Classes/CalcsTab.lua:771-775
 func calculatePowerStat(selection *PowerStat, original, modified PowerOutput) float64 {
 	return selection.GetFromOutput(original) - selection.GetFromOutput(modified)
 }
@@ -135,7 +141,7 @@ func orNil(o map[string]float64, key, fallback string) float64 {
 	return o[fallback]
 }
 
-//pob2:block:src/Classes/CalcsTab.lua:717-727
+//pob2:block:src/Classes/CalcsTab.lua:777-787
 func calculateCombinedOffDefStat(original, modified PowerOutput) (float64, float64) {
 	o, m := original.Output, modified.Output
 	esO, esM := orNil(o, "EnergyShieldRecoveryCap", "EnergyShield"), orNil(m, "EnergyShieldRecoveryCap", "EnergyShield")
@@ -151,13 +157,14 @@ func calculateCombinedOffDefStat(original, modified PowerOutput) (float64, float
 }
 
 // NodePower is node.power: what allocating (or, for an allocated node, removing) the node and its path is worth.
-// The Has flags tell a field PoB leaves nil from a zero.
+// The Has flags tell a field PoB leaves nil from a zero; PathPending is a path power queued and not yet calculated.
 type NodePower struct {
 	Distance              int
 	SingleStat, PathPower float64
 	Offence, Defence      float64
 	HasSingle, HasPath    bool
 	HasOffDef             bool
+	PathPending           bool
 }
 
 // PowerMax is calcsTab.powerMax.
@@ -176,6 +183,9 @@ type PowerBuilder struct {
 	modKeys  map[int]string
 	tasks    []powerTask
 	next     int
+	// pathQueue is calcsTab.pathPowerQueue's list, calculated once every node is.
+	pathQueue []pathPowerTask
+	pathNext  int
 
 	// Power is each node's power, by id; Max is the largest over the reachable non-ascendancy nodes.
 	Power map[int]*NodePower
@@ -189,9 +199,40 @@ type powerTask struct {
 	distance int
 }
 
+type pathPowerTask struct {
+	power    *NodePower
+	override NodeOverride
+}
+
+// Nodes with the same modKey can still calculate differently: radius jewels only apply to the nodes
+// in their radius, small, notable and ascendancy passives are scaled separately, and weapon set nodes add a condition
+//
+//pob2:block:src/Classes/CalcsTab.lua:559-567
+func powerCacheKey(env *Environment, node *tree2.SpecNode, modKey string) string {
+	key := modKey + "|" + node.Type
+	if node.IsAttribute {
+		key += "|attribute"
+	}
+	if node.AscendancyName != "" {
+		key += "|" + node.AscendancyName
+	}
+	key += "|" + strconv.Itoa(node.AllocMode)
+	for index, rad := range env.radiusJewelList {
+		if rad.nodes[node.ID] != nil {
+			key += "|" + strconv.Itoa(index+1)
+		}
+	}
+	return key
+}
+
+//pob2:block:src/Classes/TreeTab.lua:992-994
+func isPowerReportNode(node *tree2.SpecNode) bool {
+	return node.AscendancyName == "" && (node.Type == "Normal" || node.Type == "Keystone" || node.Type == "Notable")
+}
+
 // nodeModKey is node.modKey: one entry per mod the node's fully parsed lines give, "" for a node with none.
 //
-//pob2:block:src/Classes/PassiveTree.lua:519-521
+//pob2:block:src/Classes/PassiveTree.lua:520-522
 func (b *PowerBuilder) nodeModKey(node *tree2.SpecNode) string {
 	if k, ok := b.modKeys[node.ID]; ok {
 		return k
@@ -219,9 +260,10 @@ func (b *PowerBuilder) nodeModKey(node *tree2.SpecNode) string {
 }
 
 // NewPowerBuilder is the first part of CalcsTab:PowerBuilder: every node's distance and the nodes to calculate.
-// stat is nil or the Offence/Defence entry for the combined power; maxDepth 0 is no limit.
+// stat is nil or the Offence/Defence entry for the combined power; maxDepth 0 is no limit. The calculator's
+// fullDPSOnly and skipEHP options are not ported; they change no value.
 //
-//pob2:block:src/Classes/CalcsTab.lua:551-616
+//pob2:block:src/Classes/CalcsTab.lua:570-647
 func NewPowerBuilder(m *MiscCalculator, stat *PowerStat, maxDepth int) *PowerBuilder {
 	b := &PowerBuilder{
 		m: m, stat: stat, maxDepth: maxDepth, base: powerOutput(m.Base), granted: m.main.GrantedPassives,
@@ -288,30 +330,34 @@ func (b *PowerBuilder) singleStat() bool {
 	return b.stat != nil && b.stat.Stat != "" && !b.stat.IgnoreForNodes
 }
 
-// Step calculates up to n nodes and reports whether every node is done.
+// Step calculates up to n nodes and reports whether every node is done; the path powers PowerBuilder queues are
+// calculated after the last node, as PathPowerBuilder.
 //
-//pob2:block:src/Classes/CalcsTab.lua:617-680
+//pob2:block:src/Classes/CalcsTab.lua:649-744
 func (b *PowerBuilder) Step(n int) bool {
 	for ; n > 0 && b.next < len(b.tasks); n-- {
 		t := b.tasks[b.next]
 		b.next++
 		node, distance := t.node, t.distance
 		power := b.Power[node.ID]
-		modKey := b.nodeModKey(node)
+		key := powerCacheKey(b.m.main, node, b.nodeModKey(node))
 		switch {
 		case !node.Alloc:
-			output := b.calc(modKey, NodeOverride{AddNodes: map[*tree2.SpecNode]bool{node: true}})
+			output := b.calc(key, NodeOverride{AddNodes: map[*tree2.SpecNode]bool{node: true}})
 			if b.singleStat() {
 				power.SingleStat, power.HasSingle = calculatePowerStat(b.stat, output, b.base), true
 				if node.HasPath && node.AscendancyName == "" {
 					b.Max.SingleStat = math.Max(b.Max.SingleStat, power.SingleStat)
-					power.PathPower, power.HasPath = power.SingleStat, true
-					if distance > 1 {
+					if distance <= 1 {
+						power.PathPower, power.HasPath = power.SingleStat, true
+					} else if power.SingleStat > 0 && isPowerReportNode(node) {
+						// The unallocated report only includes nodes with a positive standalone score.
 						pathNodes := make(map[*tree2.SpecNode]bool, len(node.Path))
-						for _, p := range node.Path {
-							pathNodes[p] = true
+						for _, pathNode := range node.Path {
+							pathNodes[pathNode] = true
 						}
-						power.PathPower = calculatePowerStat(b.stat, powerOutput(b.m.CalcNodes(NodeOverride{AddNodes: pathNodes})), b.base)
+						power.PathPending = true
+						b.pathQueue = append(b.pathQueue, pathPowerTask{power: power, override: NodeOverride{AddNodes: pathNodes}})
 					}
 				}
 			} else if b.stat == nil || !b.stat.IgnoreForNodes {
@@ -326,33 +372,41 @@ func (b *PowerBuilder) Step(n int) bool {
 				}
 			}
 		default:
-			output := b.calc(modKey+"_remove", NodeOverride{RemoveNodes: map[*tree2.SpecNode]bool{node: true}})
+			output := b.calc(key+"_remove", NodeOverride{RemoveNodes: map[*tree2.SpecNode]bool{node: true}})
 			if b.singleStat() {
 				power.SingleStat, power.HasSingle = calculatePowerStat(b.stat, output, b.base), true
-				if node.AscendancyName == "" {
+				if isPowerReportNode(node) {
 					power.PathPower, power.HasPath = power.SingleStat, true
 					if len(node.Depends) > 1 {
 						pathNodes := make(map[*tree2.SpecNode]bool, len(node.Depends))
-						for _, p := range node.Depends {
-							pathNodes[p] = true
+						for _, pathNode := range node.Depends {
+							pathNodes[pathNode] = true
 						}
-						power.PathPower = calculatePowerStat(b.stat, powerOutput(b.m.CalcNodes(NodeOverride{RemoveNodes: pathNodes})), b.base)
+						power.PathPending = true
+						b.pathQueue = append(b.pathQueue, pathPowerTask{power: power, override: NodeOverride{RemoveNodes: pathNodes}})
 					}
 				}
 			}
 		}
 	}
-	return b.next >= len(b.tasks)
+	//pob2:block:src/Classes/CalcsTab.lua:753-769
+	for ; n > 0 && b.next >= len(b.tasks) && b.pathNext < len(b.pathQueue); n-- {
+		entry := b.pathQueue[b.pathNext]
+		b.pathNext++
+		entry.power.PathPower, entry.power.HasPath = calculatePowerStat(b.stat, powerOutput(b.m.CalcNodes(entry.override)), b.base), true
+		entry.power.PathPending = false
+	}
+	return b.next >= len(b.tasks) && b.pathNext >= len(b.pathQueue)
 }
 
-// Done is the number of nodes calculated so far.
-func (b *PowerBuilder) Done() int { return b.next }
+// Done is the number of nodes and path powers calculated so far.
+func (b *PowerBuilder) Done() int { return b.next + b.pathNext }
 
-// Tasks is the number of nodes the builder calculates.
-func (b *PowerBuilder) Tasks() int { return len(b.tasks) }
+// Tasks is the number of nodes the builder calculates, and the path powers it has queued.
+func (b *PowerBuilder) Tasks() int { return len(b.tasks) + len(b.pathQueue) }
 
 // PowerReportRow is one TreeTab:BuildPowerReportList row before its display stat's scale and format: Power is the
-// node's power and PathPower its path's divided by PathDist.
+// node's power and PathPower its path's divided by PathDist, 0 while pending.
 type PowerReportRow struct {
 	ID        int
 	Name      string
@@ -361,12 +415,14 @@ type PowerReportRow struct {
 	Power     float64
 	PathPower float64
 	PathDist  int
+	// PathPending is a path power not yet calculated, shown as "...".
+	PathPending bool
 }
 
 // PowerReportList is the power report's rows for the stat the builder ran, unsorted; nil for the combined power.
 // Cluster notables are left out: the PoE2 tree has none.
 //
-//pob2:block:src/Classes/TreeTab.lua:932-1005
+//pob2:block:src/Classes/TreeTab.lua:996-1065
 func (b *PowerBuilder) PowerReportList() []PowerReportRow {
 	if b.stat == nil || b.stat.Stat == "" {
 		return nil
@@ -376,7 +432,7 @@ func (b *PowerBuilder) PowerReportList() []PowerReportRow {
 	for _, nodeID := range sortedNodeIDs(spec.Nodes) {
 		node := spec.Nodes[nodeID]
 		isAlloc := node.Alloc || b.granted[nodeID]
-		if (node.Type != "Normal" && node.Type != "Keystone" && node.Type != "Notable") || node.AscendancyName != "" {
+		if !isPowerReportNode(node) {
 			continue
 		}
 		power, ok := b.Power[nodeID]
@@ -392,9 +448,13 @@ func (b *PowerBuilder) PowerReportList() []PowerReportRow {
 		default:
 			pathDist = max(len(node.Path), 1)
 		}
+		pathPower := 0.0
+		if !power.PathPending {
+			pathPower = power.PathPower / float64(pathDist)
+		}
 		report = append(report, PowerReportRow{
 			ID: nodeID, Name: node.Dn, Type: node.Type, Allocated: isAlloc,
-			Power: power.SingleStat, PathPower: power.PathPower / float64(pathDist), PathDist: pathDist,
+			Power: power.SingleStat, PathPower: pathPower, PathDist: pathDist, PathPending: power.PathPending,
 		})
 	}
 	return report

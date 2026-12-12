@@ -18,8 +18,8 @@ import (
 // poe2SkillModListFloors are the skills-off builds whose main skill's baseSkillModList agrees with
 // PoB-PoE2's dump mod for mod (name, type, value, flags, keyword flags, tag types), per corpus.
 var poe2SkillModListFloors = map[string]int{
-	"skills-off": 9833,
-	"skills-on":  9833,
+	"skills-off": 9986,
+	"skills-on":  9897,
 }
 
 type poe2SkillModListDumpMod struct {
@@ -153,7 +153,7 @@ func prepPoE2SkillModList() (*poe2Job, error) {
 	if os.Getenv("CORPUS") != "true" {
 		return nil, poe2SkipError("CORPUS=true reads the local PoE2 corpus")
 	}
-	oracleDir := filepath.Join("..", "testdata", "oracle-poe2-0.5")
+	oracleDir := filepath.Join("..", "testdata", poe2OracleName)
 	realOracle, err := filepath.EvalSymlinks(oracleDir)
 	if err != nil {
 		return nil, poe2SkipError(fmt.Sprintf("no PoE2 oracle at %s", oracleDir))
@@ -166,8 +166,8 @@ func prepPoE2SkillModList() (*poe2Job, error) {
 	job := &poe2Job{}
 	var reports []func(t *testing.T)
 	for _, c := range []struct{ name, corpus, dumps string }{
-		{"skills-off", "corpus-poe2-0.5-skillsoff", "dumps-skillsoff"},
-		{"skills-on", "corpus-poe2-0.5", "dumps"},
+		{"skills-off", poe2CorpusName + "-skillsoff", "dumps-skillsoff"},
+		{"skills-on", poe2CorpusName, "dumps"},
 	} {
 		dumpDir := filepath.Join(root, c.dumps)
 		entries, err := os.ReadDir(dumpDir)

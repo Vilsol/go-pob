@@ -9,7 +9,7 @@ import (
 	"github.com/Vilsol/go-pob/moddb"
 )
 
-//pob2:src/Modules/ModParser.lua:2182-2184
+//pob2:src/Modules/ModParser.lua:2199-2201
 func FLAG(modName string) mod.Mod {
 	return MOD(modName, mod.TypeFlag, true)
 }

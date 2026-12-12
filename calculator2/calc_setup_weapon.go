@@ -1,13 +1,21 @@
 package calculator2
 
+import (
+	"strings"
+
+	"github.com/Vilsol/go-pob/moddb"
+)
+
 // unarmedWeaponData is data.unarmedWeaponData without its type ("None") and CritChance, which
 // characterConstants supplies.
 //
-//pob2:src/Modules/Data.lua:626-636
+//pob2:src/Modules/Data.lua:646-658
 var unarmedWeaponData = map[int]map[string]float64{
 	0:  {"AttackRate": 1.65, "PhysicalMin": 2, "PhysicalMax": 6},
 	1:  {"AttackRate": 1.65, "PhysicalMin": 2, "PhysicalMax": 5},
 	2:  {"AttackRate": 1.65, "PhysicalMin": 2, "PhysicalMax": 5},
+	3:  {"AttackRate": 1.65, "PhysicalMin": 2, "PhysicalMax": 6},
+	4:  {"AttackRate": 1.65, "PhysicalMin": 2, "PhysicalMax": 5},
 	6:  {"AttackRate": 1.65, "PhysicalMin": 2, "PhysicalMax": 8},
 	7:  {"AttackRate": 1.65, "PhysicalMin": 2, "PhysicalMax": 5},
 	8:  {"AttackRate": 1.65, "PhysicalMin": 2, "PhysicalMax": 5},
@@ -21,7 +29,7 @@ var unarmedWeaponData = map[int]map[string]float64{
 // Its type and asThoughUsing are Actor.WeaponData<i>Type and WeaponData<i>AsThoughUsing.
 // countsAsDualWielding is not carried: the item data has no flag for it.
 //
-//pob2:block:src/Modules/CalcSetup.lua:2120-2153
+//pob2:block:src/Modules/CalcSetup.lua:2184-2217
 func weaponData(env *Environment, actor *Actor, i int) map[string]float64 {
 	if actor.weaponDataSet {
 		if i == 1 {
@@ -58,4 +66,38 @@ func unarmedWeaponDataFor(env *Environment) map[string]float64 {
 		out[k] = v
 	}
 	return out
+}
+
+// getWeaponSetCount is itemsTab:GetWeaponSetCount(modDB): 3 when the active item set is on its third
+// weapon set or modDB grants one, else 2.
+//
+//pob2:src/Classes/ItemsTab.lua:1603-1607
+func getWeaponSetCount(env *Environment, modDB interface {
+	Flag(cfg *moddb.ListCfg, names ...string) bool
+}) int {
+	if activeWeaponSet(env) == 3 || modDB != nil && modDB.Flag(nil, "AdditionalWeaponSet") {
+		return 3
+	}
+	return 2
+}
+
+//pob2:block:src/Modules/Common.lua:604-604
+var weaponSetSlotSuffix = []string{"", " Swap", " Set 3"}
+
+// "Weapon 1 Swap Jewel Socket 1" -> "Weapon 1 Jewel Socket 1"
+//
+//pob2:src/Modules/Common.lua:606-608
+func baseWeaponSlotName(slotName string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(slotName, " Swap", ""), " Set 3", "")
+}
+
+// ("Weapon 1 Jewel Socket 1", 3) -> "Weapon 1 Set 3 Jewel Socket 1"
+//
+//pob2:src/Modules/Common.lua:610-612
+func weaponSetSlotName(slotName string, weaponSet int) string {
+	base := baseWeaponSlotName(slotName)
+	if len(base) >= 8 && strings.HasPrefix(base, "Weapon ") && base[7] >= '0' && base[7] <= '9' {
+		return base[:8] + weaponSetSlotSuffix[weaponSet-1] + base[8:]
+	}
+	return base
 }

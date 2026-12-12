@@ -448,8 +448,21 @@ func applyItemOp2(ec *edit2Ctx, op itemOp) *ToolError {
 			return invalidArg("craft needs base.", nil)
 		}
 		var bases []string
+		names := map[string]bool{}
 		for _, g := range exposition2.CraftBases() {
 			bases = append(bases, g.Bases...)
+		}
+		for _, b := range bases {
+			names[b] = true
+		}
+		// a plain name crafts the name's default base, as an item text naming it does
+		for _, typ := range calculator2.ItemBaseTypeList() {
+			for _, e := range calculator2.ItemBaseLists()[typ] {
+				if !names[e.Name] {
+					names[e.Name] = true
+					bases = append(bases, e.Name)
+				}
+			}
 		}
 		base, ok, _ := resolveName(op.Base, bases, func(s string) string { return s }, nil)
 		if !ok {

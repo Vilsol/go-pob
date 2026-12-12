@@ -40,7 +40,7 @@ func compareRuneValueSets(a, b []float64) bool {
 	return false
 }
 
-//pob2:block:src/Classes/Item.lua:1438-1445
+//pob2:block:src/Classes/Item.lua:1508-1515
 func runeValueSetsEqual(a, b []float64) bool {
 	for i := 0; i < max(len(a), len(b)); i++ {
 		if math.Abs(valueAt(a, i)-valueAt(b, i)) > 1e-9 {
@@ -50,7 +50,7 @@ func runeValueSetsEqual(a, b []float64) bool {
 	return true
 }
 
-//pob2:block:src/Classes/Item.lua:1447-1453
+//pob2:block:src/Classes/Item.lua:1517-1523
 func addRuneValueSets(a, b []float64) []float64 {
 	out := make([]float64, max(len(a), len(b)))
 	for i := range out {
@@ -76,7 +76,7 @@ type groupedRune struct {
 	effectApplied bool
 }
 
-//pob2:block:src/Classes/Item.lua:1464-1497
+//pob2:block:src/Classes/Item.lua:1534-1567
 func findRuneCombination(groupedRunes []*groupedRune, targetValues []float64, maxRunes int, maxRuneCounts map[string]int) (map[int]int, int) {
 	var bestCounts map[int]int
 	bestCount := -1
@@ -113,7 +113,7 @@ func findRuneCombination(groupedRunes []*groupedRune, targetValues []float64, ma
 
 // parseRunes rebuilds or infers the socketed runes from the rune lines.
 //
-//pob2:src/Classes/Item.lua:1386-1627
+//pob2:src/Classes/Item.lua:1456-1697
 //nolint:gocyclo // mirrors the Lua block
 func (i *Item) parseRunes(mode string) {
 	if !(i.Base.Weapon != nil || i.Base.Armour != nil || hasTag(i.Base, "wand") || hasTag(i.Base, "staff") || hasTag(i.Base, "sceptre") || i.ItemSocketCount > 0) {
@@ -277,7 +277,7 @@ func (i *Item) parseRunes(mode string) {
 
 // UpdateRunes rebuilds the rune mod lines from the item's runes.
 //
-//pob2:src/Classes/Item.lua:2140-2212
+//pob2:src/Classes/Item.lua:2299-2371
 func (i *Item) UpdateRunes() {
 	if i.Requirements.NaturalLevel != nil {
 		i.Requirements.Level = i.Requirements.NaturalLevel
@@ -361,7 +361,7 @@ func (i *Item) UpdateRunes() {
 	}
 }
 
-//pob2:src/Classes/Item.lua:2214-2228
+//pob2:src/Classes/Item.lua:2373-2387
 func (i *Item) ApplySocketedRuneDisplayScalars() {
 	for _, ml := range i.RuneModLines {
 		effectModifier := i.SocketedAugmentItemEffectModifier

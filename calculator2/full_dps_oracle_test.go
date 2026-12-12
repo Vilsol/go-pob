@@ -132,8 +132,8 @@ func TestCorpusPoE2FullDPSVsOracle(t *testing.T) {
 	if os.Getenv("CORPUS") != "true" {
 		t.Skip("CORPUS=true reads the local PoE2 corpus")
 	}
-	corpusDir := filepath.Join("..", "testdata", "corpus-poe2-0.5")
-	oraclePath := filepath.Join("..", "testdata", "oracle-poe2-0.5-fulldps", "full-dps-poe2-0.5.jsonl.gz")
+	corpusDir := filepath.Join("..", "testdata", poe2CorpusName)
+	oraclePath := filepath.Join("..", "testdata", poe2OracleName+"-fulldps", poe2FullDPS+".jsonl.gz")
 	if _, err := os.Stat(oraclePath); err != nil {
 		t.Skipf("no PoE2 Full DPS oracle at %s (mise run oracle-poe2-full-dps)", oraclePath)
 	}
@@ -241,7 +241,7 @@ func TestCorpusPoE2FullDPSVsOracle(t *testing.T) {
 			t.Logf("%s: %s", rows[i].Build, r.diff)
 		}
 	}
-	t.Logf("=== CORPUS PoE2 0.5 Full DPS (every socket group included) vs PoB-PoE2 ===")
+	t.Logf("=== CORPUS " + poe2Label + " Full DPS (every socket group included) vs PoB-PoE2 ===")
 	t.Logf("%d graded, %d failed to calculate, %d PoB could not load (left out)", graded, failed, skipped)
 	t.Logf("builds: matched %d / %d   nonzero matched %d / %d", matched, graded, nonzeroOK, nonzero)
 	t.Logf("FullDotDPS nonzero matched %d / %d   SkillDPS rows (name, count, part, source) matched %d / %d", dotOK, dotSeen, rowsOK, rowsAll)

@@ -56,6 +56,18 @@ func TestItemFixtureOracleIsCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	fresh := runItemOracle(t, []string{xml})
+	if os.Getenv("POE2_ORACLE_RECORD") == "true" {
+		var b bytes.Buffer
+		for _, row := range fresh {
+			line, err := json.Marshal(row)
+			if err != nil {
+				t.Fatal(err)
+			}
+			b.Write(append(line, '\n'))
+		}
+		recordPoE2Oracle(t, filepath.Join("testdata", "item_fixture_pob.jsonl"), b.Bytes())
+		return
+	}
 	committed := readOracleRows(t, filepath.Join("testdata", "item_fixture_pob.jsonl"))
 	if len(fresh) != len(committed) {
 		t.Fatalf("the oracle printed %d rows, the fixture holds %d", len(fresh), len(committed))

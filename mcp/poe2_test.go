@@ -212,12 +212,12 @@ func TestPoE2EditSkillsAndRevert(t *testing.T) {
 	s := testServer2(t)
 	h := importPoE2(t, s)
 	base := stats2(t, s, h)["MainDPS"]
-	res := call(t, s, "edit_skills", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "add_gem", "group": 1, "gem": "Lightning Penetration"}}})
+	res := call(t, s, "edit_skills", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "add_gem", "group": 1, "gem": "Elemental Penetration"}}})
 	if b, a, ok := delta2Of(res, "MainDPS"); !ok || b != base || a <= b {
 		t.Fatalf("add_gem: %v", res)
 	}
 	groups := call(t, s, "get_build", map[string]any{"handle": h, "section": "skills"})["groups"].([]any)
-	if gems := groups[0].(map[string]any)["gems"].([]any); len(gems) != 2 || gems[1].(map[string]any)["name"] != "Lightning Penetration" {
+	if gems := groups[0].(map[string]any)["gems"].([]any); len(gems) != 2 || gems[1].(map[string]any)["name"] != "Elemental Penetration" {
 		t.Fatalf("group after add_gem: %v", groups[0])
 	}
 	call(t, s, "revert_build", map[string]any{"handle": h})
@@ -321,7 +321,7 @@ func TestPoE2OutputBudgets(t *testing.T) {
 	}
 	assertSize(t, s, "get_stats", map[string]any{"handle": h}, capStats)
 	assertSize(t, s, "search_data", map[string]any{"game": "poe2", "kind": "unique"}, capSearch)
-	assertSize(t, s, "edit_skills", map[string]any{"handle": h, "dry_run": true, "ops": []any{map[string]any{"op": "add_gem", "group": 1, "gem": "Lightning Penetration"}}}, capWrite)
+	assertSize(t, s, "edit_skills", map[string]any{"handle": h, "dry_run": true, "ops": []any{map[string]any{"op": "add_gem", "group": 1, "gem": "Elemental Penetration"}}}, capWrite)
 	list := call(t, s, "get_build", map[string]any{})["handles"].([]any)
 	if row := list[0].(map[string]any); row["game"] != "poe2" || row["class"] != "Sorceress" {
 		t.Fatalf("handle list row: %v", row)

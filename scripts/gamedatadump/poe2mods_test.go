@@ -43,7 +43,7 @@ func poe2ModRows(text string) ([]string, map[string]string) {
 	return ids, rows
 }
 
-// TestPoE2ModsAreThePins: mods.lua over go-pob-data's 0.5 tables and stat descriptions writes the pin's
+// TestPoE2ModsAreThePins: mods.lua over go-pob-data's tables and stat descriptions writes the pin's
 // src/Data/Mod*.lua, row for row, up to the order of each tradeHashes table.
 func TestPoE2ModsAreThePins(t *testing.T) {
 	poe2PinFile(t, "Data/ModItem.lua")
@@ -83,13 +83,11 @@ func TestPoE2ModsAreThePins(t *testing.T) {
 	}
 }
 
-// poe2ScalabilityTextDrift maps a pin row to ours where go-pob-data's 0.5 stat descriptions carry a later
+// poe2ScalabilityTextDrift maps a pin row to ours where go-pob-data's stat descriptions carry a later
 // wording than the pin's export; neither has a placeholder, so no item line can reach them.
-var poe2ScalabilityTextDrift = map[string]string{
-	"\t[\"Defeating the Arbiter grants completion of a section of the Fortress\"] = {  },": "\t[\"Defeating the Arbiter of Divinity as the Map Owner twice will complete all uncompleted Map Nodes in the Fortress\"] = {  },",
-}
+var poe2ScalabilityTextDrift = map[string]string{}
 
-// TestPoE2ModScalabilityIsThePins: modScalability.lua over go-pob-data's 0.5 Stats table and stat descriptions
+// TestPoE2ModScalabilityIsThePins: modScalability.lua over go-pob-data's Stats table and stat descriptions
 // writes the pin's src/Data/ModScalability.lua, row for row, up to poe2ScalabilityTextDrift.
 func TestPoE2ModScalabilityIsThePins(t *testing.T) {
 	want := poe2PinFile(t, "Data/ModScalability.lua")

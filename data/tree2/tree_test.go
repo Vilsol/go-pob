@@ -26,13 +26,13 @@ func pob2Dir() string {
 	}
 	out, err := exec.CommandContext(context.Background(), "git", "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
 	if err != nil {
-		return filepath.Join("..", "..", "..", "PathOfBuilding-PoE2")
+		return filepath.Join("..", "..", "..", "PathOfBuilding-PoE2-1.0")
 	}
 	common := strings.TrimSpace(string(out))
 	if r, err := filepath.EvalSymlinks(common); err == nil {
 		common = r
 	}
-	return filepath.Join(common, "..", "..", "PathOfBuilding-PoE2")
+	return filepath.Join(common, "..", "..", "PathOfBuilding-PoE2-1.0")
 }
 
 var loadPinTree = sync.OnceValues(func() (*PassiveTree, error) {

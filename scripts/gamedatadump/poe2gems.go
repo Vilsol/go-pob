@@ -37,7 +37,7 @@ var poe2WeaponClassMap = map[string]string{
 	"Talisman":                 "Talisman",
 }
 
-//pob2:block:src/Export/Scripts/skills.lua:911-913
+//pob2:block:src/Export/Scripts/skills.lua:913-916
 var poe2SkillTemplateNames = []string{"act_str", "act_dex", "act_int", "other", "minion", "spectre", "sup_str", "sup_dex", "sup_int"}
 
 var poe2SkillArgsRe = regexp.MustCompile(`([0-9A-Za-z]+) (.+)`)
@@ -92,7 +92,9 @@ func (x *poe2GemsExport) processTemplateFile(pobDir, name string) error {
 		case "noGem":
 			noGem = true
 		case "skill":
-			x.skill(m[2], &noGem)
+			if err := x.skill(name, m[2], &noGem); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -100,15 +102,15 @@ func (x *poe2GemsExport) processTemplateFile(pobDir, name string) error {
 
 // skill is the part of the #skill directive that fills gems and trueGemNames.
 //
-//pob2:block:src/Export/Scripts/skills.lua:126-214
-func (x *poe2GemsExport) skill(args string, noGem *bool) {
+//pob2:block:src/Export/Scripts/skills.lua:128-216
+func (x *poe2GemsExport) skill(template, args string, noGem *bool) error {
 	grantedID := args
 	if m := poe2SkillArgsRe.FindStringSubmatch(args); m != nil {
 		grantedID = m[1]
 	}
 	granted := x.t.GrantedEffectByID(grantedID)
 	if granted == nil {
-		return
+		return fmt.Errorf("Skills/%s.txt: #skill %s is not in GrantedEffects. It was probably renamed or removed in the game data", template, grantedID)
 	}
 	gemEffect := x.t.GemEffect(granted.Key)
 	if gemEffect != nil {
@@ -122,6 +124,7 @@ func (x *poe2GemsExport) skill(args string, noGem *bool) {
 		}
 	}
 	*noGem = false
+	return nil
 }
 
 // supportGem is dat("SupportGems"):GetRow("SkillGem", dat("SkillGems"):GetRow("BaseItemType",
@@ -141,7 +144,7 @@ func (x *poe2GemsExport) supportGem(baseItemTypeID string) *game.SupportGem {
 	return nil
 }
 
-//pob2:block:src/Export/Scripts/skills.lua:915-1009
+//pob2:block:src/Export/Scripts/skills.lua:918-1015
 func (x *poe2GemsExport) gemsLua() (string, error) {
 	t := x.t
 	var out strings.Builder

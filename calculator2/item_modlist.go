@@ -12,7 +12,7 @@ import (
 
 // calcLocal sums and removes the local mods of one name and type. FLAG reads through calcLocalFlag.
 //
-//pob2:src/Classes/Item.lua:2424-2451
+//pob2:src/Classes/Item.lua:2588-2615
 func calcLocal(modList *[]mod.Mod, name string, modType mod.Type, flags mod.MFlag) float64 {
 	result := 0.0
 	if modType == mod.TypeMore {
@@ -35,7 +35,7 @@ func calcLocal(modList *[]mod.Mod, name string, modType mod.Type, flags mod.MFla
 	return result
 }
 
-//pob2:src/Classes/Item.lua:2424-2451
+//pob2:src/Classes/Item.lua:2588-2615
 func calcLocalFlag(modList *[]mod.Mod, name string, flags mod.MFlag) bool {
 	result := false
 	kept := (*modList)[:0]
@@ -316,7 +316,7 @@ func slotPlaceholderReplacer(slotName string, slotNum int) *strings.Replacer {
 // rewriteTagStrings applies the {SlotName}/{Hand}/{OtherSlotNum} substitution to every string
 // field of a tag, returning a copy when one changed.
 //
-//pob2:block:src/Classes/Item.lua:2470-2476
+//pob2:block:src/Classes/Item.lua:2634-2640
 func rewriteTagStrings(tag mod.Tag, r *strings.Replacer) (mod.Tag, bool) {
 	v := reflect.ValueOf(tag)
 	if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Struct {
@@ -650,7 +650,7 @@ func (i *Item) BuildModListForSlotNum(baseList []mod.Mod, slotNum int) []mod.Mod
 			}
 		}
 	case i.Type == "Jewel":
-		//pob2:block:src/Classes/Item.lua:2656-2684
+		//pob2:block:src/Classes/Item.lua:2820-2848
 		if strings.Contains(i.Name, "Grand Spectrum") {
 			spectrumMod := mod.NewFloat("Multiplier:GrandSpectrum", mod.TypeBase, 1).Source(mod.Source(i.Name))
 			modList = append(modList, spectrumMod, mod.NewList("MinionModifier", mod.MinionModifier{Mod: spectrumMod}).Source(mod.Source(i.Name)))
@@ -688,7 +688,7 @@ func isConditionVar(tag mod.Tag, v string) bool {
 	return false
 }
 
-//pob2:src/Classes/Item.lua:2716-2725
+//pob2:src/Classes/Item.lua:2880-2889
 func (i *Item) BuildModListsForSlots(baseList []mod.Mod) {
 	if i.Base.Weapon != nil || i.Base.Type == "Wand" || i.Base.Type == "Sceptre" || i.Base.Type == "Staff" || i.Type == "Ring" {
 		n := 2
@@ -706,7 +706,7 @@ func (i *Item) BuildModListsForSlots(baseList []mod.Mod) {
 	i.ModList = i.BuildModListForSlotNum(baseList, 0)
 }
 
-//pob2:src/Classes/Item.lua:2727-2737
+//pob2:src/Classes/Item.lua:2891-2901
 func getRangedModList(item *Item, ml *ModLine) []mod.Mod {
 	if ml.Range == nil || !rangedModLineRe.MatchString(ml.Line) {
 		return nil
@@ -835,7 +835,16 @@ func (i *Item) BuildModList() {
 			}
 		}
 	}
+	//pob2:block:src/Classes/Item.lua:3009-3026
 	i.GrantedSkill = nil
+	skillVariants := map[string]string{}
+	for _, v := range listValues(baseList, "ExtraSkillVariant") {
+		if t, ok := v.(LuaTable); ok {
+			skillID, _ := t["skillId"].(string)
+			variantID, _ := t["variantId"].(string)
+			skillVariants[skillID] = variantID
+		}
+	}
 	for _, v := range listValues(baseList, "ExtraSkill") {
 		skill, ok := v.(mod.ExtraSkill)
 		if p, isPtr := v.(*mod.ExtraSkill); isPtr {
@@ -844,8 +853,12 @@ func (i *Item) BuildModList() {
 		if !ok || skill.SkillName == "Unknown" {
 			continue
 		}
+		skillID := skill.SkillID
+		if variant := skillVariants[skill.SkillID]; variant != "" {
+			skillID = variant
+		}
 		i.GrantedSkill = append(i.GrantedSkill, ItemGrantedSkill{
-			SkillID: skill.SkillID, Level: skill.Level, NoSupports: skill.NoSupports,
+			SkillID: skillID, Level: skill.Level, NoSupports: skill.NoSupports,
 			NoReservation: i.Base.GrantedSkillsHaveNoReservation, Source: i.modSourceName,
 			Triggered: skill.Triggered, TriggerChance: skill.TriggerChance,
 		})
@@ -900,7 +913,7 @@ func (i *Item) BuildModList() {
 // GetActiveModListForSlotNum returns the item's mods for a slot (slotNum 0 is Lua's nil), adding the
 // Bonded mods the global unlock (canUseBonded) or the item's own Idol unlock enables.
 //
-//pob2:src/Classes/Item.lua:2232-2254
+//pob2:src/Classes/Item.lua:2391-2413
 func (i *Item) GetActiveModListForSlotNum(slotNum int, canUseBonded bool) []mod.Mod {
 	bondedState := ""
 	if canUseBonded {

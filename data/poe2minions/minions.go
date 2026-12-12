@@ -74,7 +74,7 @@ func Load(ctx context.Context, version string, cache loader.AssetCache) (Minions
 // entry's game half, or ErrNoVariety for one the game does not have. The exporter skips such an entry
 // before it clears #flags, so they carry to the file's next entry.
 //
-//pob2:block:src/Modules/Data.lua:1083-1094
+//pob2:block:src/Modules/Data.lua:1137-1148
 func Build(variety func(id string) (*game.Minion, error)) (Minions, error) {
 	minions := Minions{}
 	spectres := Minions{}

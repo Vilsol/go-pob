@@ -173,7 +173,7 @@ func NewBuild(defaultCharLevel, defaultGemQuality int) (*Calculator, error) {
 
 // syncClass is Save's className and ascendClassName, read from the calculated spec.
 //
-//pob2:block:src/Modules/Build.lua:1185-1186
+//pob2:block:src/Modules/Build.lua:1194-1195
 func (c *Calculator) syncClass() {
 	if c.env != nil && c.env.Spec != nil {
 		c.build.Build.ClassName, c.build.Build.AscendClassName = c.env.Spec.CurClassName, c.env.Spec.CurAscendClassName
@@ -206,7 +206,7 @@ type SavedFullDPS struct {
 // SerializeWithStats writes the build with the stat rows Save lists from the calculated output in place of the ones
 // it was loaded with.
 //
-//pob2:block:src/Modules/Build.lua:1196-1244
+//pob2:block:src/Modules/Build.lua:1205-1253
 func (c *Calculator) SerializeWithStats(player []SavedStat, fullDPS []SavedFullDPS, minion []SavedStat) (string, error) {
 	c.syncSkills()
 	c.syncClass()
@@ -279,9 +279,9 @@ func (c *Calculator) Calculate() (*Outputs, error) {
 	}
 	c.env, c.used, c.items, c.calcsEnv = env, calculator2.BuildOutputUsed(env), items, nil
 	// Go must differ: PoB sets the level after the pass and shows that pass's stats; this calculates again at it
-	//pob2:block:src/Modules/Build.lua:1038-1042
+	//pob2:block:src/Modules/Build.lua:1045-1049
 	if c.build.Build.CharacterLevelAutoMode {
-		if level := calculator2.EstimatePlayerProgress(env.Spec, env.Player.Output).Level; level != c.build.Build.Level {
+		if level := calculator2.EstimatePlayerProgress(env.Spec, env.Player.Output, weaponSetCount(items, env)).Level; level != c.build.Build.Level {
 			c.build.Build.Level = level
 			env, err = calculator2.BuildOutput(c.build, c.calcOptions(t, items))
 			if err != nil {

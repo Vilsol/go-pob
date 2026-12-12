@@ -6,7 +6,9 @@ dofile("HeadlessWrapper.lua")
 
 local skillTypeName = {}
 for name, id in pairs(SkillType) do
-	skillTypeName[id] = name
+	if not skillTypeName[id] or name < skillTypeName[id] then
+		skillTypeName[id] = name
+	end
 end
 
 local function num(v)

@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/Vilsol/go-pob/data/poe2"
 )
 
 // roundTrip parses, saves and re-parses one build: the saved bytes must equal the input and both parses must agree.
@@ -110,7 +112,7 @@ func TestFixtureRoundTrip(t *testing.T) {
 		t.Fatalf("spec read wrong: %+v", spec)
 	}
 	set := b.Items.ItemSets[0]
-	if len(set.RuneSlots) != 2 || set.RuneSlots[1].SlotName != "Body Armour Rune #2" || !set.UseSecondWeaponSet.IsNil {
+	if len(set.RuneSlots) != 2 || set.RuneSlots[1].SlotName != "Body Armour Rune #2" || set.UseSecondWeaponSet == nil || !set.UseSecondWeaponSet.IsNil {
 		t.Fatalf("item set read wrong: %+v", set)
 	}
 	gem := b.Skills.SkillSets[0].Skills[0].Gems[1]
@@ -199,9 +201,9 @@ func collectUnparsed(v reflect.Value, path string, into map[string]int) {
 // poe2CorpusDirs is the skills-on corpus and, beside its target, the skills-off one.
 func poe2CorpusDirs(t *testing.T) []string {
 	if os.Getenv("CORPUS") != "true" {
-		t.Skip("CORPUS=true reads the local PoE2 corpus at testdata/corpus-poe2-0.5")
+		t.Skip("CORPUS=true reads the local PoE2 corpus at testdata/corpus-poe2-" + poe2.DataVersion)
 	}
-	on, err := filepath.EvalSymlinks("../testdata/corpus-poe2-0.5")
+	on, err := filepath.EvalSymlinks("../testdata/corpus-poe2-" + poe2.DataVersion)
 	if err != nil {
 		t.Skipf("no PoE2 corpus: %v", err)
 	}

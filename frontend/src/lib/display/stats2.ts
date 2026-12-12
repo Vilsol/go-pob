@@ -30,7 +30,7 @@ const reqWarn = (attr: string) => () => `You do not meet the ${attr} requirement
 // src/Modules/BuildDisplayStats.lua:9
 const defenseIgnoredSections = ['Base from Gear', 'Inc. from Tree'];
 
-// src/Modules/BuildDisplayStats.lua:43-261
+// src/Modules/BuildDisplayStats.lua:43-263
 export const displayStats2: Stat2[] = [
   { stat: 'ActiveMinionLimit', label: 'Active Minion Limit', fmt: 'd' },
   { stat: 'AverageHit', label: 'Average Hit', fmt: '.1f', compPercent: true },
@@ -152,14 +152,6 @@ export const displayStats2: Stat2[] = [
     warnFunc: capWarn('Burning Ground DPS exceeds in game limit')
   },
   {
-    stat: 'MirageBurningGroundDPS',
-    label: 'Mirage Burning Ground DPS',
-    fmt: '.1f',
-    compPercent: true,
-    condFunc: (v, o) => v !== o.BurningGroundDPS,
-    warnFunc: capWarn('Mirage Burning Ground DPS exceeds in game limit')
-  },
-  {
     stat: 'WithIgniteDPS',
     label: 'Total DPS inc. Ignite',
     fmt: '.1f',
@@ -174,14 +166,6 @@ export const displayStats2: Stat2[] = [
     fmt: '.1f',
     compPercent: true,
     warnFunc: capWarn('Caustic Ground DPS exceeds in game limit')
-  },
-  {
-    stat: 'MirageCausticGroundDPS',
-    label: 'Mirage Caustic Ground DPS',
-    fmt: '.1f',
-    compPercent: true,
-    condFunc: (v, o) => v !== o.CausticGroundDPS,
-    warnFunc: capWarn('Mirage Caustic Ground DPS exceeds in game limit')
   },
   { stat: 'PoisonDamage', label: 'Total Damage per Poison', fmt: '.1f', compPercent: true, flag: 'showAverage' },
   {
@@ -206,12 +190,10 @@ export const displayStats2: Stat2[] = [
         ne(v, o.TotalIgniteDPS ?? o.IgniteDPS) &&
         ne(v, o.BurningGroundDPS) &&
         ne(v, o.BleedDPS) &&
-        ne(v, o.CorruptingBloodDPS) &&
-        ne(v, o.MirageCausticGroundDPS) &&
-        ne(v, o.MirageBurningGroundDPS)),
+        ne(v, o.CorruptingBloodDPS)),
     warnFunc: capWarn('DoT DPS exceeds in game limit')
   },
-  // BuildDisplayStats.lua:94-97 give flag twice; the second, showAverage or notAverage, wins
+  // BuildDisplayStats.lua:92-95 give flag twice; the second, showAverage or notAverage, wins
   { stat: 'ImpaleDPS', label: 'Impale Damage', fmt: '.1f', compPercent: true, flag: 'showAverage' },
   {
     stat: 'WithImpaleDPS',
@@ -230,8 +212,6 @@ export const displayStats2: Stat2[] = [
     flag: 'notAverage',
     condFunc: (v, o) => v !== o.TotalDPS && n(o.TotalDot) === 0 && n(o.IgniteDPS) === 0 && n(o.PoisonDPS) === 0 && n(o.BleedDPS) === 0
   },
-  { stat: 'MirageDPS', label: 'Total Mirage DPS', fmt: '.1f', compPercent: true, flag: 'mirageArcher', condFunc: (v) => v > 0 },
-  { stat: 'MirageDPS', label: 'Total Wisp DPS', fmt: '.1f', compPercent: true, flag: 'wisp', condFunc: (v) => v > 0 },
   { stat: 'CullingDPS', label: 'Culling DPS', fmt: '.1f', compPercent: true, condFunc: (v, o) => n(o.CullingDPS) > 0 },
   { stat: 'ReservationDPS', label: 'Reservation DPS', fmt: '.1f', compPercent: true, condFunc: (v, o) => n(o.ReservationDPS) > 0 },
   {
@@ -584,8 +564,17 @@ export const displayStats2: Stat2[] = [
     condFunc: (v, o) => n(o.LifeRecovery) > 0 && o.LifeRegenRecovery !== 0,
     breakdown: 'LifeRegenRecovery'
   },
-  { stat: 'LifeLeechGainRate', label: 'Life Leech/On Hit Rate', fmt: '.1f', color: colorCodes.LIFE, compPercent: true, breakdown: 'LifeLeech' },
-  { stat: 'LifeLeechGainPerHit', label: 'Life Leech/Gain per Hit', fmt: '.1f', color: colorCodes.LIFE, compPercent: true },
+  { stat: 'LifeLeechGainRate', label: 'Life Leech/On Hit Rate', fmt: '.1f', color: colorCodes.LIFE, compPercent: true, breakdown: 'LifeLeechGain' },
+  { stat: 'LifeLeechGainPerHit', label: 'Life Leech/Gain per Hit', fmt: '.1f', color: colorCodes.LIFE, compPercent: true, breakdown: 'LifeLeechGain' },
+  { stat: 'LifeLeechAmountTotal', label: 'Life Leech Amount', fmt: '.1f', color: colorCodes.LIFE, compPercent: true, hideStat: true },
+  {
+    stat: 'LifeLeechDuration',
+    label: 'Life Leech Duration',
+    fmt: '.2fs',
+    color: colorCodes.LIFE,
+    hideStat: true,
+    condFunc: (v, o) => n(o.LifeLeechRateTotal) > 0 || n(o.LifeLeechAmountPerHit) > 0
+  },
   {},
   {
     stat: 'Mana',
@@ -622,8 +611,17 @@ export const displayStats2: Stat2[] = [
     color: colorCodes.MANA,
     condFunc: (v, o) => n(o.ManaRecovery) > 0 && o.ManaRegenRecovery !== 0
   },
-  { stat: 'ManaLeechGainRate', label: 'Mana Leech/On Hit Rate', fmt: '.1f', color: colorCodes.MANA, compPercent: true, breakdown: 'ManaLeech' },
-  { stat: 'ManaLeechGainPerHit', label: 'Mana Leech/Gain per Hit', fmt: '.1f', color: colorCodes.MANA, compPercent: true },
+  { stat: 'ManaLeechGainRate', label: 'Mana Leech/On Hit Rate', fmt: '.1f', color: colorCodes.MANA, compPercent: true, breakdown: 'ManaLeechGain' },
+  { stat: 'ManaLeechGainPerHit', label: 'Mana Leech/Gain per Hit', fmt: '.1f', color: colorCodes.MANA, compPercent: true, breakdown: 'ManaLeechGain' },
+  { stat: 'ManaLeechAmountTotal', label: 'Mana Leech Amount', fmt: '.1f', color: colorCodes.MANA, compPercent: true, hideStat: true },
+  {
+    stat: 'ManaLeechDuration',
+    label: 'Mana Leech Duration',
+    fmt: '.2fs',
+    color: colorCodes.MANA,
+    hideStat: true,
+    condFunc: (v, o) => n(o.ManaLeechRateTotal) > 0 || n(o.ManaLeechAmountPerHit) > 0
+  },
   {},
   {
     stat: 'EnergyShield',
@@ -656,9 +654,25 @@ export const displayStats2: Stat2[] = [
     color: colorCodes.ES,
     fmt: '.1f',
     compPercent: true,
-    breakdown: 'EnergyShieldLeech'
+    breakdown: 'EnergyShieldLeechGain'
   },
-  { stat: 'EnergyShieldLeechGainPerHit', label: 'ES Leech/Gain per Hit', color: colorCodes.ES, fmt: '.1f', compPercent: true },
+  {
+    stat: 'EnergyShieldLeechGainPerHit',
+    label: 'ES Leech/Gain per Hit',
+    color: colorCodes.ES,
+    fmt: '.1f',
+    compPercent: true,
+    breakdown: 'EnergyShieldLeechGain'
+  },
+  { stat: 'EnergyShieldLeechAmountTotal', label: 'ES Leech Amount', fmt: '.1f', color: colorCodes.ES, compPercent: true, hideStat: true },
+  {
+    stat: 'EnergyShieldLeechDuration',
+    label: 'ES Leech Duration',
+    fmt: '.2fs',
+    color: colorCodes.ES,
+    hideStat: true,
+    condFunc: (v, o) => n(o.EnergyShieldLeechRateTotal) > 0 || n(o.EnergyShieldLeechAmountPerHit) > 0
+  },
   {},
   { stat: 'Ward', label: 'Runic Ward', fmt: 'd', color: colorCodes.WARD, compPercent: true },
   {
@@ -797,7 +811,7 @@ export const displayStats2: Stat2[] = [
   { stat: 'SkillDPS', label: 'Skill DPS', condFunc: yes }
 ];
 
-// src/Modules/BuildDisplayStats.lua:263-292
+// src/Modules/BuildDisplayStats.lua:265-294
 export const minionDisplayStats2: Stat2[] = [
   { stat: 'AverageDamage', label: 'Average Damage', fmt: '.1f', compPercent: true },
   { stat: 'Speed', label: 'Attack/Cast Rate', fmt: '.2f', compPercent: true, condFunc: (v, o) => v > 0 && n(o.TriggerTime) === 0 },

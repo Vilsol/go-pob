@@ -21,12 +21,12 @@ var enemySizeRadius = map[string]float64{"Small": 2, "Medium": 3, "Large": 5, "H
 // placeholder table as the options left it, with the enemy level placeholder enemyIsBoss sets, and the enemy radius
 // enemySizePreset shows on its control without storing it.
 //
-//pob2:block:src/Classes/ConfigTab.lua:1051-1052
-//pob2:block:src/Modules/ConfigOptions.lua:780-794
-//pob2:block:src/Modules/ConfigOptions.lua:1994-1995
-//pob2:block:src/Modules/ConfigOptions.lua:2035-2036
-//pob2:block:src/Modules/ConfigOptions.lua:2077-2078
-//pob2:block:src/Modules/ConfigOptions.lua:2118-2119
+//pob2:block:src/Classes/ConfigTab.lua:1077-1078
+//pob2:block:src/Modules/ConfigOptions.lua:782-796
+//pob2:block:src/Modules/ConfigOptions.lua:2026-2027
+//pob2:block:src/Modules/ConfigOptions.lua:2067-2068
+//pob2:block:src/Modules/ConfigOptions.lua:2109-2110
+//pob2:block:src/Modules/ConfigOptions.lua:2150-2151
 func ConfigPlaceholders(env *Environment) map[string]float64 {
 	out := maps.Clone(env.configPlaceholder)
 	if out == nil {
@@ -62,7 +62,7 @@ func ConfigPlaceholders(env *Environment) map[string]float64 {
 
 // CalcConfig is an option tooltip's calcFunc() with input[var] set to value and the mod lists rebuilt around it.
 //
-//pob2:block:src/Classes/ConfigTab.lua:814-823
+//pob2:block:src/Classes/ConfigTab.lua:832-841
 func (m *MiscCalculator) CalcConfig(name string, value ConfigValue) *Environment {
 	main := *m.main
 	main.ConfigInput = maps.Clone(m.main.ConfigInput)

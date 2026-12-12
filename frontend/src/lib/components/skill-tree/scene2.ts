@@ -38,7 +38,7 @@ export type Tree2 = {
   maxX: number;
   maxY: number;
   // data.jewelRadius with PassiveTreeJewelDistanceMultiplier applied to inner and outer; col is "#rrggbb"
-  jewelRadius?: { inner: number; outer: number; col: string }[];
+  jewelRadius?: { inner: number; outer: number; col: string; increased?: boolean }[];
   // the art the view draws by name, from the tree's data
   art?: Tree2ArtData;
 };
@@ -711,12 +711,16 @@ export const fillScene2 = (scene: Scene2, s: Scene2State, ready: (sheet: number)
     const n = scene.byId.get(id);
     if (n) stroke([n.x, n.y, searchR, 0, Math.PI * 2, 1, searchR * 0.12, ...COLOURS.search, 1]);
   }
-  /* PassiveTreeView.lua:1311-1353, a plain ring for each image, without Thread of Hope's annuli, timeless art or the compare spec */
+  /* PassiveTreeView.lua:1316-1366, a plain ring for each image, without Thread of Hope's annuli, timeless art or the compare spec */
   const radii = scene.tree.jewelRadius ?? [];
   const hoveredNode = s.hovered === undefined ? undefined : scene.byId.get(s.hovered);
   const radiusSocket = (n: Tree2Node | undefined) => !!n && n.type === 'Socket' && !!n.nodesInRadius;
+  // the hovered socket's jewel is upgraded when its spec:GetJewelRadiusIndex is one of the increased radii
+  const hoveredIndex = s.hovered === undefined ? undefined : s.jewelRadiusIndex?.get(s.hovered);
+  const isIncreased = hoveredIndex !== undefined && !!radii[hoveredIndex - 1]?.increased;
+  const fullDisc = (r: (typeof radii)[number]) => r.inner === 0 && !r.increased === !isIncreased;
   if (radiusSocket(hoveredNode)) {
-    for (const r of radii) if (r.inner === 0) stroke([hoveredNode!.x, hoveredNode!.y, r.outer, 0, Math.PI * 2, 1, STROKE_WIDTH.normal, ...hex(r.col), 1]);
+    for (const r of radii) if (fullDisc(r)) stroke([hoveredNode!.x, hoveredNode!.y, r.outer, 0, Math.PI * 2, 1, STROKE_WIDTH.normal, ...hex(r.col), 1]);
   }
   for (const [id, index] of s.jewelRadiusIndex ?? []) {
     const n = scene.byId.get(id);
@@ -726,11 +730,11 @@ export const fillScene2 = (scene: Scene2, s: Scene2State, ready: (sheet: number)
     if (r.inner) stroke([n!.x, n!.y, r.inner * 1.06, 0, Math.PI * 2, 1, STROKE_WIDTH.active, ...COLOURS.jewelRadius, 0.7]);
   }
   scene.counts.strokes = o / STROKE2_FLOATS;
-  /* PassiveTreeView.lua:1148-1157 */
+  /* PassiveTreeView.lua:1148-1160 */
   const inRadiusColour = new Map<number, RGB>();
   if (radiusSocket(hoveredNode)) {
     radii.forEach((r, i) => {
-      if (r.inner !== 0) return;
+      if (!fullDisc(r)) return;
       for (const id of hoveredNode!.nodesInRadius![i] ?? []) if (!inRadiusColour.has(id)) inRadiusColour.set(id, hex(r.col));
     });
   }

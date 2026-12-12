@@ -43,14 +43,17 @@ type SkillGroupView struct {
 	IncludeInFullDPS bool
 	Set1             bool
 	Set2             bool
+	Set3             bool
 	// WeaponSetLocked is a group whose source item's weapon set decides its sets.
 	WeaponSetLocked bool
-	// Set1Valid and Set2Valid are whether the group can be used in each weapon set; Set1Enabled and Set2Enabled
-	// whether its box can be changed; ForcedBoth a group that must be in both.
+	// SetNValid is whether the group can be used in weapon set N; SetNEnabled whether its box can be changed;
+	// ForcedBoth a group that must be in all sets.
 	Set1Valid   bool
 	Set2Valid   bool
+	Set3Valid   bool
 	Set1Enabled bool
 	Set2Enabled bool
+	Set3Enabled bool
 	ForcedBoth  bool
 	Gems        []SkillGemView
 }
@@ -80,7 +83,7 @@ var rarityColors = map[string]string{
 	"RELIC":  "^x60C060",
 }
 
-//pob2:block:src/Classes/SkillsTab.lua:1351-1361
+//pob2:block:src/Classes/SkillsTab.lua:1372-1382
 func gemColor(gem *calculator2.GemInstance) string {
 	grantedEffect := gem.GrantedEffect
 	if grantedEffect == nil && gem.GemData != nil {
@@ -103,7 +106,7 @@ func gemColor(gem *calculator2.GemInstance) string {
 // gemSlotShown is whether one of the gem's effects is an active skill the sidebar lists, as the Count box and the
 // Corrupt dropdown ask.
 //
-//pob2:block:src/Classes/SkillsTab.lua:1090-1099
+//pob2:block:src/Classes/SkillsTab.lua:1111-1120
 func gemSlotShown(gem *calculator2.GemInstance) bool {
 	var list []*poe2skills.GrantedEffect
 	if gem.GemData != nil {
@@ -125,7 +128,7 @@ func gemSlotShown(gem *calculator2.GemInstance) bool {
 
 // SkillGroups is the active skill set's socket groups as the last calculation loaded them.
 //
-//pob2:block:src/Classes/SkillListControl.lua:78-96
+//pob2:block:src/Classes/SkillListControl.lua:80-98
 func (c *Calculator) SkillGroups() ([]SkillGroupView, error) {
 	if c.env == nil {
 		return nil, notCalculatedError{}
@@ -142,12 +145,13 @@ func (c *Calculator) SkillGroups() ([]SkillGroupView, error) {
 			IncludeInFullDPS: group.IncludeInFullDPS,
 			Set1:             group.Set1,
 			Set2:             group.Set2,
+			Set3:             group.Set3,
 			Gems:             make([]SkillGemView, 0, len(group.GemList)),
 		}
 		if i < len(labels) {
 			view.Label = labels[i].Label
 		}
-		//pob2:block:src/Classes/SkillsTab.lua:1393-1396
+		//pob2:block:src/Classes/SkillsTab.lua:1419-1422
 		if (group.SourceItem != nil || group.Source == "Default Attack") && group.Slot != "" && c.items != nil {
 			slot := c.items.Slots[group.Slot]
 			view.WeaponSetLocked = slot != nil && slot.WeaponSet != 0
@@ -156,7 +160,8 @@ func (c *Calculator) SkillGroups() ([]SkillGroupView, error) {
 			view.GroupCount = 1
 		}
 		valid, enabled, forcedBoth := calculator2.SocketGroupWeaponSets(c.env, i+1)
-		view.Set1Valid, view.Set2Valid, view.Set1Enabled, view.Set2Enabled, view.ForcedBoth = valid[0], valid[1], enabled[0], enabled[1], forcedBoth
+		view.Set1Valid, view.Set2Valid, view.Set3Valid = valid[0], valid[1], valid[2]
+		view.Set1Enabled, view.Set2Enabled, view.Set3Enabled, view.ForcedBoth = enabled[0], enabled[1], enabled[2], forcedBoth
 		for gemIndex, gem := range group.GemList {
 			grantedEffect := gem.GrantedEffect
 			if grantedEffect == nil && gem.GemData != nil {
@@ -210,6 +215,7 @@ type ItemView struct {
 // ItemsView is the active item set: which weapon set it uses, and the item in each shown slot that holds one.
 type ItemsView struct {
 	UseSecondWeaponSet bool
+	WeaponSet          int
 	Items              []ItemView
 }
 
@@ -221,7 +227,7 @@ var (
 	baseSuffixRe    = regexp.MustCompile(` \(.+\)`)
 )
 
-//pob2:src/Modules/ItemTools.lua:170-172
+//pob2:src/Modules/ItemTools.lua:195-197
 func isZeroValueLine(line string) bool {
 	return zeroLineStartRe.MatchString(line) ||
 		(zeroLineMidRe.MatchString(line) && !zeroLineToRe.MatchString(line) && !zeroLinePctToRe.MatchString(line)) ||
@@ -230,7 +236,7 @@ func isZeroValueLine(line string) bool {
 
 // formatModLine is itemLib.formatModLine outside dbMode.
 //
-//pob2:src/Modules/ItemTools.lua:438-458
+//pob2:src/Modules/ItemTools.lua:463-483
 func formatModLine(item *calculator2.Item, modLine *calculator2.ModLine) (string, bool) {
 	line := item.RangedLine(modLine)
 	if isZeroValueLine(line) {
@@ -262,7 +268,7 @@ func formatModLine(item *calculator2.Item, modLine *calculator2.ModLine) (string
 // itemTooltip is ItemsTab:AddItemTooltip's title and mod lines; the jewel radius scale, granted passives
 // and cluster jewel nodes are not ported.
 //
-//pob2:block:src/Classes/ItemsTab.lua:3720-3729
+//pob2:block:src/Classes/ItemsTab.lua:3735-3744
 //pob2:block:src/Classes/ItemsTab.lua:4039-4141
 func itemTooltip(item *calculator2.Item) ItemView {
 	view := ItemView{ID: item.ID, Rarity: item.Rarity}
@@ -303,7 +309,7 @@ func itemTooltip(item *calculator2.Item) ItemView {
 	}
 	var labels []string
 	if item.Mirrored {
-		labels = append(labels, colorNegative+"Mirrored")
+		labels = append(labels, colorMagic+"Mirrored")
 	}
 	if item.Sanctified {
 		labels = append(labels, colorFractured+"Sanctified")
@@ -324,12 +330,12 @@ func itemTooltip(item *calculator2.Item) ItemView {
 // allocated nodes.
 //
 //pob2:block:src/Classes/ItemsTab.lua:210-262
-//pob2:block:src/Classes/ItemsTab.lua:1739-1760
+//pob2:block:src/Classes/ItemsTab.lua:1749-1770
 func (c *Calculator) EquippedItems() (*ItemsView, error) {
 	if c.env == nil || c.items == nil {
 		return nil, notCalculatedError{}
 	}
-	out := &ItemsView{UseSecondWeaponSet: c.items.UseSecondWeaponSet, Items: []ItemView{}}
+	out := &ItemsView{UseSecondWeaponSet: c.items.WeaponSet == 2, WeaponSet: c.items.WeaponSet, Items: []ItemView{}}
 	shown := func(slot *calculator2.ItemSlot) bool {
 		if slot.NodeID != 0 {
 			return c.env.AllocNodes[slot.NodeID] != nil
@@ -345,13 +351,7 @@ func (c *Calculator) EquippedItems() (*ItemsView, error) {
 		if slot.SlotName == "Ring 3" && !c.env.ModDB.Flag(nil, "AdditionalRingSlot") {
 			return false
 		}
-		switch slot.WeaponSet {
-		case 1:
-			return !c.items.UseSecondWeaponSet
-		case 2:
-			return c.items.UseSecondWeaponSet
-		}
-		return true
+		return slot.WeaponSet == 0 || slot.WeaponSet == c.items.WeaponSet
 	}
 	for _, slot := range c.items.OrderedSlots {
 		item := c.items.Items[slot.SelItemID]

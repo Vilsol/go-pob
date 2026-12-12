@@ -568,34 +568,6 @@ export default [{
     "type":"count",
     "var":"demonFormStacks"
   },{
-    "ifSkill":"Doom Blast",
-    "label":"Doom Blast:"
-  },{
-    "defaultIndex":3,
-    "ifSkill":"Doom Blast",
-    "label":"Doom Blast Trigger Source:",
-    "list":[{
-        "label":"Curse Expiration",
-        "val":"expiration"
-      },{
-        "label":"Curse Replacement",
-        "val":"replacement"
-      },{
-        "label":"Vixen's Curse",
-        "val":"vixen"
-      },{
-        "label":"Hexblast Replacement",
-        "val":"hexblast"
-      }],
-    "type":"list",
-    "var":"doomBlastSource"
-  },{
-    "ifFlag":"UsesCurseOverlaps",
-    "ifSkill":"Doom Blast",
-    "label":"Curse overlaps:",
-    "type":"count",
-    "var":"curseOverlaps"
-  },{
     "ifSkill":"Embrace Madness",
     "label":"Embrace Madness:"
   },{
@@ -1318,6 +1290,21 @@ export default [{
     "type":"check",
     "var":"vortexCastOnFrostbolt"
   },{
+    "ifSkillType":122,
+    "label":"Meta Skills:"
+  },{
+    "defaultPlaceholderState":20,
+    "ifSkillType":122,
+    "label":"Monster Power:",
+    "tooltip":"Meta Skills gain Energy in proportion to the Power of the enemies involved.\nPower is assumed to be 20, the Power of a Unique enemy, but you can override it here.\n\tEach enemy's Power is its base Power multiplied by a rarity coefficient\n\tBase Power is usually between 0.5 and 3, depending on how strong the monster is\n\tThe rarity coefficient is 1, 2 or 5 for Normal, Magic or Rare enemies\n\tUnique enemies always have 20 Power\n\nThe total Power of a full pack is usually also around 15 to 20, but only if you hit every monster in it.",
+    "type":"count",
+    "var":"monsterPower"
+  },{
+    "ifSkill":"Cast on Charm Use",
+    "label":"Charm Charges used per second:",
+    "type":"float",
+    "var":"multiplierCharmChargesUsedPerSecond"
+  },{
     "ifFlag":"UsesWarcryPower",
     "label":"Warcry Skills:"
   },{
@@ -1829,6 +1816,20 @@ export default [{
     "type":"check",
     "var":"conditionUsingFlask"
   },{
+    "ifCond":"UsingLifeFlask",
+    "implyCond":"UsingFlask",
+    "label":"Do you have a ^xE05030Life ^7Flask active?",
+    "tooltip":"This is automatically enabled if you have a Life flask active,\nbut you can use this option to force it if necessary.",
+    "type":"check",
+    "var":"conditionUsingLifeFlask"
+  },{
+    "ifCond":"UsingManaFlask",
+    "implyCond":"UsingFlask",
+    "label":"Do you have a ^x7070FFMana ^7Flask active?",
+    "tooltip":"This is automatically enabled if you have a Mana flask active,\nbut you can use this option to force it if necessary.",
+    "type":"check",
+    "var":"conditionUsingManaFlask"
+  },{
     "ifCond":"NoLifeFlaskUsesLeft",
     "label":"Are you out of Life Flask uses?",
     "tooltip":"This is automatically enabled if you have a flask active,\nbut you can use this option to force it if necessary.",
@@ -1882,6 +1883,11 @@ export default [{
     "label":"# of Nearby Allies:",
     "type":"count",
     "var":"multiplierNearbyAlly"
+  },{
+    "ifMult":"BuriedBladesInPresence",
+    "label":"# of Buried Blades in your Presence:",
+    "type":"count",
+    "var":"multiplierBuriedBladesInPresence"
   },{
     "ifMult":"NearbyCorpse",
     "label":"# of Nearby Corpses:",
@@ -2023,10 +2029,10 @@ export default [{
     "type":"count",
     "var":"multiplierPoisonOnSelf"
   },{
-    "defaultPlaceholderState":15,
+    "defaultPlaceholderState":10,
     "ifFlag":"Condition:CanBeWithered",
     "label":"# of Withered Stacks on you:",
-    "tooltip":"Withered applies 5% increased ^xD02090Chaos ^7Damage Taken to the self, up to 10 stacks.",
+    "tooltip":"Withered applies 5% increased Damage over Time taken per stack to you, up to 10 stacks.",
     "type":"countAllowZero",
     "var":"multiplierWitheredStackCountSelf"
   },{
@@ -2045,6 +2051,11 @@ export default [{
     "tooltip":"You are surrounded if there are at least 5 Enemies within 3 metres of you",
     "type":"check",
     "var":"conditionSurrounded"
+  },{
+    "ifCond":"OpeningBlow",
+    "label":"Is the hit an Opening Blow?",
+    "type":"check",
+    "var":"conditionOpeningBlow"
   },{
     "ifCond":"HitRecently",
     "label":"Have you Hit Recently?",
@@ -2327,6 +2338,21 @@ export default [{
     "label":"Are you in dodge roll?",
     "type":"check",
     "var":"conditionInDodgeRoll"
+  },{
+    "ifCond":"InStealth",
+    "label":"Are you in Stealth?",
+    "type":"check",
+    "var":"conditionInStealth"
+  },{
+    "ifCond":"StealthBrokenRecently",
+    "label":"Has Stealth broken Recently?",
+    "type":"check",
+    "var":"conditionStealthBrokenRecently"
+  },{
+    "ifCond":"Readied",
+    "label":"Are you Readied?",
+    "type":"check",
+    "var":"conditionReadied"
   },{
     "ifCond":"BeenHitRecently",
     "label":"Have you been Hit Recently?",
@@ -2681,6 +2707,13 @@ export default [{
     "type":"check",
     "var":"conditionUsedVaalSkillRecently"
   },{
+    "ifCond":"UsedSkillFromReadyStanceRecently",
+    "implyCond":"UsedSkillRecently",
+    "label":"Used a Skill from Ready Stance Recently?",
+    "tooltip":"This also implies that you have used a Skill Recently.",
+    "type":"check",
+    "var":"conditionUsedSkillFromReadyStanceRecently"
+  },{
     "ifCond":"SoulGainPrevention",
     "label":"Do you have Soul Gain Prevention?",
     "type":"check",
@@ -2943,6 +2976,11 @@ export default [{
     "type":"count",
     "var":"multiplierHazardsTriggeredRecently"
   },{
+    "ifMult":"HazardsTriggeredPast8s",
+    "label":"# of Hazards triggered in past 8s:",
+    "type":"count",
+    "var":"multiplierHazardsTriggeredPast8s"
+  },{
     "col":1,
     "section":"For Effective DPS"
   },{
@@ -3126,7 +3164,7 @@ export default [{
   },{
     "ifFlag":"Condition:CanWither",
     "label":"# of Withered Stacks:",
-    "tooltip":"Withered applies 5% increased ^xD02090Chaos ^7Damage Taken to the enemy, up to 10 stacks.",
+    "tooltip":"Withered applies 5% increased Damage over Time taken per stack to the enemy, up to 10 stacks.",
     "type":"count",
     "var":"multiplierWitheredStackCount"
   },{
@@ -3407,15 +3445,15 @@ export default [{
   },{
     "ifFlag":"ApplyCriticalWeakness",
     "label":"Is the enemy Critically Weak",
-    "tooltip":"Hits against Critically Weak enemies have up to +10% Critical Strike Chance.\nThis option will also allow you to input the effect of Critical Weakness.",
+    "tooltip":"Hits against Critically Weak enemies gain up to +10% to Total Critical Hit Chance. Critical Weakness lasts 8 seconds by default.",
     "type":"check",
     "var":"conditionEnemyCriticalWeakness"
   },{
-    "defaultPlaceholderState":20,
+    "defaultPlaceholderState":10,
     "ifOption":"conditionEnemyCriticalWeakness",
-    "label":"Critical weakness stacks:",
-    "tooltip":"Each stack of critical weakness applies +0.5% to critical strike chance against the affected target",
-    "type":"count",
+    "label":"Critical Weakness stacks:",
+    "tooltip":"Each stack adds +1% to Total Critical Hit Chance against the enemy, up to 10 stacks.",
+    "type":"countAllowZero",
     "var":"enemyCriticalWeaknessStacks"
   },{
     "label":"Is the enemy covered in Ash?",

@@ -18,15 +18,22 @@ type CompareItemSlot struct {
 	PNodeAllocated bool
 }
 
-// CompareItemSlots is the Items view's base slot rows, then its jewel rows.
+// CompareItemSlots is the Items view's base slot rows, then its jewel rows. The rows of jewels socketed in an item
+// are not ported.
 //
-//pob2:block:src/Classes/CompareTab.lua:3670-3675
-//pob2:block:src/Classes/CompareTab.lua:3856-3862
-//pob2:block:src/Classes/CompareTab.lua:3894-3907
+//pob2:block:src/Classes/CompareTab.lua:3693-3703
+//pob2:block:src/Classes/CompareTab.lua:3887-3892
+//pob2:block:src/Classes/CompareTab.lua:3930-3943
 func CompareItemSlots(primary, compare ComparePowerSide) ([]CompareItemSlot, []CompareItemSlot) {
 	baseSlots := []string{"Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt", "Flask 1", "Flask 2", "Charm 1", "Charm 2", "Charm 3"}
 	if shouldShowRing3(primary.Env, compare.Env) {
 		baseSlots = slices.Insert(baseSlots, 11, "Ring 3")
+	}
+	for _, side := range []ComparePowerSide{primary, compare} {
+		if side.Items != nil && getWeaponSetCount(side.Env, side.Env.ModDB) == 3 {
+			baseSlots = slices.Insert(baseSlots, 4, "Weapon 1 Set 3", "Weapon 2 Set 3")
+			break
+		}
 	}
 	primaryHasRing3 := primary.Env.ModDB.Flag(nil, "AdditionalRingSlot")
 	slots := make([]CompareItemSlot, 0, len(baseSlots))
@@ -50,7 +57,7 @@ func CompareItemSlots(primary, compare ComparePowerSide) ([]CompareItemSlot, []C
 // CompareEquipItem is the stat comparison the Equip button shows: the compared build's item in slotName of the
 // primary build, its socket allocated for the calculation when the tree leaves it unallocated.
 //
-//pob2:block:src/Classes/CompareTab.lua:3936-3966
+//pob2:block:src/Classes/CompareTab.lua:3972-4002
 func CompareEquipItem(m *MiscCalculator, primary ComparePowerSide, slotName string, item *Item) ItemCompare {
 	newItem := compareItemCopy(item.Raw)
 	pSlot := primary.Items.Slots[slotName]

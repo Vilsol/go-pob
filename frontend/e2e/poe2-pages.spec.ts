@@ -330,8 +330,8 @@ test('F1 over a PoE2 item opens its poe2wiki.net page', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-// TreeTab.lua:588-611 (PoB-PoE2): a build saved on an older tree opens on 0_5, the only PoE2 tree go-pob-data publishes,
-// and says how many saved passives that tree no longer allocates (here a node id no tree has)
+// TreeTab.lua:591-614 (PoB-PoE2): a build saved on an older tree opens on the latest tree, and says how many saved passives
+// that tree no longer allocates (a node id no tree has, and 61419, which ConvertToVersion("1_0") deallocates)
 test('a PoE2 build saved on an older tree says it was converted and how many passives it lost', async ({ page }) => {
   const xml = readFileSync(ITEMS_FIXTURE, 'utf8').replace(
     /(<Spec [^>]*?)nodes="([^"]*)"([^>]*?)treeVersion="0_5"/,
@@ -341,6 +341,6 @@ test('a PoE2 build saved on an older tree says it was converted and how many pas
   const file = join(mkdtempSync(join(tmpdir(), 'poe2-old-tree-')), 'build.xml');
   writeFileSync(file, xml);
   const { errors } = await open(page, file);
-  await expect(page.getByRole('status').filter({ hasText: 'converted to 0_5' })).toContainText(/saved on 0_3 .* 1 of its \d+ passives are no longer allocated/);
+  await expect(page.getByRole('status').filter({ hasText: 'converted to 1_0' })).toContainText(/saved on 0_3 .* 2 of its \d+ passives are no longer allocated/);
   expect(errors).toEqual([]);
 });

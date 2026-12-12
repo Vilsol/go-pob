@@ -23,7 +23,7 @@ func TestBuildOutputRadiusJewelFixture(t *testing.T) {
 	env, err := BuildOutput(build, Options{Tree: tree, Items: NewItemsTab(build, tree, nil)})
 	testza.AssertNoError(t, err)
 
-	for stat, want := range map[string]float64{"Str": 114, "Dex": 32, "Int": 46, "Life": 1662, "Mana": 472, "Armour": 1557} {
+	for stat, want := range map[string]float64{"Str": 114, "Dex": 32, "Int": 46, "Life": 1558, "Mana": 472, "Armour": 1557} {
 		testza.AssertEqual(t, want, env.Player.Output[stat], stat)
 	}
 
@@ -38,12 +38,10 @@ func TestBuildOutputRadiusJewelFixture(t *testing.T) {
 	}
 	sort.Strings(got)
 	testza.AssertEqual(t, []string{
-		"AilmentThreshold|INC|36",
+		"AilmentThreshold|INC|30",
 		"Armour|INC|4",
-		"JewelNotablePassiveSkillEffect|INC|20",
-		"Life|INC|7",
 		"Str|BASE|7",
 		"StunThreshold|INC|12",
-		"StunThreshold|INC|36",
+		"StunThreshold|INC|30",
 	}, got)
 }

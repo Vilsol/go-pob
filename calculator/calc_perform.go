@@ -1354,7 +1354,7 @@ func calcDualWieldImpact(env *Environment, sourceAPS float64, skillDoubleHitsWhe
 	return sourceAPS, dualWield
 }
 
-//pob:block:src/Modules/CalcPerform.lua:2601
+//pob:block:src/Modules/CalcPerform.lua:2635
 func skillCfgHasFlag(skill *ActiveSkill, flag mod.MFlag) bool {
 	return skill.SkillCfg != nil && skill.SkillCfg.Flags != nil && *skill.SkillCfg.Flags&flag > 0
 }
@@ -2996,7 +2996,7 @@ func performCalc(env *Environment, skipEHP bool) {
 									more := minionSkillModList.More(minionSkillCfg, "AuraEffect", "BuffEffect", "AuraBuffEffect") *
 										env.ModDB.More(minionSkillCfg, "BuffEffectOnSelf", "AuraEffectOnSelf")
 									mult := (1 + inc/100) * more
-									//pob:block:src/Modules/CalcPerform.lua:2860
+									//pob:block:src/Modules/CalcPerform.lua:2894
 									if !allyBuffs.strongerThan("Aura", buff.Name, mult) {
 										minionSkill.BuffSkill = true
 										env.ModDB.Conditions["AffectedByAura"] = true

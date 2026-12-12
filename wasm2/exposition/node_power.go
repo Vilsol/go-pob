@@ -46,7 +46,7 @@ type powerError string
 
 func (e powerError) Error() string { return string(e) }
 
-//pob2:block:src/Classes/TreeTab.lua:260-265
+//pob2:block:src/Classes/TreeTab.lua:261-266
 func PowerStats() []PowerStatView {
 	out := []PowerStatView{}
 	for _, s := range calculator2.PowerStatList {
@@ -60,7 +60,7 @@ func PowerStats() []PowerStatView {
 // StartNodePower starts the power builder for stat ("" for Offence/Defence) out to maxDepth (0 for all) over the last
 // calculation, dropping a run in progress.
 //
-//pob2:block:src/Classes/TreeTab.lua:924-930
+//pob2:block:src/Classes/TreeTab.lua:984-990
 func (c *Calculator) StartNodePower(stat string, maxDepth int) (*PowerProgress, error) {
 	misc, err := c.miscCalculator()
 	if err != nil {

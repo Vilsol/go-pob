@@ -59,19 +59,20 @@ type offencePass struct {
 // offenceHitState is what the hit half leaves for the ailment half: the passes, the main/off hand
 // outputs and the conversion and gain tables activeSkill carries.
 type offenceHitState struct {
-	passList        []*offencePass
-	mainHand        map[string]float64
-	offHand         map[string]float64
-	conversionTable map[string]*conversionEntry
-	gainTable       map[string]map[string]float64
-	canDeal         map[string]bool
-	isAttack        bool
+	passList              []*offencePass
+	mainHand              map[string]float64
+	offHand               map[string]float64
+	conversionTable       map[string]*conversionEntry
+	gainTable             map[string]map[string]float64
+	canDeal               map[string]bool
+	canDealDamageOverTime bool
+	isAttack              bool
 	// quantityMultiplier and monsterLife are calcs.offence's locals of those names.
 	quantityMultiplier float64
 	monsterLife        float64
 }
 
-//pob2:src/Modules/CalcOffence.lua:70-103
+//pob2:src/Modules/CalcOffence.lua:74-107
 func processDamageConversion(skillModList *moddb.ModList, skillCfg *moddb.ListCfg, fromType string, skill bool) (map[string]float64, float64) {
 	total := 0.0
 	totalConv := map[string]float64{}
@@ -110,7 +111,7 @@ func processDamageConversion(skillModList *moddb.ModList, skillCfg *moddb.ListCf
 	return totalConv, total
 }
 
-//pob2:src/Modules/CalcOffence.lua:141-156
+//pob2:src/Modules/CalcOffence.lua:145-160
 func calcConvertedDamage(state *offenceHitState, output map[string]float64, damageType string) (float64, float64) {
 	// Calculate conversions
 	convertedMin, convertedMax := 0.0, 0.0
@@ -125,7 +126,7 @@ func calcConvertedDamage(state *offenceHitState, output map[string]float64, dama
 	return convertedMin, convertedMax
 }
 
-//pob2:src/Modules/CalcOffence.lua:158-175
+//pob2:src/Modules/CalcOffence.lua:162-179
 func calcGainedDamage(state *offenceHitState, output map[string]float64, damageType string) (float64, float64) {
 	gainedMin, gainedMax := 0.0, 0.0
 	for _, otherType := range dmgTypeList {
@@ -153,7 +154,7 @@ var dmgTypeFlags = map[string]int{
 	"Chaos":     0x10,
 }
 
-//pob2:src/Modules/CalcOffence.lua:54-64
+//pob2:src/Modules/CalcOffence.lua:58-68
 func damageStatsForTypes(typeFlags int) []string {
 	modNames := []string{"Damage"}
 	for _, typ := range dmgTypeFlagOrder {
@@ -166,7 +167,7 @@ func damageStatsForTypes(typeFlags int) []string {
 
 // Calculate min/max damage for the given damage type; breakdown is nil for none. convDst is always nil here.
 //
-//pob2:src/Modules/CalcOffence.lua:178-223
+//pob2:src/Modules/CalcOffence.lua:182-227
 func calcDamage(activeSkill *ActiveSkill, output map[string]float64, cfg *moddb.ListCfg, breakdown *BreakdownEntry, damageType string, typeFlags int) (float64, float64) {
 	skillModList := activeSkill.SkillModList
 
@@ -207,7 +208,7 @@ func calcDamage(activeSkill *ActiveSkill, output map[string]float64, cfg *moddb.
 		round(float64(summedMax*inc*more*moreMaxDamage) + addMax)
 }
 
-//pob2:src/Modules/CalcOffence.lua:466-468
+//pob2:src/Modules/CalcOffence.lua:471-473
 func calcPenResist(resist, minPen, pen float64) float64 {
 	if resist > minPen {
 		return math.Max(resist-pen, minPen)
@@ -215,7 +216,7 @@ func calcPenResist(resist, minPen, pen float64) float64 {
 	return resist
 }
 
-//pob2:src/Modules/CalcOffence.lua:470-475
+//pob2:src/Modules/CalcOffence.lua:475-480
 func calcHitResist(resist, minPen, pen float64, cannotElePenIgnore, ignoreNonNegativeEleRes bool) float64 {
 	if !cannotElePenIgnore && ignoreNonNegativeEleRes && resist >= 0 {
 		return 0
@@ -226,10 +227,93 @@ func calcHitResist(resist, minPen, pen float64, cannotElePenIgnore, ignoreNonNeg
 	return calcPenResist(resist, minPen, pen)
 }
 
-// Determine base leech value according to resource (using function to avoid repetition)
+// Generic multi-instance effective roll helpers (reusable for leech, ailments, etc.)
+
+// getEffectiveRoll calculates the expected effective roll range for effects with limited active instances
+// when numInstances could exceed instanceCap and [rollMin, rollMax] are uniformly distributed. E.g. leech, ailments, etc.
+// It returns the expected effective roll value and the expected roll position in [0, 1].
 //
-//pob2:src/Modules/CalcOffence.lua:481-522
-func getBaseLeech(resource, dmgType string, skillModList *moddb.ModList, cfg *moddb.ListCfg, enemyDB *moddb.ModDB) float64 {
+//pob2:src/Modules/CalcOffence.lua:492-502
+func getEffectiveRoll(rollMin, rollMax, numInstances, instanceCap float64) (float64, float64) {
+	if rollMax <= 0 || numInstances <= 0 || instanceCap <= 0 {
+		return 0, 0
+	}
+	if numInstances <= instanceCap {
+		return (rollMin + rollMax) / 2, 0.5
+	}
+	rollFactor := (numInstances - float64((instanceCap-1)/2)) / (numInstances + 1)
+	return rollMin + float64(rollFactor*(rollMax-rollMin)), rollFactor
+}
+
+// leechRollData is calcEffectiveInstanceRoll's rollData: the intermediate crit/non-crit roll values and factors.
+type leechRollData struct {
+	critEffective, nonCritEffective, critRollFactor, nonCritRollFactor, critInstances, nonCritRollInstances float64
+}
+
+// calcEffectiveInstanceRoll calculates the expected average value of active instances (up to instanceCap) across
+// totalInstances hits, accounting for uniform damage variance and crit dominance. It returns the expected average
+// value per active instance, the total expected overlapping instances before capping, the share of active
+// instances coming from crits, and when wantBreakdown the roll data (nil otherwise).
+//
+//pob2:src/Modules/CalcOffence.lua:518-561
+func calcEffectiveInstanceRoll(hitMin, hitMax, critMin, critMax, critChance, totalInstances, instanceCap float64, wantBreakdown bool) (float64, float64, float64, *leechRollData) {
+	if totalInstances <= 0 || instanceCap <= 0 {
+		return 0, 0, 0, nil
+	}
+
+	critInstances := 0.0
+	if critMax > 0 {
+		critInstances = totalInstances * critChance
+	}
+	nonCritInstances := 0.0
+	if hitMax > 0 {
+		nonCritInstances = totalInstances * (1 - critChance)
+	}
+	activeInstances := critInstances + nonCritInstances
+	if activeInstances <= 0 {
+		return 0, 0, 0, nil
+	}
+
+	var critActiveChance, critEffective, critRollFactor, nonCritRollInstances, nonCritEffective, nonCritRollFactor float64
+	if instanceCap == 1 {
+		critActiveChance = 1 - math.Pow(1-critInstances/activeInstances, math.Max(activeInstances, 1))
+		critEffective, critRollFactor = getEffectiveRoll(critMin, critMax, critInstances, 1)
+		if hitMax > 0 {
+			nonCritRollInstances = activeInstances
+		}
+		nonCritEffective, nonCritRollFactor = getEffectiveRoll(hitMin, hitMax, nonCritRollInstances, 1)
+	} else {
+		// NOTE: Multi-instance cap (> 1) is not currently relevant for leech,
+		// but is kept generic here so it can be reused for multi-stack mechanics (e.g. ailments like Poison).
+		filledSlots := math.Min(activeInstances, instanceCap)
+		critSlots := math.Min(critInstances, filledSlots)
+		nonCritSlots := filledSlots - critSlots
+		critActiveChance = critSlots / filledSlots
+		critEffective, critRollFactor = getEffectiveRoll(critMin, critMax, critInstances, critSlots)
+		nonCritRollInstances = nonCritInstances
+		nonCritEffective, nonCritRollFactor = getEffectiveRoll(hitMin, hitMax, nonCritInstances, nonCritSlots)
+	}
+	effectiveAmount := float64(critActiveChance*critEffective) + float64((1-critActiveChance)*nonCritEffective)
+
+	if wantBreakdown {
+		return effectiveAmount, activeInstances, critActiveChance, &leechRollData{
+			critEffective:        critEffective,
+			nonCritEffective:     nonCritEffective,
+			critRollFactor:       critRollFactor,
+			nonCritRollFactor:    nonCritRollFactor,
+			critInstances:        critInstances,
+			nonCritRollInstances: nonCritRollInstances,
+		}
+	}
+	return effectiveAmount, activeInstances, critActiveChance, nil
+}
+
+// Leech helpers
+
+// Determine base "% of `dmgType` leeched as `resource`" value
+//
+//pob2:src/Modules/CalcOffence.lua:572-613
+func getDmgTypeLeechPercent(resource, dmgType string, skillModList *moddb.ModList, cfg *moddb.ListCfg, enemyDB *moddb.ModDB) float64 {
 	leech := 0.0
 	if !skillModList.Flag(cfg, "Condition:No"+resource+"LeechFrom"+dmgType+"Damage") && !(isElemental[dmgType] && skillModList.Flag(cfg, "No"+resource+"LeechFromElementalDamage")) {
 		// Check if converted physical leech (most PoE2 leech is physical only by default)
@@ -270,6 +354,50 @@ func getBaseLeech(resource, dmgType string, skillModList *moddb.ModList, cfg *mo
 	return leech
 }
 
+// calcHandEffectiveLeech calculates the leech amount for the highest active instance per a hand/skill, accounting for
+// damage variance and crit share. handOutput is globalOutput, output.MainHand or output.OffHand.
+//
+//pob2:src/Modules/CalcOffence.lua:624-643
+func calcHandEffectiveLeech(handOutput map[string]float64, res string, wantBreakdown bool) (float64, float64, float64, *leechRollData) {
+	if handOutput == nil {
+		return 0, 0, 0, nil
+	}
+	duration := handOutput[res+"LeechDuration"]
+	totalInstances := handOutput[res+"LeechInstances"]
+	if duration <= 0 || totalInstances <= 0 {
+		return 0, 0, 0, nil
+	}
+	return calcEffectiveInstanceRoll(
+		handOutput[res+"LeechAmountHitMin"],
+		handOutput[res+"LeechAmountHitMax"],
+		handOutput[res+"LeechAmountCritMin"],
+		handOutput[res+"LeechAmountCritMax"],
+		handOutput["CritChance"]/100,
+		totalInstances,
+		1,
+		wantBreakdown,
+	)
+}
+
+// calcPooledDualWieldLeech estimates the expected highest leech roll across both hands for simultaneous dual-wield
+// hits by pooling both hands' rolls into their averaged range.
+//
+//pob2:src/Modules/CalcOffence.lua:653-664
+func calcPooledDualWieldLeech(mhOutput, ohOutput map[string]float64, res string, mhInstances, ohInstances float64) float64 {
+	pooledInstances := math.Max(mhInstances, 1) + math.Max(ohInstances, 1)
+	pooledAmount, _, _, _ := calcEffectiveInstanceRoll(
+		(mhOutput[res+"LeechAmountHitMin"]+ohOutput[res+"LeechAmountHitMin"])/2,
+		(mhOutput[res+"LeechAmountHitMax"]+ohOutput[res+"LeechAmountHitMax"])/2,
+		(mhOutput[res+"LeechAmountCritMin"]+ohOutput[res+"LeechAmountCritMin"])/2,
+		(mhOutput[res+"LeechAmountCritMax"]+ohOutput[res+"LeechAmountCritMax"])/2,
+		(mhOutput["CritChance"]+ohOutput["CritChance"])/200,
+		pooledInstances,
+		1,
+		false,
+	)
+	return pooledAmount
+}
+
 // Calculate hit chance
 //
 //pob2:src/Modules/CalcDefence.lua:33-39
@@ -286,7 +414,7 @@ func hitChance(evasion, accuracy float64, uncapped bool) float64 {
 
 // calcResistForType is calcs.offence's local of that name.
 //
-//pob2:src/Modules/CalcOffence.lua:686-699
+//pob2:src/Modules/CalcOffence.lua:829-842
 func calcResistForType(env *Environment, enemyDB *moddb.ModDB, damageType string, cfg *moddb.ListCfg) float64 {
 	resistOverride := enemyDB.Override(cfg, damageType+"Resist")
 	var maxResist float64
@@ -318,9 +446,10 @@ func calcResistForType(env *Environment, enemyDB *moddb.ModDB, damageType string
 
 // offenceConversionTables builds activeSkill.conversionTable and the empty gainTable.
 //
-//pob2:block:src/Modules/CalcOffence.lua:2425-2512
+//pob2:block:src/Modules/CalcOffence.lua:2576-2664
 func offenceConversionTables(state *offenceHitState, skillModList *moddb.ModList, skillCfg *moddb.ListCfg) {
 	// Cache global damage disabling flags
+	state.canDealDamageOverTime = !skillModList.Flag(skillCfg, "DealNoDamageOverTime")
 	state.canDeal = map[string]bool{}
 	for _, damageType := range dmgTypeList {
 		state.canDeal[damageType] = !skillModList.Flag(skillCfg, "DealNo"+damageType, "DealNoDamage")
@@ -427,7 +556,7 @@ func offenceConversionTables(state *offenceHitState, skillModList *moddb.ModList
 
 // offencePasses configures the damage passes.
 //
-//pob2:block:src/Modules/CalcOffence.lua:2514-2598
+//pob2:block:src/Modules/CalcOffence.lua:2666-2750
 func offencePasses(env *Environment, actor *Actor, activeSkill *ActiveSkill, skillFlags map[string]bool, state *offenceHitState) {
 	output := actor.Output
 	skillModList, skillCfg, skillData := activeSkill.SkillModList, activeSkill.SkillCfg, activeSkill.SkillData
@@ -440,7 +569,7 @@ func offencePasses(env *Environment, actor *Actor, activeSkill *ActiveSkill, ski
 		critChance, hasCritChance := sdNum(skillData, "CritChance")
 		breakdown := actor.Breakdown
 		if skillFlags["weapon1Attack"] {
-			//pob2:block:src/Modules/CalcOffence.lua:2522-2524
+			//pob2:block:src/Modules/CalcOffence.lua:2674-2676
 			if breakdown != nil {
 				breakdown.MainHand = newBreakdown(skillModList, state.mainHand, nil)
 			}
@@ -473,7 +602,7 @@ func offencePasses(env *Environment, actor *Actor, activeSkill *ActiveSkill, ski
 			}
 		}
 		if skillFlags["weapon2Attack"] {
-			//pob2:block:src/Modules/CalcOffence.lua:2552-2554
+			//pob2:block:src/Modules/CalcOffence.lua:2704-2706
 			if breakdown != nil {
 				breakdown.OffHand = newBreakdown(skillModList, state.offHand, nil)
 			}
@@ -524,7 +653,7 @@ func offencePasses(env *Environment, actor *Actor, activeSkill *ActiveSkill, ski
 // combineStat combines stats from Main Hand and Off Hand according to the mode. extra is the
 // varargs key the CHANCE modes weight by; breakdown is the actor's, nil for none.
 //
-//pob2:block:src/Modules/CalcOffence.lua:2600-2687
+//pob2:block:src/Modules/CalcOffence.lua:2752-2839
 func (state *offenceHitState) combineStat(output map[string]float64, breakdown *Breakdown, skillFlags map[string]bool, skillData map[string]any, stat, mode string, extra ...string) {
 	mh, mhOK := state.mainHand[stat]
 	oh, ohOK := state.offHand[stat]
@@ -643,7 +772,7 @@ func (state *offenceHitState) combineStat(output map[string]float64, breakdown *
 // offenceHitSpeed calculates how often you hit (speed, accuracy, block, etc). The breakdowns are
 // not ported.
 //
-//pob2:block:src/Modules/CalcOffence.lua:2689-3159
+//pob2:block:src/Modules/CalcOffence.lua:2841-3312
 func offenceHitSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkill, skillFlags map[string]bool, state *offenceHitState) {
 	globalOutput := actor.Output
 	modDB := actor.ModDB
@@ -687,7 +816,7 @@ func offenceHitSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkill, s
 			accuracyVsEnemy = math.Floor(accuracyVsEnemy * accuracyPenalty)
 		}
 		breakdown := pass.breakdown
-		//pob2:block:src/Modules/CalcOffence.lua:2732-2751
+		//pob2:block:src/Modules/CalcOffence.lua:2884-2903
 		if breakdown != nil {
 			baseLink := link("%g ^8(base)", base)
 			lines, _ := breakdown.multiChain(nil, multiChainSpec{
@@ -718,7 +847,8 @@ func offenceHitSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkill, s
 				breakdown.set("Accuracy", "Using Main Hand Accuracy due to Mastery: "+luaToString(output["Accuracy"]))
 			}
 		}
-		if !isAttack {
+		// Fake hits cannot miss because they're not actually hits
+		if !isAttack || skillFlags["fakeHit"] {
 			output["AccuracyHitChance"] = 100
 		} else {
 			enemyEvasion := math.Max(round(calcLibVal(enemyDB, "Evasion", nil)), 0)
@@ -750,7 +880,7 @@ func offenceHitSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkill, s
 		}
 		//enemy block chance
 		output["enemyBlockChance"] = math.Max(math.Min(enemyDB.Sum(mod.TypeBase, cfg, "BlockChance"), 100)-skillModList.Sum(mod.TypeBase, cfg, "reduceEnemyBlock"), 0)
-		if enemyDB.Flag(nil, "CannotBlockAttacks") && isAttack {
+		if enemyDB.Flag(nil, "CannotBlockAttacks") && isAttack || skillFlags["fakeHit"] {
 			output["enemyBlockChance"] = 0
 		}
 
@@ -758,7 +888,7 @@ func offenceHitSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkill, s
 		if output["enemyBlockChance"] > 0 && !isAttack {
 			actor.setOutputFlag("enemyHasSpellBlock", true)
 		}
-		//pob2:block:src/Modules/CalcOffence.lua:2828-2841
+		//pob2:block:src/Modules/CalcOffence.lua:2981-2994
 		if breakdown != nil && output["enemyBlockChance"] > 0 {
 			var lines []string
 			if output["AccuracyHitChance"] < 100 {
@@ -965,7 +1095,7 @@ func offenceHitSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkill, s
 			} else {
 				output["Time"] = 1 / output["Speed"]
 			}
-			//pob2:block:src/Modules/CalcOffence.lua:3054-3122
+			//pob2:block:src/Modules/CalcOffence.lua:3207-3275
 			if breakdown != nil {
 				actionSpeed := 1.0
 				if v, ok := output["TotemActionSpeed"]; ok && skillFlags["totem"] {
@@ -1025,7 +1155,7 @@ func offenceHitSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkill, s
 				}
 				breakdown.set("Speed", lines...)
 			}
-			//pob2:block:src/Modules/CalcOffence.lua:3123-3130
+			//pob2:block:src/Modules/CalcOffence.lua:3276-3283
 			if attackTimeMod := calcLibMod(skillModList, skillCfg, "SkillAttackTime"); breakdown != nil && attackTimeMod > 0 {
 				timeBase := link("%.2f ^8(base)", 1/(output["Speed"]*attackTimeMod))
 				lines, _ := breakdown.multiChain(nil, multiChainSpec{Base: &timeBase, Links: []chainLink{link("%.2f ^8(total modifier)", attackTimeMod)}, Total: sFormat("= %.2f ^8seconds per attack", output["Time"])})
@@ -1070,7 +1200,7 @@ func offenceHitSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkill, s
 
 // offenceCombineSpeed combines the passes' hit chance and speed.
 //
-//pob2:block:src/Modules/CalcOffence.lua:3160-3307
+//pob2:block:src/Modules/CalcOffence.lua:3313-3461
 func offenceCombineSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkill, skillFlags map[string]bool, state *offenceHitState) {
 	output := actor.Output
 	modDB := actor.ModDB
@@ -1108,6 +1238,7 @@ func offenceCombineSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkil
 	state.combineStat(output, actor.Breakdown, skillFlags, skillData, "Speed", "HARMONICMEAN")
 	state.combineStat(output, actor.Breakdown, skillFlags, skillData, "HitSpeed", "OR")
 	state.combineStat(output, actor.Breakdown, skillFlags, skillData, "HitTime", "OR")
+	state.combineStat(output, actor.Breakdown, skillFlags, skillData, "TriggerTime", "OR")
 	if output["Speed"] == 0 {
 		output["Time"] = 0
 	} else {
@@ -1121,12 +1252,12 @@ func offenceCombineSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkil
 	if skillModList.Flag(nil, "UseOffhandAttackSpeed") {
 		output["Speed"] = state.offHand["Speed"]
 		output["Time"] = state.offHand["Time"]
-		//pob2:block:src/Modules/CalcOffence.lua:3194-3199
+		//pob2:block:src/Modules/CalcOffence.lua:3348-3353
 		if breakdown != nil {
 			breakdown.set("Speed", "Use Offhand Weapon Attack Speed:", sFormat("= %.2f", output["Speed"]))
 		}
 	} else if skillFlags["bothWeaponAttack"] && breakdown != nil {
-		//pob2:block:src/Modules/CalcOffence.lua:3201-3222
+		//pob2:block:src/Modules/CalcOffence.lua:3355-3376
 		mh, oh := state.mainHand["Speed"], state.offHand["Speed"]
 		switch {
 		case truthy(skillData["combinesHitsWhenDualWielding"]):
@@ -1146,7 +1277,7 @@ func offenceCombineSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkil
 		output["ChannelTime"] = math.Max(channelTimeMultiplier/channelTime, minTime)
 		output["ChannelSpeed"] = output["Speed"]
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:3233-3246
+	//pob2:block:src/Modules/CalcOffence.lua:3387-3400
 	if breakdown != nil {
 		if skillFlags["bothWeaponAttack"] {
 			breakdown.set("HitChance", "Both weapons:",
@@ -1201,7 +1332,7 @@ func offenceCombineSpeed(env *Environment, actor *Actor, activeSkill *ActiveSkil
 	offenceHitTimeBreakdowns(actor, skillFlags, skillData, true)
 }
 
-//pob2:block:src/Modules/CalcOffence.lua:3266-3307
+//pob2:block:src/Modules/CalcOffence.lua:3420-3461
 func offenceHitTimeBreakdowns(actor *Actor, skillFlags map[string]bool, skillData map[string]any, isAttack bool) {
 	breakdown := actor.Breakdown
 	if breakdown == nil {
@@ -1253,7 +1384,7 @@ func offenceHitTimeBreakdowns(actor *Actor, skillFlags map[string]bool, skillDat
 
 // offenceMovementPenalty grabs the quantity multiplier and the movement speed while using the skill.
 //
-//pob2:block:src/Modules/CalcOffence.lua:3309-3338
+//pob2:block:src/Modules/CalcOffence.lua:3463-3492
 func offenceMovementPenalty(actor *Actor, activeSkill *ActiveSkill) float64 {
 	output := actor.Output
 	skillModList, skillCfg := activeSkill.SkillModList, activeSkill.SkillCfg
@@ -1275,7 +1406,7 @@ func offenceMovementPenalty(actor *Actor, activeSkill *ActiveSkill) float64 {
 		total := float64((1 - base) * penaltyMod)
 		output["MovementSpeedWhileUsingSkill"] = (1 - total) * output["MovementSpeedMod"]
 		output["MovementSpeedWhileUsingSkillPercent"] = (1 - total) * 100
-		//pob2:block:src/Modules/CalcOffence.lua:3323-3337
+		//pob2:block:src/Modules/CalcOffence.lua:3477-3491
 		if breakdown := actor.Breakdown; breakdown != nil {
 			breakdown.set("MovementSpeedWhileUsingSkill",
 				"Minimum Movement Speed while using this skill",
@@ -1297,7 +1428,7 @@ func offenceMovementPenalty(actor *Actor, activeSkill *ActiveSkill) float64 {
 // accuracyHitChanceBreakdown is the attack pass's breakdown.AccuracyHitChance: the hit chance at 2, 5 and 9 metres
 // and at the configured distance.
 //
-//pob2:block:src/Modules/CalcOffence.lua:2719-2723,src/Modules/CalcOffence.lua:2778-2816
+//pob2:block:src/Modules/CalcOffence.lua:2871-2875,src/Modules/CalcOffence.lua:2931-2969
 func accuracyHitChanceBreakdown(env *Environment, breakdown *Breakdown, output map[string]float64, enemyEvasion, enemyDistance, modValue, accuracyVsEnemy, accuracyVsEnemyBase, hitChanceMod float64, noAccuracyDistancePenalty, cannotBeEvaded, exceedsHitChance bool) {
 	falloffStart, falloffEnd := miscConstant("AccuracyFalloffStart"), miscConstant("AccuracyFalloffEnd")
 	distances := []float64{2, 5, 9}

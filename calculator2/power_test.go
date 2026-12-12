@@ -183,3 +183,36 @@ func TestPowerBuilderMatchesPoB(t *testing.T) {
 		t.Fatal("nothing graded")
 	}
 }
+
+// data.powerStatList's leech rows read the LeechRateTotal outputs, and its hit-pool rows carry requiresEHP.
+func TestPowerStatListLeechAndEHPRows(t *testing.T) {
+	want := map[string]struct {
+		stat        string
+		requiresEHP bool
+	}{
+		"Life leech": {"LifeLeechRateTotal", false}, "Energy Shield leech": {"EnergyShieldLeechRateTotal", false},
+		"Mana leech": {"ManaLeechRateTotal", false}, "Effective Hit Pool": {"TotalEHP", true},
+		"Eff. Maximum Hit Taken": {"SecondMinimalMaximumHitTaken", true}, "Physical Max Hit": {"PhysicalMaximumHitTaken", true},
+		"Lightning Max Hit": {"LightningMaximumHitTaken", true}, "Cold Max Hit": {"ColdMaximumHitTaken", true},
+		"Fire Max Hit": {"FireMaximumHitTaken", true}, "Chaos Max Hit": {"ChaosMaximumHitTaken", true},
+		"Taken Phys dmg": {"PhysicalTakenHit", true}, "Taken Chaos dmg": {"ChaosTakenHit", true}, "Life": {"Life", false},
+	}
+	seen := 0
+	for i := range PowerStatList {
+		s := &PowerStatList[i]
+		w, ok := want[s.Label]
+		if !ok {
+			continue
+		}
+		seen++
+		if s.Stat != w.stat || s.RequiresEHP != w.requiresEHP {
+			t.Errorf("%s: stat %q requiresEHP %v, PoB-PoE2 %q %v", s.Label, s.Stat, s.RequiresEHP, w.stat, w.requiresEHP)
+		}
+	}
+	if seen != len(want) {
+		t.Errorf("%d of %d rows present", seen, len(want))
+	}
+	if len(PowerStatList) != 57 {
+		t.Errorf("%d rows, PoB-PoE2 57", len(PowerStatList))
+	}
+}

@@ -38,7 +38,7 @@ type ItemSlot struct {
 	SlotName string
 	// SlotNum is tonumber(slotName:match("%d+$") or slotName:match("%d+")); 0 is nil.
 	SlotNum int
-	// WeaponSet is 1 or 2 on the weapon slots and their sockets; 0 is nil.
+	// WeaponSet is 1, 2 or 3 on the weapon slots and their sockets; 0 is nil.
 	WeaponSet  int
 	NodeID     int
 	ParentSlot *ItemSlot
@@ -53,15 +53,12 @@ type itemSetSlot struct {
 	note      *string
 }
 
-// ItemSet is an entry of itemsTab.itemSets: the selected item per slot name and the set's
-// useSecondWeaponSet.
+// ItemSet is an entry of itemsTab.itemSets: the selected item per slot name and the set's weaponSet.
 type ItemSet struct {
-	ID                 int
-	Title              string
-	Slots              map[string]*itemSetSlot
-	UseSecondWeaponSet bool
-	// useSecondWeaponSetNil is a set made in the tab whose weapon set was never chosen: Lua's nil, saved as "nil".
-	useSecondWeaponSetNil bool
+	ID        int
+	Title     string
+	Slots     map[string]*itemSetSlot
+	WeaponSet int
 	// RuneNames is each character rune slot's runeName; SocketPbURLs is itemSet[nodeId].pbURL.
 	RuneNames    map[string]string
 	SocketPbURLs map[int]string
@@ -84,7 +81,8 @@ type ItemsTab struct {
 	OrderedSlots  []*ItemSlot
 	Sockets       map[int]*ItemSlot
 
-	UseSecondWeaponSet bool
+	// WeaponSet is activeItemSet.weaponSet.
+	WeaponSet int
 	// ItemSets and ItemSetOrderList are itemsTab.itemSets and itemsTab.itemSetOrderList.
 	ItemSets         map[int]*ItemSet
 	ItemSetOrderList []int
@@ -103,8 +101,9 @@ type ItemsTab struct {
 	tradeSearchWeights *pob2.TradeSearchWeights
 }
 
+//pob2:block:src/Classes/ItemSlotControl.lua:42
 func slotNumOf(slotName string) int {
-	s := slotNumTrailingRE.FindString(slotName)
+	s := slotNumTrailingRE.FindString(baseWeaponSlotName(slotName))
 	if s == "" {
 		s = slotNumAnyRE.FindString(slotName)
 	}
@@ -115,7 +114,7 @@ func slotNumOf(slotName string) int {
 // NewItemsTab is ItemsTab:ItemsTab's slot construction followed by ItemsTab:Load of the build's
 // <Items>, each item text parsed with modSource (nil is WithParser(ParseMod)).
 //
-//pob2:block:src/Classes/ItemsTab.lua:201-345
+//pob2:block:src/Classes/ItemsTab.lua:204-347
 func NewItemsTab(build *pob2.PathOfBuilding2, tree *tree2.PassiveTree, modSource ModSource) *ItemsTab {
 	if modSource == nil {
 		modSource = WithParser(ParseMod)
@@ -139,17 +138,26 @@ func NewItemsTab(build *pob2.PathOfBuilding2, tree *tree2.PassiveTree, modSource
 	for _, slotName := range baseSlots {
 		slot := &ItemSlot{SlotName: slotName}
 		addSlot(slot)
-		var swapSlot *ItemSlot
+		var weaponSetSlots []*ItemSlot
 		if strings.Contains(slotName, "Weapon") {
-			slot.WeaponSet = 1
-			swapSlot = &ItemSlot{SlotName: slotName + " Swap", WeaponSet: 2}
-			addSlot(swapSlot)
+			weaponSetSlots = []*ItemSlot{slot}
+			for set := 2; set <= 3; set++ {
+				setSlot := &ItemSlot{SlotName: weaponSetSlotName(slotName, set)}
+				addSlot(setSlot)
+				weaponSetSlots = append(weaponSetSlots, setSlot)
+			}
+			for i, setSlot := range weaponSetSlots {
+				setSlot.WeaponSet = i + 1
+			}
 		}
 		switch slotName {
 		case "Weapon 1", "Weapon 2", "Helmet", "Gloves", "Body Armour", "Boots", "Belt", "Ring 1", "Ring 2", "Ring 3":
-			addJewelSockets(slot)
-			if swapSlot != nil {
-				addJewelSockets(swapSlot)
+			if weaponSetSlots != nil {
+				for _, setSlot := range weaponSetSlots {
+					addJewelSockets(setSlot)
+				}
+			} else {
+				addJewelSockets(slot)
 			}
 		}
 	}
@@ -198,7 +206,7 @@ func (tab *ItemsTab) load(build *pob2.PathOfBuilding2, modSource ModSource) {
 		}
 	}
 	itemSets := map[int]map[string]*itemSetSlot{}
-	useSecond := map[int]bool{}
+	weaponSets := map[int]int{}
 	titles := map[int]string{}
 	runeNames := map[int]map[string]string{}
 	socketPbURLs := map[int]map[int]string{}
@@ -212,7 +220,7 @@ func (tab *ItemsTab) load(build *pob2.PathOfBuilding2, modSource ModSource) {
 		}
 		runeNames[set.ID] = newRuneNames()
 		socketPbURLs[set.ID] = map[int]string{}
-		useSecond[set.ID] = !set.UseSecondWeaponSet.IsNil && set.UseSecondWeaponSet.V
+		weaponSets[set.ID] = loadWeaponSet(set.WeaponSet, set.UseSecondWeaponSet)
 		for _, s := range set.Slots {
 			if ss, ok := itemSet[s.Name]; ok {
 				ss.selItemID = s.ItemID
@@ -248,19 +256,12 @@ func (tab *ItemsTab) load(build *pob2.PathOfBuilding2, modSource ModSource) {
 		titles[1] = "Default"
 		runeNames[1] = newRuneNames()
 		socketPbURLs[1] = map[int]string{}
-		useSecond[1] = !items.UseSecondWeaponSet.IsNil && items.UseSecondWeaponSet.V
+		weaponSets[1] = loadWeaponSet(items.WeaponSet, items.UseSecondWeaponSet)
 		itemSetOrderList = append(itemSetOrderList, 1)
 	}
 	tab.ItemSets = make(map[int]*ItemSet, len(itemSets))
 	for id, set := range itemSets {
-		tab.ItemSets[id] = &ItemSet{ID: id, Title: titles[id], Slots: set, UseSecondWeaponSet: useSecond[id], RuneNames: runeNames[id], SocketPbURLs: socketPbURLs[id]}
-	}
-	// A set saved with useSecondWeaponSet "nil" loads as false in Lua; it stays nil here, as the tab is loaded again
-	// after every edit, where PoB-PoE2 keeps the set it made.
-	for _, set := range items.ItemSets {
-		if set.UseSecondWeaponSet.IsNil {
-			tab.ItemSets[set.ID].useSecondWeaponSetNil = true
-		}
+		tab.ItemSets[id] = &ItemSet{ID: id, Title: titles[id], Slots: set, WeaponSet: weaponSets[id], RuneNames: runeNames[id], SocketPbURLs: socketPbURLs[id]}
 	}
 	tab.tradeSearchWeights = items.TradeSearchWeights
 	tab.ShowStatDifferences = items.ShowStatDifferences == nil || *items.ShowStatDifferences
@@ -270,13 +271,13 @@ func (tab *ItemsTab) load(build *pob2.PathOfBuilding2, modSource ModSource) {
 		activeID = 1
 	}
 
-	//pob2:block:src/Classes/ItemsTab.lua:1656-1694
+	//pob2:block:src/Classes/ItemsTab.lua:1666-1704
 	if _, ok := itemSets[activeID]; !ok {
 		activeID = itemSetOrderList[0]
 	}
 	cur := itemSets[activeID]
 	tab.ActiveItemSetID = activeID
-	tab.UseSecondWeaponSet = useSecond[activeID]
+	tab.WeaponSet = weaponSets[activeID]
 	for name, slot := range tab.Slots {
 		if slot.NodeID == 0 {
 			slot.SelItemID = cur[name].selItemID
@@ -285,6 +286,17 @@ func (tab *ItemsTab) load(build *pob2.PathOfBuilding2, modSource ModSource) {
 	}
 	tab.updateRuneSlots()
 	tab.populateSlots()
+}
+
+//pob2:src/Classes/ItemsTab.lua:85-87
+func loadWeaponSet(weaponSet *int, useSecondWeaponSet *pob2.Nil[bool]) int {
+	if weaponSet != nil {
+		return *weaponSet
+	}
+	if useSecondWeaponSet != nil && !useSecondWeaponSet.IsNil && useSecondWeaponSet.V {
+		return 2
+	}
+	return 1
 }
 
 func newRuneNames() map[string]string {
@@ -297,7 +309,7 @@ func newRuneNames() map[string]string {
 
 // updateRuneSlots is each rune slot's SelByValue of the active set's runeName.
 //
-//pob2:block:src/Classes/ItemsTab.lua:1684-1692
+//pob2:block:src/Classes/ItemsTab.lua:1694-1702
 func (tab *ItemsTab) updateRuneSlots() {
 	tab.RuneSlots = map[string]*poe2.RuneMod{}
 	for _, slot := range characterRuneSlotList {
@@ -310,7 +322,7 @@ func (tab *ItemsTab) updateRuneSlots() {
 // characterRune is runeSlot:SelByValue(runeName, "name") over the slot's list: the runes that fit
 // Martial Artist slots and are not socket-bound. A name not in the list leaves "None" selected.
 //
-//pob2:block:src/Classes/ItemsTab.lua:191-199
+//pob2:block:src/Classes/ItemsTab.lua:194-202
 func characterRune(name, slotType string) *poe2.RuneMod {
 	for i, r := range poe2.RuneModsByName(name) {
 		if r.CanSocketInChakraSlots && !r.IsSocketBound && (r.Slot == slotType || r.Slot == "armour") {
@@ -368,7 +380,7 @@ func (tab *ItemsTab) populateSlots() {
 // weaponFlagState is CalcSetup's weaponFlagState; nil is IsItemValidForSlot's no-calc default, where
 // all three are assumed.
 type weaponFlagState struct {
-	giantsBlood, instrumentsOfPower, lordOfTheWilds bool
+	giantsBlood, instrumentsOfPower, lordOfTheWilds, arcaneArchery bool
 }
 
 func (tab *ItemsTab) specNode(id int) (*tree2.Node, *tree2.SpecNode) {
@@ -389,7 +401,7 @@ func (tab *ItemsTab) specNode(id int) (*tree2.Node, *tree2.SpecNode) {
 
 // IsItemValidForSlot reads the active item set's selections through the slots, which hold them.
 //
-//pob2:src/Classes/ItemsTab.lua:2640-2724
+//pob2:src/Classes/ItemsTab.lua:2650-2736
 func (tab *ItemsTab) IsItemValidForSlot(item *Item, slotName string, flagState *weaponFlagState) bool {
 	slotType, slotID := slotName, ""
 	if m := slotTypeIDRE.FindStringSubmatch(slotName); m != nil {
@@ -434,24 +446,21 @@ func (tab *ItemsTab) IsItemValidForSlot(item *Item, slotName string, flagState *
 		if slotItem != nil && (slotItem.CanSocketJewelBase == nil || slotItem.CanSocketJewelBase[item.BaseName]) {
 			return true
 		}
-	case slotName == "Weapon 1" || slotName == "Weapon 1 Swap" || slotName == "Weapon":
+	case slotName == "Weapon" || baseWeaponSlotName(slotName) == "Weapon 1":
 		return hasTag(item.Base, "onehand") || hasTag(item.Base, "twohand")
-	case slotName == "Weapon 2" || slotName == "Weapon 2 Swap":
-		w1Name := "Weapon 1 Swap"
-		if slotName == "Weapon 2" {
-			w1Name = "Weapon 1"
-		}
+	case baseWeaponSlotName(slotName) == "Weapon 2":
+		w1Name := weaponSetSlotName("Weapon 1", tab.Slots[slotName].WeaponSet)
 		var weapon1Base *poe2.ItemBase
 		if w1 := tab.Items[tab.Slots[w1Name].SelItemID]; w1 != nil {
 			weapon1Base = w1.Base
 		}
-		giantsBlood, instrumentsOfPower, lordOfTheWilds := true, true, true
+		giantsBlood, instrumentsOfPower, lordOfTheWilds, arcaneArchery := true, true, true, true
 		if flagState != nil {
-			giantsBlood, instrumentsOfPower, lordOfTheWilds = flagState.giantsBlood, flagState.instrumentsOfPower, flagState.lordOfTheWilds
+			giantsBlood, instrumentsOfPower, lordOfTheWilds, arcaneArchery = flagState.giantsBlood, flagState.instrumentsOfPower, flagState.lordOfTheWilds, flagState.arcaneArchery
 		}
 		switch {
 		case weapon1Base != nil && weapon1Base.Type == "Bow":
-			return item.Type == "Quiver"
+			return item.Type == "Quiver" || (arcaneArchery && item.Type == "Wand")
 		case weapon1Base != nil && weapon1Base.Type == "Talisman" && lordOfTheWilds:
 			return item.Type == "Sceptre" && item.Rarity != "UNIQUE" && item.Rarity != "RELIC"
 		case weapon1Base != nil && weapon1Base.Type == "Staff" && instrumentsOfPower:
@@ -565,15 +574,20 @@ func mergeItems(env *Environment, nodesModsList *moddb.ModList, canUseBonded boo
 	}
 	items := map[string]*Item{}
 	jewelLimits := map[string]float64{}
-	//pob2:block:src/Modules/CalcSetup.lua:1164-1168
+	//pob2:block:src/Modules/CalcSetup.lua:1183-1187
 	giantsBlood := nodesModsList.Flag(nil, "GiantsBlood") || modDB.Flag(nil, "GiantsBlood")
 	instrumentsOfPower := nodesModsList.Flag(nil, "InstrumentsOfPower") || modDB.Flag(nil, "InstrumentsOfPower")
 	lordOfTheWilds := nodesModsList.Flag(nil, "LordOfTheWilds") || modDB.Flag(nil, "LordOfTheWilds")
+	arcaneArchery := nodesModsList.Flag(nil, "ArcaneArchery") || modDB.Flag(nil, "ArcaneArchery")
 	override := env.override
 
-	//pob2:block:src/Modules/CalcSetup.lua:1214-1348
+	//pob2:block:src/Modules/CalcSetup.lua:1235-1387
+	weaponSetCount := max(getWeaponSetCount(env, modDB), getWeaponSetCount(env, nodesModsList))
 	for _, slot := range tab.OrderedSlots {
 		slotName := slot.SlotName
+		if slot.WeaponSet != 0 && slot.WeaponSet > weaponSetCount {
+			continue
+		}
 		if slotName == "Ring 3" && !nodesModsList.Flag(nil, "AdditionalRingSlot") {
 			continue
 		}
@@ -581,20 +595,33 @@ func mergeItems(env *Environment, nodesModsList *moddb.ModList, canUseBonded boo
 		if override.RepSlotName != "" && slotName == override.RepSlotName {
 			item = override.RepItem
 		}
-		//pob2:block:src/Modules/CalcSetup.lua:1228-1239
+		// Ignore a bow's incompatible wand in transient calculations and stale saved sets.
+		if item != nil && item.Type == "Wand" && strings.HasPrefix(slotName, "Weapon 2") && !arcaneArchery {
+			mainSlotName := "Weapon 1" + strings.TrimPrefix(slotName, "Weapon 2")
+			var mainItem *Item
+			if override.RepSlotName == mainSlotName {
+				mainItem = override.RepItem
+			} else if ms := tab.Slots[mainSlotName]; ms != nil {
+				mainItem = tab.Items[ms.SelItemID]
+			}
+			if mainItem != nil && mainItem.Type == "Bow" {
+				continue
+			}
+		}
 		if rep := override.RepItem; rep != nil && override.RepSlotName != "" {
 			info, ok := weaponTypeInfo[rep.Base.Type]
 			if !(ok && info.oneHand) && strings.HasPrefix(override.RepSlotName, "Weapon 1") && strings.HasPrefix(slotName, "Weapon 2") {
 				allowLordOfTheWilds := lordOfTheWilds && rep.Base.Type == "Talisman" && item != nil && item.Base.Type == "Sceptre" && item.Rarity != "UNIQUE" && item.Rarity != "RELIC"
 				allowInstrumentsOfPower := instrumentsOfPower && rep.Base.Type == "Staff" && item != nil && item.Base.Type == "Focus"
 				allowGiantsBlood := giantsBlood && item != nil && item.Type != "Quiver" && (rep.Base.Type == "Two Hand Sword" || rep.Base.Type == "Two Hand Axe" || rep.Base.Type == "Two Hand Mace")
+				allowArcaneArchery := arcaneArchery && rep.Base.Type == "Bow" && item != nil && item.Base.Type == "Wand"
 				allowQuiver := rep.Base.Type == "Bow" && item != nil && item.Base.Type == "Quiver"
-				if !(allowLordOfTheWilds || allowInstrumentsOfPower || allowGiantsBlood || allowQuiver) {
+				if !(allowLordOfTheWilds || allowInstrumentsOfPower || allowGiantsBlood || allowQuiver || allowArcaneArchery) {
 					continue
 				}
 			}
 		}
-		//pob2:block:src/Modules/CalcSetup.lua:1240-1253
+		//pob2:block:src/Modules/CalcSetup.lua:1279-1292
 		if item != nil {
 			// Find skills granted by this item
 			for _, skill := range item.GrantedSkill {
@@ -615,8 +642,8 @@ func mergeItems(env *Environment, nodesModsList *moddb.ModList, canUseBonded boo
 		if slot.WeaponSet != 0 && slot.WeaponSet != env.WeaponSet {
 			continue
 		}
-		if slot.WeaponSet == 2 && env.WeaponSet == 2 {
-			slotName = strings.ReplaceAll(slotName, " Swap", "")
+		if slot.WeaponSet != 0 {
+			slotName = baseWeaponSlotName(slotName)
 		}
 		if slot.NodeID != 0 {
 			switch {
@@ -649,7 +676,7 @@ func mergeItems(env *Environment, nodesModsList *moddb.ModList, canUseBonded boo
 					}
 					jewelLimits[limitKey]++
 				}
-				addRadiusJewels(env, slot.NodeID, item)
+				addRadiusJewels(env, slot.NodeID, item, nodesModsList)
 			}
 		}
 		items[slotName] = item
@@ -825,7 +852,7 @@ func mergeItems(env *Environment, nodesModsList *moddb.ModList, canUseBonded boo
 		}
 		env.requirementsTableItems = append(env.requirementsTableItems, r)
 
-		//pob2:block:src/Modules/CalcSetup.lua:1505-1530
+		//pob2:block:src/Modules/CalcSetup.lua:1551-1576
 		socketed := 0
 		for i := 0; i < item.ItemSocketCount; i++ {
 			if i >= len(item.Runes) {
@@ -850,7 +877,7 @@ func mergeItems(env *Environment, nodesModsList *moddb.ModList, canUseBonded boo
 		env.ItemModDB.Multipliers["RunesSocketedIn"+slotName] = float64(socketed)
 
 		if item.Type == "Jewel" && item.Base.SubType == "Abyss" {
-			//pob2:block:src/Modules/CalcSetup.lua:1532-1548
+			//pob2:block:src/Modules/CalcSetup.lua:1578-1594
 			cond := "Have" + strings.ReplaceAll(item.BaseName, " ", "")
 			if !env.ItemModDB.Conditions[cond] {
 				env.ItemModDB.Conditions[cond] = true
@@ -871,6 +898,13 @@ func mergeItems(env *Environment, nodesModsList *moddb.ModList, canUseBonded boo
 				multAdd(env.ItemModDB, "UniqueAbyssJewels", 1)
 			}
 			multAdd(env.ItemModDB, strings.ReplaceAll(item.BaseName, " ", ""), 1)
+		}
+
+		//pob2:block:src/Modules/CalcSetup.lua:1595-1599
+		wandEffect := 0.0
+		if item.Type == "Wand" {
+			inc := nodesModsList.Sum(mod.TypeIncrease, nil, "EffectOfBonusesFromWand") + modDB.Sum(mod.TypeIncrease, nil, "EffectOfBonusesFromWand")
+			wandEffect = (1 + inc/100) * nodesModsList.More(nil, "EffectOfBonusesFromWand") * modDB.More(nil, "EffectOfBonusesFromWand")
 		}
 
 		talisman := env.AllocNodes[39935]
@@ -896,6 +930,10 @@ func mergeItems(env *Environment, nodesModsList *moddb.ModList, canUseBonded boo
 				} else {
 					env.ItemModDB.ScaleAddMod(m, scale, false)
 				}
+			}
+		case item.Type == "Wand" && wandEffect != 1:
+			for _, m := range mergeModList(nil, srcList, false) {
+				env.ItemModDB.ScaleAddMod(m, scale*wandEffect, false)
 			}
 		case item.Type == "Focus" && calcLibMod(nodesModsList, nil, "EffectOfBonusesFromFocus") != 1:
 			scale = calcLibMod(nodesModsList, nil, "EffectOfBonusesFromFocus") - 1
@@ -950,6 +988,11 @@ func mergeItems(env *Environment, nodesModsList *moddb.ModList, canUseBonded boo
 				multAdd(env.ItemModDB, "NonCorruptedItem", 1)
 			}
 			multAdd(env.ItemModDB, handedTypeRE.ReplaceAllString(strings.ReplaceAll(item.Type, " ", ""), "")+"Item", 1)
+			for _, resist := range []string{"Fire", "Cold", "Lightning", "Chaos"} {
+				if itemHasResistModifier(item, resist) {
+					multAdd(env.ItemModDB, resist+"ResistModItem", 1)
+				}
+			}
 		}
 	}
 	//pob2:block:src/Modules/CalcSetup.lua:1718-1731
@@ -1042,7 +1085,7 @@ func mergeModList(list []mod.Mod, src []mod.Mod, skipNonAdditive bool) []mod.Mod
 	return list
 }
 
-//pob2:src/Modules/CalcSetup.lua:120-126
+//pob2:src/Modules/CalcSetup.lua:117-123
 func getCorruptedJewelEffect(env *Environment, item *Item, node *tree2.SpecNode) float64 {
 	if item == nil || item.Type != "Jewel" || !item.Corrupted || node == nil || node.ContainJewelSocket || node.Sinister || item.Base.SubType == "Charm" {
 		return 0
@@ -1116,7 +1159,7 @@ func getItemForGrantedPassiveSlot(spec *tree2.PassiveSpec, tab *ItemsTab, slot *
 // sockets the equipped items' GrantedPassive mods allocate, repeated while a granted socket's jewel
 // grants another.
 //
-//pob2:src/Classes/PassiveSpec.lua:1256-1307
+//pob2:src/Classes/PassiveSpec.lua:1375-1426
 func collectGrantedPassiveNodesFromItems(spec *tree2.PassiveSpec, tab *ItemsTab, baseAllocNodes map[int]*tree2.SpecNode, ignoreJewelLimits bool, override calcOverride, nodesModsList *moddb.ModList, activeWeaponSet int) map[int]*tree2.SpecNode {
 	granted := map[int]*tree2.SpecNode{}
 	allocNodes := map[int]*tree2.SpecNode{}
@@ -1171,4 +1214,23 @@ func collectGrantedPassiveNodesFromItems(spec *tree2.PassiveSpec, tab *ItemsTab,
 		}
 	}
 	return granted
+}
+
+// True if one of the item's active implicit or explicit modifiers grants the given resistance
+// (for "per Equipped Item with a <Type> Resistance Modifier"); "all Elemental Resistances" counts for each element
+//
+//pob2:src/Modules/CalcSetup.lua:719-734
+func itemHasResistModifier(item *Item, resist string) bool {
+	for _, modLines := range [][]*ModLine{item.ImplicitModLines, item.ExplicitModLines} {
+		for _, ml := range modLines {
+			if ml.ModList != nil && item.CheckModLineVariant(ml) {
+				for _, m := range ml.ModList {
+					if m.Type() == mod.TypeBase && (m.Name() == resist+"Resist" || (resist != "Chaos" && m.Name() == "ElementalResist")) {
+						return true
+					}
+				}
+			}
+		}
+	}
+	return false
 }

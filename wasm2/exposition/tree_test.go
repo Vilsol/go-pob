@@ -2,6 +2,7 @@ package exposition
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -188,13 +189,13 @@ func TestPassiveTreeJSONCarriesTheArtNames(t *testing.T) {
 	}
 }
 
-// PoB-PoE2's TreeData/0_5/tree.json classes, by integerId
+// PoB-PoE2's TreeData/1_0/tree.lua classes, by integerId
 func TestTreeClassesAreTheTreesClasses(t *testing.T) {
 	got, err := TreeClasses(LatestTreeVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"Witch", "Ranger", "Warrior", "Sorceress", "Huntress", "Mercenary", "Monk", "Druid"}
+	want := []string{"Witch", "Ranger", "Duelist", "Shadow", "Warrior", "Sorceress", "Huntress", "Mercenary", "Monk", "Druid"}
 	if !slices.Equal(got, want) {
 		t.Errorf("classes %v, want %v", got, want)
 	}
@@ -294,12 +295,12 @@ func TestWeaponSetSaveRoundTrip(t *testing.T) {
 }
 
 func countSets(calc *Calculator) (int, int, int) {
-	used, _, _, _, w1, w2 := calc.env.Spec.CountAllocNodes()
+	used, _, _, _, w1, w2, _ := calc.env.Spec.CountAllocNodes()
 	return used, w1, w2
 }
 
 // PoB-PoE2's radius_jewel.xml: socket 26725 holds a Large (radius index 3) jewel, socket 62152 a jewel with
-// no radius; node ids in radius 3 of socket 26725 from its nodesInRadius.
+// no radius; node ids in radius 3 of socket 26725 from its nodesInRadius on tree 1_0.
 func TestJewelRadiusData(t *testing.T) {
 	xml, err := os.ReadFile(filepath.Join("..", "..", "calculator2", "testdata", "radius_jewel.xml"))
 	if err != nil {
@@ -335,21 +336,72 @@ func TestJewelRadiusData(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &tj); err != nil {
 		t.Fatal(err)
 	}
-	// Data.lua:670-682 times PassiveTreeJewelDistanceMultiplier (Misc.lua:37)
-	if len(tj.JewelRadius) != 12 || tj.JewelRadius[0] != (jewelRadiusJSON{Inner: 0, Outer: 1200, Col: "#bb6600"}) ||
-		tj.JewelRadius[4] != (jewelRadiusJSON{Inner: 780, Outer: 1140, Col: "#d35400"}) {
+	// Data.lua:681-700 times PassiveTreeJewelDistanceMultiplier (Misc.lua:38)
+	if len(tj.JewelRadius) != 16 || tj.JewelRadius[0] != (jewelRadiusJSON{Inner: 0, Outer: 840, Col: "#bb6600"}) ||
+		tj.JewelRadius[4] != (jewelRadiusJSON{Inner: 546, Outer: 798, Col: "#d35400"}) {
 		t.Fatalf("jewel radii %+v", tj.JewelRadius)
 	}
 	i := slices.IndexFunc(tj.Nodes, func(n treeNodeJSON) bool { return n.ID == 26725 })
-	want := []int{1286, 1352, 5800, 6514, 6900, 8881, 9698, 12817, 13856, 14176, 17138, 17903, 18004, 18073, 18496, 18505, 19674, 21070, 21885,
-		21982, 22967, 22975, 25482, 26092, 26176, 27439, 29041, 29993, 31388, 31805, 35048, 36027, 38130, 38921, 39621, 40292, 41493, 43149, 43507,
-		43650, 44017, 44461, 45075, 45090, 47371, 47722, 49023, 49198, 49952, 50253, 50616, 51394, 51702, 52126, 52298, 52392, 53194, 53216, 53308,
-		53386, 53921, 54485, 54998, 57388, 57703, 58838, 63114}
-	if i < 0 || len(tj.Nodes[i].NodesInRadius) != 12 || !slices.Equal(tj.Nodes[i].NodesInRadius[2], want) {
+	want := []int{526, 2645, 4331, 6153, 8987, 12276, 13937, 13980, 14511, 14693, 14832, 17112, 17791, 18684, 30780, 33590, 43235, 52659, 52829,
+		54999, 59777, 64900}
+	if i < 0 || len(tj.Nodes[i].NodesInRadius) != 16 || !slices.Equal(tj.Nodes[i].NodesInRadius[2], want) {
 		t.Fatalf("socket 26725 nodes in radius 3: %v", tj.Nodes[i].NodesInRadius)
 	}
 	if j := slices.IndexFunc(tj.Nodes, func(n treeNodeJSON) bool { return n.Type == "Keystone" }); tj.Nodes[j].NodesInRadius != nil {
 		t.Fatal("a keystone carries nodesInRadius")
+	}
+}
+
+// PassiveSpec.lua:1597-1604 and 1642-1654 (PoB-PoE2): a non-unique Time-Lost jewel's radius is the upgraded one
+// once Baryanic Leylines (node 36891, "Non-Unique Time-Lost Jewels have 40% increased radius") is allocated;
+// Data.lua:707-709 maps Large (3) to Increased Large (15), whose ring is 1820 times PassiveTreeJewelDistanceMultiplier
+// (Data.lua:698, Misc.lua:38).
+func TestJewelRadiusIndexIsTheUpgradedRadius(t *testing.T) {
+	xml, err := os.ReadFile(filepath.Join("testdata", "sorceress_spark.xml"))
+	mustOK(t, err)
+	s := strings.Replace(string(xml), `ascendClassId="0" classId="7"`, `ascendClassId="3" classId="7"`, 1)
+	s = strings.Replace(s, `		<ItemSet id="1"`, `		<Item id="2">
+			Rarity: RARE
+Sol Spark
+Time-Lost Ruby
+Item Level: 80
+LevelReq: 0
+Radius: Large
+Implicits: 0
+Small Passive Skills in Radius also grant +7 to Strength
+		</Item>
+		<ItemSet id="1"`, 1)
+	s = strings.Replace(s, `treeVersion="0_5">`, `treeVersion="0_5"><Sockets><Socket itemId="2" nodeId="61419"/></Sockets>`, 1)
+	calc, err := ParseBuild(s)
+	mustOK(t, err)
+	recalc(t, calc)
+	click(t, calc, 61419, 0)
+	recalc(t, calc)
+	st, err := calc.TreeState()
+	mustOK(t, err)
+	if !slices.Equal(st.JewelRadiusIndex, []int{61419, 3}) {
+		t.Fatalf("without Baryanic Leylines: jewel radius index %v, PoB [61419 3]", st.JewelRadiusIndex)
+	}
+	click(t, calc, 36891, 0)
+	recalc(t, calc)
+	if !calc.env.Spec.Nodes[36891].Alloc {
+		t.Fatal("Baryanic Leylines is not allocated")
+	}
+	st, err = calc.TreeState()
+	mustOK(t, err)
+	if !slices.Equal(st.JewelRadiusIndex, []int{61419, 15}) {
+		t.Fatalf("with Baryanic Leylines: jewel radius index %v, PoB [61419 15]", st.JewelRadiusIndex)
+	}
+	raw, err := PassiveTreeJSON("0_5")
+	mustOK(t, err)
+	var tj treeJSON
+	mustOK(t, json.Unmarshal([]byte(raw), &tj))
+	r := tj.JewelRadius[15-1]
+	if !r.Increased || r.Inner != 0 || math.Abs(r.Outer-1820*0.84) > 1e-9 || r.Col != "#2222cc" {
+		t.Fatalf("radius 15 %+v, PoB Increased Large: outer %v", r, 1820*0.84)
+	}
+	if tj.JewelRadius[3-1].Increased {
+		t.Fatal("radius 3 is marked increased")
 	}
 }
 

@@ -202,7 +202,7 @@ func enemyTagHolds(enemyDB *moddb.ModDB, v mod.Mod) bool {
 	return true
 }
 
-//pob:block:src/Modules/CalcPerform.lua:3877-3885
+//pob:block:src/Modules/CalcPerform.lua:3914-3922
 func stackMineMods(mods []mod.Mod, stackCount float64) []mod.Mod {
 	out := make([]mod.Mod, len(mods))
 	for i, m := range mods {

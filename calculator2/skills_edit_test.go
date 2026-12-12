@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/Vilsol/go-pob/pob2"
@@ -92,6 +94,28 @@ var skillsGeneratedSteps = map[string]skillsEdit{
 		DeleteAllSocketGroups(b)
 		return nil
 	},
+}
+
+// equipForSkills is the Items tab's slot dropdown, after the Skills tab's groups are saved.
+func equipForSkills(b *pob2.PathOfBuilding2, env *Environment, slotName string, id int) error {
+	SyncSocketGroups(b, env)
+	tab := NewItemsTab(b, env.Spec.Tree, nil)
+	if err := tab.SetSlotItem(slotName, id); err != nil {
+		return err
+	}
+	tab.Save(b)
+	return nil
+}
+
+// skillsGrantedSteps are the oracle's "granted" scenario: the labelled mace attack group is kept while the mace is
+// away.
+var skillsGrantedSteps = map[string]skillsEdit{
+	"label the mace attack": func(b *pob2.PathOfBuilding2, env *Environment) error {
+		return SetSocketGroupLabel(b, env, 2, "Kept")
+	},
+	"unequip the mace":       func(b *pob2.PathOfBuilding2, env *Environment) error { return equipForSkills(b, env, "Weapon 1", 0) },
+	"equip the mace":         func(b *pob2.PathOfBuilding2, env *Environment) error { return equipForSkills(b, env, "Weapon 1", 1) },
+	"unequip the mace again": func(b *pob2.PathOfBuilding2, env *Environment) error { return equipForSkills(b, env, "Weapon 1", 0) },
 }
 
 // ambiguousName is FindSkillGem's ambiguous name message.
@@ -305,6 +329,7 @@ var skillsEditScenarios = []struct {
 }{
 	{"edits", "skills_edit", "skills_edit", skillsEditSteps},
 	{"generated", "skills_edit_generated", "skills_edit_generated", skillsGeneratedSteps},
+	{"granted", "skills_edit_generated", "skills_granted", skillsGrantedSteps},
 	{"sets", "skills_edit", "skills_sets", skillSetsSteps},
 	{"sets", "skills_sets_legacy", "skills_sets_legacy", skillSetsSteps},
 	{"paste", "skills_edit", "skills_paste", skillsPasteSteps},
@@ -435,6 +460,9 @@ func TestSkillsEditOracleIsCurrent(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if recordPoE2Oracle(t, filepath.Join("testdata", scenario.oracle+"_pob.jsonl"), got) {
+			continue
+		}
 		want, err := os.ReadFile(filepath.Join("testdata", scenario.oracle+"_pob.jsonl"))
 		if err != nil {
 			t.Fatal(err)
@@ -473,4 +501,47 @@ func TestPasteSpectreAndCompanionLines(t *testing.T) {
 			t.Errorf("%q: gems %+v, PoB-PoE2 %s %s %s", c.text, gems, c.nameSpec, c.skillID, c.gemID)
 		}
 	}
+}
+
+// ProcessSocketGroup ties a granted group to its slot's weapon set (SkillsTab.lua:1400-1416) and Save writes the sets
+// it left: the legacy group the shield's Raise Shield merges into, saved in both sets, is written back as weapon set
+// 2's alone.
+func TestSyncSocketGroupsWritesSlotWeaponSet(t *testing.T) {
+	raw, err := os.ReadFile("testdata/granted_group_merge_calcs.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	build, err := pob2.ParseBuild(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := savedSkillList(build)
+	i := slices.IndexFunc(*list, func(s pob2.Skill) bool { return s.Label != nil && *s.Label == "Legacy" })
+	if i < 0 {
+		t.Fatal("no legacy group")
+	}
+	yes := true
+	(*list)[i].Set1, (*list)[i].Set2, (*list)[i].Set3 = &yes, &yes, nil
+	tree := loadTestTree(t)
+	env, err := BuildOutput(build, Options{Tree: tree, Items: NewItemsTab(build, tree, nil)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	SyncSocketGroups(build, env)
+	list = savedSkillList(build)
+	i = slices.IndexFunc(*list, func(s pob2.Skill) bool { return strings.HasPrefix(groupSource(&s), "Item:2:") })
+	if i < 0 {
+		t.Fatal("no shield group after the sync")
+	}
+	s := (*list)[i]
+	if s.Set1 == nil || *s.Set1 || s.Set2 == nil || !*s.Set2 || s.Set3 == nil || *s.Set3 {
+		t.Errorf("shield group saved as set1 %s set2 %s set3 %s, PoB-PoE2 false true false", fmtBoolPtr(s.Set1), fmtBoolPtr(s.Set2), fmtBoolPtr(s.Set3))
+	}
+}
+
+func fmtBoolPtr(b *bool) string {
+	if b == nil {
+		return "nil"
+	}
+	return strconv.FormatBool(*b)
 }

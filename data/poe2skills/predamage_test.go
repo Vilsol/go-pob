@@ -36,7 +36,7 @@ func (f *fakeSkill) SetSkillData(key string, v float64, ok bool) {
 
 func (f *fakeSkill) Sum(modType, name string) float64 { return f.sums[modType+":"+name] }
 
-func (f *fakeSkill) NewMod(name, modType string, value any, source string) {
+func (f *fakeSkill) NewMod(name, modType string, value any, source string, flags int64) {
 	v := ""
 	switch x := value.(type) {
 	case float64:
@@ -47,7 +47,11 @@ func (f *fakeSkill) NewMod(name, modType string, value any, source string) {
 	if source == "" {
 		source = "nil"
 	}
-	f.newMods = append(f.newMods, name+"|"+modType+"|"+v+"|"+source)
+	m := name + "|" + modType + "|" + v + "|" + source
+	if flags != 0 {
+		m += "|" + strconv.FormatInt(flags, 10)
+	}
+	f.newMods = append(f.newMods, m)
 }
 
 func (f *fakeSkill) StatSetIndex() int                          { return f.statSetIndex }
@@ -100,6 +104,7 @@ var preDamageCases = []preDamageCase{
 	{name: "BonestormNil", id: "BonestormPlayer", sums: map[string]float64{"BASE:Multiplier:BonestormStage": 7}},
 	{name: "Flameblast", id: "FlameblastPlayer", sums: map[string]float64{"BASE:Multiplier:FlameblastStage": 10}},
 	{name: "FlickerStrike", id: "FlickerStrikePlayer", sums: map[string]float64{"BASE:AdditionalFlickersPerPowerCharge": 2}},
+	{name: "FlickerStrikeNoCharges", id: "FlickerStrikePlayer"},
 	{name: "GatheringStorm", id: "GatheringStormPlayer", skillData: map[string]float64{"channelPercentOfAttackTime": 1.5}},
 	{name: "Incinerate", id: "IncineratePlayer", sums: map[string]float64{"BASE:Multiplier:IncinerateStage": 3}},
 	{name: "PlasmaBlast", id: "PlasmaBlastPlayer", skillData: map[string]float64{"channelTimeMultiplier": 4}},

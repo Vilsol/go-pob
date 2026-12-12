@@ -38,7 +38,7 @@ func luaQuoted(s string) string {
 	return b.String()
 }
 
-//pob2:block:src/Export/Scripts/miscdata.lua:196-204
+//pob2:block:src/Export/Scripts/miscdata.lua:208-216
 //pob2:block:src/Modules/Utils.lua:19-61
 //pob2:block:src/Modules/Utils.lua:94-102
 func poe2VerisiumCraftsLua() (string, error) {

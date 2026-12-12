@@ -120,7 +120,7 @@ func BuildPlannerFileName(buildName, treeVersion string) string {
 	return safeFilename(buildName) + treeVersionSuffix(treeVersion) + ".build"
 }
 
-//pob2:src/Data/Global.lua:113-119
+//pob2:src/Data/Global.lua:117-123
 func colorCodeToMarkupColour(code string) string {
 	code = strings.TrimPrefix(code, "^x")
 	r, _ := strconv.ParseUint(code[0:2], 16, 8)
@@ -204,7 +204,7 @@ func buildPassives(spec *tree2.PassiveSpec, saved *pob2.Spec) []buildPlannerPass
 // plannerModLine is itemLib.formatModLine(modLine, nil, true): an unsupported line takes the colour a supported one
 // would.
 //
-//pob2:src/Modules/ItemTools.lua:438-458
+//pob2:src/Modules/ItemTools.lua:463-483
 func plannerModLine(item *calculator2.Item, modLine *calculator2.ModLine) (string, bool) {
 	line := item.RangedLine(modLine)
 	if isZeroValueLine(line) {

@@ -171,7 +171,7 @@ func (e *exporter) exportSkill(o *poe2.SkillOverlay) *GrantedEffect {
 
 // skill is the #skill directive.
 //
-//pob2:src/Export/Scripts/skills.lua:126-473
+//pob2:src/Export/Scripts/skills.lua:128-475
 func (e *exporter) skill(o *poe2.SkillOverlay) {
 	ge := e.ge
 	t := e.t
@@ -373,19 +373,19 @@ func (e *exporter) skill(o *poe2.SkillOverlay) {
 		ge.SkillTypes = map[string]bool{}
 		for _, k := range activeSkill.ActiveSkillTypes {
 			if name, ok := e.mapAST(k); ok {
-				ge.SkillTypes[name] = true
+				poe2.SetSkillType(ge.SkillTypes, name)
 			}
 		}
 		for _, name := range o.AddSkillTypes {
 			if _, ok := poe2.SkillType[name]; ok {
-				ge.SkillTypes[name] = true
+				poe2.SetSkillType(ge.SkillTypes, name)
 			}
 		}
 		if len(activeSkill.MinionActiveSkillTypes) > 0 {
 			ge.MinionSkillTypes = map[string]bool{}
 			for _, k := range activeSkill.MinionActiveSkillTypes {
 				if name, ok := e.mapAST(k); ok {
-					ge.MinionSkillTypes[name] = true
+					poe2.SetSkillType(ge.MinionSkillTypes, name)
 				}
 			}
 		}
@@ -407,7 +407,7 @@ func (e *exporter) skill(o *poe2.SkillOverlay) {
 
 // set is the #set directive and the #mods directive that closes it.
 //
-//pob2:src/Export/Scripts/skills.lua:487-780
+//pob2:src/Export/Scripts/skills.lua:489-782
 func (e *exporter) set(so *poe2.StatSetOverlay) {
 	t := e.t
 	original := t.StatSetByID(so.ID)
@@ -672,7 +672,7 @@ func (e *exporter) set(so *poe2.StatSetOverlay) {
 		set.StatDescriptionScope = scope
 	}
 	set.HasStatDescriptionScope = true
-	//pob2:block:src/Export/Scripts/skills.lua:839-884
+	//pob2:block:src/Export/Scripts/skills.lua:841-886
 	set.HasStats = true
 	if set.Stats == nil {
 		set.Stats = []string{}
@@ -694,7 +694,7 @@ func (e *exporter) noTemplate(o *poe2.SkillOverlay) {
 	if o.SkillTypes != nil {
 		ge.SkillTypes = make(map[string]bool, len(o.SkillTypes))
 		for _, t := range o.SkillTypes {
-			ge.SkillTypes[t] = true
+			poe2.SetSkillType(ge.SkillTypes, t)
 		}
 	}
 	if o.HasQualityStats {

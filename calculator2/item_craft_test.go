@@ -61,6 +61,12 @@ func TestCraftItemMatchesPoB(t *testing.T) {
 					break
 				}
 			}
+			// Create makes the item of the chosen entry's own base (ItemsTab.lua:2776-2780)
+			for _, e := range list {
+				if item, ok := CraftItem(1, "", e.Label, nil); !ok || item.Base != e.Base {
+					t.Errorf("%s: %q does not craft its own base", r.Type, e.Label)
+				}
+			}
 			continue
 		}
 		crafted++

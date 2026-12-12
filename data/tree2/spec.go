@@ -122,6 +122,8 @@ type PassiveSpec struct {
 	// AllocateFromNodeRadius stands in for node.modList:List(nil, "AllocateFromNodeRadius") on an
 	// allocated ascendancy node; the mod parse is the calc's. Nil means no node carries the mod.
 	AllocateFromNodeRadius func(node *SpecNode) []NodeRadius
+	// AlternateClassStart stands in for node.modList:List(nil, "AlternateClassStart") on an allocated node.
+	AlternateClassStart    func(node *SpecNode) []string
 	intuitiveLeapLikeNodes []NodeRadius
 	// Items stands in for build.itemsTab.items; nil means the build has no items.
 	Items func(itemID int) *Item
@@ -209,7 +211,7 @@ func (s *PassiveSpec) Init(tree *PassiveTree) {
 // Load reads a <Spec>; a socket keeps its jewel only when s.Items knows the item.
 // Notes and the legacy URL decode are not ported.
 //
-//pob2:src/Classes/PassiveSpec.lua:117-250
+//pob2:src/Classes/PassiveSpec.lua:117-281
 func (s *PassiveSpec) Load(in SpecInput) error {
 	s.Title = in.Title
 	weaponSets := map[int]int{}
@@ -280,26 +282,25 @@ func (s *PassiveSpec) Load(in SpecInput) error {
 			masteryEffects[mastery] = effect
 		}
 	}
-	for _, child := range in.AttributeOverrides {
-		for _, id := range digits(child.StrNodes) {
-			s.SwitchAttributeNode(id, 1)
-		}
-		for _, id := range digits(child.DexNodes) {
-			s.SwitchAttributeNode(id, 2)
-		}
-		for _, id := range digits(child.IntNodes) {
-			s.SwitchAttributeNode(id, 3)
-		}
-	}
 	secondary := 0
 	if in.SecondaryAscendClassID != nil {
 		secondary = luaToNumber(*in.SecondaryAscendClassID, 0)
 	}
-	overrides := make(map[int]*SpecNode, len(s.HashOverrides))
-	for id, n := range s.HashOverrides {
-		overrides[id] = n
+	// Tree data carries no multiple-choice variants, so variantOverrides is always empty.
+	s.ImportFromNodeList(classID, ascendClassID, secondary, hashList, weaponSets, map[int]*SpecNode{}, masteryEffects)
+	//pob2:block:src/Classes/PassiveSpec.lua:240-276
+	for _, child := range in.AttributeOverrides {
+		for _, id := range digits(child.StrNodes) {
+			s.SwitchAttributeNode(id, s.GetAttributeIndexForNodeID(id, "Strength"))
+		}
+		for _, id := range digits(child.DexNodes) {
+			s.SwitchAttributeNode(id, s.GetAttributeIndexForNodeID(id, "Dexterity"))
+		}
+		for _, id := range digits(child.IntNodes) {
+			s.SwitchAttributeNode(id, s.GetAttributeIndexForNodeID(id, "Intelligence"))
+		}
 	}
-	s.ImportFromNodeList(classID, ascendClassID, secondary, hashList, weaponSets, overrides, masteryEffects)
+	s.BuildAllDependsAndPaths()
 	return nil
 }
 
@@ -329,7 +330,7 @@ func joinInts(ids []int) string {
 	return strings.Join(parts, ",")
 }
 
-//pob2:src/Classes/PassiveSpec.lua:252-366
+//pob2:src/Classes/PassiveSpec.lua:283-409
 func (s *PassiveSpec) Save() SpecSave {
 	var allocNodeIDList []int
 	weaponSets := map[int][]int{}
@@ -393,7 +394,7 @@ func luaToNumber(s string, ifNil int) int {
 
 // ImportFromNodeList takes the class by id; the className branch serves the URL importer, which is not ported.
 //
-//pob2:src/Classes/PassiveSpec.lua:386-440
+//pob2:src/Classes/PassiveSpec.lua:429-514
 func (s *PassiveSpec) ImportFromNodeList(classID, ascendClassID, secondaryAscendClassID int, hashList []int, weaponSets map[int]int, hashOverrides map[int]*SpecNode, masteryEffects map[int]int) {
 	if hashOverrides == nil {
 		hashOverrides = map[int]*SpecNode{}
@@ -435,7 +436,7 @@ func (s *PassiveSpec) ImportFromNodeList(classID, ascendClassID, secondaryAscend
 	s.BuildAllDependsAndPaths()
 }
 
-//pob2:src/Classes/PassiveSpec.lua:689-712
+//pob2:src/Classes/PassiveSpec.lua:765-788
 func (s *PassiveSpec) SelectClass(classID int) {
 	if s.hasCurClass {
 		oldStartNodeID := s.CurClass.StartNodeID
@@ -459,7 +460,7 @@ func (s *PassiveSpec) SelectClass(classID int) {
 	s.SelectAscendClass(0)
 }
 
-//pob2:src/Classes/PassiveSpec.lua:714-724
+//pob2:src/Classes/PassiveSpec.lua:790-800
 func (s *PassiveSpec) ResetAscendClass() {
 	if s.hasCurAscendClass {
 		ascendClass := s.ascendClassOrNone(s.CurAscendClassID)
@@ -479,7 +480,7 @@ func (s *PassiveSpec) ascendClassOrNone(id int) *Ascendancy {
 	return s.CurClass.Classes[0]
 }
 
-//pob2:src/Classes/PassiveSpec.lua:726-744
+//pob2:src/Classes/PassiveSpec.lua:802-820
 func (s *PassiveSpec) SelectAscendClass(ascendClassID int) {
 	s.ResetAscendClass()
 
@@ -501,10 +502,10 @@ func (s *PassiveSpec) SelectAscendClass(ascendClassID int) {
 
 // SelectSecondaryAscendClass returns at once: tree 0_5 has no alternate_ascendancies.
 //
-//pob2:src/Classes/PassiveSpec.lua:746-750
+//pob2:src/Classes/PassiveSpec.lua:822-826
 func (s *PassiveSpec) SelectSecondaryAscendClass(int) {}
 
-//pob2:src/Classes/PassiveSpec.lua:786-807
+//pob2:src/Classes/PassiveSpec.lua:862-883
 func (s *PassiveSpec) IsClassConnected(classID int) bool {
 	for _, other := range s.Nodes[s.Tree.Classes[classID].StartNodeID].Linked {
 		if other.Alloc {
@@ -525,7 +526,7 @@ func (s *PassiveSpec) IsClassConnected(classID int) bool {
 
 // ConnectToClass finds and allocates the shortest path to connect to a target class's starting node.
 //
-//pob2:src/Classes/PassiveSpec.lua:810-881
+//pob2:src/Classes/PassiveSpec.lua:886-957
 func (s *PassiveSpec) ConnectToClass(classID int) (bool, error) {
 	classData := s.Tree.Classes[classID]
 	if classData == nil {
@@ -581,7 +582,7 @@ func (s *PassiveSpec) ConnectToClass(classID int) (bool, error) {
 	return true, nil
 }
 
-//pob2:src/Classes/PassiveSpec.lua:884-892
+//pob2:src/Classes/PassiveSpec.lua:960-979
 func (s *PassiveSpec) ResetNodes() {
 	for id, node := range s.Nodes {
 		if node.Type != "ClassStart" && node.Type != "AscendClassStart" {
@@ -596,11 +597,11 @@ func (s *PassiveSpec) ResetNodes() {
 // attribute overrides), the dependency walk and orphan pruning, the mastery/ignored deallocation and
 // the intuitive-leap dependency resolution and the node paths.
 //
-//pob2:src/Classes/PassiveSpec.lua:1475-2078
+//pob2:src/Classes/PassiveSpec.lua:1607-2235
 func (s *PassiveSpec) BuildAllDependsAndPaths() {
 	var visited []*SpecNode
 	jewelIDs := sortedKeys(s.Jewels)
-	//pob2:block:src/Classes/PassiveSpec.lua:1483-1494
+	//pob2:block:src/Classes/PassiveSpec.lua:1620-1631
 	alternateClassStartNodes := map[int]*SpecNode{}
 	for _, socketNodeID := range jewelIDs {
 		if _, ok := s.AllocNodes[socketNodeID]; !ok {
@@ -616,7 +617,19 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 			}
 		}
 	}
-	//pob2:block:src/Classes/PassiveSpec.lua:1495-1506
+	//pob2:block:src/Classes/PassiveSpec.lua:1632-1640
+	if s.AlternateClassStart != nil {
+		for _, id := range sortedKeys(s.AllocNodes) {
+			for _, className := range s.AlternateClassStart(s.AllocNodes[id]) {
+				if startNodeID, ok := s.Tree.ClassStartNodeNameMap[className]; ok {
+					if startNode, ok := s.Nodes[startNodeID]; ok {
+						alternateClassStartNodes[startNode.ID] = startNode
+					}
+				}
+			}
+		}
+	}
+	//pob2:block:src/Classes/PassiveSpec.lua:1641-1654
 	s.intuitiveLeapLikeNodes = s.intuitiveLeapLikeNodes[:0]
 	if s.AllocateFromNodeRadius != nil {
 		for _, id := range sortedKeys(s.AllocNodes) {
@@ -629,7 +642,7 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 	s.SwitchableNodes = map[int]*SpecNode{}
 	ids := sortedKeys(s.Nodes)
 	keystoneNames := sortedStringKeys(s.Tree.KeystoneMap)
-	//pob2:block:src/Classes/PassiveSpec.lua:1509-1527
+	//pob2:block:src/Classes/PassiveSpec.lua:1657-1675
 	for _, id := range ids {
 		node := s.Nodes[id]
 		node.Depends = node.Depends[:0]
@@ -650,7 +663,7 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 			s.ReplaceNode(node, dn, sd)
 		}
 		if node.Type != "ClassStart" && node.Type != "Socket" && node.AscendancyName == "" {
-			//pob2:block:src/Classes/PassiveSpec.lua:1530-1559
+			//pob2:block:src/Classes/PassiveSpec.lua:1678-1707
 			for _, nodeID := range jewelIDs {
 				itemID := s.Jewels[nodeID]
 				item := s.item(itemID)
@@ -675,7 +688,7 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 					}
 				}
 			}
-			//pob2:block:src/Classes/PassiveSpec.lua:1560-1585
+			//pob2:block:src/Classes/PassiveSpec.lua:1708-1733
 			for _, intuitiveLeapMap := range s.intuitiveLeapLikeNodes {
 				if !containsString(intuitiveLeapMap.To, node.Type) || intuitiveLeapMap.From != "Keystone" {
 					continue
@@ -690,14 +703,14 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 				}
 			}
 		}
-		//pob2:block:src/Classes/PassiveSpec.lua:1587-1589
+		//pob2:block:src/Classes/PassiveSpec.lua:1735-1737
 		if node.Alloc {
 			node.Depends = append(node.Depends, node)
 		}
 	}
 	for _, id := range ids {
 		node := s.Nodes[id]
-		//pob2:block:src/Classes/PassiveSpec.lua:1595-1601
+		//pob2:block:src/Classes/PassiveSpec.lua:1743-1749
 		if node.UnlockConstraint != nil {
 			for _, nodeID := range node.UnlockConstraint.Nodes {
 				if dep, ok := s.Nodes[nodeID]; ok {
@@ -705,15 +718,22 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 				}
 			}
 		}
-		//pob2:block:src/Classes/PassiveSpec.lua:1604-1606
+		//pob2:block:src/Classes/PassiveSpec.lua:1751-1763
 		if o, ok := s.HashOverrides[id]; ok {
-			s.ReplaceNode(node, o.Dn, o.Sd)
+			if !node.IsAttribute || s.IsUnlockedAttributeForNodeID(node.ID, o.Dn) {
+				s.ReplaceNode(node, o.Dn, o.Sd)
+			} else {
+				delete(s.HashOverrides, id)
+				if treeNode, ok := s.Tree.Nodes[id]; ok {
+					s.ReplaceNode(node, treeNode.Dn, treeNode.Sd)
+				}
+			}
 		}
 		if node.ConqueredBy != nil && node.Type != "Socket" {
 			s.conquerNode(node)
 		}
 	}
-	//pob2:block:src/Classes/PassiveSpec.lua:1798-1838
+	//pob2:block:src/Classes/PassiveSpec.lua:1955-1995
 	for _, id := range ids {
 		node := s.Nodes[id]
 		if ign, ok := s.IgnoredNodes[id]; ok && ign != nil && s.AllocNodes[id] != nil {
@@ -729,7 +749,7 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 	}
 
 	// pairs(self.allocNodes) while pruning: a node pruned before its turn is skipped.
-	//pob2:block:src/Classes/PassiveSpec.lua:1840-2009
+	//pob2:block:src/Classes/PassiveSpec.lua:1997-2166
 	potentialDeps := map[int][]*SpecNode{}
 	intuitiveLeaps := map[int][]*SpecNode{}
 	for _, id := range sortedKeys(s.AllocNodes) {
@@ -804,7 +824,7 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 		if !anyStartFound {
 			for _, depNode := range node.Depends {
 				prune := true
-				//pob2:block:src/Classes/PassiveSpec.lua:1956-1980
+				//pob2:block:src/Classes/PassiveSpec.lua:2113-2137
 				for _, nodeID := range jewelIDs {
 					if s.AllocNodes[nodeID] == nil {
 						continue
@@ -841,7 +861,7 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 		}
 	}
 
-	//pob2:block:src/Classes/PassiveSpec.lua:2015-2050
+	//pob2:block:src/Classes/PassiveSpec.lua:2172-2207
 	for _, id := range sortedKeys(potentialDeps) {
 		potentialNode := s.Nodes[id]
 		seen := map[int]bool{}
@@ -882,7 +902,7 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 		}
 	}
 
-	//pob2:block:src/Classes/PassiveSpec.lua:2052-2077
+	//pob2:block:src/Classes/PassiveSpec.lua:2209-2234
 	for _, id := range ids {
 		node := s.Nodes[id]
 		node.PathDist = 1000
@@ -914,7 +934,7 @@ func (s *PassiveSpec) BuildAllDependsAndPaths() {
 	s.BuildNodePathsToRootNodes(alternateClassStartNodesArray)
 }
 
-//pob2:src/Classes/PassiveSpec.lua:1369-1400
+//pob2:src/Classes/PassiveSpec.lua:1488-1519
 func (s *PassiveSpec) NodesInIntuitiveLeapLikeRadius(node *SpecNode) []*SpecNode {
 	var result []*SpecNode
 	itemID := s.Jewels[node.ID]
@@ -975,10 +995,27 @@ func containsNode(list []*SpecNode, n *SpecNode) bool {
 	return false
 }
 
-//pob2:src/Classes/PassiveSpec.lua:897-901
+//pob2:src/Classes/PassiveSpec.lua:984-988
 func (s *PassiveSpec) CanPathThroughAllocMode(allocMode int, node *SpecNode) bool {
 	nodeMode := node.AllocMode
 	return nodeMode == 0 || allocMode > 0 && nodeMode == allocMode
+}
+
+// Keystones and jewel sockets are always global, so weapon set allocation cannot path through them
+//
+//pob2:src/Classes/PassiveSpec.lua:991-993
+func isUnallocGlobalNode(node *SpecNode) bool {
+	return !node.Alloc && (node.Type == "Keystone" || node.Type == "Socket" || node.ContainJewelSocket)
+}
+
+//pob2:src/Classes/PassiveSpec.lua:995-1002
+func pathHasUnallocGlobalNode(path []*SpecNode) bool {
+	for _, pathNode := range path {
+		if isUnallocGlobalNode(pathNode) {
+			return true
+		}
+	}
+	return false
 }
 
 // unlocked is the unlockConstraint check GetAllocationPath and BuildNodePathsToRootNodes repeat.
@@ -993,7 +1030,7 @@ func (s *PassiveSpec) unlocked(node *SpecNode) bool {
 
 // GetAllocationPath returns the path and its root; ok is false where the Lua returns nil.
 //
-//pob2:src/Classes/PassiveSpec.lua:903-959
+//pob2:src/Classes/PassiveSpec.lua:1003-1065
 func (s *PassiveSpec) GetAllocationPath(target *SpecNode, allocMode int, allocatedOnly bool, skipRoot *SpecNode) ([]*SpecNode, *SpecNode, bool) {
 	visited := map[*SpecNode]bool{}
 	prev := map[*SpecNode]*SpecNode{}
@@ -1027,7 +1064,7 @@ func (s *PassiveSpec) GetAllocationPath(target *SpecNode, allocMode int, allocat
 			canPath := other.UnlockConstraint == nil || s.unlocked(other)
 			otherMode := other.AllocMode
 			canVisit := allocatedOnly && other.Alloc && s.CanPathThroughAllocMode(allocMode, other) && (otherMode > 0 || other.Type != "ClassStart" && other.Type != "AscendClassStart") ||
-				!allocatedOnly && (!other.Alloc || s.CanPathThroughAllocMode(allocMode, other))
+				!allocatedOnly && (!other.Alloc || s.CanPathThroughAllocMode(allocMode, other)) && !(allocMode > 0 && isUnallocGlobalNode(other))
 			if canPath && canVisit && !visited[other] && node.Type != "Mastery" && other.Type != "ClassStart" && other.Type != "AscendClassStart" &&
 				(node.AscendancyName == other.AscendancyName || (prev[node] == nil && other.AscendancyName == "")) {
 				visited[other] = true
@@ -1039,11 +1076,14 @@ func (s *PassiveSpec) GetAllocationPath(target *SpecNode, allocMode int, allocat
 	return nil, nil, false
 }
 
-//pob2:src/Classes/PassiveSpec.lua:961-986
+//pob2:src/Classes/PassiveSpec.lua:1067-1094
 func (s *PassiveSpec) GetEffectiveAllocationPath(node *SpecNode, altPath []*SpecNode) ([]*SpecNode, bool) {
 	path, ok := node.Path, node.HasPath
 	if altPath != nil {
 		path, ok = altPath, true
+	}
+	if altPath != nil && s.AllocMode > 0 && pathHasUnallocGlobalNode(altPath) {
+		return nil, false
 	}
 	if altPath != nil || len(node.IntuitiveLeapLikesAffecting) > 0 {
 		return path, ok
@@ -1053,10 +1093,11 @@ func (s *PassiveSpec) GetEffectiveAllocationPath(node *SpecNode, altPath []*Spec
 	if pathRoot != nil {
 		pathRootMode = pathRoot.AllocMode
 	}
-	if pathRootMode == 0 {
-		return path, ok
-	}
-	if s.AllocMode == 0 && pathRoot.Alloc {
+	if s.AllocMode > 0 {
+		if pathRootMode != 0 && pathRootMode != s.AllocMode || pathHasUnallocGlobalNode(path) {
+			path, _, ok = s.GetAllocationPath(node, s.AllocMode, false, nil)
+		}
+	} else if pathRootMode != 0 && pathRoot.Alloc {
 		path = append([]*SpecNode(nil), path...)
 		rootPath, _, found := s.GetAllocationPath(pathRoot, pathRootMode, true, pathRoot)
 		if !found {
@@ -1068,15 +1109,13 @@ func (s *PassiveSpec) GetEffectiveAllocationPath(node *SpecNode, altPath []*Spec
 			}
 		}
 		return path, true
-	} else if s.AllocMode > 0 && pathRootMode != s.AllocMode {
-		path, _, ok = s.GetAllocationPath(node, s.AllocMode, false, nil)
 	}
 	return path, ok
 }
 
 // AllocNode returns an error where the Lua's multiple-choice assert fails.
 //
-//pob2:src/Classes/PassiveSpec.lua:988-1035
+//pob2:src/Classes/PassiveSpec.lua:1096-1148
 func (s *PassiveSpec) AllocNode(node *SpecNode, altPath []*SpecNode) error {
 	if !node.HasPath {
 		return nil
@@ -1132,7 +1171,7 @@ func (s *PassiveSpec) AllocNode(node *SpecNode, altPath []*SpecNode) error {
 	return nil
 }
 
-//pob2:src/Classes/PassiveSpec.lua:1094-1125
+//pob2:src/Classes/PassiveSpec.lua:1213-1244
 func (s *PassiveSpec) FindStartFromNode(node *SpecNode, visited *[]*SpecNode, noAscend bool, allocMode int, alternateClassStartNodes map[int]*SpecNode) bool {
 	node.Visited = true
 	*visited = append(*visited, node)
@@ -1159,7 +1198,7 @@ func (s *PassiveSpec) FindStartFromNode(node *SpecNode, visited *[]*SpecNode, no
 	return false
 }
 
-//pob2:src/Classes/PassiveSpec.lua:1037-1045
+//pob2:src/Classes/PassiveSpec.lua:1150-1162
 func (s *PassiveSpec) DeallocSingleNode(node *SpecNode) {
 	node.Alloc = false
 	node.AllocMode = 0
@@ -1169,7 +1208,7 @@ func (s *PassiveSpec) DeallocSingleNode(node *SpecNode) {
 	}
 }
 
-//pob2:src/Classes/PassiveSpec.lua:1047-1060
+//pob2:src/Classes/PassiveSpec.lua:1164-1177
 func (s *PassiveSpec) DeallocNode(node *SpecNode) {
 	for _, depNode := range node.Depends {
 		if depNode.IsAttribute {
@@ -1180,7 +1219,7 @@ func (s *PassiveSpec) DeallocNode(node *SpecNode) {
 	s.BuildAllDependsAndPaths()
 }
 
-//pob2:src/Classes/PassiveSpec.lua:1311-1350
+//pob2:src/Classes/PassiveSpec.lua:1430-1469
 func (s *PassiveSpec) SetNodeDistanceToClassStart(root *SpecNode) {
 	root.DistanceToClassStart = 0
 	if !root.Alloc || !root.ConnectedToStart {
@@ -1207,7 +1246,7 @@ func (s *PassiveSpec) SetNodeDistanceToClassStart(root *SpecNode) {
 
 // BuildNodePathsToRootNodes keeps the Lua's deque in a map, since a push to the front can run below index 1.
 //
-//pob2:src/Classes/PassiveSpec.lua:1402-1473
+//pob2:src/Classes/PassiveSpec.lua:1521-1593
 func (s *PassiveSpec) BuildNodePathsToRootNodes(roots []*SpecNode) {
 	q := make(map[int]*SpecNode, len(roots))
 	for i, node := range roots {
@@ -1257,7 +1296,7 @@ func (s *PassiveSpec) BuildNodePathsToRootNodes(roots []*SpecNode) {
 
 // ReplaceNode keeps the name and stat lines; overlay, icon and the mod list are the view's and the calc's.
 //
-//pob2:src/Classes/PassiveSpec.lua:2080-2096
+//pob2:src/Classes/PassiveSpec.lua:2237-2253
 func (s *PassiveSpec) ReplaceNode(old *SpecNode, dn string, sd []string) {
 	old.Dn = dn
 	old.Sd = sd
@@ -1267,8 +1306,8 @@ func (s *PassiveSpec) ReplaceNode(old *SpecNode, dn string, sd []string) {
 // yet, so only keystones and the abyss's small passives change; ReconnectNodeToClassStart's
 // Condition:ConnectedTo<Class>Start mod is not ported, as for unconquered nodes.
 //
-//pob2:block:src/Classes/PassiveSpec.lua:1478
-//pob2:block:src/Classes/PassiveSpec.lua:1608-1789
+//pob2:block:src/Classes/PassiveSpec.lua:1615
+//pob2:block:src/Classes/PassiveSpec.lua:1765-1946
 func (s *PassiveSpec) conquerNode(node *SpecNode) {
 	conqueredBy := node.ConqueredBy
 	legionNodes := s.Tree.Legion
@@ -1296,7 +1335,7 @@ func (s *PassiveSpec) conquerNode(node *SpecNode) {
 // nodeAdditionOrReplacementFromString splits sd into lines and adds them to the node's, or replaces
 // them; the node's mod list is built from its lines where the calc reads it.
 //
-//pob2:src/Classes/PassiveSpec.lua:2656-2737
+//pob2:src/Classes/PassiveSpec.lua:2813-2894
 func (s *PassiveSpec) nodeAdditionOrReplacementFromString(node *SpecNode, sd string, replacement bool) {
 	var lines []string
 	for _, l := range strings.Split(sd, "\n") {
@@ -1311,7 +1350,7 @@ func (s *PassiveSpec) nodeAdditionOrReplacementFromString(node *SpecNode, sd str
 	node.Sd = append(append([]string(nil), node.Sd...), lines...)
 }
 
-//pob2:src/Classes/PassiveSpec.lua:2751-2762
+//pob2:src/Classes/PassiveSpec.lua:2908-2943
 func (s *PassiveSpec) SwitchAttributeNode(nodeID, attributeIndex int) {
 	treeNode, ok := s.Tree.Nodes[nodeID]
 	if !ok {
@@ -1321,11 +1360,75 @@ func (s *PassiveSpec) SwitchAttributeNode(nodeID, attributeIndex int) {
 		return
 	}
 	newNode := &SpecNode{Node: treeNode, Dn: treeNode.Dn, Sd: treeNode.Sd}
-	if attributeIndex >= 1 && attributeIndex <= len(treeNode.AttributeOptions) {
-		option := treeNode.AttributeOptions[attributeIndex-1]
-		s.ReplaceNode(newNode, option.Dn, option.Sd)
+	if attributeIndex < 1 || attributeIndex > len(treeNode.AttributeOptions) {
+		return
 	}
+	option := treeNode.AttributeOptions[attributeIndex-1]
+	if option.UnlockedBy != nil && !s.anyAllocated(option.UnlockedBy) {
+		return
+	}
+	s.ReplaceNode(newNode, option.Dn, option.Sd)
 	s.HashOverrides[nodeID] = newNode
+}
+
+// anyAllocated is the unlockedBy loop SwitchAttributeNode and its neighbours repeat.
+func (s *PassiveSpec) anyAllocated(ids []int) bool {
+	for _, id := range ids {
+		if s.AllocNodes[id] != nil {
+			return true
+		}
+	}
+	return false
+}
+
+//pob2:src/Classes/PassiveSpec.lua:2945-2955
+func (s *PassiveSpec) GetAttributeIndexForNodeID(nodeID int, attributeName string) int {
+	node, ok := s.Tree.Nodes[nodeID]
+	if !ok || !node.IsAttribute {
+		return 0
+	}
+	for i, option := range node.AttributeOptions {
+		if option.Dn == attributeName {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+//pob2:src/Classes/PassiveSpec.lua:2957-2979
+func (s *PassiveSpec) GetUnlockedAttributeListForNodeID(nodeID int) []string {
+	node, ok := s.Tree.Nodes[nodeID]
+	if !ok || !node.IsAttribute {
+		return []string{}
+	}
+	attributeList := []string{}
+	for _, option := range node.AttributeOptions {
+		if option.UnlockedBy != nil {
+			if s.anyAllocated(option.UnlockedBy) {
+				attributeList = append(attributeList, option.Dn)
+			}
+		} else {
+			attributeList = append(attributeList, option.Dn)
+		}
+	}
+	return attributeList
+}
+
+//pob2:src/Classes/PassiveSpec.lua:2981-3003
+func (s *PassiveSpec) IsUnlockedAttributeForNodeID(nodeID int, attributeName string) bool {
+	node, ok := s.Tree.Nodes[nodeID]
+	if !ok || !node.IsAttribute {
+		return false
+	}
+	for _, option := range node.AttributeOptions {
+		if option.Dn == attributeName {
+			if option.UnlockedBy != nil {
+				return s.anyAllocated(option.UnlockedBy)
+			}
+			return true
+		}
+	}
+	return false
 }
 
 // UndoState is what CreateUndoState records; WeaponSets maps a node id to its allocMode. The node notes
@@ -1343,7 +1446,7 @@ type UndoState struct {
 	TreeVersion            string
 }
 
-//pob2:src/Classes/PassiveSpec.lua:2597-2630
+//pob2:src/Classes/PassiveSpec.lua:2754-2787
 func (s *PassiveSpec) CreateUndoState() *UndoState {
 	state := &UndoState{
 		ClassInternalID: s.Tree.Classes[s.CurClassID].IntegerID,
@@ -1375,7 +1478,7 @@ func (s *PassiveSpec) CreateUndoState() *UndoState {
 // RestoreUndoState with treeVersion "" is RestoreUndoState(state); s is already on treeVersion's tree, so
 // ImportFromNodeList's Init is the caller's.
 //
-//pob2:src/Classes/PassiveSpec.lua:2632-2646
+//pob2:src/Classes/PassiveSpec.lua:2789-2803
 func (s *PassiveSpec) RestoreUndoState(state *UndoState, treeVersion string) {
 	classID, ascendClassID := state.ClassID, state.AscendClassID
 	if treeVersion != "" && treeVersion != state.TreeVersion {
@@ -1388,11 +1491,11 @@ func (s *PassiveSpec) RestoreUndoState(state *UndoState, treeVersion string) {
 	s.ImportFromNodeList(classID, ascendClassID, state.SecondaryAscendClassID, state.HashList, state.WeaponSets, state.HashOverrides, state.MasteryEffects)
 }
 
-// CountAllocNodes returns used, ascUsed, secondaryAscUsed, sockets, weaponSet1Used, weaponSet2Used.
+// CountAllocNodes returns used, ascUsed, secondaryAscUsed, sockets, weaponSet1Used, weaponSet2Used, weaponSet3Used.
 //
-//pob2:src/Classes/PassiveSpec.lua:1063-1090
-func (s *PassiveSpec) CountAllocNodes() (int, int, int, int, int, int) {
-	used, ascUsed, secondaryAscUsed, sockets, weaponSet1Used, weaponSet2Used := 0, 0, 0, 0, 0, 0
+//pob2:src/Classes/PassiveSpec.lua:1180-1209
+func (s *PassiveSpec) CountAllocNodes() (int, int, int, int, int, int, int) {
+	used, ascUsed, secondaryAscUsed, sockets, weaponSet1Used, weaponSet2Used, weaponSet3Used := 0, 0, 0, 0, 0, 0, 0
 	for _, node := range s.AllocNodes {
 		if node.Type != "ClassStart" && node.Type != "AscendClassStart" && !node.IsFreeAllocate {
 			if node.AscendancyName != "" {
@@ -1411,9 +1514,11 @@ func (s *PassiveSpec) CountAllocNodes() (int, int, int, int, int, int) {
 			weaponSet1Used++
 		case 2:
 			weaponSet2Used++
+		case 3:
+			weaponSet3Used++
 		}
 	}
-	return used, ascUsed, secondaryAscUsed, sockets, weaponSet1Used, weaponSet2Used
+	return used, ascUsed, secondaryAscUsed, sockets, weaponSet1Used, weaponSet2Used, weaponSet3Used
 }
 
 // GrantedPassive is a GrantedPassive mod's value: a node name, or a table such as
@@ -1425,7 +1530,7 @@ type GrantedPassive struct {
 	Count int
 }
 
-//pob2:src/Classes/PassiveSpec.lua:1138-1140
+//pob2:src/Classes/PassiveSpec.lua:1257-1259
 func normalisePassiveName(name string) string {
 	return strings.TrimSpace(strings.ToLower(name))
 }
@@ -1452,7 +1557,7 @@ func (s *PassiveSpec) item(itemID int) *Item {
 	return s.Items(itemID)
 }
 
-//pob2:src/Classes/PassiveSpec.lua:1127-1136
+//pob2:src/Classes/PassiveSpec.lua:1246-1255
 func (s *PassiveSpec) GetJewel(itemID int) *Item {
 	if itemID == 0 {
 		return nil
@@ -1464,7 +1569,7 @@ func (s *PassiveSpec) GetJewel(itemID int) *Item {
 	return item
 }
 
-//pob2:src/Classes/PassiveSpec.lua:1150-1194
+//pob2:src/Classes/PassiveSpec.lua:1269-1313
 func (s *PassiveSpec) ResolveGrantedPassiveNodes(passive GrantedPassive) []*SpecNode {
 	var out []*SpecNode
 	if passive.Table {
@@ -1506,7 +1611,7 @@ func (s *PassiveSpec) ResolveGrantedPassiveNodes(passive GrantedPassive) []*Spec
 	return out
 }
 
-//pob2:src/Classes/PassiveSpec.lua:2739-2749
+//pob2:src/Classes/PassiveSpec.lua:2896-2906
 func (s *PassiveSpec) NodeInKeystoneRadius(keystoneNames map[string]bool, nodeID, radiusIndex int) bool {
 	for _, id := range sortedKeys(s.Nodes) {
 		node := s.Nodes[id]
@@ -1522,7 +1627,7 @@ func (s *PassiveSpec) NodeInKeystoneRadius(keystoneNames map[string]bool, nodeID
 // SetGrantedPassiveNodes takes CollectGrantedPassiveNodesFromItems' result, which the calc builds from
 // the equipped items.
 //
-//pob2:src/Classes/PassiveSpec.lua:1224-1254
+//pob2:src/Classes/PassiveSpec.lua:1343-1373
 func (s *PassiveSpec) SetGrantedPassiveNodes(grantedNodeMap map[int]*SpecNode) bool {
 	changed := false
 	for _, nodeID := range sortedKeys(s.AllocNodes) {

@@ -120,7 +120,7 @@ type ehpPools struct {
 // alliesTakenBeforeYou is kept in the order the Lua inserts the keys; Lua walks the table with pairs().
 //
 //pob2:block:src/Modules/CalcDefence.lua:481-502
-//pob2:block:src/Modules/CalcDefence.lua:2083-2104
+//pob2:block:src/Modules/CalcDefence.lua:2051-2072
 func alliesTakenBeforeYou(output map[string]float64) []*ehpAlly {
 	var allies []*ehpAlly
 	add := func(name, life, mitigation string) {
@@ -417,7 +417,7 @@ func newEHPDamageIn() *ehpDamageIn {
 	return &ehpDamageIn{damage: map[string]float64{}, cycles: 1}
 }
 
-//pob2:src/Modules/CalcDefence.lua:2054-2220
+//pob2:src/Modules/CalcDefence.lua:2022-2188
 func numberOfHitsToDie(output map[string]float64, actor *ehpActor, DamageIn *ehpDamageIn) float64 {
 	numHits := 0.0
 
@@ -558,7 +558,7 @@ func numberOfHitsToDie(output map[string]float64, actor *ehpActor, DamageIn *ehp
 // buildDefenceEstimations' boolean outputs are Actor.OutputFlags, kept as
 // locals too where the function reads them back.
 //
-//pob2:src/Modules/CalcDefence.lua:2222-4389
+//pob2:src/Modules/CalcDefence.lua:2190-4354
 func buildDefenceEstimations(env *Environment, a *Actor) {
 	actor := &ehpActor{Actor: a}
 	breakdown := a.Breakdown
@@ -579,7 +579,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		return nil
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:2235-2255
+	//pob2:block:src/Modules/CalcDefence.lua:2203-2223
 	if damageCategoryConfig != "DamageOverTime" {
 		worstOf := 1.0
 		if v, ok := configInputNumber(env, "EHPUnluckyWorstOf"); ok {
@@ -609,7 +609,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:2258-2386
+	//pob2:block:src/Modules/CalcDefence.lua:2226-2354
 	output["totalEnemyDamage"] = 0
 	output["totalEnemyDamageIn"] = 0
 	if damageCategoryConfig == "DamageOverTime" {
@@ -620,7 +620,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			output[damageType+"EnemyDamage"] = 0
 		}
 	} else {
-		//pob2:block:src/Modules/CalcDefence.lua:2268-2282
+		//pob2:block:src/Modules/CalcDefence.lua:2236-2250
 		if breakdown != nil {
 			breakdown.setEntry("totalEnemyDamage", &BreakdownEntry{
 				Label:   "Total damage from the enemy",
@@ -725,7 +725,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 				conversionExtra += float64(enemyDamage * enemyDamageMult * output["EnemyCritEffect"])
 			}
 			output["totalEnemyDamage"] += output[damageType+"EnemyDamage"]
-			//pob2:block:src/Modules/CalcDefence.lua:2365-2384
+			//pob2:block:src/Modules/CalcDefence.lua:2333-2352
 			if breakdown != nil {
 				lines := []string{
 					sFormat("from %s: %d", sourceStr, enemyDamage),
@@ -764,7 +764,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:2389-2464
+	//pob2:block:src/Modules/CalcDefence.lua:2357-2432
 	actor.damageShiftTable = map[string]map[string]float64{}
 	actor.damageOverTimeShiftTable = map[string]map[string]float64{}
 	for _, damageType := range dmgTypeList {
@@ -786,7 +786,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		actor.damageShiftTable[damageType] = shiftTable
 
 		output[damageType+"TakenDamage"] = output[damageType+"EnemyDamage"] * actor.damageShiftTable[damageType][damageType] / 100
-		//pob2:block:src/Modules/CalcDefence.lua:2413-2426
+		//pob2:block:src/Modules/CalcDefence.lua:2381-2394
 		if breakdown != nil {
 			breakdown.setEntry(damageType+"TakenDamage", &BreakdownEntry{
 				Label:   "Taken",
@@ -808,7 +808,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 	output["totalTakenDamage"] = 0
-	//pob2:block:src/Modules/CalcDefence.lua:2445-2463
+	//pob2:block:src/Modules/CalcDefence.lua:2413-2431
 	var totalTaken *BreakdownEntry
 	if breakdown != nil {
 		totalTaken = &BreakdownEntry{Label: "Total damage taken from the enemy after taken as", RowList: []map[string]string{}, ColList: []BreakdownCol{{"Type", "type"}, {"Value", "value"}}}
@@ -821,7 +821,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:2467-2526
+	//pob2:block:src/Modules/CalcDefence.lua:2435-2494
 	anyTakenReflect := false
 	a.setOutputFlag("AnyTakenReflect", anyTakenReflect)
 	for _, damageType := range dmgTypeList {
@@ -872,7 +872,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 				reduction = output["Base"+damageType+"DamageReduction"]
 			}
 			output[damageType+"TakenDotMult"] = math.Max((1-resist/100)*(1-reduction/100)*(1+takenInc/100)*takenMore, 0)
-			//pob2:block:src/Modules/CalcDefence.lua:2514-2524
+			//pob2:block:src/Modules/CalcDefence.lua:2482-2492
 			if breakdown != nil {
 				reductionLink := link("%.2f ^8(%s damage reduction)", 1-reduction/100)
 				reductionLink.Args = []any{strings.ToLower(damageType)}
@@ -886,7 +886,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:2529-2742
+	//pob2:block:src/Modules/CalcDefence.lua:2497-2710
 	output["totalTakenHit"] = 0
 	if breakdown != nil {
 		breakdown.setEntry("totalTakenHit", &BreakdownEntry{
@@ -994,7 +994,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		if damageType == "Physical" {
 			physicalArmour = 100
 		}
-		//pob2:block:src/Modules/CalcDefence.lua:2607-2640
+		//pob2:block:src/Modules/CalcDefence.lua:2575-2608
 		if breakdown != nil {
 			var lines []string
 			if armourReduct != 0 {
@@ -1064,7 +1064,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		if anyTakenReflect {
 			output[damageType+"TakenReflectMult"] = finalReflect
 		}
-		//pob2:block:src/Modules/CalcDefence.lua:2667-2741
+		//pob2:block:src/Modules/CalcDefence.lua:2635-2709
 		if breakdown != nil {
 			var lines []string
 			if reduction != 0 {
@@ -1139,7 +1139,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:2745-2860
+	//pob2:block:src/Modules/CalcDefence.lua:2713-2828
 	{
 		stunThresholdBase := 0.0
 		stunThresholdSource := ""
@@ -1178,7 +1178,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			notAvoidChance *= 0.5
 		}
 		output["StunAvoidChance"] = 100 - notAvoidChance
-		//pob2:block:src/Modules/CalcDefence.lua:2779-2800
+		//pob2:block:src/Modules/CalcDefence.lua:2747-2768
 		if breakdown != nil {
 			lines := []string{sFormat("%d ^8(base from %s)", stunThresholdBase, stunThresholdSource)}
 			for _, source := range []string{"Tree", "Item", "Skill"} {
@@ -1220,7 +1220,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			stunAndBlockRecovery := 1 + modDB.Sum(mod.TypeIncrease, nil, "StunRecovery", "BlockRecovery")/100
 			output["StunDuration"] = math.Ceil(baseStunDuration*stunDuration/stunRecovery*miscConstant("ServerTickRate")) / miscConstant("ServerTickRate")
 			output["BlockDuration"] = math.Ceil(baseStunDuration*stunDuration/stunAndBlockRecovery*miscConstant("ServerTickRate")) / miscConstant("ServerTickRate")
-			//pob2:block:src/Modules/CalcDefence.lua:2815-2833
+			//pob2:block:src/Modules/CalcDefence.lua:2783-2801
 			if breakdown != nil {
 				stun := []string{sFormat("%.2fs ^8(base)", baseStunDuration)}
 				block := []string{sFormat("%.2fs ^8(base)", baseStunDuration)}
@@ -1251,7 +1251,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		} else {
 			output["SelfStunChance"] = 0
 		}
-		//pob2:block:src/Modules/CalcDefence.lua:2844-2859
+		//pob2:block:src/Modules/CalcDefence.lua:2812-2827
 		if breakdown != nil {
 			lines := []string{
 				sFormat("%d%% ^8(stun multiplier)", miscConstant("StunBaseMult")),
@@ -1270,7 +1270,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:2863-2876
+	//pob2:block:src/Modules/CalcDefence.lua:2831-2844
 	conditionLowLife := env.ConfigInput["conditionLowLife"].Boolean
 	output["LifeRecoverable"] = output["LifeUnreserved"]
 	if conditionLowLife {
@@ -1288,7 +1288,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 	}
 	output["LifeRecoverable"] = math.Max(output["LifeRecoverable"], 1)
 
-	//pob2:block:src/Modules/CalcDefence.lua:2879-2894
+	//pob2:block:src/Modules/CalcDefence.lua:2847-2862
 	{
 		recoverable := output["LifeRecoverable"]
 		preventedLifeLoss := math.Min(modDB.Sum(mod.TypeBase, nil, "LifeLossPrevented"), 100)
@@ -1303,7 +1303,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 		output["LifeHitPool"] = calcLifeHitPoolWithLossPrevention(recoverable, output["Life"], preventedLifeLoss, initialLifeLossBelowHalfPrevented)
 
-		//pob2:block:src/Modules/CalcDefence.lua:2885-2923
+		//pob2:block:src/Modules/CalcDefence.lua:2853-2891
 		if breakdown != nil {
 			portionLife := 1.0
 			if !conditionLowLife {
@@ -1346,7 +1346,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:2927-2941
+	//pob2:block:src/Modules/CalcDefence.lua:2895-2909
 	a.setOutputFlag("AnyBypass", false)
 	output["MinimumBypass"] = 100
 	for _, damageType := range dmgTypeList {
@@ -1367,7 +1367,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		output["MinimumBypass"] = math.Min(output["MinimumBypass"], output[damageType+"EnergyShieldBypass"])
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:2943-3038
+	//pob2:block:src/Modules/CalcDefence.lua:2911-3006
 	a.setOutputFlag("ehpSectionAnySpecificTypes", false)
 	// Mind over Matter
 	a.setOutputFlag("OnlySharedMindOverMatter", false)
@@ -1459,7 +1459,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3041-3075
+	//pob2:block:src/Modules/CalcDefence.lua:3009-3043
 	a.setOutputFlag("AnyGuard", false)
 	output["sharedGuardAbsorbRate"] = math.Min(modDB.Sum(mod.TypeBase, nil, "GuardAbsorbRate"), 100)
 	if output["sharedGuardAbsorbRate"] > 0 {
@@ -1476,7 +1476,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3078-3100
+	//pob2:block:src/Modules/CalcDefence.lua:3046-3068
 	a.setOutputFlag("AnyAegis", false)
 	output["sharedAegis"] = modDB.Max(nil, "AegisValue")
 	output["sharedElementalAegis"] = modDB.Max(nil, "ElementalAegisValue")
@@ -1501,7 +1501,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3103-3188
+	//pob2:block:src/Modules/CalcDefence.lua:3071-3156
 	{
 		output["FrostShieldLife"] = modDB.Sum(mod.TypeBase, nil, "FrostGlobeHealth")
 		output["FrostShieldDamageMitigation"] = modDB.Sum(mod.TypeBase, nil, "FrostGlobeDamageMitigation")
@@ -1588,18 +1588,18 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			}
 		} else {
 			output["SoulLinkMitigation"] = modDB.Sum(mod.TypeBase, nil, "TakenFromPartyMemberESBeforeYou")
-			//pob2:block:src/Modules/CalcDefence.lua:3184-3186
+			//pob2:block:src/Modules/CalcDefence.lua:3152-3154
 			if output["SoulLinkMitigation"] != 0 && actor.partyMembers != nil {
 				output["AlliedEnergyShield"] = actor.partyMembers.output["EnergyShieldRecoveryCap"]
 			}
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3191-3194
+	//pob2:block:src/Modules/CalcDefence.lua:3159-3162
 	output["VaalArcticArmourLife"] = modDB.Sum(mod.TypeBase, nil, "VaalArcticArmourMaxHits")
 	output["VaalArcticArmourMitigation"] = math.Min(-modDB.Sum(mod.TypeMore, nil, "VaalArcticArmourMitigation")/100, 1)
 
-	//pob2:block:src/Modules/CalcDefence.lua:3197-3236
+	//pob2:block:src/Modules/CalcDefence.lua:3165-3204
 	ward := 0.0
 	if modDB.Sum(mod.TypeBase, nil, "WardBypass") == 0 {
 		ward = output["Ward"]
@@ -1627,7 +1627,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 		poolBeforeWard := output[damageType+"TotalPool"]
 		output[damageType+"TotalPool"] = poolBeforeWard + ward
-		//pob2:block:src/Modules/CalcDefence.lua:3218-3235
+		//pob2:block:src/Modules/CalcDefence.lua:3186-3203
 		if breakdown != nil {
 			lines := []string{sFormat("Life: %d", output["LifeRecoverable"])}
 			if output[damageType+"ManaEffectiveLife"] != output["LifeRecoverable"] {
@@ -1652,7 +1652,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 	}
 
 	if damageCategoryConfig != "DamageOverTime" {
-		//pob2:block:src/Modules/CalcDefence.lua:3240-3247
+		//pob2:block:src/Modules/CalcDefence.lua:3208-3215
 		{
 			DamageIn := newEHPDamageIn()
 			for _, damageType := range dmgTypeList {
@@ -1662,7 +1662,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			output["NumberOfDamagingHits"] = numberOfHitsToDie(output, actor, DamageIn)
 		}
 
-		//pob2:block:src/Modules/CalcDefence.lua:3250-3361
+		//pob2:block:src/Modules/CalcDefence.lua:3218-3329
 		{
 			DamageIn := newEHPDamageIn()
 			BlockChance := output["EffectiveBlockChance"] / 100
@@ -1761,7 +1761,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			} else {
 				output["NumberOfMitigatedDamagingHits"] = output["NumberOfDamagingHits"]
 			}
-			//pob2:block:src/Modules/CalcDefence.lua:3343-3360
+			//pob2:block:src/Modules/CalcDefence.lua:3311-3328
 			if breakdown != nil {
 				lines := []string{sFormat("%.2f ^8(chance for block to fail)", 1-BlockChance)}
 				if a.OutputFlags["ShowBlockEffect"] {
@@ -1781,9 +1781,9 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			}
 		}
 
-		//pob2:block:src/Modules/CalcDefence.lua:3365
+		//pob2:block:src/Modules/CalcDefence.lua:3333
 		output["TotalNumberOfHits"] = output["NumberOfMitigatedDamagingHits"] / (1 - output["ConfiguredNotHitChance"]/100)
-		//pob2:block:src/Modules/CalcDefence.lua:3366-3412
+		//pob2:block:src/Modules/CalcDefence.lua:3334-3380
 		if breakdown != nil {
 			var lines []string
 			specificTypeAvoidance := actor.SpecificTypeAvoidance
@@ -1834,9 +1834,9 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			)
 		}
 
-		//pob2:block:src/Modules/CalcDefence.lua:3416
+		//pob2:block:src/Modules/CalcDefence.lua:3384
 		output["TotalEHP"] = output["TotalNumberOfHits"] * output["totalEnemyDamageIn"]
-		//pob2:block:src/Modules/CalcDefence.lua:3417-3423
+		//pob2:block:src/Modules/CalcDefence.lua:3385-3391
 		if breakdown != nil {
 			breakdown.set("TotalEHP",
 				sFormat("%.2f ^8(total average number of hits you can take)", output["TotalNumberOfHits"]),
@@ -1845,12 +1845,9 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			)
 		}
 
-		//pob2:block:src/Modules/CalcDefence.lua:3427-3430
-		output["enemySkillTime"] = configNumberOr(env, placeholder, "enemySpeed", 700) / (1 + enemyDB.Sum(mod.TypeIncrease, nil, "Speed")/100)
-		enemyActionSpeed := actionSpeedMod(actor.Enemy)
-		output["enemySkillTime"] = output["enemySkillTime"] / 1000 / enemyActionSpeed
+		//pob2:block:src/Modules/CalcDefence.lua:3394-3395
 		output["EHPSurvivalTime"] = output["TotalNumberOfHits"] * output["enemySkillTime"]
-		//pob2:block:src/Modules/CalcDefence.lua:3431-3437
+		//pob2:block:src/Modules/CalcDefence.lua:3396-3402
 		if breakdown != nil {
 			breakdown.set("EHPSurvivalTime",
 				sFormat("%.2f ^8(total average number of hits you can take)", output["TotalNumberOfHits"]),
@@ -1860,7 +1857,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3442-3528
+	//pob2:block:src/Modules/CalcDefence.lua:3407-3493
 	if output["anyRecoup"] > 0 && damageCategoryConfig != "DamageOverTime" {
 		totalDamage := 0.0
 		totalElementalDamage := 0.0
@@ -1910,7 +1907,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			}
 			output[recoupType+"RecoupRecoveryMax"] = output["Total"+recoupType+"RecoupRecovery"]/recoupTime + output["Total"+recoupType+"PseudoRecoup"]/PseudoRecoupDuration + extraMax
 			output[recoupType+"RecoupRecoveryAvg"] = output["Total"+recoupType+"RecoupRecovery"]/(output["EHPSurvivalTime"]+recoupTime) + output["Total"+recoupType+"PseudoRecoup"]/(output["EHPSurvivalTime"]+PseudoRecoupDuration) + extraAvg
-			//pob2:block:src/Modules/CalcDefence.lua:3478-3526
+			//pob2:block:src/Modules/CalcDefence.lua:3443-3491
 			if breakdown != nil {
 				multipleTypes := 0
 				plus := func() string {
@@ -1979,7 +1976,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3531-3564
+	//pob2:block:src/Modules/CalcDefence.lua:3496-3529
 	_, hasLifeLossLost := output["LifeLossLostOverTime"]
 	_, hasLifeBelowHalfLossLost := output["LifeBelowHalfLossLostOverTime"]
 	if output["preventedLifeLossTotal"] > 0 && hasLifeLossLost && hasLifeBelowHalfLossLost {
@@ -2013,7 +2010,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3567-3585
+	//pob2:block:src/Modules/CalcDefence.lua:3532-3550
 	if output["LifeRecoupRecoveryAvg"] > 0 || output["preventedLifeLossTotal"] > 0 {
 		output["netLifeRecoupAndLossLostOverTimeMax"] = output["LifeRecoupRecoveryMax"] - output["LifeLossLostMax"]
 		output["netLifeRecoupAndLossLostOverTimeAvg"] = output["LifeRecoupRecoveryAvg"] - output["LifeLossLostAvg"]
@@ -2032,7 +2029,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3588-3633
+	//pob2:block:src/Modules/CalcDefence.lua:3553-3598
 	if env.ConfigInput["PvpScaling"].Boolean {
 		PvpTvalue := output["enemySkillTime"]
 		PvpMultiplier := 1.0
@@ -2051,7 +2048,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		output["PvPTotalTakenHit"] = (portionNonElemental + portionElemental) * PvpMultiplier
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3636-3860
+	//pob2:block:src/Modules/CalcDefence.lua:3601-3825
 	{
 		protect := func(damageType string, pool, mitigation float64) {
 			poolProtected := float64(pool / (mitigation / 100) * (1 - mitigation/100))
@@ -2210,7 +2207,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 			}
 
 			output[damageType+"MaximumHitTaken"] = finalMaxHit
-			//pob2:block:src/Modules/CalcDefence.lua:3801-3845
+			//pob2:block:src/Modules/CalcDefence.lua:3766-3810
 			if breakdown != nil {
 				key := damageType + "MaximumHitTaken"
 				e := &BreakdownEntry{
@@ -2273,7 +2270,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		output["SecondMinimalMaximumHitTaken"] = SecondMinimum
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3863-3872
+	//pob2:block:src/Modules/CalcDefence.lua:3828-3837
 	for _, damageType := range dmgTypeList {
 		output[damageType+"DotEHP"] = output[damageType+"TotalPool"] / output[damageType+"TakenDotMult"]
 		if breakdown != nil {
@@ -2285,7 +2282,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcDefence.lua:3875-4283
+	//pob2:block:src/Modules/CalcDefence.lua:3840-4248
 	{
 		degenSplit := func(damageType string, typeDegen float64) (float64, float64, float64) {
 			var lifeDegen, manaDegen, energyShieldDegen float64
@@ -2445,7 +2442,7 @@ func buildDefenceEstimations(env *Environment, a *Actor) {
 	}
 }
 
-//pob2:block:src/Modules/CalcDefence.lua:4286-4387
+//pob2:block:src/Modules/CalcDefence.lua:4251-4352
 func incomingHitBreakdown(breakdown *Breakdown, actor *ehpActor) {
 	output := actor.Output
 	takenHit := map[string]float64{}
@@ -2536,7 +2533,7 @@ func hitArticle(damageCategoryConfig string) string {
 	return " "
 }
 
-//pob2:block:src/Data/Global.lua:10-82
+//pob2:block:src/Data/Global.lua:10-86
 const (
 	colorGem      = "^x74CABF"
 	colorPositive = "^x33FF77"

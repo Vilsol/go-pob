@@ -8,7 +8,7 @@ import (
 
 // costDivisors is data.costs[resource].Divisor, from the game's CostTypes table.
 //
-//pob2:block:src/Modules/Data.lua:721-729
+//pob2:block:src/Modules/Data.lua:766-774
 var costDivisors = sync.OnceValues(func() (map[string]float64, error) {
 	rows, err := loadRows[game.CostType](gameDataContext(), game.CostTypesTable, gameDataCache())
 	if err != nil {

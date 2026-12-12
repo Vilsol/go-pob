@@ -26,7 +26,7 @@ func TestDefenceCustomModsFixture(t *testing.T) {
 		"FireResist": 5, "ColdResist": 78, "LightningResist": -35, "ChaosResist": 17,
 		"Armour": 150, "Evasion": 161, "BlockChance": 13, "DeflectChance": 2, "MovementSpeedMod": 1.15,
 		"LifeUnreserved": 410, "ManaUnreserved": 174, "ActionSpeedMod": 1, "EvadeChance": 2,
-		"DeflectionRating": 182.2, "FireResistTotal": 5, "ChaosResistTotal": 17, "SpellBlockChance": 0,
+		"DeflectionRating": 182.2, "FireResistTotal": 5, "ChaosResistTotal": 17, "SpellBlockChance": 13,
 	} {
 		if got := env.Player.Output[stat]; math.Abs(got-want) > 1e-9 {
 			t.Errorf("%s: PoB-PoE2 %v, ours %v", stat, want, got)
@@ -51,12 +51,44 @@ func TestDefenceRecoveryFixture(t *testing.T) {
 		"LifeOnBlock": 25, "LifeRecoup": 16.5, "LifeRecoveryRateMod": 1.1, "LifeRegen": 27.6, "LifeRegenInc": 10,
 		"LifeRegenPercent": 5, "LifeRegenRecovery": 27.6, "LightRadiusMod": 1.1, "ManaRecoup": 8,
 		"ManaRecoveryRateMod": 1, "ManaRegen": 8.4, "ManaRegenInc": 20, "ManaRegenPercent": 4.8, "ManaRegenRecovery": 8.4,
-		"MaxEnergyShieldLeechInstance": 7.8, "MaxEnergyShieldLeechRate": 7.8, "MaxLifeLeechInstance": 54.7,
-		"MaxLifeLeechRate": 109.4, "MaxLifeLeechRatePercent": 20, "MaxManaLeechInstance": 17.4, "MaxManaLeechRate": 34.8,
+		"enemySkillTime":    0.7,
 		"SelfBleedDuration": 100, "SelfBleedEffect": 100, "SelfBlindDuration": 100, "SelfChillDuration": 100,
 		"SelfChillEffect": 60, "SelfFreezeDuration": 80, "SelfIgniteDuration": 65, "SelfShockEffect": 100,
 		"SpellSuppressionEffect": 50, "WeaponSwapSpeedMod": 1, "WitherEffectOnSelf": 100, "anyRecoup": 24.5,
 		"SpellSuppressionChance": 0, "AttackDodgeChance": 0, "WardRegen": 0, "RageRegen": 0,
+	} {
+		got, ok := env.Player.Output[stat]
+		if !ok {
+			t.Errorf("%s: not written", stat)
+			continue
+		}
+		if math.Abs(got-want) > 1e-9*math.Max(1, math.Abs(want)) {
+			t.Errorf("%s: PoB-PoE2 %v, ours %v", stat, want, got)
+		}
+	}
+	for _, stat := range []string{"MaxLifeLeechInstance", "MaxLifeLeechRate", "MaxLifeLeechRatePercent", "MaxEnergyShieldLeechInstance",
+		"MaxEnergyShieldLeechRate", "MaxManaLeechInstance", "MaxManaLeechRate"} {
+		if got, ok := env.Player.Output[stat]; ok {
+			t.Errorf("%s: PoB-PoE2 leaves it nil, ours %v", stat, got)
+		}
+	}
+}
+
+// The expected values are PoB-PoE2's output for the same file, loaded headless: the custom-mods warrior plus
+// maximum block, spell block, "Life Recharges" and the Gemling red-support line with no support gem socketed.
+func TestDefenceBlockRechargeFixture(t *testing.T) {
+	raw, err := os.ReadFile("testdata/defence_block_recharge.xml")
+	testza.AssertNoError(t, err)
+	build, err := pob2.ParseBuild(raw)
+	testza.AssertNoError(t, err)
+	env, err := BuildOutput(build, Options{Tree: loadTestTree(t)})
+	testza.AssertNoError(t, err)
+
+	for stat, want := range map[string]float64{
+		"BlockChance": 13, "BlockChanceMax": 54, "SpellBlockChance": 23, "SpellBlockChanceMax": 54, "SpellBlockChanceOverCap": 0,
+		"SpellProjectileBlockChance": 23, "EnergyShieldRecharge": 9.8, "LifeRecharge": 68.4, "EnergyShieldRechargeDelay": 4,
+		"CritExtraDamageReduction": 0, "EnemyCritEffect": 1.0147, "enemySkillTime": 0.7, "EHPSurvivalTime": 0.10345583147192852,
+		"TotalEHP": 627.53351489972647, "Life": 547, "EnergyShield": 78,
 	} {
 		got, ok := env.Player.Output[stat]
 		if !ok {

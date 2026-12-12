@@ -8,9 +8,9 @@ import (
 	"github.com/Vilsol/go-pob/pob2"
 )
 
-// PoB-PoE2 widens HazardRearmChance past its cap, and takes the average EffectiveCooldown, only when it builds a
-// breakdown (CalcOffence.lua:1650-1652, 1822-1823): the main output and GetMiscCalculator's base output for the
-// fixture's Spearfield explosion (group 1) and Frost Bomb (group 2).
+// PoB-PoE2 widens HazardRearmChance past its cap only when it builds a breakdown (CalcOffence.lua 1797-1799), and
+// sets EffectiveCooldown the same way in either (CalcOffence.lua 1964-1966): the main output and GetMiscCalculator's
+// base output for the fixture's Spearfield explosion (group 1) and Frost Bomb (group 2).
 func TestSkillTypeOutputsFollowBreakdown(t *testing.T) {
 	raw, err := os.ReadFile("testdata/skill_type_breakdown_gates.xml")
 	if err != nil {
@@ -22,7 +22,7 @@ func TestSkillTypeOutputsFollowBreakdown(t *testing.T) {
 		main, calc float64
 	}{
 		{1, "HazardRearmChance", 150, 100},
-		{2, "EffectiveCooldown", 4.2042, 6.006},
+		{2, "EffectiveCooldown", 4.2042, 4.2042},
 	} {
 		build, err := pob2.ParseBuild(raw)
 		if err != nil {

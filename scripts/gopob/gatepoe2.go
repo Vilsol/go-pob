@@ -19,6 +19,9 @@ import (
 // read, so a base is measured once per closure rather than once per commit. Uncommitted work inside the closure is
 // measured fresh and never stored: the key cannot see it.
 
+// poe2CorpusVersion mirrors data/poe2's DataVersion, which names the local corpus and oracle links the PoE2 tests read
+const poe2CorpusVersion = "1.0"
+
 // what is run as "the PoE2 corpus gate": every PoE2 corpus test, the authoritative TestCorpusPoE2VsOracle among them
 const gp2DefaultRun = "TestCorpusPoE2"
 
@@ -29,7 +32,7 @@ type gateGame struct {
 }
 
 var (
-	gateGamePoE2 = gateGame{name: "gate-poe2", pkg: "./calculator2/", run: gp2DefaultRun, cache: "gatecache-poe2", data: []string{"testdata/*poe2*"}}
+	gateGamePoE2 = gateGame{name: "gate-poe2", pkg: "./calculator2/", run: gp2DefaultRun, cache: "gatecache-poe2", data: []string{"testdata/*-poe2-" + poe2CorpusVersion + "*"}}
 	gateGamePoE1 = gateGame{name: "gate-cached", pkg: "./calculator/", run: "TestCorpus3_29VsOracle", cache: "gatecache-poe1", data: []string{"testdata/corpus-3.*", "testdata/oracle-3.*"}}
 )
 

@@ -12,23 +12,38 @@ import (
 type ItemBaseListEntry struct {
 	Label string
 	Name  string
+	ID    string
 	Base  *poe2.ItemBase
 }
 
 var itemBaseListsOnce = sync.OnceValues(buildItemBaseLists)
 
-//pob2:src/Modules/Data.lua:1115-1146
+//pob2:block:src/Modules/Data.lua:1233-1270
 func buildItemBaseLists() (map[string][]ItemBaseListEntry, []string) {
 	lists := map[string][]ItemBaseListEntry{}
-	bases := poe2.ItemBases()
-	for k := range bases {
-		base := &bases[k]
-		if !base.Hidden {
+	bases, ids := poe2.ItemBases(), poe2.ItemBaseIDs()
+	for lo := 0; lo < len(bases); {
+		name := bases[lo].Name
+		hi := lo
+		var visible []*poe2.ItemBase
+		var visibleIDs []string
+		for ; hi < len(bases) && bases[hi].Name == name; hi++ {
+			if !bases[hi].Hidden {
+				visible = append(visible, &bases[hi])
+				visibleIDs = append(visibleIDs, ids[hi])
+			}
+		}
+		lo = hi
+		for i, base := range visible {
 			typ := base.Type
 			if base.SubType != "" {
 				typ = typ + ": " + base.SubType
 			}
-			lists[typ] = append(lists[typ], ItemBaseListEntry{Label: baseLabel(base.Name), Name: base.Name, Base: base})
+			label := name
+			if len(visible) > 1 {
+				label = name + " (" + poe2.BaseDistinction(base, visible) + ")"
+			}
+			lists[typ] = append(lists[typ], ItemBaseListEntry{Label: label, Name: name, ID: visibleIDs[i], Base: base})
 		}
 	}
 	typeList := make([]string, 0, len(lists))
@@ -38,7 +53,7 @@ func buildItemBaseLists() (map[string][]ItemBaseListEntry, []string) {
 		sort.SliceStable(list, func(a, b int) bool {
 			la, lb := list[a].Base.Req.Level, list[b].Base.Req.Level
 			if la == lb {
-				return list[a].Name < list[b].Name
+				return list[a].Label < list[b].Label
 			}
 			return max(la, 1) > max(lb, 1)
 		})
@@ -47,14 +62,22 @@ func buildItemBaseLists() (map[string][]ItemBaseListEntry, []string) {
 	return lists, typeList
 }
 
-// baseLabel is name:gsub(" %(.+%)","").
-func baseLabel(name string) string {
-	if i := strings.Index(name, " ("); i >= 0 {
-		if j := strings.LastIndex(name, ")"); j > i+2 {
-			return name[:i] + name[j+1:]
+var itemBaseByLabel = sync.OnceValue(func() map[string]*poe2.ItemBase {
+	out := map[string]*poe2.ItemBase{}
+	for _, list := range ItemBaseLists() {
+		for _, e := range list {
+			out[e.Label] = e.Base
 		}
 	}
-	return name
+	return out
+})
+
+// craftBase is the Base list entry a label names; a plain name is data.getItemBase(name), the name's default base.
+func craftBase(label string) (*poe2.ItemBase, bool) {
+	if base, ok := itemBaseByLabel()[label]; ok {
+		return base, true
+	}
+	return poe2.BaseByName(label)
 }
 
 // ItemBaseLists is data.itemBaseLists: the shown bases by "type" or "type: subType".
@@ -74,12 +97,12 @@ func ItemBaseTypeList() []string {
 //pob2:block:src/Classes/ItemsTab.lua:20-26
 var CraftRarities = []string{"NORMAL", "MAGIC", "RARE", "UNIQUE", "RELIC"}
 
-// CraftItem is the Craft Item popup's item from the base: raritySel is its 1-based rarity choice, title the Name
+// CraftItem is the Craft Item popup's item from the base, a Base list label or a base name: raritySel is its 1-based rarity choice, title the Name
 // field, shown for rare and up; a nil modSource is modLib.parseMod.
 //
-//pob2:block:src/Classes/ItemsTab.lua:2764-2830
+//pob2:block:src/Classes/ItemsTab.lua:2776-2842
 func CraftItem(raritySel int, title, baseName string, modSource ItemModSource) (*Item, bool) {
-	base, ok := poe2.BaseByName(baseName)
+	base, ok := craftBase(baseName)
 	if !ok || base.Hidden || raritySel < 1 || raritySel > len(CraftRarities) {
 		return nil, false
 	}
@@ -154,7 +177,7 @@ func CraftItem(raritySel int, title, baseName string, modSource ItemModSource) (
 
 // CraftDisplayItem is the Craft Item popup's Create: the item opens in the editor.
 //
-//pob2:block:src/Classes/ItemsTab.lua:2853-2863
+//pob2:block:src/Classes/ItemsTab.lua:2868-2878
 func (tab *ItemsTab) CraftDisplayItem(raritySel int, title, baseName string) error {
 	item, ok := CraftItem(raritySel, title, baseName, tab.modSource)
 	if !ok {

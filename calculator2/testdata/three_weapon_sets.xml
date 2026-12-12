@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+	<Build ascendClassName="None" characterLevelAutoMode="false" className="Sorceress" level="40" mainSocketGroup="1" targetVersion="0_1" viewMode="TREE">
+	</Build>
+	<Config activeConfigSet="1">
+		<ConfigSet id="1" title="Default">
+			<CustomModifierBlock enabled="true" title="Default"></CustomModifierBlock>
+		</ConfigSet>
+	</Config>
+	<Items activeItemSet="1" weaponSet="3">
+		<Item id="1">
+			Rarity: RARE
+Doom Song
+Withered Wand
+Item Level: 80
+Implicits: 0
+20% increased Spell Damage
++20 to maximum Mana
+		</Item>
+		<Item id="2">
+			Rarity: RARE
+Grim Twig
+Bone Wand
+Item Level: 80
+Implicits: 0
+40% increased Spell Damage
++30 to maximum Life
+		</Item>
+		<Item id="3">
+			Rarity: RARE
+Storm Branch
+Attuned Wand
+Item Level: 80
+Implicits: 0
+80% increased Spell Damage
++40 to maximum Mana
+		</Item>
+		<Item id="4">
+			Rarity: RARE
+Pale Bough
+Twig Focus
+Item Level: 80
+Implicits: 0
++50 to maximum Energy Shield
+		</Item>
+		<ItemSet id="1" title="Default" weaponSet="3">
+			<Slot itemId="1" name="Weapon 1"/>
+			<Slot itemId="2" name="Weapon 1 Swap"/>
+			<Slot itemId="3" name="Weapon 1 Set 3"/>
+			<Slot itemId="4" name="Weapon 2 Set 3"/>
+		</ItemSet>
+	</Items>
+	<Skills activeSkillSet="1" defaultGemLevel="normalMaximum" defaultGemQuality="0">
+		<SkillSet id="1">
+			<Skill enabled="true" includeInFullDPS="nil" label="" mainActiveSkill="1" mainActiveSkillCalcs="nil" set1="false" set2="false" set3="true">
+				<Gem corruptLevel="0" corrupted="nil" count="1" enableGlobal1="true" enableGlobal2="true" enabled="true" gemId="Metadata/Items/Gems/SkillGemSpark" level="10" nameSpec="Spark" quality="0" skillId="SparkPlayer" variantId="Spark"/>
+			</Skill>
+			<Skill enabled="true" includeInFullDPS="nil" label="" mainActiveSkill="1" mainActiveSkillCalcs="nil" set1="true" set2="true" set3="false">
+				<Gem corruptLevel="0" corrupted="nil" count="1" enableGlobal1="true" enableGlobal2="true" enabled="true" gemId="Metadata/Items/Gems/SkillGemSpark" level="5" nameSpec="Spark" quality="0" skillId="SparkPlayer" variantId="Spark"/>
+			</Skill>
+			<Skill enabled="true" includeInFullDPS="nil" label="" mainActiveSkill="1" mainActiveSkillCalcs="nil" set1="true" set2="false">
+				<Gem corruptLevel="0" corrupted="nil" count="1" enableGlobal1="true" enableGlobal2="true" enabled="true" gemId="Metadata/Items/Gems/SkillGemSpark" level="3" nameSpec="Spark" quality="0" skillId="SparkPlayer" variantId="Spark"/>
+			</Skill>
+		</SkillSet>
+	</Skills>
+	<Tree activeSpec="1">
+		<Spec ascendClassId="0" classId="7" masteryEffects="" nodes="4739,18845,44871,54447" secondaryAscendClassId="nil" treeVersion="0_5">
+			<WeaponSet1 nodes="44871"/>
+			<WeaponSet3 nodes="4739,18845"/>
+		</Spec>
+	</Tree>
+</PathOfBuilding2>

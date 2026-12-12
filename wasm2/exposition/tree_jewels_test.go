@@ -94,7 +94,7 @@ func TestTreeJewelsOracleIsCurrent(t *testing.T) {
 	main := filepath.Dir(strings.TrimSpace(string(common)))
 	pob := os.Getenv("POB2_DIR")
 	if pob == "" {
-		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2")
+		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2-1.0")
 	}
 	luajit := filepath.Join(main, ".luajit-det", "bin", "luajit")
 	for _, p := range []string{filepath.Join(pob, "src", "HeadlessWrapper.lua"), luajit} {
@@ -119,6 +119,9 @@ func TestTreeJewelsOracleIsCurrent(t *testing.T) {
 	}
 	got, err := os.ReadFile(out) //nolint:gosec // the test's own temp dir
 	mustOK(t, err)
+	if recordPoE2Oracle(t, filepath.Join("testdata", "tree_jewels_pob.jsonl"), got) {
+		return
+	}
 	want, err := os.ReadFile(filepath.Join("testdata", "tree_jewels_pob.jsonl"))
 	mustOK(t, err)
 	if !bytes.Equal(got, want) {

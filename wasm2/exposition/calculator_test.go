@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/Vilsol/go-pob/calculator2"
+	"github.com/Vilsol/go-pob/data/poe2"
 )
 
 func calculateFile(t *testing.T, path string) *Outputs {
@@ -63,8 +64,8 @@ func TestCorpusBuildsMatchOracle(t *testing.T) {
 	if os.Getenv("CORPUS") != "true" {
 		t.Skip("CORPUS=true reads the local PoE2 corpus")
 	}
-	corpusDir := filepath.Join("..", "..", "testdata", "corpus-poe2-0.5")
-	oraclePath := filepath.Join("..", "..", "testdata", "oracle-poe2-0.5", "output-poe2-0.5.jsonl.gz")
+	corpusDir := filepath.Join("..", "..", "testdata", "corpus-poe2-"+poe2.DataVersion)
+	oraclePath := filepath.Join("..", "..", "testdata", "oracle-poe2-"+poe2.DataVersion, "output-poe2-"+poe2.DataVersion+".jsonl.gz")
 	f, err := os.Open(oraclePath)
 	if err != nil {
 		t.Skipf("no PoE2 oracle: %v", err)
@@ -161,8 +162,8 @@ func TestMainSkillSelectionRecalculates(t *testing.T) {
 
 	calc.SetMainActiveSkill(2)
 	out = recalc(t, calc)
-	assertClose(t, "Fireball", "TotalDPS", out.Output["TotalDPS"], 32.76875)
-	assertClose(t, "Fireball", "AverageHit", out.Output["AverageHit"], 39.3225)
+	assertClose(t, "Fireball", "TotalDPS", out.Output["TotalDPS"], 36.78125)
+	assertClose(t, "Fireball", "AverageHit", out.Output["AverageHit"], 44.1375)
 	assertClose(t, "Fireball", "ManaCost", out.Output["ManaCost"], 35)
 	if out.MainActiveSkill != 2 {
 		t.Errorf("main active skill %d, want 2", out.MainActiveSkill)
@@ -171,8 +172,8 @@ func TestMainSkillSelectionRecalculates(t *testing.T) {
 	calc.SetMainActiveSkill(1)
 	calc.SetMainSocketGroup(2)
 	out = recalc(t, calc)
-	assertClose(t, "Arc", "TotalDPS", out.Output["TotalDPS"], 25.020454545455)
-	assertClose(t, "Arc", "AverageHit", out.Output["AverageHit"], 27.5225)
+	assertClose(t, "Arc", "TotalDPS", out.Output["TotalDPS"], 38.15)
+	assertClose(t, "Arc", "AverageHit", out.Output["AverageHit"], 41.965)
 	if out.MainSocketGroup != 2 || !out.SkillFlags["spell"] {
 		t.Errorf("main socket group %d, skill flags %v; want 2 and a spell", out.MainSocketGroup, out.SkillFlags)
 	}

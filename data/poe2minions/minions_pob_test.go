@@ -92,7 +92,7 @@ func minionsPoB(t *testing.T) map[[2]string]string {
 	main := filepath.Dir(strings.TrimSpace(string(common)))
 	pob := os.Getenv("POB2_DIR")
 	if pob == "" {
-		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2")
+		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2-1.0")
 	}
 	luajit := filepath.Join(main, ".luajit-det", "bin", "luajit")
 	for _, p := range []string{filepath.Join(pob, "src", "HeadlessWrapper.lua"), luajit} {
@@ -150,7 +150,7 @@ func minionsOurs(t *testing.T, minions Minions) map[[2]string]string {
 	return rows
 }
 
-// The pin exported its minion files from 0.5.5, so a field the live patch changed disagrees: these keys
+// The pin may export its minion files from another patch than the live data, so a field that patch changed disagrees: these keys
 // and fields are that patch drift, and the test fails once one agrees.
 var minionPatchDrift = map[[2]string]bool{}
 
@@ -158,7 +158,7 @@ var minionPatchDrift = map[[2]string]bool{}
 // loaded data.minions, field by field.
 func TestMinionsMatchPoB(t *testing.T) {
 	want := minionsPoB(t)
-	minions, err := Load(context.Background(), "0.5", assetcache.AssetLoaderWrapper{Storage: storage.Get()})
+	minions, err := Load(context.Background(), poe2.DataVersion, assetcache.AssetLoaderWrapper{Storage: storage.Get()})
 	if err != nil {
 		t.Fatal(err)
 	}

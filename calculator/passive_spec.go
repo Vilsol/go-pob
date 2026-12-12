@@ -823,7 +823,7 @@ func isAscendClassStartNode(node data.Node) bool {
 	return node.IsAscendancyStart != nil && *node.IsAscendancyStart
 }
 
-//pob:block:src/Classes/PassiveTree.lua:617,src/Classes/PassiveTree.lua:418
+//pob:block:src/Classes/PassiveTree.lua:642,src/Classes/PassiveTree.lua:443
 func linkedNodeIDs(node data.Node) []string {
 	linked := make([]string, 0, len(node.Out)+len(node.In))
 	linked = append(linked, node.Out...)

@@ -66,7 +66,7 @@ func gsubFunc(re *regexp.Regexp, s string, n int, repl func(groups []string) str
 	return out.String()
 }
 
-//pob2:src/Modules/Common.lua:722-728
+//pob2:src/Modules/Common.lua:732-738
 func round(val float64, dec ...int) float64 {
 	if len(dec) > 0 {
 		p := math.Pow(10, float64(dec[0]))
@@ -87,7 +87,7 @@ func roundSymmetric(val float64, dec ...int) float64 {
 	return math.Ceil(float64(val*factor)-0.5) / factor
 }
 
-//pob2:src/Modules/Common.lua:762-769
+//pob2:src/Modules/Common.lua:772-779
 func alwaysPositiveRound(val float64) float64 {
 	return floorSymmetric(float64(val) + 0.5)
 }
@@ -174,7 +174,7 @@ func stripBalanced(s string, open, closing byte) string {
 	return out.String()
 }
 
-//pob2:src/Modules/Common.lua:1078-1084
+//pob2:src/Modules/Common.lua:1106-1112
 func escapeGGGString(text string) string {
 	line := gggTagRe.ReplaceAllString(text, "$1")
 	line = gggLinkRe.ReplaceAllString(line, "$1")
@@ -182,7 +182,7 @@ func escapeGGGString(text string) string {
 	return line
 }
 
-//pob2:src/Modules/ItemTools.lua:112-139
+//pob2:src/Modules/ItemTools.lua:137-164
 func applyValueScalar(line string, valueScalar, baseValueScalar *float64, numbers int, precision *int) string {
 	scalar := 1.0
 	if valueScalar != nil {
@@ -251,7 +251,7 @@ func antonymFunc(num, word string) string {
 	return "-" + num + " " + word
 }
 
-//pob2:src/Modules/ItemTools.lua:170-172
+//pob2:src/Modules/ItemTools.lua:195-197
 func isZeroValueLine(line string) bool {
 	return zeroLineStartRe.MatchString(line) ||
 		(zeroLineMidRe.MatchString(line) && !zeroLineToRe.MatchString(line) && !zeroLinePctToRe.MatchString(line)) ||
@@ -264,7 +264,7 @@ type ModScalability = poe2.ModScalabilityEntry
 // modScalabilityFor is data.modScalability[key].
 var modScalabilityFor = poe2.ModScalability
 
-//pob2:src/Modules/ItemTools.lua:174-184
+//pob2:src/Modules/ItemTools.lua:199-209
 func replaceNthInstance(input, replacement string, n int) string {
 	count := 0
 	var out strings.Builder
@@ -419,7 +419,7 @@ func scalabilityFormat(formats []string) (float64, *int, bool) {
 // applyRange applies a 0..1 roll (or one per range) to the line's "(x-y)" ranges. ranges, when
 // non-nil, is the per-range table form of range.
 //
-//pob2:src/Modules/ItemTools.lua:228-436
+//pob2:src/Modules/ItemTools.lua:253-461
 func applyRange(line string, rangeVal float64, ranges []float64, valueScalar, baseValueScalar *float64, modSource ItemModSource) string {
 	var values []string
 	rangeIndex := 0
@@ -539,7 +539,7 @@ const defaultHighPrecision = 1
 // RangedLine is the text itemLib.formatModLine shows for modLine outside dbMode: the line with its
 // range and value scalar applied.
 //
-//pob2:block:src/Modules/ItemTools.lua:439-440
+//pob2:block:src/Modules/ItemTools.lua:464-465
 func (i *Item) RangedLine(modLine *ModLine) string {
 	valueScalar := modLine.ValueScalar
 	if modLine.DisplayValueScalar != nil {

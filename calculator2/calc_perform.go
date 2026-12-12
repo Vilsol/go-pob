@@ -64,7 +64,7 @@ var weaponTypeInfo = map[string]weaponType{
 	"Talisman":                 {oneHand: false, melee: true, flag: "Talisman"},
 }
 
-//pob2:src/Modules/CalcPerform.lua:147-157
+//pob2:src/Modules/CalcPerform.lua:214-224
 func mergeKeystones(env *Environment) {
 	for _, modObj := range env.ModDB.Tabulate(mod.TypeList, nil, "Keystone") {
 		name, _ := modObj.Mod.Value().ValueList.(string)
@@ -116,7 +116,7 @@ func calculateAttributes(modDB *moddb.ModDB, output map[string]float64, breakdow
 	}
 }
 
-//pob2:src/Modules/CalcPerform.lua:182-187
+//pob2:src/Modules/CalcPerform.lua:249-254
 func hasActiveSkillExposureSource(activeSkill *ActiveSkill, modName string) bool {
 	return activeSkill.SkillModList != nil && activeSkill.SkillCfg != nil &&
 		(modListHasMod(activeSkill.SkillModList, mod.TypeBase, activeSkill.SkillCfg, modName) || modListHasMod(activeSkill.SkillModList, mod.TypeFlag, activeSkill.SkillCfg, "InflictExposure")) ||
@@ -124,7 +124,7 @@ func hasActiveSkillExposureSource(activeSkill *ActiveSkill, modName string) bool
 			(modListHasMod(activeSkill.BaseSkillModList, mod.TypeBase, nil, modName) || modListHasMod(activeSkill.BaseSkillModList, mod.TypeFlag, nil, "InflictExposure"))
 }
 
-//pob2:src/Modules/CalcPerform.lua:188-199
+//pob2:src/Modules/CalcPerform.lua:255-266
 func hasExposureSource(modDB *moddb.ModDB, env *Environment, element string) bool {
 	modName := element + "ExposureChance"
 	if modDB.Sum(mod.TypeBase, nil, modName) > 0 || modDB.HasMod(mod.TypeFlag, nil, "InflictExposure") {
@@ -176,7 +176,7 @@ func calcBuffRadius(actor *Actor, key string) {
 
 // countsAsAll1H and addWeaponBaseStats are not ported.
 //
-//pob2:src/Modules/CalcPerform.lua:264-528
+//pob2:src/Modules/CalcPerform.lua:331-595
 func doActorAttribsConditions(env *Environment, actor *Actor) {
 	modDB := actor.ModDB
 	output := actor.Output
@@ -294,7 +294,8 @@ func doActorAttribsConditions(env *Environment, actor *Actor) {
 				modDB.AddMod(newMod("StunThreshold", mod.TypeIncrease, 50, "Wyvern Form"))
 				modDB.AddMod(newMod("AilmentThreshold", mod.TypeIncrease, 50, "Wyvern Form"))
 			}
-			if skillFlags["hit"] && !skillFlags["trap"] && !skillFlags["mine"] && !skillFlags["totem"] {
+			//pob2:block:src/Modules/CalcPerform.lua:485
+			if skillFlags["hit"] && !skillFlags["fakeHit"] && !skillFlags["trap"] && !skillFlags["mine"] && !skillFlags["totem"] {
 				condList["HitRecently"] = true
 				if skillFlags["spell"] {
 					condList["HitSpellRecently"] = true
@@ -487,7 +488,7 @@ func addMagebloodLegacies(env *Environment) {
 	}
 }
 
-//pob2:src/Modules/CalcPerform.lua:565-579
+//pob2:src/Modules/CalcPerform.lua:632-646
 func applyEnemyModifiers(actor *Actor, clearCache bool) {
 	if clearCache || actor.appliedEnemyModifiers == nil {
 		actor.appliedEnemyModifiers = map[mod.Mod]bool{}
@@ -664,20 +665,26 @@ func doActorMisc(env *Environment, actor *Actor) {
 			modDB.AddMod(newMod("AvoidAllDamageFromHitsChance", mod.TypeBase, math.Floor(15*effect), "Elusive"))
 			modDB.AddMod(newMod("MovementSpeed", mod.TypeIncrease, math.Floor(30*effect), "Elusive"))
 		}
+		//pob2:block:src/Modules/CalcPerform.lua:781-790
 		if effect := modDB.Max(nil, "WitherEffectStack"); effect > 0 {
 			modDB.AddMod(newFlagMod("Condition:CanWither", "Config"))
-			enemyDB.AddMod(newMod("ChaosDamageTaken", mod.TypeIncrease, effect, "Withered", mod.Multiplier("WitheredStack").Limit(10)))
+			enemyDB.AddMod(newMod("DamageTakenOverTime", mod.TypeIncrease, effect, "Withered", mod.Multiplier("WitheredStack").Limit(10)))
+			if chaosHitEffect := modDB.Max(nil, "WitherChaosHitEffectStack"); chaosHitEffect > 0 {
+				playerStackLimit := overrideOr(enemyDB, "WitheredStacksFromYou", 10)
+				enemyDB.AddMod(newMod("ChaosDamageTaken", mod.TypeIncrease, chaosHitEffect, "Withered", mod.Multiplier("WitheredStack").Limit(playerStackLimit)).Flag(mod.MFlagHit))
+			}
 		}
 		if modDB.Flag(nil, "Condition:CanInflictIncision") {
 			effect := 10 * (1 + modDB.Sum(mod.TypeIncrease, nil, "IncisionEffect")/100)
 			enemyDB.AddMod(newMod("SelfBleedChance", mod.TypeBase, effect, "Incision", mod.Multiplier("IncisionStack").Limit(10)))
 		}
+		//pob2:block:src/Modules/CalcPerform.lua:795-800
 		if modDB.Flag(nil, "Condition:CanBeWithered") {
 			effect := 5 * (100 + modDB.Sum(mod.TypeIncrease, nil, "WitherEffectOnSelf")) / 100 * modDB.More(nil, "WitherEffectOnSelf")
-			modDB.AddMod(newMod("ChaosDamageTaken", mod.TypeIncrease, effect, "Withered", mod.Multiplier("WitheredStack").Limit(10)))
+			modDB.AddMod(newMod("DamageTakenOverTime", mod.TypeIncrease, effect, "Withered", mod.Multiplier("WitheredStack").Limit(10)))
 		}
 		if enemyDB.Flag(nil, "Condition:ArmourFullyBroken") {
-			effect := 20 * (1 + modDB.Sum(mod.TypeIncrease, nil, "FullyBrokenArmourEffect")/100)
+			effect := 25 * (1 + modDB.Sum(mod.TypeIncrease, nil, "FullyBrokenArmourEffect")/100)
 			if modDB.Flag(nil, "FullyBrokenArmourIncreasesAllDamageFromHits") {
 				enemyDB.AddMod(newMod("DamageTaken", mod.TypeIncrease, effect, "Fully Broken Armour").Flag(mod.MFlagHit))
 			} else {
@@ -707,7 +714,9 @@ func doActorMisc(env *Environment, actor *Actor) {
 				modDB.AddMod(newMod("Evasion", mod.TypeMore, math.Floor(baseBlind*effect), "Blind"))
 			}
 		}
-		if modDB.Flag(nil, "Chill") {
+		// The enemy's Chill is applied with the other non-damaging ailments
+		//pob2:block:src/Modules/CalcPerform.lua:828-843
+		if modDB.Flag(nil, "Chill") && actor != env.Enemy {
 			chillValue := dataNonDamagingAilmentDefault["Chill"]
 			if o := modDB.Override(nil, "ChillVal"); o != nil {
 				chillValue = o.Float()
@@ -722,11 +731,11 @@ func doActorMisc(env *Environment, actor *Actor) {
 				chillMax = o.Float()
 			}
 			effect := math.Min(math.Max(math.Floor(chillValue*totalChillSelfEffect), 0), chillMax)
-			sign := -1.0
 			if modDB.Flag(nil, "SelfChillEffectIsReversed") {
-				sign = 1
+				modDB.AddMod(newMod("ActionSpeed", mod.TypeIncrease, effect, "Chill"))
+			} else {
+				modDB.AddMod(newMod("ActionSpeed", mod.TypeIncrease, -effect*calcLibMod(modDB, nil, "SlowEffectOnSelf"), "Chill"))
 			}
-			modDB.AddMod(newMod("ActionSpeed", mod.TypeIncrease, effect*sign, "Chill"))
 		}
 		if modDB.Flag(nil, "Freeze") {
 			effect := math.Max(math.Floor(70*calcLibMod(modDB, nil, "SelfChillEffect")), 0)
@@ -826,7 +835,7 @@ func doActorMisc(env *Environment, actor *Actor) {
 	}
 }
 
-//pob2:src/Modules/CalcPerform.lua:1021-1043
+//pob2:src/Modules/CalcPerform.lua:1098-1120
 func actionSpeedMod(actor *Actor) float64 {
 	modDB := actor.ModDB
 	minimumActionSpeed := modDB.Max(nil, "MinimumActionSpeed")
@@ -852,6 +861,11 @@ func actionSpeedMod(actor *Actor) float64 {
 //
 //pob2:src/Modules/CalcPerform.lua:1193-3320
 func perform(env *Environment) {
+	performScope(env, newTriggerScope())
+}
+
+// performScope is perform with the trigger state its calculation shares with the ones it starts.
+func performScope(env *Environment, scope *triggerScope) {
 	env.KeystonesAdded = map[string]bool{}
 	mergeKeystones(env)
 
@@ -880,7 +894,7 @@ func perform(env *Environment) {
 	env.Player.partyMembers = env.partyMembers()
 	env.partyExports = newPartyBuffExports(env)
 
-	//pob2:block:src/Modules/CalcPerform.lua:1223-1229
+	//pob2:block:src/Modules/CalcPerform.lua:1300-1306
 	env.Minion = nil
 	// A main skill missing from the active skill list has no minion database; PoB-PoE2's never is.
 	if env.Player.MainSkill != nil && env.Player.MainSkill.Minion != nil && env.Player.MainSkill.Minion.ModDB != nil {
@@ -899,7 +913,7 @@ func perform(env *Environment) {
 		// Accounting for "Necromantic Talisman"
 		delete(env.Player.ItemList, "Amulet")
 	}
-	//pob2:block:src/Modules/CalcPerform.lua:1234-1238
+	//pob2:block:src/Modules/CalcPerform.lua:1311-1315
 	if modDB.Flag(nil, "AlchemistsGenius") {
 		effectMod := 1 + modDB.Sum(mod.TypeIncrease, nil, "BuffEffectOnSelf")/100
 		modDB.AddMod(newMod("FlaskEffect", mod.TypeIncrease, math.Floor(10*effectMod), "Alchemist's Genius"))
@@ -916,7 +930,7 @@ func perform(env *Environment) {
 	output["WarcryPower"] = overrideOr(modDB, "WarcryPower", modDB.Sum(mod.TypeBase, nil, "WarcryPower"))
 	modDB.Multipliers["WarcryPower"] = output["WarcryPower"]
 
-	//pob2:block:src/Modules/CalcPerform.lua:1258-1262
+	//pob2:block:src/Modules/CalcPerform.lua:1335-1339
 	applyEnemyModifiers(env.Player, true)
 	if env.Minion != nil {
 		applyEnemyModifiers(&env.Minion.Actor, true)
@@ -957,7 +971,7 @@ func perform(env *Environment) {
 	flasks := newFlaskState(env)
 
 	// flask breakdown; the oracle builds the breakdown, so these always run.
-	//pob2:block:src/Modules/CalcPerform.lua:1591-1602
+	//pob2:block:src/Modules/CalcPerform.lua:1646-1657
 	{
 		chargesGenerated := modDB.Sum(mod.TypeBase, nil, "FlaskChargesGenerated")
 		utilityChargesGenerated := modDB.Sum(mod.TypeBase, nil, "UtilityFlaskChargesGenerated")
@@ -977,7 +991,7 @@ func perform(env *Environment) {
 	output["CharmEffect"] = charms.effectInc
 	output["CharmLimit"] = charms.charmLimit
 
-	//pob2:block:src/Modules/CalcPerform.lua:1858-1866
+	//pob2:block:src/Modules/CalcPerform.lua:1913-1921
 	if env.ModeCombat {
 		// This needs to be done in 2 steps to account for effects affecting life recovery from flasks
 		// For example Sorrow of the Divine and buffs (like flask recovery watchers eye)
@@ -991,7 +1005,7 @@ func perform(env *Environment) {
 	//pob2:block:src/Modules/CalcPerform.lua:1869
 	doActorAttribsConditions(env, env.Player)
 	// No PoE2 minion is hostile, so its EnemyModifier branch (1871-1878) never runs.
-	//pob2:block:src/Modules/CalcPerform.lua:1870-1888
+	//pob2:block:src/Modules/CalcPerform.lua:1925-1943
 	if env.Minion != nil {
 		mainSkill := env.Player.MainSkill
 		addMinionModifiers(mainSkill.SkillModList, mainSkill.SkillCfg, env.Minion)
@@ -1020,7 +1034,7 @@ func perform(env *Environment) {
 	applyCursesAndBuffs(env, buffState)
 	applyExtraAuras(env)
 
-	//pob2:block:src/Modules/CalcPerform.lua:3266-3271
+	//pob2:block:src/Modules/CalcPerform.lua:3340-3345
 	doActorCharges(env, env.Player)
 	doActorMisc(env, env.Player)
 	if env.Minion != nil {
@@ -1040,7 +1054,7 @@ func perform(env *Environment) {
 
 	applyAbyssalWasting(env)
 
-	//pob2:block:src/Modules/CalcPerform.lua:3456
+	//pob2:block:src/Modules/CalcPerform.lua:3533
 	defence(env, env.Player)
 
 	applyExposure(env)
@@ -1048,20 +1062,20 @@ func perform(env *Environment) {
 	//pob2:block:src/Modules/CalcPerform.lua:3510-3512
 	buildDefenceEstimations(env, env.Player)
 
-	// TURNING OFF CALC TRIGGERS AND MIRAGES FOR TIME BEING
-	//pob2:block:src/Modules/CalcPerform.lua:3514-3518
+	//pob2:block:src/Modules/CalcPerform.lua:3591-3592
+	triggers(env, scope, env.Player)
 	offence(env, env.Player, env.Player.MainSkill)
 
-	// calcs.triggers is off for the player too (3515), so the minion's (3525) is not ported.
-	//pob2:block:src/Modules/CalcPerform.lua:3520-3527
+	//pob2:block:src/Modules/CalcPerform.lua:3594-3601
 	if env.Minion != nil {
 		defence(env, &env.Minion.Actor)
 		buildDefenceEstimations(env, &env.Minion.Actor)
+		triggers(env, scope, &env.Minion.Actor)
 		offence(env, &env.Minion.Actor, env.Minion.MainSkill)
 	}
 
 	// Export modifiers to enemy conditions and stats for party tab
-	//pob2:block:src/Modules/CalcPerform.lua:3530-3650
+	//pob2:block:src/Modules/CalcPerform.lua:3604-3722
 	if env.partyExports != nil {
 		env.partyExports.collectEnemyAndPlayer(env, env.Player.Output)
 		env.Build.Party.ExportedBuffs = env.partyExports.buffers()
@@ -1071,6 +1085,12 @@ func perform(env *Environment) {
 	}
 
 	calcMainSkillGemLevel(env)
+
+	// Cache skill data
+	//pob2:block:src/Modules/CalcPerform.lua:3794-3795
+	if env.Player.MainSkill != nil {
+		cacheData(scope, cacheSkillUUID(env.Player.MainSkill, env), env)
+	}
 }
 
 // calcMainSkillGemLevel calculates the gem level and quality of the main skill.
@@ -1221,7 +1241,7 @@ func modListHasMod(l *moddb.ModList, modType mod.Type, cfg *moddb.ListCfg, name 
 	return false
 }
 
-//pob2:block:src/Modules/CalcPerform.lua:3457-3476
+//pob2:block:src/Modules/CalcPerform.lua:3534-3553
 func getSkillExposureEffect(env *Environment, source mod.Source, element string) float64 {
 	effect := 0.0
 	skillSource := mod.Source("Skill")

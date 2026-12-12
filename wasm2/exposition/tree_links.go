@@ -22,7 +22,7 @@ var (
 // ExportTreeLink is the Export Tree popup's link for the active spec; treeVersions[v].url is nil in PoB-PoE2, so the
 // link has no prefix.
 //
-//pob2:src/Classes/TreeTab.lua:822-823
+//pob2:src/Classes/TreeTab.lua:825-826
 func (c *Calculator) ExportTreeLink() (string, error) {
 	spec, err := c.spec()
 	if err != nil {
@@ -33,7 +33,7 @@ func (c *Calculator) ExportTreeLink() (string, error) {
 
 // treeLinkVersion is validateTreeVersion; isRuthless reports a "tree/ruthless" link.
 //
-//pob2:src/Classes/TreeTab.lua:739-753
+//pob2:src/Classes/TreeTab.lua:742-756
 func treeLinkVersion(isRuthless bool, m []string) string {
 	suffix := ""
 	if isRuthless {
@@ -54,7 +54,7 @@ func treeLinkVersion(isRuthless bool, m []string) string {
 // result is the popup's message, empty when the link imported. A poeurl.com link arrives already resolved.
 // Go must differ: a link naming a tree version go-pob-data does not publish is refused, where PoB-PoE2 raises loading it.
 //
-//pob2:src/Classes/TreeTab.lua:695-814
+//pob2:src/Classes/TreeTab.lua:698-817
 func (c *Calculator) ImportTreeLink(title, treeLink string) (string, error) {
 	if treeLink == "" {
 		return "", nil

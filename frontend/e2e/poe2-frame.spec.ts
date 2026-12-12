@@ -14,7 +14,7 @@ test.use({ serviceWorkers: 'block' });
 const FIXTURE = resolve(import.meta.dirname, '../../wasm2/exposition/testdata/sorceress_three_spells.xml');
 const code = () => deflateSync(readFileSync(FIXTURE)).toString('base64').replaceAll('+', '-').replaceAll('/', '_');
 // PoB-PoE2's Hit DPS with Spark and with Fireball as the main active skill (oracle/poe2_sidebar.lua)
-const POB2 = { spark: '24.9', fireball: '32.8' };
+const POB2 = { spark: '24.9', fireball: '36.8' };
 
 const PAGES: [string, string][] = [
   ['Tree', 'tree'],

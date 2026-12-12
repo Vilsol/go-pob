@@ -10,6 +10,8 @@ import (
 
 	"github.com/Vilsol/go-pob/calculator2"
 	"github.com/Vilsol/go-pob/data/tree2"
+	"github.com/Vilsol/go-pob/mod"
+	"github.com/Vilsol/go-pob/moddb"
 	"github.com/Vilsol/go-pob/pob2"
 )
 
@@ -36,9 +38,10 @@ type treeNodeJSON struct {
 }
 
 type jewelRadiusJSON struct {
-	Inner float64 `json:"inner"`
-	Outer float64 `json:"outer"`
-	Col   string  `json:"col"`
+	Inner     float64 `json:"inner"`
+	Outer     float64 `json:"outer"`
+	Col       string  `json:"col"`
+	Increased bool    `json:"increased,omitempty"`
 }
 
 type treeGroupJSON struct {
@@ -95,7 +98,7 @@ func PassiveTreeJSON(treeVersion string) (string, error) {
 	for _, r := range t.JewelRadius {
 		out.JewelRadius = append(out.JewelRadius, jewelRadiusJSON{
 			Inner: r.Inner * tree2.PassiveTreeJewelDistanceMultiplier, Outer: r.Outer * tree2.PassiveTreeJewelDistanceMultiplier,
-			Col: "#" + strings.ToLower(strings.TrimPrefix(r.Col, "^x")),
+			Col: "#" + strings.ToLower(strings.TrimPrefix(r.Col, "^x")), Increased: r.Increased,
 		})
 	}
 	ids := make([]int, 0, len(spec.Nodes))
@@ -159,7 +162,7 @@ type TreeState struct {
 	Used                int
 	AscUsed             int
 	AttributeIndex      int
-	// JewelRadiusIndex lists the sockets whose jewel has a radius, as socket id, jewelRadiusIndex pairs.
+	// JewelRadiusIndex lists the sockets whose jewel has a radius, as socket id, spec:GetJewelRadiusIndex pairs.
 	JewelRadiusIndex []int
 	// Jewels is the jewel in each socket that holds one, for the socket's jewel art.
 	Jewels []TreeJewel
@@ -181,11 +184,11 @@ func (c *Calculator) TreeState() (*TreeState, error) {
 	if err != nil {
 		return nil, err
 	}
-	used, ascUsed, _, _, _, _ := spec.CountAllocNodes()
+	used, ascUsed, _, _, _, _, _ := spec.CountAllocNodes()
 	st := &TreeState{
 		ClassName: spec.CurClassName, AscendClassBaseName: spec.CurAscendClassBaseName,
 		Used: used, AscUsed: ascUsed, AttributeIndex: spec.AttributeIndex,
-		LevelAutoMode: c.build.Build.CharacterLevelAutoMode, Progress: calculator2.EstimatePlayerProgress(spec, c.env.Player.Output),
+		LevelAutoMode: c.build.Build.CharacterLevelAutoMode, Progress: calculator2.EstimatePlayerProgress(spec, c.env.Player.Output, weaponSetCount(c.items, c.env)),
 	}
 	ids := make([]int, 0, len(spec.Nodes))
 	for id := range spec.Nodes {
@@ -204,8 +207,8 @@ func (c *Calculator) TreeState() (*TreeState, error) {
 			st.Text = append(st.Text, TreeNodeText{ID: id, Name: n.Dn, Stats: n.Sd})
 		}
 	}
-	//pob2:block:src/Classes/PassiveTreeView.lua:1315
-	//pob2:block:src/Classes/PassiveTreeView.lua:1341
+	//pob2:block:src/Classes/PassiveTreeView.lua:1321
+	//pob2:block:src/Classes/PassiveTreeView.lua:1350
 	if spec.Items != nil {
 		sockets := make([]int, 0, len(spec.Jewels))
 		for id := range spec.Jewels {
@@ -214,10 +217,10 @@ func (c *Calculator) TreeState() (*TreeState, error) {
 		slices.Sort(sockets)
 		for _, id := range sockets {
 			if item := spec.Items(spec.Jewels[id]); item != nil && item.JewelRadiusIndex != 0 {
-				st.JewelRadiusIndex = append(st.JewelRadiusIndex, id, item.JewelRadiusIndex)
+				st.JewelRadiusIndex = append(st.JewelRadiusIndex, id, c.jewelRadiusIndex(spec, spec.Jewels[id], item.JewelRadiusIndex))
 			}
 		}
-		//pob2:block:src/Classes/PassiveTreeView.lua:961-969
+		//pob2:block:src/Classes/PassiveTreeView.lua:983-991
 		if c.items != nil {
 			for _, id := range sockets {
 				if item := c.items.Items[spec.Jewels[id]]; item != nil {
@@ -226,7 +229,7 @@ func (c *Calculator) TreeState() (*TreeState, error) {
 			}
 		}
 	}
-	//pob2:block:src/Classes/PassiveTreeView.lua:2086-2093
+	//pob2:block:src/Classes/PassiveTreeView.lua:2130-2137
 	if notes := c.build.Tree.Specs[c.activeSpecIndex()-1].NodeNotes; notes != nil {
 		for _, n := range notes.Notes {
 			if text := c.TreeNodeNote(n.NodeID); text != "" {
@@ -237,6 +240,39 @@ func (c *Calculator) TreeState() (*TreeState, error) {
 	return st, nil
 }
 
+// jewelRadiusIndex is spec:GetJewelRadiusIndex(item).
+//
+//pob2:src/Classes/PassiveSpec.lua:1597-1604
+func (c *Calculator) jewelRadiusIndex(spec *tree2.PassiveSpec, itemID int, radiusIndex int) int {
+	if c.items == nil {
+		return radiusIndex
+	}
+	if item := c.items.Items[itemID]; item != nil && item.Base != nil && item.Base.SubType == "Radius" &&
+		item.Rarity != "UNIQUE" && item.Rarity != "RELIC" {
+		return tree2.ResolveTimeLostRadiusIndex(radiusIndex, timeLostJewelRadiusIncrease(spec))
+	}
+	return radiusIndex
+}
+
+// timeLostJewelRadiusIncrease is spec.timeLostJewelRadiusIncrease as BuildAllDependsAndPaths sums it; each node's
+// modList is its stat lines parsed one by one.
+//
+//pob2:block:src/Classes/PassiveSpec.lua:1642-1654
+func timeLostJewelRadiusIncrease(spec *tree2.PassiveSpec) float64 {
+	modList := moddb.NewModList()
+	for _, id := range slices.Sorted(maps.Keys(spec.AllocNodes)) {
+		if node := spec.AllocNodes[id]; node.AscendancyName != "" {
+			for _, line := range node.Sd {
+				mods, _ := calculator2.ParseMod(line)
+				for _, m := range mods {
+					modList.AddMod(m)
+				}
+			}
+		}
+	}
+	return modList.Sum(mod.TypeIncrease, nil, "NonUniqueTimeLostJewelRadius")
+}
+
 // TreeJewel is a socketed jewel's names, which PassiveTreeView.lua:961-969 picks the socket's jewel art by.
 type TreeJewel struct {
 	Socket   int
@@ -245,7 +281,7 @@ type TreeJewel struct {
 	Unique   bool
 }
 
-// TreeNote is a node's author note, which the node tooltip shows (PassiveTreeView.lua:2086-2093).
+// TreeNote is a node's author note, which the node tooltip shows (PassiveTreeView.lua:2130-2137).
 type TreeNote struct {
 	ID   int
 	Text string
@@ -268,7 +304,7 @@ func nodeIDs(list []*tree2.SpecNode) []int {
 
 // HoverNode takes no trace path; allocMode is spec.allocMode, the weapon set Alt+wheel picked.
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:356-373
+//pob2:block:src/Classes/PassiveTreeView.lua:371-388
 func (c *Calculator) HoverNode(id int, allocMode int) TreeHover {
 	spec, err := c.spec()
 	if err != nil {
@@ -299,9 +335,9 @@ func (e unknownNodeError) Error() string { return fmt.Sprintf("node %d is not on
 // none; allocMode is spec.allocMode; trace is the Shift-traced path, empty when not tracing) and, when the click
 // changed the spec, adds an undo state and saves the spec into the build. It returns the tree2.ClickResult.
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:443
-//pob2:block:src/Classes/PassiveTreeView.lua:547
-//pob2:block:src/Classes/PassiveTreeView.lua:591
+//pob2:block:src/Classes/PassiveTreeView.lua:463
+//pob2:block:src/Classes/PassiveTreeView.lua:569
+//pob2:block:src/Classes/PassiveTreeView.lua:612
 func (c *Calculator) ClickNode(id int, right bool, hotkey int, confirmClassChange bool, allocMode int, trace []int) (int, error) {
 	spec, err := c.spec()
 	if err != nil {
@@ -353,7 +389,7 @@ func ascendancyClass(spec *tree2.PassiveSpec, node *tree2.SpecNode) int {
 // connects the tree to that class, then makes the click; it returns the tree2.ClickResult, Nothing when no path
 // connects.
 //
-//pob2:block:src/Classes/PassiveTreeView.lua:520-528
+//pob2:block:src/Classes/PassiveTreeView.lua:540-548
 func (c *Calculator) ClickNodeConnectPath(id int, hotkey int, allocMode int) (int, error) {
 	spec, err := c.spec()
 	if err != nil {
@@ -379,10 +415,11 @@ func (c *Calculator) ClickNodeConnectPath(id int, hotkey int, allocMode int) (in
 	return int(result), err
 }
 
-// AllocateAttributeNode allocates an attribute node as the chosen attribute (1 Strength, 2 Dexterity,
-// 3 Intelligence), on the weapon set allocMode names.
+// AllocateAttributeNode allocates an attribute node as the attributeIndex'th entry of its popup's dropdown, the
+// node's unlocked attributes (1 Strength, 2 Dexterity, 3 Intelligence when all are), on the weapon set allocMode
+// names.
 //
-//pob2:block:src/Classes/TreeTab.lua:857-862
+//pob2:block:src/Classes/TreeTab.lua:906-924
 func (c *Calculator) AllocateAttributeNode(id int, attributeIndex int, allocMode int) error {
 	spec, err := c.spec()
 	if err != nil {
@@ -392,8 +429,11 @@ func (c *Calculator) AllocateAttributeNode(id int, attributeIndex int, allocMode
 	if !ok {
 		return unknownNodeError(id)
 	}
-	spec.AllocMode = allocMode
-	err = spec.AllocateAttributeNode(node, attributeIndex)
+	attributes := spec.GetUnlockedAttributeListForNodeID(id)
+	if attributeIndex < 1 || attributeIndex > len(attributes) {
+		return fmt.Errorf("node %d has no attribute %d", id, attributeIndex)
+	}
+	err = spec.AllocateAttributeNode(node, attributes[attributeIndex-1], allocMode)
 	c.undo.AddUndoState(spec, false)
 	c.saveSpec(spec)
 	return err
@@ -425,7 +465,7 @@ func RestoreTree(c *Calculator, state *tree2.UndoState) error {
 
 // Undo is spec:Undo on Ctrl+Z; it reports whether a state was restored, and saves the spec when one was.
 //
-//pob2:block:src/Classes/TreeTab.lua:357-360
+//pob2:block:src/Classes/TreeTab.lua:359-362
 func (c *Calculator) Undo() (bool, error) {
 	spec, err := c.spec()
 	if err != nil {
@@ -440,7 +480,7 @@ func (c *Calculator) Undo() (bool, error) {
 
 // Redo is spec:Redo on Ctrl+Y.
 //
-//pob2:block:src/Classes/TreeTab.lua:361-364
+//pob2:block:src/Classes/TreeTab.lua:363-366
 func (c *Calculator) Redo() (bool, error) {
 	spec, err := c.spec()
 	if err != nil {
@@ -491,7 +531,7 @@ func writeSpec(s *pob2.Spec, spec *tree2.PassiveSpec) {
 		}
 		return nil
 	}
-	s.WeaponSet1, s.WeaponSet2 = weaponSet(1), weaponSet(2)
+	s.WeaponSet1, s.WeaponSet2, s.WeaponSet3 = weaponSet(1), weaponSet(2), weaponSet(3)
 	if s.Overrides == nil {
 		s.Overrides = &pob2.Overrides{}
 	}

@@ -8,13 +8,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Vilsol/go-pob/data/poe2"
 	exposition2 "github.com/Vilsol/go-pob/wasm2/exposition"
 )
 
 // For every 500th build of the local PoE2 corpus, by file name, every stat get_stats reports equals what the PoE2
 // app's calculator gives for the build file directly, before and after an export round trip.
 func TestPoE2CorpusStatsMatchCalculator(t *testing.T) {
-	dir := filepath.Join("..", "testdata", "corpus-poe2-0.5")
+	dir := filepath.Join("..", "testdata", "corpus-poe2-"+poe2.DataVersion)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Skipf("no local PoE2 corpus: %v", err)

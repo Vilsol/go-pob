@@ -1,6 +1,7 @@
 package exposition
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -66,10 +67,13 @@ type ItemsPageView struct {
 	ActiveItemSet      int
 	Sets               []ItemSetView
 	UseSecondWeaponSet bool
-	Slots              []ItemSlotView
-	Items              []ItemView
-	RuneSlots          []RuneSlotView
-	Display            *DisplayItemView
+	// WeaponSet is the active item set's weapon set; WeaponSetCount the sets its buttons offer.
+	WeaponSet      int
+	WeaponSetCount int
+	Slots          []ItemSlotView
+	Items          []ItemView
+	RuneSlots      []RuneSlotView
+	Display        *DisplayItemView
 }
 
 // itemsTab is the last calculation's items tab.
@@ -81,6 +85,14 @@ func (c *Calculator) itemsTab() (*calculator2.ItemsTab, error) {
 }
 
 // additionalRingSlot is the Ring 3 slot's shown: the main calculation's AdditionalRingSlot flag.
+// weaponSetCount is itemsTab:GetWeaponSetCount() over the calculation's modDB.
+func weaponSetCount(items *calculator2.ItemsTab, env *calculator2.Environment) int {
+	if items == nil {
+		return 2
+	}
+	return items.GetWeaponSetCount(env.ModDB)
+}
+
 func (c *Calculator) additionalRingSlot() bool {
 	return c.env.ModDB.Flag(nil, "AdditionalRingSlot")
 }
@@ -116,11 +128,13 @@ func (c *Calculator) ItemsPage() (*ItemsPageView, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &ItemsPageView{ActiveItemSet: tab.ActiveItemSetID, UseSecondWeaponSet: tab.UseSecondWeaponSet, Sets: []ItemSetView{},
+	out := &ItemsPageView{ActiveItemSet: tab.ActiveItemSetID, UseSecondWeaponSet: tab.WeaponSet == 2, Sets: []ItemSetView{},
 		Slots: []ItemSlotView{}, Items: []ItemView{}, RuneSlots: []RuneSlotView{}}
 	for _, id := range tab.ItemSetOrderList {
 		out.Sets = append(out.Sets, ItemSetView{ID: id, Title: tab.ItemSets[id].Title})
 	}
+	out.WeaponSet = tab.WeaponSet
+	out.WeaponSetCount = tab.GetWeaponSetCount(c.env.ModDB)
 	ring := c.additionalRingSlot()
 	socketIndex := 0
 	for _, slot := range tab.OrderedSlots {
@@ -147,7 +161,7 @@ func (c *Calculator) ItemsPage() (*ItemsPageView, error) {
 	for _, id := range tab.ItemOrderList {
 		out.Items = append(out.Items, itemTooltip(tab.Items[id]))
 	}
-	//pob2:block:src/Classes/ItemsTab.lua:302-309
+	//pob2:block:src/Classes/ItemsTab.lua:304-311
 	if c.env.ModDB.Flag(nil, "SocketRunesOnCharacter") {
 		labels := map[string]string{"Helmet Rune #1": "Helmet Rune 1", "Body Armour Rune #1": "Body Rune 1", "Body Armour Rune #2": "Body Rune 2",
 			"Gloves Rune #1": "Gloves Rune 1", "Boots Rune #1": "Boots Rune 1"}
@@ -186,7 +200,7 @@ func (c *Calculator) ItemsPage() (*ItemsPageView, error) {
 
 // PasteItem opens the item text in the editor, as Ctrl+V on the items tab does.
 //
-//pob2:block:src/Classes/ItemsTab.lua:1483-1487
+//pob2:block:src/Classes/ItemsTab.lua:1486-1490
 func (c *Calculator) PasteItem(raw string) error {
 	return c.displayEdit(func(tab *calculator2.ItemsTab) error { return tab.CreateDisplayItemFromRaw(raw, true) })
 }
@@ -272,7 +286,19 @@ func (c *Calculator) SetSlotActive(slot string, state bool) error {
 }
 
 func (c *Calculator) SetUseSecondWeaponSet(second bool) error {
-	return c.itemsEdit(func(tab *calculator2.ItemsTab) error { tab.SetUseSecondWeaponSet(second); return nil })
+	set := 1
+	if second {
+		set = 2
+	}
+	return c.SetWeaponSet(set)
+}
+
+// SetWeaponSet is the Weapon Set I, II and III buttons.
+func (c *Calculator) SetWeaponSet(set int) error {
+	if set < 1 || set > 3 {
+		return fmt.Errorf("weapon set %d is not 1, 2 or 3", set)
+	}
+	return c.itemsEdit(func(tab *calculator2.ItemsTab) error { tab.SetWeaponSet(set); return nil })
 }
 
 func (c *Calculator) SetCharacterRune(slot, runeName string) error {

@@ -22,7 +22,7 @@ type AffixControlView struct {
 
 // DisplayItemAffixes is the editor's affix drop-downs, prefixes first; none for an item that is not crafted.
 //
-//pob2:block:src/Classes/ItemsTab.lua:2232-2246
+//pob2:block:src/Classes/ItemsTab.lua:2242-2256
 func (c *Calculator) DisplayItemAffixes() ([]AffixControlView, error) {
 	tab, err := c.itemsTab()
 	if err != nil {

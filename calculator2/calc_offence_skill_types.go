@@ -6,12 +6,13 @@ import (
 
 	"github.com/Vilsol/go-pob/data/poe2"
 	"github.com/Vilsol/go-pob/mod"
+	"github.com/Vilsol/go-pob/moddb"
 )
 
 // offenceSkillTypeStats calculates skill type stats. Corpse life needs data.monsterVarietyLifeMult and
 // data.mapLevelLifeMult, which are not built, so those outputs are not written.
 //
-//pob2:block:src/Modules/CalcOffence.lua:1417-1992
+//pob2:block:src/Modules/CalcOffence.lua:1563-2143
 func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSkill, skillFlags map[string]bool, output map[string]float64) {
 	skillModList := activeSkill.SkillModList
 	skillCfg := activeSkill.SkillCfg
@@ -118,7 +119,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 			output["PiercedCount"] = math.Min(output["PierceCount"], sum("PiercedCount"))
 		}
 		output["ProjectileSpeedMod"] = calcLibMod(skillModList, skillCfg, "ProjectileSpeed")
-		//pob2:block:src/Modules/CalcOffence.lua:1509-1511
+		//pob2:block:src/Modules/CalcOffence.lua:1655-1657
 		if breakdown != nil {
 			breakdown.setEntry("ProjectileSpeedMod", breakdown.mod(skillModList, skillCfg, "ProjectileSpeed"))
 		}
@@ -151,7 +152,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 			}
 			output["WeaponRange"] = rng + 2
 			output["WeaponRangeMetre"] = output["WeaponRange"] / 10
-			//pob2:block:src/Modules/CalcOffence.lua:1531-1535
+			//pob2:block:src/Modules/CalcOffence.lua:1677-1681
 			if breakdown != nil {
 				breakdown.setEntry("WeaponRange", &BreakdownEntry{Radius: output["WeaponRange"], HasRadius: true})
 			}
@@ -169,7 +170,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 			names = append(names, "SkillAuraEffectOnSelf")
 		}
 		output["AuraEffectMod"] = calcLibMod(skillModList, skillCfg, names...) * calcLibMod(skillModList, skillCfg, "Magnitude")
-		//pob2:block:src/Modules/CalcOffence.lua:1546-1548
+		//pob2:block:src/Modules/CalcOffence.lua:1692-1694
 		if breakdown != nil {
 			bdNames := []string{"AuraEffect", "Magnitude"}
 			if !truthy(skillData["auraCannotAffectSelf"]) {
@@ -184,7 +185,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 			if calcLibMod(skillModList, skillCfg, "ReservationMultiplier") > 0 && calcLibMod(skillModList, skillCfg, pool+"Reserved", "Reserved") > 0 {
 				output[pool+"ReservedMod"] = calcLibMod(skillModList, skillCfg, pool+"Reserved", "Reserved") * floorDec(calcLibMod(skillModList, skillCfg, "ReservationMultiplier"), 4) / math.Max(0, calcLibMod(skillModList, skillCfg, pool+"ReservationEfficiency", "ReservationEfficiency"))
 			}
-			//pob2:block:src/Modules/CalcOffence.lua:1556-1567
+			//pob2:block:src/Modules/CalcOffence.lua:1702-1713
 			if breakdown != nil {
 				inc := skillModList.Sum(mod.TypeIncrease, skillCfg, pool+"Reserved", "Reserved", "ReservationMultiplier")
 				more := skillModList.More(skillCfg, pool+"Reserved", "Reserved", "ReservationMultiplier")
@@ -200,7 +201,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 	}
 	if activeSkill.SkillTypes["AppliesCurse"] {
 		output["CurseEffectMod"] = calcLibMod(skillModList, skillCfg, "CurseEffect")
-		//pob2:block:src/Modules/CalcOffence.lua:1572-1574
+		//pob2:block:src/Modules/CalcOffence.lua:1718-1720
 		if breakdown != nil {
 			breakdown.setEntry("CurseEffectMod", breakdown.mod(skillModList, skillCfg, "CurseEffect"))
 		}
@@ -211,7 +212,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 		output["CurseDelayBase"] = curseDelay + sum("CurseDelayBase")
 		output["CurseDelay"] = output["CurseDelayBase"] / curseActivationMod * curseDelayMod
 		output["CurseDelay"] = math.Ceil(output["CurseDelay"]*tick) / tick
-		//pob2:block:src/Modules/CalcOffence.lua:1581-1593
+		//pob2:block:src/Modules/CalcOffence.lua:1727-1739
 		if breakdown != nil && output["CurseDelay"] != output["CurseDelayBase"] {
 			breakdown.set("CurseDelay", sFormat("%.2fs ^8(base)", output["CurseDelayBase"]))
 			if curseDelayMod != 1 {
@@ -225,7 +226,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 	}
 	if activeSkill.SkillTypes["Mark"] {
 		output["MarkEffectMod"] = calcLibMod(skillModList, skillCfg, "MarkEffect")
-		//pob2:block:src/Modules/CalcOffence.lua:1597-1599
+		//pob2:block:src/Modules/CalcOffence.lua:1743-1745
 		if breakdown != nil {
 			breakdown.setEntry("MarkEffectMod", breakdown.mod(skillModList, skillCfg, "MarkEffect"))
 		}
@@ -234,7 +235,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 		perfectTimingMod := calcLibMod(skillModList, skillCfg, "PerfectTiming")
 		baseTiming := sum("PerfectTimingBase")
 		output["PerfectTiming"] = baseTiming * perfectTimingMod
-		//pob2:block:src/Modules/CalcOffence.lua:1605-1612
+		//pob2:block:src/Modules/CalcOffence.lua:1751-1758
 		if breakdown != nil {
 			breakdown.set("PerfectTiming",
 				sFormat("%.3fs ^8(Base Timing)", baseTiming),
@@ -245,12 +246,16 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 	}
 	if skillModList.Flag(skillCfg, "RevivingMinion") {
 		minionRevivalSpeedMod := calcLibMod(skillModList, skillCfg, "MinionRevivalSpeed")
-		baseMinionRevivalTime := miscConstant("MinionRevivalTimeBase")
+		var baseMinionRevivalTime float64
 		if o := skillModList.Override(skillCfg, "BaseReviveTime"); o != nil {
 			baseMinionRevivalTime = o.Float()
+		} else if activeSkill.SkillTypes["CreatesCompanion"] {
+			baseMinionRevivalTime = miscConstant("CompanionRevivalTimeBase")
+		} else {
+			baseMinionRevivalTime = miscConstant("MinionRevivalTimeBase")
 		}
 		output["MinionRevivalSpeed"] = baseMinionRevivalTime * (1 / minionRevivalSpeedMod)
-		//pob2:block:src/Modules/CalcOffence.lua:1618-1625
+		//pob2:block:src/Modules/CalcOffence.lua:1765-1772
 		if breakdown != nil {
 			breakdown.set("MinionRevivalSpeed",
 				sFormat("%.3fs ^8(Base Revival Time)", baseMinionRevivalTime),
@@ -268,7 +273,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 		}
 		unscaledEffect := calcLibMod(skillModList, skillCfg, "WarcryEffect", "BuffEffect")
 		output["WarcryEffectMod"] = unscaledEffect * uptime
-		//pob2:block:src/Modules/CalcOffence.lua:1633-1645
+		//pob2:block:src/Modules/CalcOffence.lua:1780-1792
 		if breakdown != nil {
 			breakdown.set("WarcryEffectMod", sFormat("%.2f ^8(effect modifiers)", unscaledEffect))
 			if env.ModDB.Flag(nil, "Condition:WarcryMaxHit") || uptime != 1 {
@@ -290,19 +295,25 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 	}
 	if activeSkill.SkillTypes["Link"] {
 		output["LinkEffectMod"] = calcLibMod(skillModList, skillCfg, "LinkEffect", "BuffEffect")
-		//pob2:block:src/Modules/CalcOffence.lua:1656-1658
+		//pob2:block:src/Modules/CalcOffence.lua:1803-1805
 		if breakdown != nil {
 			breakdown.setEntry("LinkEffectMod", breakdown.mod(skillModList, skillCfg, "LinkEffect", "BuffEffect"))
 		}
 	}
 	if activeSkill.SkillTypes["GeneratesRemnants"] {
 		remnantEffectMod := calcLibMod(skillModList, skillCfg, "RemnantEffect")
+		remnantsAffectAllies := skillModList.Flag(skillCfg, "RemnantsAffectAllies")
+		if remnantsAffectAllies {
+			actor.setOutputFlag("RemnantsAffectAllies", true)
+		} else {
+			delete(actor.OutputFlags, "RemnantsAffectAllies")
+		}
 		output["RemnantEffectMod"] = remnantEffectMod
-		//pob2:block:src/Modules/CalcOffence.lua:1663-1665
+		//pob2:block:src/Modules/CalcOffence.lua:1811-1813
 		if breakdown != nil {
 			breakdown.setEntry("RemnantEffectMod", breakdown.mod(skillModList, skillCfg, "RemnantEffect"))
 		}
-		// remnantBreakdown is the three-line breakdown each remnant gain writes, CalcOffence.lua:1669-1720
+		// remnantBreakdown is the three-line breakdown each remnant gain writes, CalcOffence.lua 1814-1872
 		remnantBreakdown := func(key, baseFormat string, base float64, totalFormat string) {
 			if breakdown != nil {
 				breakdown.set(key,
@@ -320,13 +331,19 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 			remnantBreakdown("ManaGainPerRemnant", "%d ^8(base mana per remnant)", baseManaGain, "= %d ^8(mana per remnant)")
 		}
 		baseChaosGainPerFlame := sum("BreachFlameChaosGain")
-		doubled := 1.0
-		if actor.ModDB.Flag(nil, "BreachFlameEffectDoubled") {
-			doubled = 2
-		}
 		if baseChaosGainPerFlame > 0 {
-			output["ChaosGainPerFlame"] = math.Floor(baseChaosGainPerFlame * remnantEffectMod * doubled)
-			remnantBreakdown("ChaosGainPerFlame", "%d%% ^8(base chaos gain per flame)", baseChaosGainPerFlame, "= %d%% ^8(damage gained as chaos per flame)")
+			chaosGain, flameMultiplier := purpleFlameChaosGainPerFlame(skillModList, skillCfg, baseChaosGainPerFlame, remnantEffectMod, remnantsAffectAllies)
+			output["ChaosGainPerFlame"] = chaosGain
+			//pob2:block:src/Modules/CalcOffence.lua:1840-1849
+			if breakdown != nil {
+				breakdown.set("ChaosGainPerFlame",
+					sFormat("%d%% ^8(base chaos gain per flame)", baseChaosGainPerFlame),
+					sFormat("x %.2f ^8(remnant effect modifier)", remnantEffectMod))
+				if flameMultiplier == 2 {
+					breakdown.insert("ChaosGainPerFlame", "x 2 ^8(doubled effect of Flames of Chayula on you)")
+				}
+				breakdown.insert("ChaosGainPerFlame", sFormat("= %d%% ^8(damage gained as chaos per flame)", chaosGain))
+			}
 		}
 		if baseLifeLeech := sum("BreachFlameLifeLeech"); baseLifeLeech > 0 {
 			output["BreachFlameLifeLeech"] = math.Floor(baseLifeLeech * remnantEffectMod)
@@ -341,7 +358,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 		iceCrystalLifeMod := calcLibMod(skillModList, skillCfg, "IceCrystalLife")
 		baseIceCrystal := sum("IceCrystalLifeBase")
 		output["IceCrystalLife"] = baseIceCrystal * iceCrystalLifeMod
-		//pob2:block:src/Modules/CalcOffence.lua:1727-1734
+		//pob2:block:src/Modules/CalcOffence.lua:1878-1885
 		if breakdown != nil {
 			breakdown.set("IceCrystalLife",
 				sFormat("%.f ^8(Base Crystal Life)", baseIceCrystal),
@@ -402,24 +419,24 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 		if !ok {
 			cooldownMode = "BASE"
 		}
-		cooldown, rounded, addedCooldown, _, noCooldownChance := calcSkillCooldown(skillModList, skillCfg, skillData)
+		cooldown, rounded, _, _, noCooldownChance := calcSkillCooldown(skillModList, skillCfg, skillData)
 		effectiveCooldownMultiplier := 1 - noCooldownChance
 		effectiveCooldown := cooldown * effectiveCooldownMultiplier
 
+		averageCooldown := cooldownMode == "AVERAGE" && noCooldownChance > 0
 		output["Cooldown"] = cooldown
 		output["EffectiveCooldown"] = cooldown
-		//pob2:block:src/Modules/CalcOffence.lua:1816-1836
+		if averageCooldown {
+			output["EffectiveCooldown"] = effectiveCooldown
+		}
+
+		//pob2:block:src/Modules/CalcOffence.lua:1968-1987
 		if breakdown != nil {
-			// skillData.cooldown or 0 + addedCooldown is skillData.cooldown or (0 + addedCooldown)
-			baseCooldown, ok := sdNum(skillData, "cooldown")
-			if !ok {
-				baseCooldown = addedCooldown
-			}
+			baseCooldown, _ := sdNum(skillData, "cooldown")
 			breakdown.set("Cooldown",
-				sFormat("%.2fs ^8(base)", baseCooldown),
+				sFormat("%.2fs ^8(base)", baseCooldown+skillModList.Sum(mod.TypeBase, skillCfg, "CooldownRecovery")),
 				sFormat("/ %.2f ^8(increased/reduced cooldown recovery)", 1+skillModList.Sum(mod.TypeIncrease, skillCfg, "CooldownRecovery")/100))
-			if cooldownMode == "AVERAGE" && noCooldownChance > 0 {
-				output["EffectiveCooldown"] = effectiveCooldown
+			if averageCooldown {
 				lines := append([]string{"Effective Cooldown:"}, breakdown.Entries["Cooldown"].Lines...)
 				lines = append(lines,
 					sFormat("* %.2f ^8(effect of %d%% chance to not consume cooldown)", effectiveCooldownMultiplier, noCooldownChance*100),
@@ -435,7 +452,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 	if baseUses, ok := sdNum(skillData, "storedUses"); ok {
 		additionalUses := sum("AdditionalCooldownUses")
 		output["StoredUses"] = baseUses + additionalUses
-		//pob2:block:src/Modules/CalcOffence.lua:1842-1848
+		//pob2:block:src/Modules/CalcOffence.lua:1993-1999
 		if breakdown != nil {
 			plural := func(n float64) string {
 				if n == 1 {
@@ -500,7 +517,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 		}
 		output["TotemPlacementSpeed"] = baseSpeed * calcLibMod(skillModList, skillCfg, "TotemPlacementSpeed") * output["ActionSpeedMod"]
 		output["TotemPlacementTime"] = 1 / output["TotemPlacementSpeed"]
-		//pob2:block:src/Modules/CalcOffence.lua:1926-1936
+		//pob2:block:src/Modules/CalcOffence.lua:2077-2087
 		if breakdown != nil {
 			lines, _ := breakdown.multiChain(nil, multiChainSpec{
 				Label: "Placement speed:",
@@ -517,13 +534,13 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 		if o := skillModList.Override(skillCfg, "ActiveTotemLimit", "ActiveBallistaLimit"); o != nil {
 			output["ActiveTotemLimit"] = o.Float()
 		} else {
-			output["ActiveTotemLimit"] = sum("ActiveTotemLimit", "ActiveBallistaLimit")
+			output["ActiveTotemLimit"] = sum("ActiveTotemLimit", "ActiveBallistaLimit") * calcLibMod(skillModList, skillCfg, "ActiveTotemLimit")
 		}
 		output["TotemsSummoned"] = output["ActiveTotemLimit"]
 		if o := env.ModDB.Override(nil, "TotemsSummoned"); o != nil {
 			output["TotemsSummoned"] = o.Float()
 		}
-		//pob2:block:src/Modules/CalcOffence.lua:1939-1943
+		//pob2:block:src/Modules/CalcOffence.lua:2090-2094
 		if breakdown != nil {
 			note := " ^8(can be overridden in the Configuration tab)"
 			if _, ok := env.ConfigInput["TotemsSummoned"]; ok {
@@ -541,7 +558,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 		output["TotemEnergyShield"] = sum("TotemEnergyShield")
 		output["TotemBlockChance"] = sum("TotemBlockChance")
 		output["TotemArmour"] = sum("TotemArmour")
-		//pob2:block:src/Modules/CalcOffence.lua:1949-1961
+		//pob2:block:src/Modules/CalcOffence.lua:2100-2112
 		if breakdown != nil {
 			breakdown.setEntry("TotemLifeMod", breakdown.mod(skillModList, skillCfg, "TotemLife"))
 			if totemLevel, _ := sdNum(skillData, "totemLevel"); totemLevel >= 1 && int(totemLevel) <= len(poe2.MonsterAllyLifeTable) {
@@ -570,7 +587,7 @@ func offenceSkillTypeStats(env *Environment, actor *Actor, activeSkill *ActiveSk
 	}
 }
 
-//pob2:block:src/Modules/CalcOffence.lua:1994-2191
+//pob2:block:src/Modules/CalcOffence.lua:2145-2342
 func offenceDurations(env *Environment, activeSkill *ActiveSkill, skillFlags map[string]bool, output map[string]float64, breakdown *Breakdown) {
 	skillModList := activeSkill.SkillModList
 	skillCfg := activeSkill.SkillCfg
@@ -586,7 +603,7 @@ func offenceDurations(env *Environment, activeSkill *ActiveSkill, skillFlags map
 	}
 	output["DurationMod"] = calcLibMod(skillModList, skillCfg, durationModNames(skillData, "Duration", "PrimaryDuration", "DamagingAilmentDuration")...)
 	output["DurationMod"] = math.Max(output["DurationMod"], 0)
-	//pob2:block:src/Modules/CalcOffence.lua:2002-2007
+	//pob2:block:src/Modules/CalcOffence.lua:2153-2158
 	if breakdown != nil {
 		e := breakdown.mod(skillModList, skillCfg, durationModNames(skillData, "Duration", "PrimaryDuration", "DamagingAilmentDuration")...)
 		if _, ok := sdNum(skillData, "durationSecondary"); e != nil && ok {
@@ -602,7 +619,7 @@ func offenceDurations(env *Environment, activeSkill *ActiveSkill, skillFlags map
 			output["Duration"] *= debuffDurationMult
 		}
 		output["Duration"] = math.Ceil(output["Duration"]*tick) / tick
-		//pob2:block:src/Modules/CalcOffence.lua:2015-2027
+		//pob2:block:src/Modules/CalcOffence.lua:2166-2178
 		if breakdown != nil && output["Duration"] != durationBase {
 			breakdown.set("Duration", sFormat("%.2fs ^8(base)", durationBase))
 			if output["DurationMod"] != 1 {
@@ -627,7 +644,7 @@ func offenceDurations(env *Environment, activeSkill *ActiveSkill, skillFlags map
 				output[d.key] *= debuffDurationMult
 			}
 			output[d.key] = math.Ceil(output[d.key]*tick) / tick
-			//pob2:block:src/Modules/CalcOffence.lua:2038-2054
+			//pob2:block:src/Modules/CalcOffence.lua:2189-2205
 			if breakdown != nil && output[d.key] != durationBase {
 				e := breakdown.mod(skillModList, skillCfg, durationModNames(skillData, "Duration", d.name, "DamagingAilmentDuration")...)
 				if e != nil {
@@ -653,7 +670,7 @@ func offenceDurations(env *Environment, activeSkill *ActiveSkill, skillFlags map
 			durationMod = math.Max(durationMod, 0)
 			output[d.key] = durationBase * durationMod
 			output[d.key] = math.Ceil(output[d.key]*tick) / tick
-			//pob2:block:src/Modules/CalcOffence.lua:2089-2096
+			//pob2:block:src/Modules/CalcOffence.lua:2240-2247
 			if breakdown != nil && output[d.key] != durationBase {
 				breakdown.set(d.key,
 					sFormat("%.2fs ^8(base)", durationBase),
@@ -673,7 +690,7 @@ func offenceDurations(env *Environment, activeSkill *ActiveSkill, skillFlags map
 		durationMod = math.Max(durationMod, 0)
 		output["SoulGainPreventionDuration"] = durationBase * durationMod
 		output["SoulGainPreventionDuration"] = math.Max(math.Ceil(output["SoulGainPreventionDuration"]*tick), 1) / tick
-		//pob2:block:src/Modules/CalcOffence.lua:2119-2126
+		//pob2:block:src/Modules/CalcOffence.lua:2270-2277
 		if breakdown != nil && output["SoulGainPreventionDuration"] != durationBase {
 			breakdown.set("SoulGainPreventionDuration",
 				sFormat("%.2fs ^8(base)", durationBase),
@@ -686,7 +703,7 @@ func offenceDurations(env *Environment, activeSkill *ActiveSkill, skillFlags map
 	output["TotemDurationMod"] = math.Max(output["TotemDurationMod"], 0)
 	totemDurationBase := skillModList.Sum(mod.TypeBase, skillCfg, "TotemDuration")
 	output["TotemDuration"] = math.Ceil(totemDurationBase*output["TotemDurationMod"]*tick) / tick
-	//pob2:block:src/Modules/CalcOffence.lua:2132-2142
+	//pob2:block:src/Modules/CalcOffence.lua:2283-2293
 	if breakdown != nil {
 		breakdown.setEntry("TotemDurationMod", breakdown.mod(skillModList, skillCfg, "TotemDuration"))
 		breakdown.set("TotemDuration", sFormat("%.2fs ^8(base)", totemDurationBase))
@@ -710,7 +727,7 @@ func offenceDurations(env *Environment, activeSkill *ActiveSkill, skillFlags map
 				}
 				uptime = math.Min(uptime, 1)
 				output[durationType+"Uptime"] = uptime * 100
-				//pob2:block:src/Modules/CalcOffence.lua:2160-2172
+				//pob2:block:src/Modules/CalcOffence.lua:2311-2323
 				if breakdown != nil {
 					if skillModList.Flag(skillCfg, "NoCooldownRecoveryInDuration") {
 						breakdown.set(durationType+"Uptime", sFormat("%.2fs / (%.2fs + %.2fs)", duration, cooldown, duration), sFormat("= %d%%", output[durationType+"Uptime"]))
@@ -726,7 +743,7 @@ func offenceDurations(env *Environment, activeSkill *ActiveSkill, skillFlags map
 		base := activeSkill.SkillModList.Sum(mod.TypeBase, skillCfg, "DetonationTime")
 		inc, more := calcLibMods(skillModList, skillCfg, "DetonationTime")
 		output["DetonationTime"] = base * inc * more
-		//pob2:block:src/Modules/CalcOffence.lua:2182-2190
+		//pob2:block:src/Modules/CalcOffence.lua:2333-2341
 		if breakdown != nil {
 			lines, _ := breakdown.multiChain(nil, multiChainSpec{
 				Base:  &chainLink{Format: "%.2fs ^8(base)", Value: &base},
@@ -753,7 +770,7 @@ type skillCost struct {
 // offenceCosts calculates costs (may be slightly off due to rounding differences). It returns
 // output[resource.."HasCost"], which is also in Actor.OutputFlags.
 //
-//pob2:block:src/Modules/CalcOffence.lua:2193-2395
+//pob2:block:src/Modules/CalcOffence.lua:2344-2546
 func offenceCosts(env *Environment, actor *Actor, activeSkill *ActiveSkill, output map[string]float64) map[string]bool {
 	skillModList := activeSkill.SkillModList
 	skillCfg := activeSkill.SkillCfg
@@ -955,7 +972,7 @@ func offenceCosts(env *Environment, actor *Actor, activeSkill *ActiveSkill, outp
 				output[costNameRaw] = math.Max(0, math.Max(0, (1+inc/100)*(val.baseCostRaw+val.baseCostNoMult)*moreType/costEfficiency)+val.totalCost)
 			}
 		}
-		//pob2:block:src/Modules/CalcOffence.lua:2358-2393
+		//pob2:block:src/Modules/CalcOffence.lua:2509-2544
 		if breakdown := actor.Breakdown; breakdown != nil && hasCost {
 			pct := ""
 			if val.percent {
@@ -1001,4 +1018,16 @@ func offenceCosts(env *Environment, actor *Actor, activeSkill *ActiveSkill, outp
 		}
 	}
 	return hasCosts
+}
+
+// purpleFlameChaosGainPerFlame is calcs.purpleFlameChaosGainPerFlame: the chaos gain per Flame of Chayula and the
+// flame multiplier it used.
+//
+//pob2:src/Modules/CalcPerform.lua:82-85
+func purpleFlameChaosGainPerFlame(skillModList *moddb.ModList, skillCfg *moddb.ListCfg, baseChaosGain, remnantEffectMod float64, affectsAllies bool) (float64, float64) {
+	flameMultiplier := 1.0
+	if !affectsAllies && skillModList.Flag(skillCfg, "BreachFlameEffectDoubled") {
+		flameMultiplier = 2
+	}
+	return math.Floor(baseChaosGain * remnantEffectMod * flameMultiplier), flameMultiplier
 }

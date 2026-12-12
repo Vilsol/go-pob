@@ -15,7 +15,7 @@ import (
 	"testing"
 )
 
-var pobCheckoutLiteral = regexp.MustCompile(`^(~/)?PathOfBuilding(-PoE2)?(/.*)?$`)
+var pobCheckoutLiteral = regexp.MustCompile(`^(~/)?PathOfBuilding(-PoE2[^/]*)?(/.*)?$`)
 
 // Files under scripts/ that may still name the checkout, each with why.
 var pobPathGuardExclusions = map[string]string{
@@ -45,7 +45,7 @@ func pobCheckoutLiterals(src []byte) []int {
 func TestPoBPathGuardSeesAHomeBuiltPath(t *testing.T) {
 	t.Parallel()
 	src := []byte("package x\n\nfunc f(home string) string {\n\treturn filepath.Join(home, \"PathOfBuilding\")\n}\n" +
-		"var a = \"~/PathOfBuilding-PoE2\"\nvar b = `PathOfBuilding/src`\nvar c = \"<PathOfBuilding/>\"\n" +
+		"var a = \"~/PathOfBuilding-PoE2-1.0\"\nvar b = `PathOfBuilding/src`\nvar c = \"<PathOfBuilding/>\"\n" +
 		"var d = `xml:\"PathOfBuilding\"`\n// \"PathOfBuilding\"\n")
 	got := pobCheckoutLiterals(src)
 	want := []int{4, 6, 7}
@@ -102,5 +102,23 @@ func TestPoBPathsComeFromTheResolver(t *testing.T) {
 	if len(bad) > 0 {
 		t.Fatalf("PoB checkout path built outside pobPinDir/pob2PinDir (use those, which mirror mise.toml's POB_DEFAULT):\n%s",
 			strings.Join(bad, "\n"))
+	}
+}
+
+var miseCheckoutVar = regexp.MustCompile(`(?m)^POB2_CHECKOUT = "([^"]+)"$`)
+
+// TestPoE2CheckoutMatchesMise: the tools and the mise tasks resolve the same PoE2 checkout.
+func TestPoE2CheckoutMatchesMise(t *testing.T) {
+	t.Parallel()
+	src, err := os.ReadFile(filepath.Join(repoRoot(t), "mise.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := miseCheckoutVar.FindSubmatch(src)
+	if m == nil {
+		t.Fatal("mise.toml declares no POB2_CHECKOUT")
+	}
+	if string(m[1]) != pob2Checkout {
+		t.Fatalf("mise.toml's POB2_CHECKOUT is %q, pob2Checkout is %q", m[1], pob2Checkout)
 	}
 }

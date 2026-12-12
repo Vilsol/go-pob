@@ -26,7 +26,7 @@ func pobPoE2Probe(t *testing.T) (string, string) {
 	main := filepath.Dir(strings.TrimSpace(string(common)))
 	pob := os.Getenv("POB2_DIR")
 	if pob == "" {
-		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2")
+		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2-1.0")
 	}
 	luajit := filepath.Join(main, ".luajit-det", "bin", "luajit")
 	for _, p := range []string{filepath.Join(pob, "src", "HeadlessWrapper.lua"), luajit} {
@@ -49,9 +49,13 @@ func runItemOracle(t *testing.T, xmls []string) []*oracleItem {
 	args := append([]string{"-R", luajit, probe, out}, xmls...)
 	cmd := exec.CommandContext(context.Background(), "setarch", args...)
 	cmd.Dir = filepath.Join(pob, "src")
+	rocks := os.Getenv("POB2_LUAROCKS")
+	if rocks == "" {
+		rocks = pob + "/.luarocks"
+	}
 	cmd.Env = append(os.Environ(),
-		"LUA_PATH="+pob+"/runtime/lua/?.lua;"+pob+"/runtime/lua/?/init.lua;"+pob+"/.luarocks/share/lua/5.1/?.lua;"+pob+"/.luarocks/share/lua/5.1/?/init.lua;;",
-		"LUA_CPATH="+pob+"/.luarocks/lib/lua/5.1/?.so;;")
+		"LUA_PATH="+pob+"/runtime/lua/?.lua;"+pob+"/runtime/lua/?/init.lua;"+rocks+"/share/lua/5.1/?.lua;"+rocks+"/share/lua/5.1/?/init.lua;;",
+		"LUA_CPATH="+rocks+"/lib/lua/5.1/?.so;;")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
@@ -156,7 +160,7 @@ func TestItemsVsPoBPoE2Corpus(t *testing.T) {
 	if os.Getenv("CORPUS") != "true" {
 		t.Skip("SKIP: reads the local PoE2 corpus; set CORPUS=true")
 	}
-	dir := filepath.Join("..", "testdata", "corpus-poe2-0.5")
+	dir := filepath.Join("..", "testdata", poe2CorpusName)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Skipf("SKIP: no PoE2 corpus at %s: %v", dir, err)

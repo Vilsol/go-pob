@@ -222,7 +222,7 @@ func TestTreeSpecsOracleIsCurrent(t *testing.T) {
 	main := filepath.Dir(strings.TrimSpace(string(common)))
 	pob := os.Getenv("POB2_DIR")
 	if pob == "" {
-		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2")
+		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2-1.0")
 	}
 	luajit := filepath.Join(main, ".luajit-det", "bin", "luajit")
 	for _, p := range []string{filepath.Join(pob, "src", "HeadlessWrapper.lua"), luajit} {
@@ -248,6 +248,9 @@ func TestTreeSpecsOracleIsCurrent(t *testing.T) {
 		}
 		got, err := os.ReadFile(out) //nolint:gosec // the test's own temp dir
 		mustOK(t, err)
+		if recordPoE2Oracle(t, filepath.Join("testdata", "tree_specs_"+scenario+"_pob.jsonl"), got) {
+			continue
+		}
 		want, err := os.ReadFile(filepath.Join("testdata", "tree_specs_"+scenario+"_pob.jsonl"))
 		mustOK(t, err)
 		if !bytes.Equal(got, want) {
@@ -279,8 +282,8 @@ var (
 	specNodes = regexp.MustCompile(`<Spec [^>]*nodes="([^"]*)"`)
 )
 
-// TreeTab.lua:588-611 (PoB-PoE2): a spec saved on an older tree opens on LatestTreeVersion, and go-pob says so; a node the
-// newer tree lacks counts as saved but not allocated
+// TreeTab.lua:591-614 (PoB-PoE2): a spec saved on an older tree opens on LatestTreeVersion, and go-pob says so; a node the
+// newer tree lacks counts as saved but not allocated, and so does 61419, which ConvertToVersion("1_0") deallocates too
 func TestTreeConversionOfAnOlderSpec(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("testdata", "sorceress_items.xml"))
 	if err != nil {
@@ -312,7 +315,7 @@ func TestTreeConversionOfAnOlderSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved := strings.Count(specNodes.FindStringSubmatch(old)[1], ",") + 1
-	want := TreeConversionView{From: "0_3", To: LatestTreeVersion, Saved: saved, Lost: 1}
+	want := TreeConversionView{From: "0_3", To: LatestTreeVersion, Saved: saved, Lost: 2}
 	if v != want {
 		t.Fatalf("TreeConversion = %+v, want %+v", v, want)
 	}

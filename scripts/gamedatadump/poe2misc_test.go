@@ -46,7 +46,7 @@ func firstLineDiff(t *testing.T, what, got, want string) {
 	}
 }
 
-// TestPoE2MiscLuaIsThePinsMisc: miscdata.lua over go-pob-data's 0.5 tables writes the pin's src/Data/Misc.lua.
+// TestPoE2MiscLuaIsThePinsMisc: miscdata.lua over go-pob-data's tables writes the pin's src/Data/Misc.lua.
 func TestPoE2MiscLuaIsThePinsMisc(t *testing.T) {
 	want := poe2PinFile(t, "Data/Misc.lua")
 	got, err := poe2MiscLua()
@@ -92,7 +92,7 @@ type poe2AlternatePassiveAddition struct {
 	Stat3Max int    `json:"Stat3Max"`
 }
 
-// TestPoE2LegionPassivesAreThePins: legionPassives.lua over go-pob-data's 0.5 tables and stat descriptions
+// TestPoE2LegionPassivesAreThePins: legionPassives.lua over go-pob-data's tables and stat descriptions
 // gives the pin's src/Data/TimelessJewelData/LegionPassives.lua nodes, and its additions' stat lines.
 func TestPoE2LegionPassivesAreThePins(t *testing.T) {
 	src := poe2PinFile(t, "Data/TimelessJewelData/LegionPassives.lua")
@@ -150,7 +150,7 @@ func TestPoE2LegionPassivesAreThePins(t *testing.T) {
 	}
 }
 
-// TestPoE2ItemBasesAreThePins: bases.lua over go-pob-data's 0.5 tables, .it files and stat descriptions, with
+// TestPoE2ItemBasesAreThePins: bases.lua over go-pob-data's tables, .it files and stat descriptions, with
 // the pin's Export/Bases templates, writes the pin's src/Data/Bases/*.lua.
 func TestPoE2ItemBasesAreThePins(t *testing.T) {
 	poe2PinFile(t, "Data/Misc.lua")
@@ -217,7 +217,7 @@ func TestPoE2SoulCoreTradeHashes(t *testing.T) {
 	}
 }
 
-// TestPoE2ModRunesIsThePins: soulcores.lua over go-pob-data's 0.5 tables writes the pin's src/Data/ModRunes.lua,
+// TestPoE2ModRunesIsThePins: soulcores.lua over go-pob-data's tables writes the pin's src/Data/ModRunes.lua,
 // up to the order of each tradeHashes table.
 func TestPoE2ModRunesIsThePins(t *testing.T) {
 	want := poe2PinFile(t, "Data/ModRunes.lua")
@@ -228,7 +228,7 @@ func TestPoE2ModRunesIsThePins(t *testing.T) {
 	firstLineDiff(t, "Data/ModRunes.lua", got, poe2SortTradeHashes(want))
 }
 
-// TestPoE2GemsLuaIsThePinsGems: skills.lua's Gems.lua half over go-pob-data's 0.5 tables and the pin's
+// TestPoE2GemsLuaIsThePinsGems: skills.lua's Gems.lua half over go-pob-data's tables and the pin's
 // skill templates writes the pin's src/Data/Gems.lua.
 func TestPoE2GemsLuaIsThePinsGems(t *testing.T) {
 	want := poe2PinFile(t, "Data/Gems.lua")

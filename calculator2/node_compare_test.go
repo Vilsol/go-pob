@@ -90,6 +90,39 @@ func overlayOutput(base, diff map[string]any) map[string]any {
 	return out
 }
 
+// isOtherShortestPath is whether ids is a path of n unallocated nodes from node to a node next to an allocated one.
+func isOtherShortestPath(spec *tree2.PassiveSpec, node *tree2.SpecNode, ids []int, n int) bool {
+	if len(ids) != n || !slices.Contains(ids, node.ID) {
+		return false
+	}
+	in := map[int]bool{}
+	for _, id := range ids {
+		if spec.Nodes[id] == nil || spec.Nodes[id].Alloc {
+			return false
+		}
+		in[id] = true
+	}
+	prev, cur := (*tree2.SpecNode)(nil), node
+	for steps := 1; ; steps++ {
+		var next *tree2.SpecNode
+		for _, o := range cur.Linked {
+			if in[o.ID] && o != prev {
+				if next != nil {
+					return false
+				}
+				next = o
+			}
+		}
+		if next == nil {
+			if steps != n {
+				return false
+			}
+			return slices.ContainsFunc(cur.Linked, func(o *tree2.SpecNode) bool { return o.Alloc })
+		}
+		prev, cur = cur, next
+	}
+}
+
 // stripColours drops PoB's colour codes.
 func stripColours(s string) string { return colorCodeRe.ReplaceAllString(s, "") }
 
@@ -99,7 +132,7 @@ func TestNodeComparesMatchPoB(t *testing.T) {
 	var base map[string]any
 	// a stat the base pass already gets wrong is a defect of the calculation, not of the what-if; it is left out
 	var baseOff []string
-	nodes, calcs, stats, left, pathLines := 0, 0, 0, 0, 0
+	nodes, calcs, stats, left, pathLines, ties := 0, 0, 0, 0, 0, 0
 	for _, r := range rows {
 		if r.Node == 0 {
 			misc, base = nodeCompareBuild(t, r.Build), r.Base
@@ -136,7 +169,26 @@ func TestNodeComparesMatchPoB(t *testing.T) {
 			t.Errorf("%s %d: %d calculations, PoB-PoE2 ran %d", r.Build, r.Node, len(envs), len(r.Calcs))
 			continue
 		}
+		// PoB-PoE2 breaks a tie between equally short paths by its links' order, which PassiveTree.lua:307-326 builds in
+		// pairs() order; another shortest path there is not graded
+		tieCalc := -1
+		if len(path) > 1 && !node.Alloc && len(r.Calcs) > 1 {
+			var pathIDs []int
+			for _, n := range path {
+				pathIDs = append(pathIDs, n.ID)
+			}
+			sort.Ints(pathIDs)
+			if !slices.Equal(pathIDs, r.Calcs[1].Add) && isOtherShortestPath(misc.main.Spec, node, r.Calcs[1].Add, len(path)) {
+				t.Logf("%s %d: PoB-PoE2 takes another path as short, %v", r.Build, r.Node, r.Calcs[1].Add)
+				tieCalc, ties = 1, ties+1
+			}
+		}
 		for i, c := range r.Calcs {
+			if i == tieCalc {
+				adds = append(adds, nil)
+				removes = append(removes, nil)
+				continue
+			}
 			calcs++
 			want := overlayOutput(base, c.Output)
 			stats += len(want)
@@ -172,7 +224,7 @@ func TestNodeComparesMatchPoB(t *testing.T) {
 			}
 		}
 		for i := range adds {
-			if i < len(wantAdd) && (!slices.Equal(adds[i], wantAdd[i]) || !slices.Equal(removes[i], wantRemove[i])) {
+			if i != tieCalc && i < len(wantAdd) && (!slices.Equal(adds[i], wantAdd[i]) || !slices.Equal(removes[i], wantRemove[i])) {
 				t.Errorf("%s %d calc %d: PoB-PoE2 adds %v removes %v, ours %v / %v", r.Build, r.Node, i, adds[i], removes[i], wantAdd[i], wantRemove[i])
 			}
 		}
@@ -212,9 +264,13 @@ func TestNodeComparesMatchPoB(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("%d nodes, %d calculations, %d stats, %d path line sets graded", nodes, calcs, stats, pathLines)
+	t.Logf("%d nodes, %d calculations, %d stats, %d path line sets graded; %d paths another as short", nodes, calcs, stats, pathLines, ties)
 	if nodes == 0 || calcs == 0 {
 		t.Fatal("nothing graded")
+	}
+	// the two known ties, a ceiling
+	if ties > 2 {
+		t.Errorf("%d paths differ from PoB-PoE2's, more than the 2 known ties", ties)
 	}
 	// the base-pass stats left out, a ceiling
 	if left > 4 {

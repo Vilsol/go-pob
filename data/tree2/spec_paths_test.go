@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/Vilsol/go-pob/data/poe2"
 )
 
 // pathsSpec is the part of a <Spec> oracle/poe2_tree_paths.lua records from PassiveSpec:Save.
@@ -90,6 +92,7 @@ func specFromBuild(dir string) specSource {
 		bi := readBuildItems(t, tree, raw)
 		spec := NewPassiveSpec(tree)
 		spec.AllocateFromNodeRadius = oracleRadiusRows
+		spec.AlternateClassStart = oracleAlternateClassStart
 		spec.Items = func(id int) *Item { return bi.items[id] }
 		if err := spec.Load(activeSpecInput(t, raw)); err != nil {
 			t.Fatalf("%s: %v", row.Build, err)
@@ -289,7 +292,7 @@ func TestAllocNodePathsVsPoBCorpus(t *testing.T) {
 		t.Skip("POE2_TREE_PATHS not set")
 	}
 	tree := dataTree(t)
-	reportPaths(t, diffPaths(t, tree, readPathsRows(t, path), specFromBuild(filepath.Join("..", "..", "testdata", "corpus-poe2-0.5"))))
+	reportPaths(t, diffPaths(t, tree, readPathsRows(t, path), specFromBuild(filepath.Join("..", "..", "testdata", "corpus-poe2-"+poe2.DataVersion))))
 }
 
 // A same-size allocation that is not a route must still count as a disagreement.
@@ -341,7 +344,7 @@ func TestDeallocNodeTakesIntuitiveLeapDependents(t *testing.T) {
 	tree := dataTree(t)
 	spec := specFromBuild("testdata")(t, tree, pathsRow{Build: "from_nothing_leap_attribute.xml"})
 	if d := saveDiff(t, spec.Save(), pathsSpec{
-		Nodes:   "1207,1913,2864,3936,4665,5710,6839,13397,16725,22928,23570,26725,27373,33556,36709,38323,38646,39274,39581,41031,46325,47175,54232,54811,55473,57703,61534,62455,63393,63579",
+		Nodes:   "1207,1913,2864,3936,4665,5710,6839,13397,16725,22928,23570,26725,27373,33556,36709,38323,38646,39581,41031,46325,47175,54232,54811,55473,57703,61534,62455,63393,63579",
 		ClassID: "6", AscendClassID: "0", StrNodes: "2864,13397,16725,22928,23570,27373,54811,57703", DexNodes: "1207", IntNodes: "41031",
 	}); d != "" {
 		t.Fatalf("loaded: %s", d)
@@ -351,7 +354,7 @@ func TestDeallocNodeTakesIntuitiveLeapDependents(t *testing.T) {
 		depends = append(depends, n.ID)
 	}
 	sort.Ints(depends)
-	if got := joinInts(depends); got != "2864,16725,22928,26725,27373,39274,54811,57703,62455,63579" {
+	if got := joinInts(depends); got != "2864,16725,22928,26725,27373,54811,57703,62455,63579" {
 		t.Fatalf("depends %s", got)
 	}
 	spec.DeallocNode(spec.Nodes[22928])

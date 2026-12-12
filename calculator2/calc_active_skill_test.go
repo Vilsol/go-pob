@@ -54,9 +54,8 @@ func TestBuildActiveSkillModListFixture(t *testing.T) {
 	testza.AssertEqual(t, 15.0, env.Player.Output["GemQuality"])
 }
 
-// PoB-PoE2 names each companion's buff after its own minion (CalcActiveSkill.lua:1061-1069), so two
-// companions under Loyalty each send 10% of damage taken to the companions. The expected values are
-// PoB-PoE2's for the same file, loaded headless.
+// The expected values are PoB-PoE2's for the same file, loaded headless: the two companions under Loyalty
+// write no TotalCompanionLife, so no damage taken goes to them (CalcDefence.lua:497-498).
 func TestCompanionBuffNamedPerMinion(t *testing.T) {
 	raw, err := os.ReadFile("testdata/loyalty_companions.xml")
 	if err != nil {
@@ -73,9 +72,10 @@ func TestCompanionBuffNamedPerMinion(t *testing.T) {
 	}
 	out := env.Player.Output
 	testza.AssertEqual(t, 249.0, out["SpiritReserved"])
-	testza.AssertEqual(t, 2048.0, out["TotalCompanionLife"])
-	testza.AssertEqual(t, 20.0, out["CompanionAllyDamageMitigation"])
-	testza.AssertTrue(t, math.Abs(out["TotalEHP"]-1443.6059447274) < 1e-6, out["TotalEHP"])
+	_, ok := out["TotalCompanionLife"]
+	testza.AssertFalse(t, ok, out["TotalCompanionLife"])
+	testza.AssertEqual(t, 0.0, out["CompanionAllyDamageMitigation"])
+	testza.AssertTrue(t, math.Abs(out["TotalEHP"]-594.40594472739) < 1e-6, out["TotalEHP"])
 }
 
 // The expected flags are PoB-PoE2's for the same files, loaded headless: Trarthan Cannon's "Cannot load

@@ -12,7 +12,7 @@ import (
 )
 
 // poe2SkillDataMatchedFloor is the main skill skillData entries that agree with the skills-off dumps.
-const poe2SkillDataMatchedFloor = 32561
+const poe2SkillDataMatchedFloor = 34559
 
 type poe2SkillDataDump struct {
 	Meta struct {
@@ -47,13 +47,13 @@ func prepPoE2OffenceSkillData() (*poe2Job, error) {
 	if os.Getenv("CORPUS") != "true" {
 		return nil, poe2SkipError("CORPUS=true reads the local PoE2 corpus")
 	}
-	oracleDir := filepath.Join("..", "testdata", "oracle-poe2-0.5")
+	oracleDir := filepath.Join("..", "testdata", poe2OracleName)
 	realOracle, err := filepath.EvalSymlinks(oracleDir)
 	if err != nil {
 		return nil, poe2SkipError(fmt.Sprintf("no PoE2 oracle at %s", oracleDir))
 	}
 	dumpDir := filepath.Join(filepath.Dir(realOracle), "dumps-skillsoff")
-	corpus := "corpus-poe2-0.5-skillsoff"
+	corpus := poe2CorpusName + "-skillsoff"
 	entries, err := os.ReadDir(dumpDir)
 	if err != nil {
 		return nil, poe2SkipError(fmt.Sprintf("no PoE2 dumps at %s", dumpDir))
@@ -156,7 +156,7 @@ func prepPoE2OffenceSkillData() (*poe2Job, error) {
 			}
 			return keys[a] < keys[b]
 		})
-		fmt.Printf("\n=== CORPUS PoE2 0.5 main skill skillData vs DUMPS (skills off) ===\n")
+		fmt.Printf("\n=== CORPUS " + poe2Label + " main skill skillData vs DUMPS (skills off) ===\n")
 		fmt.Printf("%d builds, %d failed, %d with another main skill (left out)\n", len(builds), failed, otherMain)
 		fmt.Printf("matched %d / %d  (%.4f%%)\n", matched, total, 100*float64(matched)/math.Max(1, float64(total)))
 		fmt.Printf("  %-40s %8s %8s\n", "key", "seen", "ok")

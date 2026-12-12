@@ -110,7 +110,7 @@ func TestPoE2OptimizeSupportsAndGemMatchEditSkills(t *testing.T) {
 		map[string]any{"op": "add_gem", "group": 1, "gem": "Arcane Surge"})})
 	current := []string{"Lightning Attunement", "Arcane Surge"}
 	args := map[string]any{"handle": h, "top": 5, "objective": map[string]any{"stat": mainDPS}, "slots": []any{
-		map[string]any{"kind": "supports", "k": 1, "candidates": []string{"Cold Attunement", "Lightning Penetration"}},
+		map[string]any{"kind": "supports", "k": 1, "candidates": []string{"Cold Attunement", "Elemental Penetration"}},
 		map[string]any{"kind": "gem", "gem": "Spark", "levels": []int{10, 20}, "qualities": []int{0, 20}},
 	}}
 	res := call(t, s, "optimize", args)
@@ -135,7 +135,7 @@ func TestPoE2OptimizeSupportsAndGemMatchEditSkills(t *testing.T) {
 		call(t, s, "edit_skills", map[string]any{"handle": h, "ops": o})
 	}
 	best := -1.0
-	for _, pick := range append(current, "Cold Attunement", "Lightning Penetration") {
+	for _, pick := range append(current, "Cold Attunement", "Elemental Penetration") {
 		for _, l := range []int{0, 10, 20} {
 			for _, q := range []int{0, 20} {
 				edit(pick, l, q)

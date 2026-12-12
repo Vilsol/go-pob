@@ -13,7 +13,7 @@ import (
 )
 
 // rdGeneratorsPoE2 is `regen-data --game poe2`'s table: PoB-PoE2's own loaded data tables, dumped by
-// scripts/gopob/regendata_poe2.lua after Data.lua has run, over go-pob-data's 0.5 tables where a row
+// scripts/gopob/regendata_poe2.lua after Data.lua has run, over go-pob-data's tables where a row
 // has a gamedatadump dump.
 var rdGeneratorsPoE2 = []rdGenerator{
 	{
@@ -26,7 +26,18 @@ var rdGeneratorsPoE2 = []rdGenerator{
 		emit:     "poe2-data-emit",
 		emitArgs: []string{"bases"},
 		needsPob: true,
-		note:     "data.itemBases after Data.lua's load (src/Data/Bases/*.lua). Game data FROM go-pob-data: `gamedatadump poe2-item-bases` runs PoB-PoE2's Export/Scripts/bases.lua over 0.5's json tables, .it files and stat descriptions with the pin's Export/Bases templates, and regendata_poe2.lua loads its Data/Bases files in place of the pin's (GAMEDATA_DUMP). Published as go-pob-data's 0.5 pob/ItemBases asset, which the generated file names; GO_POB_DATA_DIR=<go-pob-data checkout> writes it there",
+		note:     "data.itemBases after Data.lua's load (src/Data/Bases/*.lua), keyed by base type id. Game data FROM go-pob-data: `gamedatadump poe2-item-bases` runs PoB-PoE2's Export/Scripts/bases.lua over 1.0's json tables, .it files and stat descriptions with the pin's Export/Bases templates, and regendata_poe2.lua loads its Data/Bases files in place of the pin's (GAMEDATA_DUMP). Published as go-pob-data's 1.0 pob/KeyedItemBases asset, which the generated file names; GO_POB_DATA_DIR=<go-pob-data checkout> writes it there",
+	},
+	{
+		name:     "poe2-renamed-bases",
+		source:   rdPoBAuthored,
+		out:      "data/poe2/renamed_bases_generated.go",
+		lua:      "scripts/gopob/regendata_poe2.lua",
+		luaArgs:  []string{"renamed-bases"},
+		emit:     "poe2-data-emit",
+		emitArgs: []string{"renamed-bases"},
+		needsPob: true,
+		note:     "data.renamedBases (src/Data/RenamedBases_1_0.lua): each pre-1.0 base name and the 1.0 name of the same base, which data.itemBasesByName also keys. PoB-authored",
 	},
 	{
 		name:     "poe2-runes",
@@ -38,7 +49,7 @@ var rdGeneratorsPoE2 = []rdGenerator{
 		emit:     "poe2-data-emit",
 		emitArgs: []string{"runes"},
 		needsPob: true,
-		note:     "data.itemMods.Runes (src/Data/ModRunes.lua): runes, soul cores, idols, abyssal eyes, by slot; tradeHashes dropped. Game data FROM go-pob-data: `gamedatadump poe2-mod-runes` runs PoB-PoE2's Export/Scripts/soulcores.lua over 0.5's soul core tables and stat descriptions with the pin's Export/Bases/soulcore.txt, equal to the pin's up to the order of each tradeHashes table, and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP)",
+		note:     "data.itemMods.Runes (src/Data/ModRunes.lua): runes, soul cores, idols, abyssal eyes, by slot; tradeHashes dropped. Game data FROM go-pob-data: `gamedatadump poe2-mod-runes` runs PoB-PoE2's Export/Scripts/soulcores.lua over 1.0's soul core tables and stat descriptions with the pin's Export/Bases/soulcore.txt, equal to the pin's up to the order of each tradeHashes table, and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP)",
 	},
 	{
 		name:     "poe2-constants",
@@ -50,7 +61,7 @@ var rdGeneratorsPoE2 = []rdGenerator{
 		emit:     "poe2-data-emit",
 		emitArgs: []string{"constants"},
 		needsPob: true,
-		note:     "data.misc (Data.lua's magic numbers, computed) and src/Data/Misc.lua's constant maps and monster level tables. Game data FROM go-pob-data: `gamedatadump poe2-misc-data` writes src/Data/Misc.lua (PoB-PoE2's Export/Scripts/miscdata.lua over 0.5's json tables and .ot files), byte-identical to the pin's, and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP); data.misc stays Data.lua's own literals computed over it",
+		note:     "data.misc (Data.lua's magic numbers, computed) and src/Data/Misc.lua's constant maps and monster level tables. Game data FROM go-pob-data: `gamedatadump poe2-misc-data` writes src/Data/Misc.lua (PoB-PoE2's Export/Scripts/miscdata.lua over 1.0's json tables and .ot files), byte-identical to the pin's, and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP); data.misc stays Data.lua's own literals computed over it",
 	},
 	{
 		name:     "poe2-gems",
@@ -62,7 +73,7 @@ var rdGeneratorsPoE2 = []rdGenerator{
 		emit:     "poe2-data-emit",
 		emitArgs: []string{"gems"},
 		needsPob: true,
-		note:     "data.gems after setupGem (src/Data/Gems.lua), with each granted effect's name and support flag. Game data FROM go-pob-data: `gamedatadump poe2-gems` runs the Gems.lua half of PoB-PoE2's Export/Scripts/skills.lua over 0.5's skill tables with the pin's Export/Skills templates, byte-identical to the pin's, and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP); the granted effects' names and support flags stay the pin's Data/Skills",
+		note:     "data.gems after setupGem (src/Data/Gems.lua), with each granted effect's name and support flag. Game data FROM go-pob-data: `gamedatadump poe2-gems` runs the Gems.lua half of PoB-PoE2's Export/Scripts/skills.lua over 1.0's skill tables with the pin's Export/Skills templates, byte-identical to the pin's, and regendata_poe2.lua loads it in place of the pin's (GAMEDATA_DUMP); the granted effects' names and support flags stay the pin's Data/Skills",
 	},
 	{
 		name:     "poe2-legion",
@@ -71,7 +82,7 @@ var rdGeneratorsPoE2 = []rdGenerator{
 		dump:     "poe2-legion-passives",
 		emit:     "poe2-data-emit",
 		emitArgs: []string{"legion"},
-		note:     "the nodes of src/Data/TimelessJewelData/LegionPassives.lua, which PassiveTree loads as tree.legion: id, name, stat lines and type flags, in the file's order. FROM go-pob-data: `gamedatadump poe2-legion-passives` ports PoB-PoE2's Export/Scripts/legionPassives.lua and Export/statdesc.lua over 0.5's AlternatePassiveSkills, Stats and passive_skill_stat_descriptions; every node and addition equals the pin's file (`mise run poe2-gamedata-check`)",
+		note:     "the nodes of src/Data/TimelessJewelData/LegionPassives.lua, which PassiveTree loads as tree.legion: id, name, stat lines and type flags, in the file's order. FROM go-pob-data: `gamedatadump poe2-legion-passives` ports PoB-PoE2's Export/Scripts/legionPassives.lua and Export/statdesc.lua over 1.0's AlternatePassiveSkills, Stats and passive_skill_stat_descriptions; every node and addition equals the pin's file (`mise run poe2-gamedata-check`)",
 	},
 	rdGeneratorPoE2ModCache,
 	rdGeneratorPoE2Quests,
@@ -88,7 +99,7 @@ var rdGeneratorsPoE2 = []rdGenerator{
 	rdGeneratorsPoE2Items[4],
 }
 
-const p2eUsage = "usage: poe2-data-emit <dump.json> <out.go> <bases|runes|constants|gems|legion|bosses|boss-skills|runeforging|item-db|item-mods|item-mods-exclusive|mod-scalability>"
+const p2eUsage = "usage: poe2-data-emit <dump.json> <out.go> <bases|renamed-bases|runes|constants|gems|legion|bosses|boss-skills|runeforging|item-db|item-mods|item-mods-exclusive|mod-scalability>"
 
 func poe2DataEmit(args []string) int {
 	if len(args) != 3 {
@@ -103,6 +114,8 @@ func poe2DataEmit(args []string) int {
 	switch args[2] {
 	case "bases":
 		out, asset, err = p2eBases(body)
+	case "renamed-bases":
+		out, err = p2eRenamedBases(body)
 	case "runes":
 		out, err = p2eRunes(body)
 	case "constants":
@@ -246,6 +259,7 @@ func (f *p2eFields) raw(name, v string) {
 func (f *p2eFields) String() string { return "{" + strings.Join(f.parts, ", ") + "}" }
 
 type p2eBaseJSON struct {
+	ID                             *string    `json:"id"`
 	Name                           string     `json:"name"`
 	Type                           string     `json:"type"`
 	SubType                        *string    `json:"subType"`
@@ -368,8 +382,13 @@ func p2eBases(body []byte) (string, *p2eAsset, error) {
 	if len(rows) == 0 {
 		return "", nil, fmt.Errorf("holds no item bases")
 	}
-	if !sort.SliceIsSorted(rows, func(i, j int) bool { return rows[i].Name < rows[j].Name }) {
-		return "", nil, fmt.Errorf("the bases are not sorted by name; BaseByName binary-searches them")
+	if rows[0].ID != nil {
+		return p2eKeyedBases(rows)
+	}
+	for i := 1; i < len(rows); i++ {
+		if rows[i].Name < rows[i-1].Name {
+			return "", nil, fmt.Errorf("the bases are not sorted by name at %q after %q; BaseByName binary-searches them", rows[i].Name, rows[i-1].Name)
+		}
 	}
 	bases := make([]pobdata.ItemBase, len(rows))
 	for i, r := range rows {
@@ -381,6 +400,52 @@ func p2eBases(body []byte) (string, *p2eAsset, error) {
 	}
 	return p2eAssetSource("bases", "src/Modules/Data.lua:1108-1113", pobdata.ItemBasesTable, "itemBasesAsset",
 		fmt.Sprintf("data.itemBases, %d bases sorted by name", len(rows)), bases)
+}
+
+// p2eKeyedBases is p2eBases for a pin that keys data.itemBases by base type id (Data.lua sets each base's id).
+func p2eKeyedBases(rows []p2eBaseJSON) (string, *p2eAsset, error) {
+	bases := make([]pobdata.KeyedItemBase, len(rows))
+	for i, r := range rows {
+		if r.ID == nil || *r.ID == "" {
+			return "", nil, fmt.Errorf("%s has no id while other bases have one", r.Name)
+		}
+		if i > 0 && *rows[i-1].ID >= *r.ID {
+			return "", nil, fmt.Errorf("the bases are not sorted by id at %s", *r.ID)
+		}
+		row, err := p2eBaseRow(r)
+		if err != nil {
+			return "", nil, err
+		}
+		bases[i] = pobdata.KeyedItemBase{ID: *r.ID, ItemBase: row}
+	}
+	return p2eAssetSource("bases", "src/Modules/Data.lua:1164-1179", pobdata.KeyedItemBasesTable, "keyedItemBasesAsset",
+		fmt.Sprintf("data.itemBases, %d bases keyed and sorted by base type id", len(rows)), bases)
+}
+
+type p2eRenamedBaseJSON struct {
+	Old string `json:"old"`
+	New string `json:"new"`
+}
+
+func p2eRenamedBases(body []byte) (string, error) {
+	var rows []p2eRenamedBaseJSON
+	if err := p2eDecode(body, &rows); err != nil {
+		return "", err
+	}
+	if len(rows) == 0 {
+		return "", fmt.Errorf("holds no renamed bases")
+	}
+	var b strings.Builder
+	p2eHeader(&b, "renamed-bases", "src/Modules/Data.lua:1198-1200")
+	fmt.Fprintf(&b, "// RenamedBases is data.renamedBases, %d pre-1.0 base names sorted, each with its 1.0 name.\nvar RenamedBases = []RenamedBase{\n", len(rows))
+	for i, r := range rows {
+		if i > 0 && rows[i-1].Old >= r.Old {
+			return "", fmt.Errorf("the renamed bases are not sorted by old name at %s", r.Old)
+		}
+		b.WriteString("\t{Old: " + strconv.Quote(r.Old) + ", New: " + strconv.Quote(r.New) + "},\n")
+	}
+	b.WriteString("}\n")
+	return b.String(), nil
 }
 
 type p2eRuneJSON struct {
@@ -418,7 +483,7 @@ func p2eRunes(body []byte) (string, error) {
 		return "", fmt.Errorf("the rune mods are not sorted by rune and slot; RuneMods binary-searches them")
 	}
 	var b strings.Builder
-	p2eHeader(&b, "runes", "src/Modules/Data.lua:699-699")
+	p2eHeader(&b, "runes", "src/Modules/Data.lua:744-744")
 	fmt.Fprintf(&b, "// RuneMods is data.itemMods.Runes flattened to one row per rune and slot, %d rows sorted by both.\nvar RuneMods = []RuneMod{\n", len(rows))
 	for _, r := range rows {
 		id := r.Rune + "/" + r.Slot
@@ -473,8 +538,13 @@ var p2eConstantTables = []struct{ key, goName string }{
 	{"monsterArmourTable", "MonsterArmourTable"},
 	{"monsterAilmentThresholdTable", "MonsterAilmentThresholdTable"},
 	{"monsterPoiseThresholdTable", "MonsterPoiseThresholdTable"},
+	{"monsterLeechResistanceTable", "MonsterLeechResistanceTable"},
 	{"minionLevelTable", "MinionLevelTable"},
 	{"goldRespecPrices", "GoldRespecPrices"},
+}
+
+var p2eConstantScalars = []struct{ key, goName string }{
+	{"inevitableCritDamageBonusPerReroll", "InevitableCritDamageBonusPerReroll"},
 }
 
 var p2eConstantPairTables = []struct{ key, goName, doc string }{
@@ -486,7 +556,7 @@ func p2eConstants(body []byte) (string, error) {
 	if err := json.Unmarshal(body, &dump); err != nil {
 		return "", fmt.Errorf("is not a JSON object: %w", err)
 	}
-	if known := len(p2eConstantMaps) + len(p2eConstantTables) + len(p2eConstantPairTables) + 1; len(dump) != known {
+	if known := len(p2eConstantMaps) + len(p2eConstantTables) + len(p2eConstantScalars) + len(p2eConstantPairTables) + 1; len(dump) != known {
 		return "", fmt.Errorf("holds %d tables, the emitter knows %d", len(dump), known)
 	}
 	var b strings.Builder
@@ -518,6 +588,13 @@ func p2eConstants(body []byte) (string, error) {
 			return "", fmt.Errorf("%s is not a non-empty array of numbers", t.key)
 		}
 		fmt.Fprintf(&b, "// %s is data.%s, indexed by level - 1.\nvar %s = %s\n\n", t.goName, t.key, t.goName, p2eFloats(vals))
+	}
+	for _, c := range p2eConstantScalars {
+		var v float64
+		if err := json.Unmarshal(dump[c.key], &v); err != nil {
+			return "", fmt.Errorf("%s is not a number", c.key)
+		}
+		fmt.Fprintf(&b, "// %s is data.%s (src/Data/Misc.lua).\nconst %s = %s\n\n", c.goName, c.key, c.goName, p2eFloat(v))
 	}
 	for _, t := range p2eConstantPairTables {
 		var vals [][]float64
@@ -574,9 +651,12 @@ type p2eGemJSON struct {
 	AdditionalGrantedEffectID1 string    `json:"additionalGrantedEffectId1"`
 	AdditionalGrantedEffectID2 string    `json:"additionalGrantedEffectId2"`
 	AdditionalGrantedEffectID3 string    `json:"additionalGrantedEffectId3"`
+	AdditionalGrantedEffectID4 string    `json:"additionalGrantedEffectId4"`
 	AdditionalStatSet1         string    `json:"additionalStatSet1"`
 	AdditionalStatSet2         string    `json:"additionalStatSet2"`
 	AdditionalStatSet3         string    `json:"additionalStatSet3"`
+	AdditionalStatSet4         string    `json:"additionalStatSet4"`
+	AdditionalStatSet5         string    `json:"additionalStatSet5"`
 	GrantedEffectDisplayOrder  []float64 `json:"grantedEffectDisplayOrder"`
 	SecondaryEffectName        string    `json:"secondaryEffectName"`
 	GemType                    string    `json:"gemType"`
@@ -589,6 +669,7 @@ type p2eGemJSON struct {
 	ReqInt                     float64   `json:"reqInt"`
 	Tier                       float64   `json:"Tier"`
 	NaturalMaxLevel            float64   `json:"naturalMaxLevel"`
+	UniqueTriggered            bool      `json:"uniqueTriggered"`
 }
 
 // p2eNumbered turns PoB's x1, x2, x3 fields into a list, refusing a gap: setupGem's while loop
@@ -621,14 +702,14 @@ func p2eGems(body []byte) (string, error) {
 		return "", fmt.Errorf("the gems are not sorted by id; GemByID binary-searches them")
 	}
 	var b strings.Builder
-	p2eHeader(&b, "gems", "src/Modules/Data.lua:968-1051")
+	p2eHeader(&b, "gems", "src/Modules/Data.lua:1019-1106")
 	fmt.Fprintf(&b, "// Gems is data.gems, %d gems sorted by id.\nvar Gems = []Gem{\n", len(rows))
 	for _, r := range rows {
-		effects, err := p2eNumbered(r.ID, "additionalGrantedEffectId", r.AdditionalGrantedEffectID1, r.AdditionalGrantedEffectID2, r.AdditionalGrantedEffectID3)
+		effects, err := p2eNumbered(r.ID, "additionalGrantedEffectId", r.AdditionalGrantedEffectID1, r.AdditionalGrantedEffectID2, r.AdditionalGrantedEffectID3, r.AdditionalGrantedEffectID4)
 		if err != nil {
 			return "", err
 		}
-		sets, err := p2eNumbered(r.ID, "additionalStatSet", r.AdditionalStatSet1, r.AdditionalStatSet2, r.AdditionalStatSet3)
+		sets, err := p2eNumbered(r.ID, "additionalStatSet", r.AdditionalStatSet1, r.AdditionalStatSet2, r.AdditionalStatSet3, r.AdditionalStatSet4, r.AdditionalStatSet5)
 		if err != nil {
 			return "", err
 		}
@@ -655,6 +736,7 @@ func p2eGems(body []byte) (string, error) {
 		f.num("ReqInt", r.ReqInt)
 		f.num("Tier", r.Tier)
 		f.num("NaturalMaxLevel", r.NaturalMaxLevel)
+		f.flag("UniqueTriggered", r.UniqueTriggered)
 		b.WriteString("\t" + f.String() + ",\n")
 	}
 	b.WriteString("}\n")

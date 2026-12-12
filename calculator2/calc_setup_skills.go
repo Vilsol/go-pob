@@ -39,47 +39,52 @@ func (env *Environment) effectFromItem(ge *poe2skills.GrantedEffect) bool {
 // loadSocketGroups is SkillsTab:Load for the active skill set: each group as LoadSkill reads it, then
 // ProcessSocketGroup.
 //
-//pob2:src/Classes/SkillsTab.lua:288-399
+//pob2:src/Classes/SkillsTab.lua:301-418
 func loadSocketGroups(env *Environment) []*SocketGroup {
 	saved := activeSkillSet(env)
 	list := make([]*SocketGroup, 0, len(saved))
 	for i := range saved {
-		node := &saved[i]
-		group := &SocketGroup{savedIndex: i + 1}
-		group.Enabled = (node.Active != nil && *node.Active) || node.Enabled
-		group.IncludeInFullDPS = !node.IncludeInFullDPS.IsNil && node.IncludeInFullDPS.V
-		if node.GroupCount != nil {
-			group.GroupCount, group.HasGroupCount = float64(*node.GroupCount), true
-		}
-		if node.Label != nil {
-			group.Label = *node.Label
-		}
-		if node.Source != nil {
-			group.Source = *node.Source
-		}
-		if node.Slot != nil {
-			group.Slot = *node.Slot
-		}
-		group.Set1 = node.Set1
-		group.Set2 = node.Set2
-		group.MainActiveSkill = 1
-		if !node.MainActiveSkill.IsNil {
-			group.MainActiveSkill = node.MainActiveSkill.V
-		}
-		group.MainActiveSkillCalcs = 1
-		if !node.MainActiveSkillCalcs.IsNil {
-			group.MainActiveSkillCalcs = node.MainActiveSkillCalcs.V
-		}
-		for j := range node.Gems {
-			group.GemList = append(group.GemList, loadGemInstance(env, &node.Gems[j]))
-		}
-		processSocketGroup(env, group)
-		list = append(list, group)
+		list = append(list, loadSocketGroup(env, &saved[i], i+1))
 	}
 	return list
 }
 
-//pob2:block:src/Classes/SkillsTab.lua:308-386
+// loadSocketGroup is LoadSkill's socket group from one <Skill>, after ProcessSocketGroup.
+//
+//pob2:block:src/Classes/SkillsTab.lua:306-411
+func loadSocketGroup(env *Environment, node *pob2.Skill, savedIndex int) *SocketGroup {
+	group := &SocketGroup{savedIndex: savedIndex}
+	group.Enabled = (node.Active != nil && *node.Active) || node.Enabled
+	group.IncludeInFullDPS = !node.IncludeInFullDPS.IsNil && node.IncludeInFullDPS.V
+	if node.GroupCount != nil {
+		group.GroupCount, group.HasGroupCount = float64(*node.GroupCount), true
+	}
+	if node.Label != nil {
+		group.Label = *node.Label
+	}
+	if node.Source != nil {
+		group.Source = *node.Source
+	}
+	if node.Slot != nil {
+		group.Slot = *node.Slot
+	}
+	group.Set1, group.Set2, group.Set3 = loadSocketGroupSets(node)
+	group.MainActiveSkill = 1
+	if !node.MainActiveSkill.IsNil {
+		group.MainActiveSkill = node.MainActiveSkill.V
+	}
+	group.MainActiveSkillCalcs = 1
+	if !node.MainActiveSkillCalcs.IsNil {
+		group.MainActiveSkillCalcs = node.MainActiveSkillCalcs.V
+	}
+	for j := range node.Gems {
+		group.GemList = append(group.GemList, loadGemInstance(env, &node.Gems[j]))
+	}
+	processSocketGroup(env, group)
+	return group
+}
+
+//pob2:block:src/Classes/SkillsTab.lua:327-405
 func loadGemInstance(env *Environment, child *pob2.Gem) *GemInstance {
 	gemInstance := &GemInstance{NameSpec: sanitiseText(child.NameSpec)}
 	switch {
@@ -139,10 +144,10 @@ func loadGemInstance(env *Environment, child *pob2.Gem) *GemInstance {
 			gemInstance.StatSetCalcs[s.GrantedEffect] = s.Index.V
 		}
 	}
-	//pob2:block:src/Classes/SkillsTab.lua:353-356
+	//pob2:block:src/Classes/SkillsTab.lua:372-375
 	gemInstance.SkillStageCount, gemInstance.SkillStageCountCalcs = child.SkillStageCount, child.SkillStageCountCalcs
 	gemInstance.SkillMineCount, gemInstance.SkillMineCountCalcs = child.SkillMineCount, child.SkillMineCountCalcs
-	//pob2:block:src/Classes/SkillsTab.lua:357-360
+	//pob2:block:src/Classes/SkillsTab.lua:376-379
 	if child.SkillMinion != nil {
 		gemInstance.SkillMinion = *child.SkillMinion
 	}
@@ -155,9 +160,9 @@ func loadGemInstance(env *Environment, child *pob2.Gem) *GemInstance {
 	if child.SkillMinionItemSetCalcs != nil {
 		gemInstance.SkillMinionItemSetCalcs = *child.SkillMinionItemSetCalcs
 	}
-	//pob2:block:src/Classes/SkillsTab.lua:361-362
+	//pob2:block:src/Classes/SkillsTab.lua:380-381
 	gemInstance.SkillMinionSkill, gemInstance.SkillMinionSkillCalcs = child.SkillMinionSkill, child.SkillMinionSkillCalcs
-	//pob2:block:src/Classes/SkillsTab.lua:367-384
+	//pob2:block:src/Classes/SkillsTab.lua:386-403
 	gemInstance.SkillMinionSkillStatSetIndexLookup = minionSkillIndexLookup(child.MinionSkillIndexLookups)
 	gemInstance.SkillMinionSkillStatSetIndexLookupCalcs = minionSkillIndexLookup(child.MinionSkillIndexLookupCalcs)
 	return gemInstance
@@ -238,34 +243,101 @@ func processSocketGroup(env *Environment, socketGroup *SocketGroup) {
 			}
 		}
 	}
+	processSocketGroupSets(env, socketGroup)
+}
+
+// processSocketGroupSets is ProcessSocketGroup's weapon sets: a granted group is in its slot's set, and a group in
+// none is in all.
+func processSocketGroupSets(env *Environment, socketGroup *SocketGroup) {
 	var sourceSlot *ItemSlot
 	if (socketGroup.SourceItem != nil || socketGroup.Source == "Default Attack") && socketGroup.Slot != "" && env.items != nil {
 		sourceSlot = env.items.Slots[socketGroup.Slot]
 	}
-	if sourceSlot != nil && sourceSlot.WeaponSet != 0 {
-		socketGroup.Set1 = sourceSlot.WeaponSet != 2
-		socketGroup.Set2 = sourceSlot.WeaponSet != 1
+	anyEnabled := false
+	for set := 1; set <= 3; set++ {
+		if sourceSlot != nil && sourceSlot.WeaponSet != 0 {
+			socketGroup.setInWeaponSet(set, sourceSlot.WeaponSet == set)
+			anyEnabled = true
+		} else {
+			anyEnabled = anyEnabled || socketGroup.InWeaponSet(set)
+		}
 	}
-	if !socketGroup.Set1 && !socketGroup.Set2 {
-		socketGroup.Set1 = true
-		socketGroup.Set2 = true
+	if !anyEnabled {
+		for set := 1; set <= 3; set++ {
+			socketGroup.setInWeaponSet(set, true)
+		}
+	}
+}
+
+// loadSocketGroupSets is LoadSkill's set1, set2 and set3 as ProcessSocketGroup reads them: a set not saved as false
+// is enabled.
+//
+//pob2:block:src/Classes/SkillsTab.lua:315-322
+func loadSocketGroupSets(node *pob2.Skill) (bool, bool, bool) {
+	set1Off, set2Off := node.Set1 != nil && !*node.Set1, node.Set2 != nil && !*node.Set2
+	set3 := true
+	if node.Set3 != nil {
+		set3 = *node.Set3
+	} else if set1Off || set2Off {
+		set3 = false
+	}
+	return !set1Off, !set2Off, set3
+}
+
+// InWeaponSet is socketGroup["set"..set].
+func (socketGroup *SocketGroup) InWeaponSet(set int) bool {
+	switch set {
+	case 1:
+		return socketGroup.Set1
+	case 2:
+		return socketGroup.Set2
+	case 3:
+		return socketGroup.Set3
+	}
+	return false
+}
+
+func (socketGroup *SocketGroup) setInWeaponSet(set int, state bool) {
+	switch set {
+	case 1:
+		socketGroup.Set1 = state
+	case 2:
+		socketGroup.Set2 = state
+	case 3:
+		socketGroup.Set3 = state
 	}
 }
 
 // getSocketGroupWeaponSet is SkillsTab:GetSocketGroupWeaponSet.
 //
-//pob2:src/Classes/SkillsTab.lua:1398-1405
+//pob2:src/Classes/SkillsTab.lua:1424-1436
 func getSocketGroupWeaponSet(env *Environment, socketGroup *SocketGroup) int {
-	if socketGroup == nil || socketGroup.Set1 && socketGroup.Set2 {
-		return useSecondWeaponSet(env)
+	activeSet := activeWeaponSet(env)
+	if socketGroup == nil || socketGroup.InWeaponSet(activeSet) {
+		return activeSet
 	}
-	if socketGroup.Set2 {
-		return 2
+	for set := 1; set <= 3; set++ {
+		if socketGroup.InWeaponSet(set) {
+			return set
+		}
 	}
-	return 1
+	return activeSet
 }
 
-//pob2:src/Modules/CalcSetup.lua:543-548
+// isSocketGroupInAllWeaponSets is SkillsTab:IsSocketGroupInAllWeaponSets; modDB stands in for the main
+// calculation's.
+//
+//pob2:src/Classes/SkillsTab.lua:1438-1445
+func isSocketGroupInAllWeaponSets(env *Environment, modDB *moddb.ModDB, socketGroup *SocketGroup) bool {
+	for set := 1; set <= getWeaponSetCount(env, modDB); set++ {
+		if !socketGroup.InWeaponSet(set) {
+			return false
+		}
+	}
+	return true
+}
+
+//pob2:src/Modules/CalcSetup.lua:540-545
 func getGemModList(env *Environment, groupCfg *moddb.ListCfg, socketColor string, socketNum int) []gemPropertyMod {
 	gemCfg := *groupCfg
 	gemCfg.SocketColor = socketColor
@@ -306,7 +378,7 @@ func gemPropertyKeyword(p mod.GemProperty) string {
 	return *p.Keyword
 }
 
-//pob2:src/Modules/CalcSetup.lua:550-575
+//pob2:src/Modules/CalcSetup.lua:547-572
 func applyGemMods(effect *GemEffect, modList []gemPropertyMod) {
 	for _, row := range modList {
 		value, ok := row.Value.(mod.GemProperty)
@@ -363,7 +435,7 @@ func gemRequirement(gem *poe2skills.Gem, req string) float64 {
 
 // socketCfg.skillGem has no PoE2 field on ListCfg; the gem is passed as GemData.
 //
-//pob2:src/Modules/CalcSetup.lua:577-584
+//pob2:src/Modules/CalcSetup.lua:574-581
 func applySocketMods(env *Environment, gem *poe2skills.Gem, groupCfg *moddb.ListCfg, socketNum int, modSource string) {
 	socketCfg := *groupCfg
 	socketCfg.GemData = gem
@@ -380,7 +452,7 @@ func applySocketMods(env *Environment, gem *poe2skills.Gem, groupCfg *moddb.List
 
 // No PoE2 effect carries plusVersionOf, so its two branches never match.
 //
-//pob2:src/Modules/CalcSetup.lua:586-628
+//pob2:src/Modules/CalcSetup.lua:583-625
 func addBestSupport(supportEffect *GemEffect, appliedSupportList *[]*GemEffect, mode string) {
 	add := true
 	for index, otherSupport := range *appliedSupportList {
@@ -464,7 +536,7 @@ func gemModsFor(env *Environment, gc *groupCfg, gemIndex int) []gemPropertyMod {
 	return gc.propertyModList
 }
 
-//pob2:src/Modules/CalcSetup.lua:630-666
+//pob2:src/Modules/CalcSetup.lua:627-663
 func processGrantedEffect(grantedEffect *poe2skills.GrantedEffect, gemInstance *GemInstance, env *Environment, gc *groupCfg, gemIndex int, processedSockets map[*GemInstance]bool, targetListList []*[]*GemEffect) {
 	if grantedEffect == nil || !grantedEffect.Support {
 		return
@@ -493,14 +565,14 @@ func processGrantedEffect(grantedEffect *poe2skills.GrantedEffect, gemInstance *
 	}
 }
 
-//pob2:src/Modules/CalcSetup.lua:667-676
+//pob2:src/Modules/CalcSetup.lua:664-673
 func getNormalizedSkillLevel(env *Environment, grantedSkill *grantedSkill) int {
 	// Levels in socketGroup.gemList[1].level are normalized
 	// grantedSkill.level is not causing group match miss which causes all things that rely on group order to fail
 	return validateGemLevel(env.data.effect(grantedSkill.SkillID), nil, grantedSkill.Level)
 }
 
-//pob2:src/Modules/CalcSetup.lua:678-703
+//pob2:src/Modules/CalcSetup.lua:675-700
 func getGrantedSkillLevel(gemData *poe2skills.Gem, maxLevel int, characterLevel float64, modDB *moddb.ModDB) int {
 	var str, dex, int_ float64
 	if modDB != nil {
@@ -526,7 +598,7 @@ func getGrantedSkillLevel(gemData *poe2skills.Gem, maxLevel int, characterLevel 
 
 var thornsStats = []string{"PhysicalMin", "PhysicalMax", "FireMin", "FireMax", "ColdMin", "ColdMax", "LightningMin", "LightningMax", "ChaosMin", "ChaosMax"}
 
-//pob2:src/Modules/CalcSetup.lua:721-734
+//pob2:src/Modules/CalcSetup.lua:736-749
 func modDBHasThornsDamage(modDB *moddb.ModDB) bool {
 	for _, stat := range thornsStats {
 		for _, m := range modDB.Mods[stat] {
@@ -539,7 +611,7 @@ func modDBHasThornsDamage(modDB *moddb.ModDB) bool {
 	return ok && parent != nil && modDBHasThornsDamage(parent)
 }
 
-//pob2:src/Modules/CalcSetup.lua:774-783
+//pob2:src/Modules/CalcSetup.lua:789-798
 func socketGroupHasGem(socketGroup *SocketGroup, gemInstance *GemInstance) bool {
 	for _, existing := range socketGroup.GemList {
 		if gemInstance.GemID != "" && existing.GemID == gemInstance.GemID ||
@@ -557,7 +629,7 @@ func copyGemInstance(g *GemInstance) *GemInstance {
 	return &c
 }
 
-//pob2:src/Modules/CalcSetup.lua:785-797
+//pob2:src/Modules/CalcSetup.lua:800-812
 func migrateLegacySlotSupports(socketGroup *SocketGroup, legacyGroups []*SocketGroup, migratedGroups map[*SocketGroup]bool) {
 	for _, legacyGroup := range legacyGroups {
 		for _, gemInstance := range legacyGroup.GemList {
@@ -578,7 +650,7 @@ func migrateLegacySlotSupports(socketGroup *SocketGroup, legacyGroups []*SocketG
 // nodeGrantedSkills is node.grantedSkills: the ExtraSkill list of the node's own mods. The jewel and
 // PassiveSkillHasOtherEffect rewrites buildModListForNode applies first are not seen here.
 //
-//pob2:block:src/Modules/CalcSetup.lua:321-335
+//pob2:block:src/Modules/CalcSetup.lua:318-332
 func nodeGrantedSkills(env *Environment, node *tree2.SpecNode) []*grantedSkill {
 	var out []*grantedSkill
 	for _, v := range env.nodeModList(node).List(nil, "ExtraSkill") {
@@ -594,12 +666,14 @@ func nodeGrantedSkills(env *Environment, node *tree2.SpecNode) []*grantedSkill {
 	return out
 }
 
+//pob2:block:src/Modules/CalcSetup.lua:702-706
 var defaultAttackSlots = [][2]string{
 	{"Weapon 1", "Weapon 2"},
 	{"Weapon 1 Swap", "Weapon 2 Swap"},
+	{"Weapon 1 Set 3", "Weapon 2 Set 3"},
 }
 
-//pob2:src/Modules/CalcSetup.lua:710-719
+//pob2:src/Modules/CalcSetup.lua:708-717
 func getCharacterMeleeSkillClass(item *Item) string {
 	if item != nil && item.Base != nil {
 		if slices.Contains(item.Base.Tags, "buckler") {
@@ -617,7 +691,7 @@ func getCharacterMeleeSkillClass(item *Item) string {
 // setupSkills is the skill half of calcs.initEnv: the granted skill groups, the supports, the active
 // skills and the main skill.
 //
-//pob2:block:src/Modules/CalcSetup.lua:1823-2462
+//pob2:block:src/Modules/CalcSetup.lua:1886-2572
 func setupSkills(env *Environment, accelerate accelerate) bool {
 	env.loadData()
 	if env.SocketGroupList == nil {
@@ -644,7 +718,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 	grantedSkills := append(append([]*grantedSkill{}, env.grantedSkillsNodes...), env.grantedSkillsItems...)
 
 	if accelerate.skills {
-		//pob2:block:src/Modules/CalcSetup.lua:1839
+		//pob2:block:src/Modules/CalcSetup.lua:1902
 		resetSkillData(env)
 		setVirtuousMoteSkillCount(env, env.VirtuousMoteSkillCount)
 		return false
@@ -653,15 +727,16 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 	virtuousMoteSkillCounted := map[*GemInstance]bool{}
 
 	if env.Mode == "MAIN" {
-		// Keep both sets available, independently of the Items tab's selected set.
-		//pob2:block:src/Modules/CalcSetup.lua:1845-1858
+		// Keep all sets available, independently of the Items tab's selected set.
+		//pob2:block:src/Modules/CalcSetup.lua:1906-1922
 		selItem := func(slotName string) *Item {
 			if env.items == nil || env.items.Slots[slotName] == nil {
 				return nil
 			}
 			return env.items.Items[env.items.Slots[slotName].SelItemID]
 		}
-		for _, slots := range defaultAttackSlots {
+		for set := 1; set <= getWeaponSetCount(env, env.ModDB); set++ {
+			slots := defaultAttackSlots[set-1]
 			mainItem, offItem := selItem(slots[0]), selItem(slots[1])
 			skillsForMainHand := env.data.characterMeleeSkills[getCharacterMeleeSkillClass(mainItem)]
 			var defaultGems []*poe2skills.Gem
@@ -677,7 +752,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 				}
 			}
 		}
-		//pob2:block:src/Modules/CalcSetup.lua:1859-1976
+		//pob2:block:src/Modules/CalcSetup.lua:1923-2040
 		markList := map[*SocketGroup]bool{}
 		var mainGroup *SocketGroup
 		if i := build.Build.MainSocketGroup; i >= 1 && i <= len(env.SocketGroupList) {
@@ -716,7 +791,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 				if socketGroup.Source == grantedSkill.Source && socketGroup.Slot == grantedSkill.SlotName {
 					group = socketGroup
 				} else if legacyGroup == nil && !markList[socketGroup] && socketGroup.Source == "" &&
-					(grantedSkill.Source != "Default Attack" || socketGroup.Set1 && socketGroup.Set2 ||
+					(grantedSkill.Source != "Default Attack" || isSocketGroupInAllWeaponSets(env, env.ModDB, socketGroup) ||
 						env.items != nil && env.items.Slots[grantedSkill.SlotName] != nil && getSocketGroupWeaponSet(env, socketGroup) == env.items.Slots[grantedSkill.SlotName].WeaponSet) {
 					matchingLevel := grantedSkill.Source == "Default Attack" || gemInstance.Level == grantedSkill.Level
 					if !matchingLevel {
@@ -752,6 +827,19 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 			}
 			if legacyGroup != nil {
 				group = legacyGroup
+			}
+			if group == nil {
+				//pob2:block:src/Modules/CalcSetup.lua:1984-1994
+				removedKey := getGrantedSkillGroupKey(grantedSkill.Source, grantedSkill.SlotName, grantedSkill.SkillID)
+				if cachedState := savedRemovedSocketGroup(env, removedKey); cachedState != nil && !env.restoredSocketGroups[removedKey] {
+					if env.restoredSocketGroups == nil {
+						env.restoredSocketGroups = map[string]bool{}
+					}
+					env.restoredSocketGroups[removedKey] = true
+					group = loadSocketGroup(env, cachedState, 0)
+					group.GemList = slices.Insert(group.GemList, 0, &GemInstance{SkillID: grantedSkill.SkillID, NameSpec: grantedSkill.NameSpec})
+					env.SocketGroupList = append(env.SocketGroupList, group)
+				}
 			}
 			if group == nil {
 				// Create a new group for this skill
@@ -811,7 +899,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 			legacyGroup.Slot = ""
 		}
 
-		//pob2:block:src/Modules/CalcSetup.lua:2026-2076
+		//pob2:block:src/Modules/CalcSetup.lua:2090-2140
 		hasThornsDamage := modDBHasThornsDamage(env.ModDB)
 		if !hasThornsDamage {
 		groups:
@@ -829,7 +917,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 				}
 			}
 		}
-		//pob2:block:src/Modules/CalcSetup.lua:1978-2024
+		//pob2:block:src/Modules/CalcSetup.lua:2042-2088
 		if len(env.explodeSources) != 0 {
 			// Check if a matching group already exists
 			var group *SocketGroup
@@ -904,10 +992,18 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 		}
 
 		// Remove any socket groups that no longer have a matching item
-		//pob2:block:src/Modules/CalcSetup.lua:2079-2100
+		//pob2:block:src/Modules/CalcSetup.lua:2143-2164
 		kept := env.SocketGroupList[:0]
 		for _, socketGroup := range env.SocketGroupList {
 			if mergedGroups[socketGroup] || socketGroup.Source != "" && !markList[socketGroup] {
+				if !mergedGroups[socketGroup] && len(socketGroup.GemList) > 0 && socketGroup.Source != "Explode" && socketGroup.Source != "Thorns" {
+					if cachedState, ok := cacheGrantedSkillGroupState(env, socketGroup); ok {
+						if env.removedSocketGroups == nil {
+							env.removedSocketGroups = map[string]pob2.Skill{}
+						}
+						env.removedSocketGroups[getGrantedSkillGroupKey(socketGroup.Source, socketGroup.Slot, socketGroup.GemList[0].SkillID)] = cachedState
+					}
+				}
 				continue
 			}
 			kept = append(kept, socketGroup)
@@ -923,7 +1019,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 		// Generated groups can become the selected main group, most notably when an
 		// imported build contains only a skill granted by a swapped weapon. Restart
 		// before weapon data and modifiers are consumed if that changes the context.
-		//pob2:block:src/Modules/CalcSetup.lua:2105-2116
+		//pob2:block:src/Modules/CalcSetup.lua:2169-2180
 		if env.override.WeaponSet == 0 {
 			mainSocketGroup := build.Build.MainSocketGroup
 			if env.override.MainSocketGroup != 0 {
@@ -950,7 +1046,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcSetup.lua:2155-2245
+	//pob2:block:src/Modules/CalcSetup.lua:2219-2309
 	supportLists := map[*SocketGroup]*[]*GemEffect{}
 	groupCfgList := map[*SocketGroup]*groupCfg{}
 	processedSockets := map[*GemInstance]bool{}
@@ -958,7 +1054,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 		if gc := groupCfgList[group]; gc != nil {
 			return gc
 		}
-		slotName := strings.ReplaceAll(group.Slot, " Swap", "")
+		slotName := baseWeaponSlotName(group.Slot)
 		gc := &groupCfg{cfg: &moddb.ListCfg{SlotName: slotName}, slotName: slotName}
 		gc.propertyModList = tabulateGemProperties(env, &moddb.ListCfg{SlotName: slotName})
 		groupCfgList[group] = gc
@@ -1050,7 +1146,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 	}
 
 	// Process active skills adding the applicable supports
-	//pob2:block:src/Modules/CalcSetup.lua:2247-2372
+	//pob2:block:src/Modules/CalcSetup.lua:2311-2482
 	socketGroupSkillListList := map[*SocketGroup][]*ActiveSkill{}
 	for index, group := range env.SocketGroupList {
 		if index+1 != env.MainSocketGroup && !group.Enabled {
@@ -1147,13 +1243,62 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 			}
 		}
 
+		// Supports with Attack and Spell versions of their skill only grant the versions matching the skills they support,
+		// or the first version if they support neither
+		//pob2:block:src/Modules/CalcSetup.lua:2432-2476
+		socketGroupSkillList := socketGroupSkillListList[group]
+		type supportedContext struct{ attack, spell bool }
+		supportedContexts := map[*GemInstance]*supportedContext{}
+		for _, activeSkill := range socketGroupSkillList {
+			if activeSkill.ActiveEffect.GrantedEffect.SupportContext == "" {
+				for _, effect := range activeSkill.EffectList {
+					if effect.SrcInstance != nil && effect.GrantedEffect.Support {
+						contexts := supportedContexts[effect.SrcInstance]
+						if contexts == nil {
+							contexts = &supportedContext{}
+							supportedContexts[effect.SrcInstance] = contexts
+						}
+						contexts.attack = contexts.attack || activeSkill.SkillTypes["Attack"]
+						contexts.spell = contexts.spell || activeSkill.SkillTypes["Spell"]
+					}
+				}
+			}
+		}
+		var removedSkills map[*ActiveSkill]bool
+		hasContextSkill := map[*GemInstance]bool{}
+		for _, activeSkill := range socketGroupSkillList {
+			context := activeSkill.ActiveEffect.GrantedEffect.SupportContext
+			if context != "" {
+				gem := activeSkill.ActiveEffect.SrcInstance
+				contexts := supportedContexts[gem]
+				var keep bool
+				if contexts != nil && (contexts.attack || contexts.spell) {
+					keep = context == "attack" && contexts.attack || context == "spell" && contexts.spell
+				} else {
+					keep = !hasContextSkill[gem]
+				}
+				hasContextSkill[gem] = true
+				if !keep {
+					if removedSkills == nil {
+						removedSkills = map[*ActiveSkill]bool{}
+					}
+					removedSkills[activeSkill] = true
+				}
+			}
+		}
+		if removedSkills != nil {
+			isRemoved := func(activeSkill *ActiveSkill) bool { return removedSkills[activeSkill] }
+			socketGroupSkillListList[group] = slices.DeleteFunc(socketGroupSkillList, isRemoved)
+			env.Player.ActiveSkillList = slices.DeleteFunc(env.Player.ActiveSkillList, isRemoved)
+		}
+
 		if !slotHasActiveSkill && group.DisplayGemList != nil {
 			group.DisplayGemList = nil
 		}
 	}
 
 	// Process calculated active skill lists
-	//pob2:block:src/Modules/CalcSetup.lua:2374-2404
+	//pob2:block:src/Modules/CalcSetup.lua:2484-2514
 	for index, group := range env.SocketGroupList {
 		socketGroupSkillList := socketGroupSkillListList[group]
 		if index+1 != env.MainSocketGroup && !group.Enabled {
@@ -1184,7 +1329,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 	// TODO: the Energy Blade restart (CalcSetup.lua:2436-2446) is not ported.
 
 	// UPDATE THIS TO ADD DEFAULT SKILLS FOR EACH WEAPON
-	//pob2:block:src/Modules/CalcSetup.lua:2450-2462
+	//pob2:block:src/Modules/CalcSetup.lua:2560-2572
 	if env.Player.MainSkill == nil {
 		// Add a default main skill if none are specified
 		defaultEffect := &GemEffect{
@@ -1198,13 +1343,23 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 	}
 
 	setupWeaponData(env)
-	//pob2:block:src/Modules/CalcSetup.lua:2120-2153
+	//pob2:block:src/Modules/CalcSetup.lua:2184-2217
 	env.Player.WeaponData1 = weaponData(env, env.Player, 1)
 	env.Player.WeaponData2 = weaponData(env, env.Player, 2)
 
+	// Weapon eligibility is checked before CalcPerform merges keystone modifiers.
+	//pob2:block:src/Modules/CalcSetup.lua:2574-2579
+	grenadeWeaponFlag := "GrenadesUseMainHandMartialWeapon"
+	env.Player.GrenadesUseMainHandMartialWeapon = env.ModDB.Flag(nil, grenadeWeaponFlag)
+	if trarthanIngenuity := env.Spec.Tree.KeystoneMap["Trarthan Ingenuity"]; !env.Player.GrenadesUseMainHandMartialWeapon && trarthanIngenuity != nil {
+		hasKeystone := slices.ContainsFunc(env.ModDB.List(nil, "Keystone"), func(v any) bool { name, _ := v.(string); return name == trarthanIngenuity.Dn })
+		env.Player.GrenadesUseMainHandMartialWeapon = hasKeystone &&
+			processStats(env.modSource, trarthanIngenuity.ID, trarthanIngenuity.Type, trarthanIngenuity.Dn, trarthanIngenuity.Sd).Flag(nil, grenadeWeaponFlag)
+	}
+
 	// some active skills, like those granted by support gems depend on the stats of other gems,
 	// which means we have to do them last.
-	//pob2:block:src/Modules/CalcSetup.lua:2464-2477
+	//pob2:block:src/Modules/CalcSetup.lua:2581-2594
 	var deferredActiveSkills []*ActiveSkill
 	// Build skill modifier lists
 	for _, activeSkill := range env.Player.ActiveSkillList {
@@ -1218,39 +1373,51 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 		buildActiveSkillModList(env, activeSkill)
 	}
 
-	// Rebuild auxiliary groups assigned exclusively to the other weapon set in
-	// that set's actor context. Their skill modifier lists retain that context
+	// Rebuild auxiliary groups assigned exclusively to other weapon sets in
+	// those sets' actor contexts. Their skill modifier lists retain that context
 	// when their buffs and debuffs are applied to the selected main skill.
-	//pob2:block:src/Modules/CalcSetup.lua:2479-2509
+	//pob2:block:src/Modules/CalcSetup.lua:2596-2635
 	if !env.override.SkipWeaponSetContexts {
-		otherSet, otherSetMainGroup := 0, 0
+		otherSetMainGroups := map[int]int{}
+		weaponSetCount := getWeaponSetCount(env, env.ModDB)
 		for index, group := range env.SocketGroupList {
 			// Bare default attacks have no auxiliary effects; evaluate their set when selected.
-			if group.Enabled && group.UsingSkillSet != env.WeaponSet &&
+			if _, seen := otherSetMainGroups[group.UsingSkillSet]; group.Enabled && group.UsingSkillSet != env.WeaponSet && group.UsingSkillSet <= weaponSetCount && !seen &&
 				(group.Source != "Default Attack" || len(group.GemList) > 1 || group.IncludeInFullDPS) {
-				otherSet = group.UsingSkillSet
-				otherSetMainGroup = index + 1
-				break
+				otherSetMainGroups[group.UsingSkillSet] = index + 1
 			}
 		}
-		if otherSet != 0 {
-			contextOverride := env.override
-			contextOverride.WeaponSet = otherSet
-			contextOverride.MainSocketGroup = otherSetMainGroup
-			contextOverride.SkipWeaponSetContexts = true
+		if len(otherSetMainGroups) > 0 {
 			contextMode := "CALCULATOR"
 			if env.Mode == "CALCS" {
 				contextMode = "CALCS"
 			}
-			weaponSetEnv := newWeaponSetEnv(env, contextMode, contextOverride)
-			initEnv(weaponSetEnv)
-			env.WeaponSetEnvs = map[int]*Environment{otherSet: weaponSetEnv}
+			setEnvs := map[int]*Environment{env.WeaponSet: env}
+			env.WeaponSetEnvs = map[int]*Environment{}
+			// pairs() order; the sets are walked sorted here.
+			for _, otherSet := range slices.Sorted(maps.Keys(otherSetMainGroups)) {
+				contextOverride := env.override
+				contextOverride.WeaponSet = otherSet
+				contextOverride.MainSocketGroup = otherSetMainGroups[otherSet]
+				contextOverride.SkipWeaponSetContexts = true
+				weaponSetEnv := newWeaponSetEnv(env, contextMode, contextOverride)
+				initEnv(weaponSetEnv)
+				env.WeaponSetEnvs[otherSet] = weaponSetEnv
+				setEnvs[otherSet] = weaponSetEnv
+			}
 			// Preserve the uncomposed lists for checkbox validation; the composed lists
 			// below intentionally replace groups with their assigned-set versions.
-			env.WeaponSetValidationSkillList = env.Player.ActiveSkillList
-			weaponSetEnv.WeaponSetValidationSkillList = weaponSetEnv.Player.ActiveSkillList
-			replaceWeaponSetActiveSkills(env, weaponSetEnv, otherSet)
-			replaceWeaponSetActiveSkills(weaponSetEnv, env, env.WeaponSet)
+			sets := slices.Sorted(maps.Keys(setEnvs))
+			for _, set := range sets {
+				setEnvs[set].WeaponSetValidationSkillList = setEnvs[set].Player.ActiveSkillList
+			}
+			for _, targetSet := range sets {
+				for _, sourceSet := range sets {
+					if sourceSet != targetSet {
+						replaceWeaponSetActiveSkills(setEnvs[targetSet], setEnvs[sourceSet], sourceSet)
+					}
+				}
+			}
 		}
 	}
 
@@ -1258,7 +1425,7 @@ func setupSkills(env *Environment, accelerate accelerate) bool {
 	return false
 }
 
-//pob2:block:src/Modules/CalcSetup.lua:2535-2538
+//pob2:block:src/Modules/CalcSetup.lua:2661-2664
 func setVirtuousMoteSkillCount(env *Environment, virtuousMoteSkillCount map[string]float64) {
 	env.VirtuousMoteSkillCount = virtuousMoteSkillCount
 	env.ModDB.Multipliers["StrengthMoteSkillCount"] = virtuousMoteSkillCount["Str"]
@@ -1268,12 +1435,12 @@ func setVirtuousMoteSkillCount(env *Environment, virtuousMoteSkillCount map[stri
 
 // Wipe skillData and readd required data the rest of the data will be added by the rest of code this stops iterative calculations on skillData not being reset
 //
-//pob2:block:src/Modules/CalcSetup.lua:2510-2532
+//pob2:block:src/Modules/CalcSetup.lua:2637-2659
 func resetSkillData(env *Environment) {
 	for _, activeSkill := range env.Player.ActiveSkillList {
 		skillData := maps.Clone(activeSkill.SkillData)
 		activeSkill.SkillData = map[string]any{}
-		for _, list := range [][]any{env.ModDB.List(activeSkill.SkillCfg, "SkillData"), activeSkill.SkillModList.List(activeSkill.SkillCfg, "SkillData")} {
+		for _, list := range [][]any{activeSkill.Actor.ModDB.List(activeSkill.SkillCfg, "SkillData"), activeSkill.SkillModList.List(activeSkill.SkillCfg, "SkillData")} {
 			for _, v := range list {
 				var sd mod.SkillData
 				switch x := v.(type) {
@@ -1309,7 +1476,7 @@ func explodeSourceKey(explodeSource any) string {
 	return ""
 }
 
-//pob2:src/Modules/CalcSetup.lua:745-772
+//pob2:src/Modules/CalcSetup.lua:760-787
 func replaceWeaponSetActiveSkills(targetEnv, sourceEnv *Environment, sourceSet int) {
 	replacements := map[*SocketGroup][]*ActiveSkill{}
 	for _, activeSkill := range sourceEnv.Player.ActiveSkillList {
@@ -1337,7 +1504,7 @@ func replaceWeaponSetActiveSkills(targetEnv, sourceEnv *Environment, sourceSet i
 // setupGemCounts counts the socketed support gems by colour, adds their requirement, merges the
 // requirement tables, and sets the socketed-support conditions.
 //
-//pob2:block:src/Modules/CalcSetup.lua:2540-2601
+//pob2:block:src/Modules/CalcSetup.lua:2666-2726
 func setupGemCounts(env *Environment) {
 	// Currently PoB2 doesn't associate weapon skill supports with the actual weapon sets
 	// so it ends up counting all support gems when it should only take into account the active weapon set
@@ -1385,13 +1552,12 @@ func setupGemCounts(env *Environment) {
 	}
 
 	// Gem Studded, Gemling notable support
-	switch {
-	case r >= g && r >= b:
-		modDB.Conditions["MostNumerousRedSocketedSupports"] = true
-	case g >= r && g >= b:
-		modDB.Conditions["MostNumerousGreenSocketedSupports"] = true
-	case b >= r && b >= g:
-		modDB.Conditions["MostNumerousBlueSocketedSupports"] = true
+	//pob2:block:src/Modules/CalcSetup.lua:2720-2726
+	mostNumerousSupportCount := max(r, g, b)
+	if mostNumerousSupportCount > 0 {
+		modDB.Conditions["MostNumerousRedSocketedSupports"] = r == mostNumerousSupportCount
+		modDB.Conditions["MostNumerousGreenSocketedSupports"] = g == mostNumerousSupportCount
+		modDB.Conditions["MostNumerousBlueSocketedSupports"] = b == mostNumerousSupportCount
 	}
 }
 
@@ -1404,7 +1570,7 @@ type weaponSetValidity struct {
 	inProgress bool
 }
 
-//pob2:src/Classes/SkillsTab.lua:1393-1396
+//pob2:src/Classes/SkillsTab.lua:1419-1422
 func isSocketGroupWeaponSetLocked(env *Environment, socketGroup *SocketGroup) bool {
 	var sourceSlot *ItemSlot
 	if socketGroup != nil && (socketGroup.SourceItem != nil || socketGroup.Source == "Default Attack") && socketGroup.Slot != "" && env.items != nil {
@@ -1413,7 +1579,7 @@ func isSocketGroupWeaponSetLocked(env *Environment, socketGroup *SocketGroup) bo
 	return sourceSlot != nil && sourceSlot.WeaponSet != 0
 }
 
-//pob2:src/Classes/SkillsTab.lua:1416-1437
+//pob2:src/Classes/SkillsTab.lua:1480-1501
 func (v *weaponSetValidity) cacheWeaponSetContext(context *Environment) {
 	if context == nil {
 		return
@@ -1451,62 +1617,78 @@ func (v *weaponSetValidity) cacheWeaponSetContext(context *Environment) {
 // cacheSocketGroupWeaponSetValidity is SkillsTab:CacheSocketGroupWeaponSetValidity. Every env of one
 // build output shares its revision, so the cache is reset only when it is created.
 //
-//pob2:src/Classes/SkillsTab.lua:1439-1456
+//pob2:src/Classes/SkillsTab.lua:1503-1520
 func (v *weaponSetValidity) cacheSocketGroupWeaponSetValidity(env *Environment) {
 	if env == nil {
 		return
 	}
 	v.cacheWeaponSetContext(env)
-	for _, set := range []int{1, 2} {
+	for _, set := range []int{1, 2, 3} {
 		if context := env.WeaponSetEnvs[set]; context != nil {
 			v.cacheWeaponSetContext(context)
 		}
 	}
 }
 
-//pob2:src/Classes/SkillsTab.lua:1458-1470
-func applySocketGroupWeaponSetValidity(socketGroup *SocketGroup, set1Valid, set2Valid bool) bool {
-	var set1, set2 bool
-	switch {
-	case set1Valid != set2Valid:
-		set1, set2 = set1Valid, set2Valid
-	case !set1Valid || !socketGroup.Set1 && !socketGroup.Set2:
-		set1, set2 = true, true
-	default:
+// Disables the sets the group cannot be used in. Valid sets keep their state, unless that would leave none enabled.
+//
+//pob2:src/Classes/SkillsTab.lua:1522-1538
+func applySocketGroupWeaponSetValidity(socketGroup *SocketGroup, validity map[int]bool, count int) bool {
+	anyValid, anyValidEnabled := false, false
+	for set := 1; set <= count; set++ {
+		anyValid = anyValid || validity[set]
+		anyValidEnabled = anyValidEnabled || validity[set] && socketGroup.InWeaponSet(set)
+	}
+	changed := false
+	for set := 1; set <= count; set++ {
+		state := !anyValid || validity[set] && (socketGroup.InWeaponSet(set) || !anyValidEnabled)
+		changed = changed || socketGroup.InWeaponSet(set) != state
+		socketGroup.setInWeaponSet(set, state)
+	}
+	return changed
+}
+
+// hasWeaponSetValidity is SkillsTab:HasWeaponSetValidity: validity is known for every available set.
+//
+//pob2:src/Classes/SkillsTab.lua:1467-1478
+func hasWeaponSetValidity(validity map[int]bool, count int) bool {
+	if validity == nil {
 		return false
 	}
-	changed := socketGroup.Set1 != set1 || socketGroup.Set2 != set2
-	socketGroup.Set1, socketGroup.Set2 = set1, set2
-	return changed
+	for set := 1; set <= count; set++ {
+		if _, ok := validity[set]; !ok {
+			return false
+		}
+	}
+	return true
 }
 
 // reconcileSocketGroupWeaponSets is SkillsTab:ReconcileSocketGroupWeaponSets with no group to validate,
 // as CalcsTab:BuildOutput calls it on a frame's rebuild.
 //
-//pob2:src/Classes/SkillsTab.lua:1472-1504
+//pob2:src/Classes/SkillsTab.lua:1540-1575
 func reconcileSocketGroupWeaponSets(env *Environment) bool {
 	v := &weaponSetValidity{cache: map[*SocketGroup]map[int]bool{}, forcedBoth: map[*SocketGroup]bool{}, mainEnv: env}
 	v.cacheSocketGroupWeaponSetValidity(env)
+	count := getWeaponSetCount(env, env.ModDB)
 	changed := false
 	for _, socketGroup := range env.SocketGroupList {
 		if socketGroup.Enabled && !isSocketGroupWeaponSetLocked(env, socketGroup) {
 			if v.forcedBoth[socketGroup] {
-				changed = !socketGroup.Set1 || !socketGroup.Set2 || changed
-				socketGroup.Set1, socketGroup.Set2 = true, true
+				for set := 1; set <= count; set++ {
+					changed = !socketGroup.InWeaponSet(set) || changed
+					socketGroup.setInWeaponSet(set, true)
+				}
 			} else {
 				validity := v.cache[socketGroup]
 				if valid, ok := validity[env.WeaponSet]; ok && !valid {
-					otherSet := 1
-					if env.WeaponSet == 1 {
-						otherSet = 2
+					for set := 1; set <= count; set++ {
+						v.isSocketGroupWeaponSetValid(socketGroup, set)
 					}
-					v.isSocketGroupWeaponSetValid(socketGroup, otherSet)
 					validity = v.cache[socketGroup]
 				}
-				set1Valid, ok1 := validity[1]
-				set2Valid, ok2 := validity[2]
-				if ok1 && ok2 {
-					changed = applySocketGroupWeaponSetValidity(socketGroup, set1Valid, set2Valid) || changed
+				if hasWeaponSetValidity(validity, count) {
+					changed = applySocketGroupWeaponSetValidity(socketGroup, validity, count) || changed
 				}
 			}
 		}
@@ -1514,7 +1696,7 @@ func reconcileSocketGroupWeaponSets(env *Environment) bool {
 	return changed
 }
 
-//pob2:src/Classes/SkillsTab.lua:1506-1535
+//pob2:src/Classes/SkillsTab.lua:1577-1606
 func (v *weaponSetValidity) isSocketGroupWeaponSetValid(socketGroup *SocketGroup, weaponSet int) bool {
 	if socketGroup == nil || v.inProgress {
 		return true
@@ -1552,4 +1734,58 @@ func (v *weaponSetValidity) isSocketGroupWeaponSetValid(socketGroup *SocketGroup
 	v.inProgress = false
 	v.cache[socketGroup][weaponSet] = valid
 	return valid
+}
+
+//pob2:src/Modules/CalcSetup.lua:814-816
+func getGrantedSkillGroupKey(source, slot, skillID string) string {
+	return source + "\x00" + slot + "\x00" + skillID
+}
+
+// cacheGrantedSkillGroupState is the state a customised granted group keeps once its source is gone, as the
+// removed <Skill> Save writes for it: its settings and its gems after the granted one.
+//
+//pob2:src/Modules/CalcSetup.lua:818-839
+func cacheGrantedSkillGroupState(env *Environment, group *SocketGroup) (pob2.Skill, bool) {
+	var sourceSlot *ItemSlot
+	if (group.SourceItem != nil || group.Source == "Default Attack") && group.Slot != "" && env.items != nil {
+		sourceSlot = env.items.Slots[group.Slot]
+	}
+	customized := len(group.GemList) > 1 || strings.TrimSpace(group.Label) != "" || !group.Enabled ||
+		group.IncludeInFullDPS || group.HasGroupCount && group.GroupCount != 1 ||
+		!(sourceSlot != nil && sourceSlot.WeaponSet != 0) && (!group.Set1 || !group.Set2 || !group.Set3) ||
+		group.MainActiveSkill != 1 || group.MainActiveSkillCalcs != 1
+	if !customized {
+		return pob2.Skill{}, false
+	}
+	state := &SocketGroup{
+		Label: group.Label, Enabled: group.Enabled, IncludeInFullDPS: group.IncludeInFullDPS,
+		GroupCount: group.GroupCount, HasGroupCount: group.HasGroupCount,
+		Set1: group.Set1, Set2: group.Set2, Set3: group.Set3,
+		MainActiveSkill: group.MainActiveSkill, MainActiveSkillCalcs: group.MainActiveSkillCalcs,
+		GemList: group.GemList[1:],
+	}
+	return saveGeneratedGroup(state), true
+}
+
+// savedRemovedSocketGroup is removedSocketGroupList[key] as the active skill set loaded it.
+//
+//pob2:block:src/Classes/SkillsTab.lua:412-414
+func savedRemovedSocketGroup(env *Environment, key string) *pob2.Skill {
+	list := savedSkillList(env.Build)
+	for i := range *list {
+		if s := &(*list)[i]; isRemoved(s) && removedSkillKey(s) == key {
+			return s
+		}
+	}
+	return nil
+}
+
+func removedSkillKey(s *pob2.Skill) string {
+	str := func(p *string) string {
+		if p == nil {
+			return ""
+		}
+		return *p
+	}
+	return getGrantedSkillGroupKey(str(s.RemovedSource), str(s.RemovedSlot), str(s.RemovedSkillID))
 }

@@ -1,10 +1,10 @@
 -- Loads a build and edits its socket groups through the Skills tab's own controls, one step at a time, recalculating
 -- after each. Prints one JSON row per step: the step name, the main output stats and mainSocketGroup, then the saved
 -- <Skills> element after the last step.
--- usage: skills_edit_oracle.lua <out.jsonl> <build.xml> edits|generated|sets|paste|undo
+-- usage: skills_edit_oracle.lua <out.jsonl> <build.xml> edits|generated|granted|sets|paste|undo
 local outPath, xmlPath, scenario = arg[1], arg[2], arg[3]
-local scenarios = { edits = true, generated = true, sets = true, paste = true, undo = true }
-assert(outPath and xmlPath and scenarios[scenario], "usage: skills_edit_oracle.lua <out.jsonl> <build.xml> edits|generated|sets|paste|undo")
+local scenarios = { edits = true, generated = true, granted = true, sets = true, paste = true, undo = true }
+assert(outPath and xmlPath and scenarios[scenario], "usage: skills_edit_oracle.lua <out.jsonl> <build.xml> edits|generated|granted|sets|paste|undo")
 
 dofile("HeadlessWrapper.lua")
 
@@ -165,6 +165,22 @@ elseif scenario == "generated" then
 	-- SkillListControl.lua:45-54
 	tab.controls.groupList.controls.deleteAll.onClick()
 	row("delete all")
+elseif scenario == "granted" then
+	-- a customised granted group is kept while its item is away (CalcSetup.lua:818-839, 1984-1994, 2149-2155)
+	local function equip(slotName, id)
+		build.itemsTab.slots[slotName]:SetSelItemId(id)
+		build.itemsTab:PopulateSlots()
+		build.itemsTab:AddUndoState()
+	end
+	select(2)
+	tab.controls.groupLabel.changeFunc("Kept")
+	row("label the mace attack")
+	equip("Weapon 1", 0)
+	row("unequip the mace")
+	equip("Weapon 1", 1)
+	row("equip the mace")
+	equip("Weapon 1", 0)
+	row("unequip the mace again")
 elseif scenario == "sets" then
 	-- SkillSetListControl.lua:48-101 and 121-132: the Manage popup's Save and Delete call the service
 	local service = new("SkillsSetService"):SkillsSetService(tab)

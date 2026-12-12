@@ -85,16 +85,7 @@
       }]
   },
   "ActiveMineLimit||skill||false|":{
-    "multi":false,
-    "rows":[{
-        "flags":"",
-        "name":"",
-        "source":"Base",
-        "sourceName":"",
-        "tags":"",
-        "totals":["Total from Base:","+15 base"],
-        "value":"+15 base"
-      }]
+    "multi":false
   },
   "ActiveMinionLimit||skill||false|":{
     "multi":true
@@ -103,16 +94,7 @@
     "multi":true
   },
   "ActiveTrapLimit||skill||false|":{
-    "multi":false,
-    "rows":[{
-        "flags":"",
-        "name":"",
-        "source":"Base",
-        "sourceName":"",
-        "tags":"",
-        "totals":["Total from Base:","+15 base"],
-        "value":"+15 base"
-      }]
+    "multi":false
   },
   "AdditionalCooldownUses||skill||false|":{
     "multi":false
@@ -586,9 +568,6 @@
     "multi":true
   },
   "CooldownRecovery|INC|skill||false|":{
-    "multi":false
-  },
-  "CooldownRecovery|OVERRIDE|skill||false|":{
     "multi":false
   },
   "CorpseLevel||skill||false|":{
@@ -1383,8 +1362,20 @@
   "EnergyShield,EnergyShieldTotal|BASE|||false|":{
     "multi":true
   },
+  "EnergyShieldLeechAmount||||false|":{
+    "multi":false
+  },
   "EnergyShieldLeechBasedOnPhysicalDamage,EnergyShieldLeechBasedOnColdDamage,EnergyShieldLeechBasedOnFireDamage,EnergyShieldLeechBasedOnLightningDamage,EnergyShieldLeechBasedOnElementalDamage,EnergyShieldLeechBasedOnChaosDamage,Condition:NoEnergyShieldLeechFromPhysicalDamage,Condition:NoEnergyShieldLeechFromColdDamage,Condition:NoEnergyShieldLeechFromFireDamage,Condition:NoEnergyShieldLeechFromLightningDamage,Condition:NoEnergyShieldLeechFromElementalDamage,Condition:NoEnergyShieldLeechFromChaosDamage||skill||false|":{
     "multi":true
+  },
+  "EnergyShieldLeechBasedOnPhysicalDamage,EnergyShieldLeechBasedOnColdDamage,EnergyShieldLeechBasedOnFireDamage,EnergyShieldLeechBasedOnLightningDamage,EnergyShieldLeechBasedOnElementalDamage,EnergyShieldLeechBasedOnChaosDamage,Condition:NoEnergyShieldLeechFromPhysicalDamage,Condition:NoEnergyShieldLeechFromColdDamage,Condition:NoEnergyShieldLeechFromFireDamage,Condition:NoEnergyShieldLeechFromLightningDamage,Condition:NoEnergyShieldLeechFromElementalDamage,Condition:NoEnergyShieldLeechFromChaosDamage||weapon1||false|":{
+    "multi":true
+  },
+  "EnergyShieldLeechBasedOnPhysicalDamage,EnergyShieldLeechBasedOnColdDamage,EnergyShieldLeechBasedOnFireDamage,EnergyShieldLeechBasedOnLightningDamage,EnergyShieldLeechBasedOnElementalDamage,EnergyShieldLeechBasedOnChaosDamage,Condition:NoEnergyShieldLeechFromPhysicalDamage,Condition:NoEnergyShieldLeechFromColdDamage,Condition:NoEnergyShieldLeechFromFireDamage,Condition:NoEnergyShieldLeechFromLightningDamage,Condition:NoEnergyShieldLeechFromElementalDamage,Condition:NoEnergyShieldLeechFromChaosDamage||weapon2||false|":{
+    "multi":true
+  },
+  "EnergyShieldLeechRate||skill||false|":{
+    "multi":false
   },
   "EnergyShieldOnBlock||||false|":{
     "multi":false
@@ -1680,9 +1671,6 @@
   "FlaskRecoveryRate|INC|||false|":{
     "multi":false
   },
-  "FocusCooldownRecovery|INC|skill||false|":{
-    "multi":false
-  },
   "FrenzyChargesDuration,ChargeDuration||||false|":{
     "multi":true,
     "rows":[{
@@ -1812,6 +1800,15 @@
   "InherentRageLoss||||false|":{
     "multi":false
   },
+  "InstantEnergyShieldLeech||skill||false|":{
+    "multi":false
+  },
+  "InstantLifeLeech||skill||false|":{
+    "multi":false
+  },
+  "InstantManaLeech||skill||false|":{
+    "multi":false
+  },
   "Int||||false|":{
     "multi":false,
     "rows":[{
@@ -1833,8 +1830,20 @@
   "LifeFlaskChargesGenerated|BASE|||false|":{
     "multi":false
   },
+  "LifeLeechAmount||||false|":{
+    "multi":false
+  },
   "LifeLeechBasedOnPhysicalDamage,LifeLeechBasedOnColdDamage,LifeLeechBasedOnFireDamage,LifeLeechBasedOnLightningDamage,LifeLeechBasedOnElementalDamage,LifeLeechBasedOnChaosDamage,Condition:NoLifeLeechFromPhysicalDamage,Condition:NoLifeLeechFromColdDamage,Condition:NoLifeLeechFromFireDamage,Condition:NoLifeLeechFromLightningDamage,Condition:NoLifeLeechFromElementalDamage,Condition:NoLifeLeechFromChaosDamage||skill||false|":{
     "multi":true
+  },
+  "LifeLeechBasedOnPhysicalDamage,LifeLeechBasedOnColdDamage,LifeLeechBasedOnFireDamage,LifeLeechBasedOnLightningDamage,LifeLeechBasedOnElementalDamage,LifeLeechBasedOnChaosDamage,Condition:NoLifeLeechFromPhysicalDamage,Condition:NoLifeLeechFromColdDamage,Condition:NoLifeLeechFromFireDamage,Condition:NoLifeLeechFromLightningDamage,Condition:NoLifeLeechFromElementalDamage,Condition:NoLifeLeechFromChaosDamage||weapon1||false|":{
+    "multi":true
+  },
+  "LifeLeechBasedOnPhysicalDamage,LifeLeechBasedOnColdDamage,LifeLeechBasedOnFireDamage,LifeLeechBasedOnLightningDamage,LifeLeechBasedOnElementalDamage,LifeLeechBasedOnChaosDamage,Condition:NoLifeLeechFromPhysicalDamage,Condition:NoLifeLeechFromColdDamage,Condition:NoLifeLeechFromFireDamage,Condition:NoLifeLeechFromLightningDamage,Condition:NoLifeLeechFromElementalDamage,Condition:NoLifeLeechFromChaosDamage||weapon2||false|":{
+    "multi":true
+  },
+  "LifeLeechRate||skill||false|":{
+    "multi":false
   },
   "LifeLossPrevented,LifeLossBelowHalfPrevented,LifeLossLost,LifeLossBelowHalfLost||||false|":{
     "multi":true
@@ -2093,8 +2102,20 @@
   "ManaFlaskChargesGenerated|BASE|||false|":{
     "multi":false
   },
+  "ManaLeechAmount||||false|":{
+    "multi":false
+  },
   "ManaLeechBasedOnPhysicalDamage,ManaLeechBasedOnColdDamage,ManaLeechBasedOnFireDamage,ManaLeechBasedOnLightningDamage,ManaLeechBasedOnElementalDamage,ManaLeechBasedOnChaosDamage,Condition:NoManaLeechFromPhysicalDamage,Condition:NoManaLeechFromColdDamage,Condition:NoManaLeechFromFireDamage,Condition:NoManaLeechFromLightningDamage,Condition:NoManaLeechFromElementalDamage,Condition:NoManaLeechFromChaosDamage||skill||false|":{
     "multi":true
+  },
+  "ManaLeechBasedOnPhysicalDamage,ManaLeechBasedOnColdDamage,ManaLeechBasedOnFireDamage,ManaLeechBasedOnLightningDamage,ManaLeechBasedOnElementalDamage,ManaLeechBasedOnChaosDamage,Condition:NoManaLeechFromPhysicalDamage,Condition:NoManaLeechFromColdDamage,Condition:NoManaLeechFromFireDamage,Condition:NoManaLeechFromLightningDamage,Condition:NoManaLeechFromElementalDamage,Condition:NoManaLeechFromChaosDamage||weapon1||false|":{
+    "multi":true
+  },
+  "ManaLeechBasedOnPhysicalDamage,ManaLeechBasedOnColdDamage,ManaLeechBasedOnFireDamage,ManaLeechBasedOnLightningDamage,ManaLeechBasedOnElementalDamage,ManaLeechBasedOnChaosDamage,Condition:NoManaLeechFromPhysicalDamage,Condition:NoManaLeechFromColdDamage,Condition:NoManaLeechFromFireDamage,Condition:NoManaLeechFromLightningDamage,Condition:NoManaLeechFromElementalDamage,Condition:NoManaLeechFromChaosDamage||weapon2||false|":{
+    "multi":true
+  },
+  "ManaLeechRate||skill||false|":{
+    "multi":false
   },
   "ManaOnBlock||||false|":{
     "multi":false
@@ -2181,42 +2202,6 @@
   },
   "MarkEffect||skill||false|":{
     "multi":false
-  },
-  "MaxEnergyShieldLeechRate||||false|":{
-    "multi":false,
-    "rows":[{
-        "flags":"",
-        "name":"",
-        "source":"Base",
-        "sourceName":"",
-        "tags":"",
-        "totals":["Total from Base:","+10 base"],
-        "value":"+10 base"
-      }]
-  },
-  "MaxLifeLeechRate||||false|":{
-    "multi":false,
-    "rows":[{
-        "flags":"",
-        "name":"",
-        "source":"Base",
-        "sourceName":"",
-        "tags":"",
-        "totals":["Total from Base:","+20 base"],
-        "value":"+20 base"
-      }]
-  },
-  "MaxManaLeechRate||||false|":{
-    "multi":false,
-    "rows":[{
-        "flags":"",
-        "name":"",
-        "source":"Base",
-        "sourceName":"",
-        "tags":"",
-        "totals":["Total from Base:","+20 base"],
-        "value":"+20 base"
-      }]
   },
   "MaximumRage||||false|":{
     "multi":false,
@@ -2591,6 +2576,9 @@
   "RemnantEffect||skill||false|":{
     "multi":false
   },
+  "RemnantsAffectAllies||skill||false|":{
+    "multi":false
+  },
   "RepeatCount||skill||false|":{
     "multi":true
   },
@@ -2685,9 +2673,6 @@
     "multi":true
   },
   "SelfDamageManaLeech|BASE|skill||true|":{
-    "multi":true
-  },
-  "SelfDamageManaLeech|BASE|||true|":{
     "multi":true
   },
   "SelfDebuffExpirationRate||||false|":{

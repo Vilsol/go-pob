@@ -31,7 +31,7 @@ func TestOffenceSetupFixture(t *testing.T) {
 	env := offenceFixtureEnv(t, "testdata/offence_setup.xml")
 	testza.AssertEqual(t, "Spark", env.Player.MainSkill.ActiveEffect.GrantedEffect.Name)
 	assertPoE2Outputs(t, env, map[string]float64{
-		"ActiveMineLimit": 15, "ActiveTrapLimit": 15, "ArmourBreakPerHit": 0,
+		"ActiveMineLimit": 0, "ActiveTrapLimit": 0, "ArmourBreakPerHit": 0,
 		"Chain": 0, "ChainMax": 0, "ChainMaxString": 0, "ChainRemaining": 0,
 		"Duration": 2.607, "DurationMod": 1.3,
 		"ForkCountMax": 1, "ForkCountString": 1, "ForkRemaining": 1, "ForkedCount": 0,
@@ -47,7 +47,7 @@ func TestOffenceSetupFixture(t *testing.T) {
 func TestOffenceSetupAreaFixture(t *testing.T) {
 	env := offenceFixtureEnv(t, "testdata/skill_modlist.xml")
 	assertPoE2Outputs(t, env, map[string]float64{
-		"ActiveMineLimit": 15, "ActiveTrapLimit": 15,
+		"ActiveMineLimit": 0, "ActiveTrapLimit": 0,
 		"AreaOfEffectMod": 1, "AreaOfEffectRadius": 40, "AreaOfEffectRadiusMetres": 4,
 		"DurationMod": 1, "ManaCost": 78, "ManaCostRaw": 78, "ManaCostPayablePool": 183,
 		"Repeats": 1, "TotemDuration": 0, "TotemDurationMod": 1,
@@ -77,14 +77,14 @@ func TestOffenceAilmentsFixture(t *testing.T) {
 	env := offenceFixtureEnv(t, "testdata/offence_ailments.xml")
 	assertPoE2Outputs(t, env, map[string]float64{
 		"EnemyAilmentThreshold": 71303, "chillMinimumThreshold": 713.03, "ChillChanceOnHit": 0,
-		"BleedChance": 20, "BleedChancePerHit": 20, "BleedDPS": 0.96376440034885, "BleedDamage": 4.8188220017442, "BleedDuration": 5, "BleedPhysicalMin": 1, "BleedPhysicalMax": 9, "BleedRollAverage": 58.823529411765, "BleedStackPotential": 1.4285714285714, "BleedStacksMax": 1, "BleedEffMult": 1, "BleedMagnitudeEffect": 1,
-		"PoisonChance": 25, "PoisonDPS": 0.77857142857143, "PoisonDamage": 1.5571428571429, "PoisonDuration": 2, "PoisonStackPotential": 0.71428571428571, "PoisonPhysicalMax": 9,
-		"IgniteChanceOnHit": 0.0014024655344095, "IgniteChanceOnCrit": 0.002804931068819, "IgniteChance": 0.0015286874325063, "IgniteDPS": 5.0889463677144e-05, "IgniteDamage": 0.00020355785470858, "IgniteDuration": 4, "IgniteEffMult": 0.5, "IgniteFireMin": 1, "IgniteFireMax": 9, "IgniteStackPotential": 8.7353567571791e-05,
-		"ShockChanceOnHit": 0.017180202796516, "ShockChanceOnCrit": 0.034360405593033, "ShockChance": 0.018726421048203, "ShockDuration": 8, "ShockEffectMod": 1, "ShockLightningMin": 5, "ShockLightningMax": 93,
+		"BleedChance": 20, "BleedChancePerHit": 20, "BleedDPS": 2.3514953368924, "BleedDamage": 18.811962695139, "BleedDuration": 8, "BleedPhysicalMin": 1, "BleedPhysicalMax": 9, "BleedRollAverage": 69.565217391304, "BleedStackPotential": 2.2857142857143, "BleedStacksMax": 1, "BleedEffMult": 1, "BleedMagnitudeEffect": 1,
+		"PoisonChance": 25, "PoisonDPS": 1.2850192004651, "PoisonDamage": 5.1400768018605, "PoisonDuration": 4, "PoisonStackPotential": 1.4285714285714, "PoisonPhysicalMax": 9,
+		"IgniteChanceOnHit": 0.017344491616261, "IgniteChanceOnCrit": 0.018746957150671, "IgniteChance": 0.017470713514358, "IgniteDPS": 0.00068421213063995, "IgniteDamage": 0.0034210606531998, "IgniteDuration": 5, "IgniteEffMult": 0.5, "IgniteFireMin": 1, "IgniteFireMax": 9, "IgniteStackPotential": 0.0012479081081684,
+		"ShockChanceOnHit": 0.0085901013982581, "ShockChanceOnCrit": 0.017180202796516, "ShockChance": 0.0093632105241014, "ShockDuration": 8, "ShockEffectMod": 1, "ShockLightningMin": 2.5, "ShockLightningMax": 46.5,
 		"HeavyStunBuildupAvg": 0.00022901995220435, "HeavyStunFireMin": 1, "HeavyStunFireMax": 2.5, "HeavyStunLightningMin": 5, "HeavyStunLightningMax": 24.5, "HeavyStunPhysicalMin": 1.5, "HeavyStunPhysicalMax": 7.5, "FreezeBuildupAvg": 0, "PinBuildupAvg": 0, "ElectrocuteBuildupAvg": 0,
 		"EnemyStunDuration": 0.35, "EnemyStunThresholdMod": 1,
-		"TotalDot": 0, "TotalDotInstance": 0, "TotalDotDPS": 1.742386718384, "WithBleedDPS": 50.79233582892, "WithIgniteDPS": 49.828622318035, "WithPoisonDPS": 50.607142857143,
-		"TotalDPS": 49.828571428571, "CombinedDPS": 51.570958146955, "ManaPerSecondCost": 38.571428571429,
+		"TotalDot": 0, "TotalDotInstance": 0, "TotalDotDPS": 3.6371987494882, "WithBleedDPS": 52.180066765464, "WithIgniteDPS": 49.829255640702, "WithPoisonDPS": 51.113590629037,
+		"TotalDPS": 49.828571428571, "CombinedDPS": 53.46577017806, "ManaPerSecondCost": 38.571428571429,
 	})
 
 	// PoB-PoE2's activeSkill.dotCfg, dot<Type>Cfg and <ailment>Cfg flags and keywordFlags.
@@ -111,7 +111,7 @@ func TestOffenceAilmentsFixture(t *testing.T) {
 	}
 }
 
-//pob2:block:src/Data/Skills/other.lua:21152
+//pob2:block:src/Data/Skills/other.lua:21384
 func TestPreDamageExplodeSource(t *testing.T) {
 	item := &Item{ID: 3, Name: "Foo"}
 	item.modSourceName = "Item:3:Foo"
@@ -126,7 +126,7 @@ func TestPreDamageExplodeSource(t *testing.T) {
 	testza.AssertEqual(t, "4271", id)
 }
 
-// CalcOffence.lua:1419-1421: a minion skill's limit is the main skill's ActiveMinionLimit. The expected
+// CalcOffence.lua 1565-1567: a minion skill's limit is the main skill's ActiveMinionLimit. The expected
 // value is PoB-PoE2's for the same file, loaded headless: a level 18 Unearth.
 func TestOffenceActiveMinionLimit(t *testing.T) {
 	raw, err := os.ReadFile("testdata/unearth_minion_limit.xml")
@@ -173,7 +173,7 @@ func TestOffenceDoomfletchGainEachElementFixture(t *testing.T) {
 	tree := loadTestTree(t)
 	env, err := BuildOutput(build, Options{Tree: tree, Items: NewItemsTab(build, tree, nil)})
 	testza.AssertNoError(t, err)
-	for stat, want := range map[string]float64{"TotalDPS": 142.272252, "AverageDamage": 118.56021, "LightningStoredCombinedAvg": 93.33, "FireStoredCombinedAvg": 93.33, "PhysicalStoredCombinedAvg": 80.886} {
+	for stat, want := range map[string]float64{"TotalDPS": 116.25807, "AverageDamage": 96.881725, "LightningStoredCombinedAvg": 76.2195, "FireStoredCombinedAvg": 76.2195, "PhysicalStoredCombinedAvg": 66.368} {
 		if got := env.Player.Output[stat]; math.Abs(got-want) > 1e-6*math.Max(1, want) {
 			t.Errorf("%s: PoB-PoE2 %v, ours %v", stat, want, got)
 		}

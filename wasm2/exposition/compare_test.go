@@ -16,9 +16,10 @@ func TestCopyCompareSpec(t *testing.T) {
 	mustOK(t, err)
 
 	mustOK(t, primary.CopyCompareSpec(compared, false))
+	// TreeTab.lua:491 prefixes a spec off the latest tree with its version
 	specs := primary.TreeSpecs()
-	if got := specs.Labels; len(got) != 2 || got[1] != "Radius (Compared)" {
-		t.Fatalf("tree list %q, want the compared spec added as \"Radius (Compared)\"", got)
+	if got := specs.Labels; len(got) != 2 || got[1] != "[0_5] Radius (Compared)" {
+		t.Fatalf("tree list %q, want the compared spec added as \"[0_5] Radius (Compared)\"", got)
 	}
 	if specs.Active != 1 {
 		t.Fatalf("active spec %d, want the primary's own still active", specs.Active)

@@ -32,7 +32,7 @@ func (c *Calculator) CopyCompareSpec(from *Calculator, andUse bool) error {
 // CopyCompareItem adds the item in the compared build's slot to this build's item list, without equipping it unless
 // andUse, which puts it in the same slot; false when that slot holds no item.
 //
-//pob2:src/Classes/CompareTab.lua:1494-1514
+//pob2:src/Classes/CompareTab.lua:1517-1537
 func (c *Calculator) CopyCompareItem(from *Calculator, slotName string, andUse bool) (bool, error) {
 	if from == nil {
 		return false, errNoCompare
@@ -71,7 +71,7 @@ func (c *Calculator) comparePowerSide() (calculator2.ComparePowerSide, error) {
 // NewComparePowerBuilder is the compare power report of what from has and this build lacks, over the last
 // calculation of each, for every stat in stats.
 //
-//pob2:block:src/Classes/CompareTab.lua:3129-3157
+//pob2:block:src/Classes/CompareTab.lua:3152-3180
 func (c *Calculator) NewComparePowerBuilder(from *Calculator, stats []string, categories calculator2.ComparePowerCategories) (*calculator2.ComparePowerBuilder, error) {
 	if from == nil {
 		return nil, errNoCompare

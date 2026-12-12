@@ -56,6 +56,10 @@ for _, xmlPath in ipairs(xmlPaths) do
 		calcsTab.nodePowerMaxDepth = depth > 0 and depth or nil
 		calcsTab.powerMax = nil
 		calcsTab:PowerBuilder()
+		-- the path powers PowerBuilder queues, which the power report's list asks for
+		if calcsTab.pathPowerQueue then
+			calcsTab:PathPowerBuilder()
+		end
 
 		local ids = {}
 		for id, node in pairs(spec.nodes) do

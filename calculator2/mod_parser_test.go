@@ -203,3 +203,75 @@ func TestScaleAddModScalesLuaTableMod(t *testing.T) {
 		t.Errorf("the parsed mod changed to %v", v)
 	}
 }
+
+// Expected mods are rows of PoB-PoE2 1.0's src/Data/ModCache.lua for the same lines.
+func TestParseModLeechAmountAndRateRows(t *testing.T) {
+	type want struct {
+		name  string
+		typ   mod.Type
+		value float64
+	}
+	cases := map[string][]want{
+		"8% increased amount of Life Leeched":  {{"LifeLeechAmount", mod.TypeIncrease, 8}},
+		"10% increased amount of Mana Leeched": {{"ManaLeechAmount", mod.TypeIncrease, 10}},
+		"Skills used while Readied have 30% increased amount Leeched": {
+			{"LifeLeechAmount", mod.TypeIncrease, 30}, {"ManaLeechAmount", mod.TypeIncrease, 30}, {"EnergyShieldLeechAmount", mod.TypeIncrease, 30},
+		},
+		"Leech Life 67% less quickly":  {{"LifeLeechRate", mod.TypeMore, -67}},
+		"Leech Mana 10% faster":        {{"ManaLeechRate", mod.TypeIncrease, 10}},
+		"You deal no Damage over Time": {{"DealNoDamageOverTime", mod.TypeFlag, 1}},
+	}
+	for line, ws := range cases {
+		mods, extra := ParseMod(line)
+		if extra != "" || len(mods) != len(ws) {
+			t.Errorf("%q: %d mods, remainder %q, want %d", line, len(mods), extra, len(ws))
+			continue
+		}
+		for i, w := range ws {
+			if m := mods[i]; m.Name() != w.name || m.Type() != w.typ || (w.typ != mod.TypeFlag && m.Value().Float() != w.value) {
+				t.Errorf("%q[%d]: %s %s %v, want %s %s %v", line, i, m.Name(), m.Type(), m.Value().Float(), w.name, w.typ, w.value)
+			}
+		}
+	}
+}
+
+// Expected mods are rows of PoB-PoE2 1.0's src/Data/ModCache.lua: the two percentages are the minimum and the
+// maximum, each a PercentStat of Life.
+func TestParseModThornsEqualToLife(t *testing.T) {
+	mods, extra := ParseMod("Gain Physical Thorns damage equal to 8% - 12% of maximum Life")
+	if extra != "" || len(mods) != 2 {
+		t.Fatalf("%d mods, remainder %q", len(mods), extra)
+	}
+	for i, w := range []struct {
+		name    string
+		percent float64
+	}{{"PhysicalMin", 8}, {"PhysicalMax", 12}} {
+		m := mods[i]
+		if m.Name() != w.name || m.Value().Float() != 1 || m.Flags() != ModFlagThorns || len(m.Tags()) != 1 {
+			t.Fatalf("[%d]: %s %v f%d tags %d", i, m.Name(), m.Value().Float(), m.Flags(), len(m.Tags()))
+		}
+		if ps, ok := m.Tags()[0].(*mod.PercentStatTag); !ok || ps.Stat != "Life" || ps.Percent != w.percent {
+			t.Errorf("[%d]: tag %+v, want PercentStat Life %v", i, m.Tags()[0], w.percent)
+		}
+	}
+}
+
+// Expected values are PoB-PoE2 1.0's gemIdLookup / triggeredGemIdLookup (ModParser.lua 2208-2221): a unique's
+// triggered copy of a gem does not replace the gem's own id, and "Trigger X Skill on ..." names both.
+func TestParseModTriggeredSkillVariant(t *testing.T) {
+	mods, extra := ParseMod("Grants Skill: Level 20 Lightning Bolt")
+	if extra != "" || len(mods) != 1 {
+		t.Fatalf("grant: %d mods, remainder %q", len(mods), extra)
+	}
+	if got := mods[0].Value().List().(mod.ExtraSkill); got.SkillID != "LightningBoltPlayer" || got.Level != 20 {
+		t.Errorf("grant: %+v", got)
+	}
+	mods, extra = ParseMod("Trigger Lightning Bolt Skill on Critical Hit")
+	if extra != "" || len(mods) != 1 || mods[0].Name() != "ExtraSkillVariant" {
+		t.Fatalf("variant: %d mods, remainder %q", len(mods), extra)
+	}
+	got := mods[0].Value().List().(LuaTable)
+	if got["skillId"] != "LightningBoltPlayer" || got["variantId"] != "UniqueBreachLightningBoltPlayer" {
+		t.Errorf("variant: %+v", got)
+	}
+}

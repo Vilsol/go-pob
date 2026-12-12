@@ -19,7 +19,7 @@ type partyBuffExport struct {
 
 // partyBuffExports is buffExports; Link is absent, as no PoE2 skill carries a Link buff.
 //
-//pob2:block:src/Modules/CalcPerform.lua:2048
+//pob2:block:src/Modules/CalcPerform.lua:2103
 type partyBuffExports struct {
 	aura, curse, warcry map[string]*partyBuffExport
 	otherEffects        map[string]*partyBuffExport
@@ -60,7 +60,7 @@ func (e *partyBuffExports) setAura(name string, mult float64, mods []mod.Mod) {
 	e.aura[name] = &partyBuffExport{effectMult: mult, modList: mods}
 }
 
-//pob2:block:src/Modules/CalcPerform.lua:2414
+//pob2:block:src/Modules/CalcPerform.lua:2483
 func (e *partyBuffExports) setAuraDebuff(name string, mult float64, mods []mod.Mod) {
 	if e.aura[name] != nil {
 		name += "_Debuff"
@@ -86,7 +86,7 @@ func warcryPowerBonuses(mods []mod.Mod, bonus []float64) map[mod.Mod]float64 {
 // collectEnemyAndPlayer exports the enemy's conditions and mods and the stats party members copy. The
 // Link loop (3625-3648) is absent with Link.
 //
-//pob2:block:src/Modules/CalcPerform.lua:3530-3623
+//pob2:block:src/Modules/CalcPerform.lua:3604-3697
 func (e *partyBuffExports) collectEnemyAndPlayer(env *Environment, output map[string]float64) {
 	enemyDB := env.Enemy.ModDB
 	for _, k := range sortedExportNames(enemyDB.Mods) {

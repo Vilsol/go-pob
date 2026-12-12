@@ -34,7 +34,7 @@ func specTreeVersion(s *pob2.Spec) string {
 	return *s.TreeVersion
 }
 
-//pob2:src/Classes/TreeTab.lua:485-491
+//pob2:src/Classes/TreeTab.lua:488-494
 func (c *Calculator) TreeSpecs() TreeSpecsView {
 	out := TreeSpecsView{Active: c.activeSpecIndex(), Version: c.specCalcVersion(c.activeSpecIndex())}
 	for i := range c.build.Tree.Specs {
@@ -85,7 +85,7 @@ func (c *Calculator) TreeSpecRows() ([]TreeSpecRow, error) {
 		if err != nil {
 			return nil, err
 		}
-		used, _, _, sockets, _, _ := spec.CountAllocNodes()
+		used, _, _, sockets, _, _, _ := spec.CountAllocNodes()
 		row := TreeSpecRow{
 			Title: specTitle(&c.build.Tree.Specs[i]), ClassName: spec.CurClassName, AscendClassName: spec.CurAscendClassName,
 			Used: used, Sockets: sockets, Version: treeVersionDisplay(specTreeVersion(&c.build.Tree.Specs[i])),
@@ -154,6 +154,9 @@ func specInput(s *pob2.Spec) tree2.SpecInput {
 	if s.WeaponSet2 != nil {
 		in.WeaponSets[2] = s.WeaponSet2.Nodes
 	}
+	if s.WeaponSet3 != nil {
+		in.WeaponSets[3] = s.WeaponSet3.Nodes
+	}
 	if s.Sockets != nil {
 		for _, sock := range s.Sockets.Sockets {
 			in.Sockets = append(in.Sockets, tree2.SocketInput{NodeID: strconv.Itoa(sock.NodeID), ItemID: strconv.Itoa(sock.ItemID)})
@@ -184,7 +187,7 @@ func newSpecElement(spec *tree2.PassiveSpec, title string, notes *pob2.NodeNotes
 
 // SetActiveTreeSpec is the tree list's selection; the build recalculates against the spec.
 //
-//pob2:src/Classes/TreeTab.lua:541-579
+//pob2:src/Classes/TreeTab.lua:544-582
 func (c *Calculator) SetActiveTreeSpec(specID int) {
 	c.build.Tree.ActiveSpec = max(1, min(specID, len(c.build.Tree.Specs)))
 	// Go must differ: the undo history is one handler, so a switch starts the spec's afresh
@@ -293,8 +296,8 @@ func (c *Calculator) MoveTreeSpec(from, to int) {
 // TreeSpecAlloc is the specID-th spec's allocated nodes, which the view draws as its compared spec; specID past the
 // list is the last spec.
 //
-//pob2:block:src/Classes/TreeTab.lua:444
-//pob2:block:src/Classes/TreeTab.lua:581-586
+//pob2:block:src/Classes/TreeTab.lua:446
+//pob2:block:src/Classes/TreeTab.lua:584-589
 func (c *Calculator) TreeSpecAlloc(specID int) ([]int, error) {
 	specID = min(specID, len(c.build.Tree.Specs))
 	if specID < 1 {
@@ -326,7 +329,7 @@ type TreeConversionView struct {
 
 // TreeConversion is the zero view (From empty) when the active spec opened on its own tree.
 //
-//pob2:src/Classes/TreeTab.lua:588-611
+//pob2:src/Classes/TreeTab.lua:591-614
 func (c *Calculator) TreeConversion() (TreeConversionView, error) {
 	if len(c.build.Tree.Specs) == 0 {
 		return TreeConversionView{}, nil
@@ -375,7 +378,7 @@ func TreeVersionOptions() []TreeVersionOption {
 // ConvertTreeSpec is ConvertToVersion: the active spec rebuilt on version's tree, inserted after it and made active;
 // remove replaces the active spec. The result is the popup's message, empty on success.
 //
-//pob2:src/Classes/TreeTab.lua:588-611
+//pob2:src/Classes/TreeTab.lua:591-614
 func (c *Calculator) ConvertTreeSpec(version string, remove bool) (string, error) {
 	idx := c.activeSpecIndex()
 	if idx > len(c.build.Tree.Specs) {
@@ -423,7 +426,7 @@ func (c *Calculator) ConvertTreeSpec(version string, remove bool) (string, error
 
 // ConvertAllTreeSpecs is ConvertAllToVersion: every spec not on version is replaced by its conversion.
 //
-//pob2:src/Classes/TreeTab.lua:613-626
+//pob2:src/Classes/TreeTab.lua:616-629
 func (c *Calculator) ConvertAllTreeSpecs(version string) (string, error) {
 	active := c.activeSpecIndex()
 	versions := make([]string, 0, len(c.build.Tree.Specs))

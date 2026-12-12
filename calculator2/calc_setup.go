@@ -48,6 +48,16 @@ func characterConstant(name string) float64 {
 	return v
 }
 
+// characterConstantOr is `data.characterConstants[a] or data.characterConstants[b] or ... or fallback`.
+func characterConstantOr(fallback float64, names ...string) float64 {
+	for _, name := range names {
+		if v, ok := poe2.CharacterConstants[name]; ok {
+			return v
+		}
+	}
+	return fallback
+}
+
 func gameConstant(name string) float64 {
 	v, ok := poe2.GameConstants[name]
 	if !ok {
@@ -64,7 +74,7 @@ func miscConstant(name string) float64 {
 	return v
 }
 
-//pob2:src/Modules/CalcSetup.lua:26-114
+//pob2:src/Modules/CalcSetup.lua:26-111
 func initModDB(env *Environment, modDB *moddb.ModDB) {
 	maxRes := characterConstant("base_maximum_all_resistances_%")
 	modDB.AddMod(newMod("FireResistMax", mod.TypeBase, maxRes, "Base"))
@@ -92,16 +102,13 @@ func initModDB(env *Environment, modDB *moddb.ModDB) {
 	modDB.AddMod(newMod("AbsorptionChargesMax", mod.TypeBase, 0, "Base"))
 	modDB.AddMod(newMod("AfflictionChargesMax", mod.TypeBase, 0, "Base"))
 	modDB.AddMod(newMod("BloodChargesMax", mod.TypeBase, 5, "Base"))
-	modDB.AddMod(newMod("MaxLifeLeechRate", mod.TypeBase, 20, "Base"))
-	modDB.AddMod(newMod("MaxManaLeechRate", mod.TypeBase, 20, "Base"))
 	modDB.AddMod(newMod("ImpaleStacksMax", mod.TypeBase, 5, "Base"))
 	modDB.AddMod(newMod("IgniteStacksMax", mod.TypeBase, 1, "Base"))
 	modDB.AddMod(newMod("BleedStacksMax", mod.TypeBase, 1, "Base"))
 	modDB.AddMod(newMod("PoisonStacksMax", mod.TypeBase, 1, "Base"))
-	modDB.AddMod(newMod("MaxEnergyShieldLeechRate", mod.TypeBase, 10, "Base"))
-	modDB.AddMod(newMod("MaxLifeLeechInstance", mod.TypeBase, 10, "Base"))
-	modDB.AddMod(newMod("MaxManaLeechInstance", mod.TypeBase, 10, "Base"))
-	modDB.AddMod(newMod("MaxEnergyShieldLeechInstance", mod.TypeBase, 10, "Base"))
+	modDB.AddMod(newMod("DodgeRollDistance", mod.TypeBase, 4.6, "Base"))
+	modDB.AddMod(newMod("DodgeRollTime", mod.TypeBase, 1, "Base"))
+	modDB.AddMod(newMod("MonsterPower", mod.TypeBase, 20, "Base"))
 	modDB.AddMod(newMod("TrapThrowingTime", mod.TypeBase, 0.6, "Base"))
 	modDB.AddMod(newMod("MineLayingTime", mod.TypeBase, 0.3, "Base"))
 	modDB.AddMod(newMod("WarcryCastTime", mod.TypeBase, 0.8, "Base"))
@@ -159,14 +166,14 @@ const (
 	modFlagMelee  = mod.MFlag(0x0000000000000100)
 )
 
-//pob2:block:src/Data/Global.lua:296
+//pob2:block:src/Data/Global.lua:300
 const keywordFlagBleed = mod.KeywordFlag(0x00400000)
 
 var weaponSetConditionRE = regexp.MustCompile(`^WeaponSet`)
 
 // processStats is PassiveTree:ProcessStats for one node's stat lines: the node's modList.
 //
-//pob2:src/Classes/PassiveTree.lua:467-544
+//pob2:src/Classes/PassiveTree.lua:468-545
 func processStats(source ModSource, nodeID int, nodeType, dn string, sd []string) *moddb.ModList {
 	modList := newModList()
 	var lines []string
@@ -219,7 +226,7 @@ func processStats(source ModSource, nodeID int, nodeType, dn string, sd []string
 	return modList
 }
 
-//pob2:block:src/Classes/PassiveTree.lua:541-543
+//pob2:block:src/Classes/PassiveTree.lua:542-544
 func keystoneMod(nodeID int, dn string) mod.Mod {
 	return mod.NewList("Keystone", dn).Source(mod.Source("Tree" + strconv.Itoa(nodeID)))
 }
@@ -233,7 +240,7 @@ func (env *Environment) nodeModList(node *tree2.SpecNode) *moddb.ModList {
 	return l
 }
 
-//pob2:src/Modules/CalcSetup.lua:200-412
+//pob2:src/Modules/CalcSetup.lua:197-409
 func buildModListForNode(env *Environment, node *tree2.SpecNode, incSmallPassiveSkill float64, includeKeystoneMods bool) *moddb.ModList {
 	localSmallIncEffect := 0.0
 	localNotableIncEffect := 0.0
@@ -305,7 +312,7 @@ func buildModListForNode(env *Environment, node *tree2.SpecNode, incSmallPassive
 		}
 	}
 
-	//pob2:block:src/Modules/CalcSetup.lua:337-341
+	//pob2:block:src/Modules/CalcSetup.lua:334-338
 	if modList.Flag(nil, "CanExplode") {
 		env.explodeSources = append(env.explodeSources, node)
 	}
@@ -390,7 +397,7 @@ func sortedNodeIDs(nodes map[int]*tree2.SpecNode) []int {
 
 // PoB walks the node list with pairs(); ids are walked sorted here.
 //
-//pob2:src/Modules/CalcSetup.lua:415-464
+//pob2:src/Modules/CalcSetup.lua:412-461
 func buildModListForNodeList(env *Environment, nodeList map[int]*tree2.SpecNode, includeKeystoneMods bool) *moddb.ModList {
 	initRadiusJewels(env)
 
@@ -413,7 +420,7 @@ func buildModListForNodeList(env *Environment, nodeList map[int]*tree2.SpecNode,
 // (ConfigOptions.lua's check and list options built from data.questRewards), the options in
 // configVarList and the custom modifier blocks.
 //
-//pob2:src/Classes/ConfigTab.lua:1169-1241
+//pob2:src/Classes/ConfigTab.lua:1225-1297
 func buildConfigModList(env *Environment, modList, enemyModList *moddb.ModList) {
 	addParsed := func(source mod.Source, line string) {
 		mods, extra := env.modSource(line)
@@ -486,7 +493,7 @@ type allocatedCounts struct {
 	masteryTypes                                   map[string]int
 }
 
-//pob2:block:src/Classes/PassiveSpec.lua:1793-1838
+//pob2:block:src/Classes/PassiveSpec.lua:1950-1995
 func countAllocated(spec *tree2.PassiveSpec) allocatedCounts {
 	c := allocatedCounts{masteryTypes: map[string]int{}}
 	for _, id := range sortedNodeIDs(spec.Nodes) {
@@ -513,7 +520,7 @@ func countAllocated(spec *tree2.PassiveSpec) allocatedCounts {
 // overrideAllocNodes is env.allocNodes: the spec's allocated nodes with the override's addNodes and without its
 // removeNodes, with the allocated notable and mastery counts following them.
 //
-//pob2:block:src/Modules/CalcSetup.lua:1081-1139
+//pob2:block:src/Modules/CalcSetup.lua:1100-1158
 func overrideAllocNodes(env *Environment, counts *allocatedCounts) map[int]*tree2.SpecNode {
 	o := env.override
 	var nodes map[int]*tree2.SpecNode
@@ -588,7 +595,7 @@ func wipeModStore(db *moddb.ModDB) {
 	db.Multipliers = map[string]float64{}
 }
 
-//pob2:src/Modules/CalcSetup.lua:466-541
+//pob2:src/Modules/CalcSetup.lua:463-538
 func wipeEnv(env *Environment, accelerate accelerate) {
 	// Always wipe the below as we will be pushing in the modifiers,
 	// multipliers and conditions for player and enemy DBs via `parent`
@@ -679,7 +686,7 @@ func initEnv(env *Environment) {
 // initEnvSpec is calcs.initEnv with a specEnv: with spec.env set, env is that env, wiped and rebuilt but for the
 // blocks spec.accelerate keeps. It returns the cached base databases, which only a call with a specEnv takes.
 //
-//pob2:src/Modules/CalcSetup.lua:842-2604
+//pob2:src/Modules/CalcSetup.lua:857-2729
 func initEnvSpec(env *Environment, spec *specEnv) (*moddb.ModDB, *moddb.ModDB, *moddb.ModDB) {
 	// accelerator variables
 	var cachedPlayerDB, cachedEnemyDB, cachedMinionDB *moddb.ModDB
@@ -702,7 +709,7 @@ func initEnvSpec(env *Environment, spec *specEnv) (*moddb.ModDB, *moddb.ModDB, *
 
 		env.EnemyLevel = configEnemyLevel(env)
 
-		//pob2:block:src/Modules/CalcSetup.lua:877-891
+		//pob2:block:src/Modules/CalcSetup.lua:893-907
 		env.Player = &Actor{ModDB: modDB, Level: env.Build.Build.Level, ItemList: map[string]*Item{}}
 		modDB.Actor = env.Player
 		env.Enemy = &Actor{ModDB: enemyDB, Level: env.EnemyLevel, ItemList: map[string]*Item{}}
@@ -721,7 +728,7 @@ func initEnvSpec(env *Environment, spec *specEnv) (*moddb.ModDB, *moddb.ModDB, *
 		enemyDB = env.EnemyDB
 	}
 
-	//pob2:block:src/Modules/CalcSetup.lua:928-951
+	//pob2:block:src/Modules/CalcSetup.lua:944-967
 	buffMode := "EFFECTIVE"
 	if env.Mode == "CALCS" {
 		buffMode = readCalcsInputs(env.Build).BuffMode
@@ -746,7 +753,7 @@ func initEnvSpec(env *Environment, spec *specEnv) (*moddb.ModDB, *moddb.ModDB, *
 			cachedPlayerDB, cachedEnemyDB, cachedMinionDB = specCopy(env)
 		}
 	} else {
-		//pob2:block:src/Modules/CalcSetup.lua:1040-1046
+		//pob2:block:src/Modules/CalcSetup.lua:1056-1062
 		modDB.Parent = cachedPlayerDB
 		enemyDB.Parent = cachedEnemyDB
 		if cachedMinionDB != nil && env.Minion != nil {
@@ -762,7 +769,7 @@ func initEnvSpec(env *Environment, spec *specEnv) (*moddb.ModDB, *moddb.ModDB, *
 // cached database is passed.
 func initBaseModDBs(env *Environment, classStats *tree2.Class) {
 	modDB, enemyDB := env.ModDB, env.EnemyDB
-	//pob2:block:src/Modules/CalcSetup.lua:956-1024
+	//pob2:block:src/Modules/CalcSetup.lua:972-1040
 	modDB.AddMod(newMod("Str", mod.TypeBase, float64(classStats.BaseStr), "Base"))
 	modDB.AddMod(newMod("Dex", mod.TypeBase, float64(classStats.BaseDex), "Base"))
 	modDB.AddMod(newMod("Int", mod.TypeBase, float64(classStats.BaseInt), "Base"))
@@ -801,8 +808,9 @@ func initBaseModDBs(env *Environment, classStats *tree2.Class) {
 	modDB.AddMod(newMod("MovementSpeed", mod.TypeIncrease, characterConstant("movement_velocity_+%_per_10_rampage_stacks"), "Base", mod.Multiplier("Rampage").Limit(rampageLimit).Div(20)))
 	modDB.AddMod(newMod("Speed", mod.TypeIncrease, 5, "Base", mod.Multiplier("SoulEater")).Flag(modFlagAttack))
 	modDB.AddMod(newMod("Speed", mod.TypeIncrease, 5, "Base", mod.Multiplier("SoulEater")).Flag(modFlagCast))
-	modDB.AddMod(newMod("ActiveTrapLimit", mod.TypeBase, characterConstant("base_number_of_traps_allowed"), "Base"))
-	modDB.AddMod(newMod("ActiveMineLimit", mod.TypeBase, characterConstant("base_number_of_remote_mines_allowed"), "Base"))
+	//pob2:block:src/Modules/CalcSetup.lua:1021-1022
+	modDB.AddMod(newMod("ActiveTrapLimit", mod.TypeBase, characterConstantOr(0, "base_number_of_traps_allowed", "TrapBaseLimit"), "Base"))
+	modDB.AddMod(newMod("ActiveMineLimit", mod.TypeBase, characterConstantOr(0, "base_number_of_remote_mines_allowed"), "Base"))
 	modDB.AddMod(newMod("MineThrowCount", mod.TypeBase, 1, "Base"))
 	modDB.AddMod(newMod("TrapThrowCount", mod.TypeBase, 1, "Base"))
 	modDB.AddMod(newMod("ActiveBrandLimit", mod.TypeBase, 3, "Base"))
@@ -838,7 +846,7 @@ func initBaseModDBs(env *Environment, classStats *tree2.Class) {
 	modDB.AddMod(newMod("AdditionalStrikeTarget", mod.TypeBase, 2, "Base", mod.Multiplier("AncestralBoostEffect"), mod.SkillType("Slam").Neg(true), mod.Condition("AncestrallyBoosted")))
 	modDB.AddMod(newFlagMod("Condition:Empowered", "Base", mod.Condition("AncestrallyBoosted")))
 
-	//pob2:block:src/Modules/CalcSetup.lua:1027-1037
+	//pob2:block:src/Modules/CalcSetup.lua:1043-1053
 	initModDB(env, enemyDB)
 	enemyDB.AddMod(newMod("Accuracy", mod.TypeBase, poe2.MonsterAccuracyTable[env.EnemyLevel-1], "Base"))
 	enemyDB.AddMod(newFlagMod("Condition:AgainstDamageOverTime", "Base", mod.ActorCondition("player", "Combat")).Flag(modFlagDot))
@@ -847,7 +855,7 @@ func initBaseModDBs(env *Environment, classStats *tree2.Class) {
 	modDB.AddList(configModList)
 	enemyDB.AddList(configEnemyModList)
 	// Add mods from the party tab
-	//pob2:block:src/Modules/CalcSetup.lua:1036-1037
+	//pob2:block:src/Modules/CalcSetup.lua:1052-1053
 	enemyDB.AddList(env.partyMembersTab().enemyModList)
 }
 
@@ -856,7 +864,7 @@ func initEnvRest(env *Environment, accelerate accelerate) {
 	modDB := env.ModDB
 	counts := countAllocated(env.Spec)
 
-	//pob2:block:src/Modules/CalcSetup.lua:1060-1076
+	//pob2:block:src/Modules/CalcSetup.lua:1076-1096
 	if env.Mode == "CALCS" {
 		mainSocketGroup := env.override.MainSocketGroup
 		if mainSocketGroup == 0 {
@@ -878,8 +886,11 @@ func initEnvRest(env *Environment, accelerate accelerate) {
 	} else {
 		env.WeaponSet = socketGroupWeaponSet(env)
 	}
-	env.WeaponSetEnvs = nil
-	env.WeaponSetValidationSkillList = nil
+	if !accelerate.skills {
+		// Accelerated passes keep the composed skill list, which references the paired environment
+		env.WeaponSetEnvs = nil
+		env.WeaponSetValidationSkillList = nil
+	}
 
 	if !accelerate.nodeAlloc {
 		env.AllocNodes = overrideAllocNodes(env, &counts)
@@ -887,10 +898,10 @@ func initEnvRest(env *Environment, accelerate accelerate) {
 
 	nodesModsList := buildModListForNodeList(env, env.AllocNodes, true)
 	canUseBonded := nodesModsList.Flag(nil, "CanUseBonded")
-	//pob2:block:src/Modules/CalcSetup.lua:1142
+	//pob2:block:src/Modules/CalcSetup.lua:1161
 	env.useAltGemQualityStats = nodesModsList.Flag(nil, "GemlingQuality")
 
-	//pob2:block:src/Modules/CalcSetup.lua:1145-1162
+	//pob2:block:src/Modules/CalcSetup.lua:1164-1181
 	if counts.notable > 0 {
 		modDB.AddMod(mod.NewFloat("Multiplier:AllocatedNotable", mod.TypeBase, float64(counts.notable)))
 	}
@@ -912,10 +923,10 @@ func initEnvRest(env *Environment, accelerate accelerate) {
 		mergeItems(env, nodesModsList, canUseBonded)
 	}
 
-	//pob2:block:src/Modules/CalcSetup.lua:1756-1757
+	//pob2:block:src/Modules/CalcSetup.lua:1819-1820
 	mergeDB(env.ModDB, env.ItemModDB)
 
-	//pob2:block:src/Modules/CalcSetup.lua:1759-1768
+	//pob2:block:src/Modules/CalcSetup.lua:1822-1831
 	if !accelerate.nodeAlloc {
 		for _, passive := range env.ModDB.List(nil, "GrantedPassive") {
 			var gp tree2.GrantedPassive
@@ -938,7 +949,7 @@ func initEnvRest(env *Environment, accelerate accelerate) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcSetup.lua:1788-1789
+	//pob2:block:src/Modules/CalcSetup.lua:1851-1852
 	env.ModDB.AddList(buildModListForNodeList(env, env.AllocNodes, false))
 
 	addSlotBonusEffects(env, canUseBonded)
@@ -983,9 +994,9 @@ func mergeDB(srcDB, modDB *moddb.ModDB) {
 // configEnemyLevel is configTab.enemyLevel after BuildModList: UpdateLevel once more after the
 // enemyIsBoss option (default "Pinnacle") sets the enemyLevel placeholder.
 //
-//pob2:block:src/Classes/ConfigTab.lua:1157-1167
-//pob2:block:src/Modules/ConfigOptions.lua:1994-1996
-//pob2:block:src/Modules/ConfigOptions.lua:2077-2079
+//pob2:block:src/Classes/ConfigTab.lua:1183-1193
+//pob2:block:src/Modules/ConfigOptions.lua:2026-2028
+//pob2:block:src/Modules/ConfigOptions.lua:2109-2111
 func configEnemyLevel(env *Environment) int {
 	characterLevel := float64(env.Build.Build.Level)
 	placeholder, hasPlaceholder := configPlaceholderEnemyLevel(env.Build)
@@ -1010,7 +1021,7 @@ func configEnemyLevel(env *Environment) int {
 
 var capitaliseWordsRE = regexp.MustCompile(`[a-z][a-zA-Z0-9]*`)
 
-//pob2:block:src/Classes/ConfigTab.lua:892-894
+//pob2:block:src/Classes/ConfigTab.lua:918-920
 func enemyIsBossInput(s string) string {
 	s = capitaliseWordsRE.ReplaceAllStringFunc(strings.ToLower(s), func(w string) string { return strings.ToUpper(w[:1]) + w[1:] })
 	s = strings.ReplaceAll(s, "Uber Atziri", "Boss")
@@ -1018,7 +1029,7 @@ func enemyIsBossInput(s string) string {
 	return strings.ReplaceAll(s, "Sirus", "Pinnacle")
 }
 
-//pob2:block:src/Classes/ConfigTab.lua:907-913
+//pob2:block:src/Classes/ConfigTab.lua:933-939
 func configPlaceholderEnemyLevel(build *pob2.PathOfBuilding2) (float64, bool) {
 	placeholders := build.Config.Placeholders
 	for _, set := range build.Config.ConfigSets {
@@ -1034,18 +1045,23 @@ func configPlaceholderEnemyLevel(build *pob2.PathOfBuilding2) (float64, bool) {
 	return 0, false
 }
 
-//pob2:src/Classes/SkillsTab.lua:1398-1405
+// socketGroupWeaponSet is GetSocketGroupWeaponSet(socketGroupList[env.mainSocketGroup]): the list a previous pass
+// left, or the saved groups before the first pass loads them.
+//
+//pob2:block:src/Modules/CalcSetup.lua:1089-1090
 func socketGroupWeaponSet(env *Environment) int {
+	if env.SocketGroupList != nil {
+		var mainSocketGroup *SocketGroup
+		if env.MainSocketGroup >= 1 && env.MainSocketGroup <= len(env.SocketGroupList) {
+			mainSocketGroup = env.SocketGroupList[env.MainSocketGroup-1]
+		}
+		return getSocketGroupWeaponSet(env, mainSocketGroup)
+	}
 	skills := activeSkillSet(env)
 	if env.MainSocketGroup > len(skills) {
-		return useSecondWeaponSet(env)
+		return activeWeaponSet(env)
 	}
-	group := skills[env.MainSocketGroup-1]
-	if group.Set1 && group.Set2 {
-		return useSecondWeaponSet(env)
-	}
-	if group.Set2 {
-		return 2
-	}
-	return 1
+	group := &SocketGroup{}
+	group.Set1, group.Set2, group.Set3 = loadSocketGroupSets(&skills[env.MainSocketGroup-1])
+	return getSocketGroupWeaponSet(env, group)
 }

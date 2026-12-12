@@ -27,7 +27,7 @@ func TestModCacheLines(t *testing.T) {
 	testza.AssertEqual(t, float64(50), ps.Divide)
 	testza.AssertEqual(t, "parent", ps.TagActor)
 
-	mods, _ = ModCache("+1 to maximum number of Summoned Ballista Totems")
+	mods, _ = ModCache("+1 to Ballista Totem Limit")
 	testza.AssertEqual(t, []string{"TotemsAreBallistae"}, mods[0].Tags()[0].(*mod.SkillTypeTag).SkillTypeList)
 
 	mods, extra = ModCache("(2-3)% increased Cast Speed")

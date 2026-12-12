@@ -5,8 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Vilsol/go-pob/calculator2"
 )
 
 type pagesOracle struct {
@@ -82,7 +85,7 @@ func TestSkillGroupsMatchPoB(t *testing.T) {
 	}
 	want := make([]SkillGroupView, len(oracle.Groups))
 	for i, g := range oracle.Groups {
-		want[i] = SkillGroupView{Label: g.Label, UserLabel: g.UserLabel, WeaponSetLocked: g.WeaponSetLocked, GroupCount: g.GroupCount, Slot: g.Slot, Source: g.Source, Enabled: g.Enabled, IncludeInFullDPS: g.IncludeInFullDPS, Set1: true, Set2: true}
+		want[i] = SkillGroupView{Label: g.Label, UserLabel: g.UserLabel, WeaponSetLocked: g.WeaponSetLocked, GroupCount: g.GroupCount, Slot: g.Slot, Source: g.Source, Enabled: g.Enabled, IncludeInFullDPS: g.IncludeInFullDPS, Set1: true, Set2: true, Set3: true}
 		for _, gem := range g.Gems {
 			want[i].Gems = append(want[i].Gems, SkillGemView{ID: gem.ID, Generated: gem.Generated, CountShown: gem.CountShown, CorruptShown: gem.CorruptShown, CorruptIndex: gem.CorruptIndex, Name: gem.Name, Level: gem.Level, Quality: gem.Quality, Count: gem.Count, Enabled: gem.Enabled, Support: gem.Support, Color: gem.Color})
 		}
@@ -93,6 +96,7 @@ func TestSkillGroupsMatchPoB(t *testing.T) {
 	// the weapon set boxes are graded against calculator2's weapon sets oracle
 	for i := range got {
 		got[i].Set1Valid, got[i].Set2Valid, got[i].Set1Enabled, got[i].Set2Enabled, got[i].ForcedBoth = false, false, false, false, false
+		got[i].Set3Valid, got[i].Set3Enabled = false, false
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("skill groups:\n ours %+v\n  PoB %+v", got, want)
@@ -163,5 +167,18 @@ func TestPagesLeaveTheSaveUnchanged(t *testing.T) {
 		if want := strings.Replace(before, `mainSocketGroup="1"`, `mainSocketGroup="2"`, 1); moved != want || moved == before {
 			t.Errorf("%s: choosing the main group wrote more than mainSocketGroup:\n%s", name, moved)
 		}
+	}
+}
+
+// ItemsTab.lua:4153-4155 (PoB-PoE2): a mirrored item's label is in colorCodes.MAGIC.
+func TestItemTooltipMirroredLabel(t *testing.T) {
+	item := calculator2.ParseItem("Rarity: RARE\nStorm Shell\nVaal Cuirass\nImplicits: 0\n+90 to maximum Life\nMirrored",
+		calculator2.ItemModSource(calculator2.WithParser(calculator2.ParseMod)))
+	if !item.Mirrored {
+		t.Fatal("the item does not parse as mirrored")
+	}
+	lines := itemTooltip(item).Lines
+	if len(lines) == 0 || !slices.Equal(lines[len(lines)-1], []string{"^x8888FFMirrored"}) {
+		t.Fatalf("labels %v, PoB [^x8888FFMirrored]", lines)
 	}
 }

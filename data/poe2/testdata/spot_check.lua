@@ -17,6 +17,7 @@ end
 local n = 0
 for name, b in pairs(data.itemBases) do
 	n = n + 1
+	out("base", name, "name", b.name)
 	out("base", name, "type", b.type)
 	out("base", name, "subType", b.subType)
 	out("base", name, "implicit", b.implicit)

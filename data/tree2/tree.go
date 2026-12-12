@@ -29,8 +29,10 @@ type AttributeOption struct {
 	Name  string   `json:"name"`
 	Stats []string `json:"stats"`
 	Icon  string   `json:"icon"`
-	Dn    string
-	Sd    []string
+	// UnlockedBy lists the nodes of which one must be allocated before the option can be chosen.
+	UnlockedBy []int `json:"unlockedBy"`
+	Dn         string
+	Sd         []string
 }
 
 // SwitchOption is the per-ascendancy replacement of a switchable node (Lich -> Abyssal Lich).
@@ -202,12 +204,13 @@ type JewelRadius struct {
 	Inner, Outer               float64
 	Col                        string
 	Label                      string
+	Increased                  bool
 	InnerSquared, OuterSquared float64
 }
 
-// jewelRadii is data.jewelRadii; every 0_x tree up to 0_5 resolves to the 0_1 entry.
+// jewelRadii is data.jewelRadii; every 0_x and 1_x tree resolves to the 0_1 entry.
 //
-//pob2:block:src/Modules/Data.lua:668-684
+//pob2:block:src/Modules/Data.lua:679-702
 var jewelRadii = map[string][]JewelRadius{
 	"0_1": {
 		{Inner: 0, Outer: 1000, Col: "^xBB6600", Label: "Small"},
@@ -223,11 +226,45 @@ var jewelRadii = map[string][]JewelRadius{
 		{Inner: 1400, Outer: 1700, Col: "^xFFCC00", Label: "Variable"},
 		{Inner: 1650, Outer: 1950, Col: "^xFF6600", Label: "Variable"},
 		{Inner: 1800, Outer: 2100, Col: "^x0099FF", Label: "Variable"},
+
+		// Baryanic Leylines (Disciple of Varashta): non-unique Time-Lost radius +40%
+		// `increased` keeps these out of the radius previews unless the jewel is upgraded
+		{Inner: 0, Outer: 1400, Col: "^xBB6600", Label: "Increased Small", Increased: true},
+		{Inner: 0, Outer: 1610, Col: "^x66FFCC", Label: "Increased Medium", Increased: true},
+		{Inner: 0, Outer: 1820, Col: "^x2222CC", Label: "Increased Large", Increased: true},
+		{Inner: 0, Outer: 2100, Col: "^xC100FF", Label: "Increased Very Large", Increased: true},
 	},
 }
 
-//pob2:block:src/Data/Misc.lua:37
-const PassiveTreeJewelDistanceMultiplier = 1.2
+// PassiveTreeJewelDistanceMultiplier is data.gameConstants["PassiveTreeJewelDistanceMultiplier"].
+var PassiveTreeJewelDistanceMultiplier = poe2.GameConstants["PassiveTreeJewelDistanceMultiplier"]
+
+// nonUniqueTimeLostJewelRadiusUpgrades is data.nonUniqueTimeLostJewelRadiusUpgrades: base radius index to the
+// upgraded one, keyed by the "% increased radius" tier.
+//
+//pob2:block:src/Modules/Data.lua:707-709
+var nonUniqueTimeLostJewelRadiusUpgrades = map[int]map[int]int{
+	40: {1: 13, 2: 14, 3: 15, 4: 16},
+}
+
+// ResolveTimeLostRadiusIndex is data.resolveTimeLostRadiusIndex; 0 stands for a nil baseIndex.
+//
+//pob2:src/Modules/Data.lua:715-729
+func ResolveTimeLostRadiusIndex(baseIndex int, upgradePct float64) int {
+	if baseIndex == 0 || upgradePct <= 0 {
+		return baseIndex
+	}
+	bestPct, found := 0, false
+	for pct, m := range nonUniqueTimeLostJewelRadiusUpgrades {
+		if _, ok := m[baseIndex]; ok && float64(pct) <= upgradePct && (!found || pct > bestPct) {
+			bestPct, found = pct, true
+		}
+	}
+	if found {
+		return nonUniqueTimeLostJewelRadiusUpgrades[bestPct][baseIndex]
+	}
+	return baseIndex
+}
 
 func parseTreeVersion(v string) (int, int, bool) {
 	major, minor, ok := strings.Cut(v, "_")
@@ -241,7 +278,7 @@ func parseTreeVersion(v string) (int, int, bool) {
 
 // setJewelRadii returns the radius list setJewelRadiiGlobally would install for treeVersion, and maxJewelRadius.
 //
-//pob2:src/Modules/Data.lua:638-666
+//pob2:src/Modules/Data.lua:649-677
 func setJewelRadii(treeVersion string) ([]JewelRadius, float64) {
 	tMajor, tMinor, ok := parseTreeVersion(treeVersion)
 	if !ok {
@@ -264,8 +301,8 @@ func setJewelRadii(treeVersion string) ([]JewelRadius, float64) {
 	radii := make([]JewelRadius, len(src))
 	maxJewelRadius := 0.0
 	for i, radiusInfo := range src {
-		radiusInfo.OuterSquared = float64(radiusInfo.Outer*radiusInfo.Outer*PassiveTreeJewelDistanceMultiplier) * PassiveTreeJewelDistanceMultiplier
-		radiusInfo.InnerSquared = float64(radiusInfo.Inner*radiusInfo.Inner*PassiveTreeJewelDistanceMultiplier) * PassiveTreeJewelDistanceMultiplier
+		radiusInfo.OuterSquared = radiusInfo.Outer * radiusInfo.Outer * PassiveTreeJewelDistanceMultiplier * PassiveTreeJewelDistanceMultiplier
+		radiusInfo.InnerSquared = radiusInfo.Inner * radiusInfo.Inner * PassiveTreeJewelDistanceMultiplier * PassiveTreeJewelDistanceMultiplier
 		if radiusInfo.Outer > maxJewelRadius {
 			maxJewelRadius = radiusInfo.Outer * PassiveTreeJewelDistanceMultiplier
 		}
@@ -287,7 +324,7 @@ func (t *PassiveTree) sortedNodeIDs() []int {
 // Load builds a PassiveTree from a tree.json in PoB-PoE2's TreeData/<version> layout. Art, connectors and
 // jewel radius lists are not built, and stat lines are not parsed.
 //
-//pob2:src/Classes/PassiveTree.lua:59-302
+//pob2:src/Classes/PassiveTree.lua:59-303
 func Load(treeVersion string, raw []byte) (*PassiveTree, error) {
 	var tj treeJSON
 	if err := json.Unmarshal(raw, &tj); err != nil {
@@ -424,7 +461,7 @@ func Load(treeVersion string, raw []byte) (*PassiveTree, error) {
 		case node.IsNotable:
 			node.Type = "Notable"
 			if node.AscendancyName == "" {
-				//pob2:block:src/Classes/PassiveTree.lua:257-264
+				//pob2:block:src/Classes/PassiveTree.lua:258-265
 				lower := strings.ToLower(node.Dn)
 				if _, ok := t.NotableMap[lower]; !ok || node.GroupRef != nil {
 					t.NotableMap[lower] = node
@@ -464,7 +501,7 @@ func Load(treeVersion string, raw []byte) (*PassiveTree, error) {
 		}
 	}
 
-	//pob2:block:src/Classes/PassiveTree.lua:305-333
+	//pob2:block:src/Classes/PassiveTree.lua:306-334
 	for _, id := range ids {
 		node := t.Nodes[id]
 		for _, connection := range node.Connections {
@@ -493,7 +530,7 @@ func Load(treeVersion string, raw []byte) (*PassiveTree, error) {
 
 // buildNodesInRadius leaves out the ConnectedTo<Class>Start flags and the legion nodes; both are mod lists.
 //
-//pob2:block:src/Classes/PassiveTree.lua:369-426
+//pob2:block:src/Classes/PassiveTree.lua:370-427
 func (t *PassiveTree) buildNodesInRadius(ids []int) {
 	inBox := func(node, centre *Node) bool {
 		return node.HasPosition && node.X >= centre.X-t.MaxJewelRadius && node.X <= centre.X+t.MaxJewelRadius &&
@@ -569,10 +606,10 @@ func sortedStringKeys[V any](m map[string]V) []string {
 // processNode keeps the position and switch/attribute option parts of ProcessNode; ProcessStats
 // (the mod parse) belongs to the calc port.
 //
-//pob2:src/Classes/PassiveTree.lua:547-614
+//pob2:src/Classes/PassiveTree.lua:548-615
 func (t *PassiveTree) processNode(node *Node) error {
 	if node.Group != nil {
-		//pob2:block:src/Classes/PassiveTree.lua:571-576
+		//pob2:block:src/Classes/PassiveTree.lua:572-577
 		if node.Orbit < 0 || node.Orbit >= len(t.OrbitAnglesByOrbit) || node.OrbitIndex < 0 || node.OrbitIndex >= len(t.OrbitAnglesByOrbit[node.Orbit]) {
 			return fmt.Errorf("tree2: node %d sits at orbit %d index %d outside the tree's orbit table", node.ID, node.Orbit, node.OrbitIndex)
 		}
@@ -584,7 +621,7 @@ func (t *PassiveTree) processNode(node *Node) error {
 	}
 
 	// An option inherits every field it lacks from its node (setmetatable __index = node).
-	//pob2:block:src/Classes/PassiveTree.lua:592-613
+	//pob2:block:src/Classes/PassiveTree.lua:594-614
 	if node.IsAttribute {
 		if err := json.Unmarshal(node.RawOptions, &node.AttributeOptions); err != nil {
 			return fmt.Errorf("tree2: attribute node %d options: %w", node.ID, err)
@@ -623,7 +660,7 @@ func inherit(name string, stats []string, node *Node) (string, []string) {
 // reads them, as for tree nodes.
 //
 //pob2:block:src/Classes/PassiveTree.lua:64
-//pob2:block:src/Classes/PassiveTree.lua:438-452
+//pob2:block:src/Classes/PassiveTree.lua:439-453
 func (t *PassiveTree) loadLegion() {
 	t.Legion = make([]*Node, len(poe2.LegionNodes))
 	for i, l := range poe2.LegionNodes {

@@ -9,10 +9,13 @@ assert(outPath and (which == "modcache" or which == "quests"), "usage: regendata
 
 dofile("HeadlessWrapper.lua")
 
+-- 1.0 keeps a renamed SkillType's old name on the same id; the tag carries the id, so either name round-trips,
+-- and the alphabetically first is taken to keep the output independent of pairs() order
 local skillTypeName = {}
 for name, id in pairs(SkillType) do
-	assert(skillTypeName[id] == nil, "REFUSING: two SkillType names share id " .. tostring(id))
-	skillTypeName[id] = name
+	if skillTypeName[id] == nil or name < skillTypeName[id] then
+		skillTypeName[id] = name
+	end
 end
 
 local function encodeString(s)

@@ -44,7 +44,7 @@ var (
 	upgradeRadiusRE = regexp.MustCompile(`^upgrades radius to (.+)$`)
 )
 
-//pob2:block:src/Modules/ModParser.lua:5604-5619
+//pob2:block:src/Modules/ModParser.lua:5631-5646
 var (
 	ringRadiusIndex = map[string]int{"very small": 5, "small": 6, "medium-small": 7, "medium": 8, "medium-large": 9, "large": 10, "very large": 11, "massive": 12}
 	// "affects" (not "only affects") has no very small or medium-small row.
@@ -68,7 +68,7 @@ func radiusFromLines(lines []string) (int, int) {
 	return radiusIndex, override
 }
 
-//pob2:block:src/Modules/ModParser.lua:5599-5603
+//pob2:block:src/Modules/ModParser.lua:5626-5630
 func jewelDataFromLines(lines []string) *JewelData {
 	var jd *JewelData
 	get := func() *JewelData {
@@ -86,7 +86,7 @@ func jewelDataFromLines(lines []string) *JewelData {
 				get().FromNothingKeystone = m[1]
 				get().FromNothingKeystones[m[1]] = true
 			}
-			//pob2:block:src/Modules/ModParser.lua:2786-2787
+			//pob2:block:src/Modules/ModParser.lua:2840-2841
 			if m := altStartRE.FindStringSubmatch(cand); m != nil {
 				get().AlternateClassStart = strings.ToUpper(m[1][:1]) + m[1][1:]
 			}
@@ -114,7 +114,7 @@ func readBuildItems(t *testing.T, tree *PassiveTree, raw []byte) buildItems {
 			if v, ok := strings.CutPrefix(l, "Radius: "); ok {
 				isJewel = true
 				deferRadius = strings.HasPrefix(v, "Variable")
-				//pob2:block:src/Classes/Item.lua:830-842
+				//pob2:block:src/Classes/Item.lua:891-903
 				for i, r := range tree.JewelRadius {
 					if v == r.Label {
 						radiusIndex = i + 1
@@ -125,7 +125,7 @@ func readBuildItems(t *testing.T, tree *PassiveTree, raw []byte) buildItems {
 			}
 			lines = append(lines, strings.ToLower(itemTagPrefixRE.ReplaceAllString(l, "")))
 		}
-		//pob2:block:src/Modules/ModParser.lua:5964-5965
+		//pob2:block:src/Modules/ModParser.lua:5980-5981
 		for _, l := range lines {
 			if m := sinisterLineRE.FindStringSubmatch(l); m != nil {
 				n, _ := strconv.Atoi(m[1])
@@ -134,7 +134,7 @@ func readBuildItems(t *testing.T, tree *PassiveTree, raw []byte) buildItems {
 				out.allocate[id] = append(out.allocate[id], GrantedPassive{Name: m[1]})
 			}
 		}
-		//pob2:block:src/Classes/Item.lua:1820-1825
+		//pob2:block:src/Classes/Item.lua:1890-1895
 		ringIndex, override := radiusFromLines(lines)
 		if deferRadius {
 			radiusIndex = ringIndex

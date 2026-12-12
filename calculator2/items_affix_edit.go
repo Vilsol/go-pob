@@ -42,7 +42,7 @@ type AffixControl struct {
 
 // AffixControls is UpdateAffixControls over the editor's item: one control per affix slot, prefixes first.
 //
-//pob2:src/Classes/ItemsTab.lua:2232-2246
+//pob2:src/Classes/ItemsTab.lua:2242-2256
 func (tab *ItemsTab) AffixControls() []AffixControl {
 	item := tab.DisplayItem
 	if item == nil || !item.Crafted {
@@ -68,7 +68,7 @@ func affixAt(item *Item, outputTable string, outputIndex int) *ItemAffix {
 	return &(*list)[outputIndex-1]
 }
 
-//pob2:src/Classes/ItemsTab.lua:2368-2518
+//pob2:src/Classes/ItemsTab.lua:2378-2528
 func updateAffixControl(item *Item, affixType, outputTable string, outputIndex int) AffixControl {
 	extraTags := map[string]bool{}
 	excludeGroups := map[string]bool{}
@@ -258,7 +258,7 @@ func verifyRange(item *Item, r float64, index int, modList []string) float64 {
 
 // SelectDisplayItemAffix is affix drop-down #control's selection of List[entry-1], with its slider at sliderVal.
 //
-//pob2:block:src/Classes/ItemsTab.lua:932-947
+//pob2:block:src/Classes/ItemsTab.lua:935-950
 func (tab *ItemsTab) SelectDisplayItemAffix(control, entry int, sliderVal float64) error {
 	controls := tab.AffixControls()
 	if control < 1 || control > len(controls) {
@@ -421,7 +421,7 @@ type RangeLine struct {
 // DisplayItemRangeLines is the editor's modifier range lines: the stacked sliders of a unique, else the range
 // drop-down's list.
 //
-//pob2:block:src/Classes/ItemsTab.lua:2564-2577
+//pob2:block:src/Classes/ItemsTab.lua:2574-2587
 func (tab *ItemsTab) DisplayItemRangeLines() []RangeLine {
 	item := tab.DisplayItem
 	if item == nil {

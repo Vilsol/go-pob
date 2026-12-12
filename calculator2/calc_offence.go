@@ -8,7 +8,7 @@ import (
 	"github.com/Vilsol/go-pob/moddb"
 )
 
-//pob2:src/Modules/CalcOffence.lua:229-235
+//pob2:src/Modules/CalcOffence.lua:233-239
 func calcAreaMod(incArea, moreArea float64) float64 {
 	baseAreaPercent := roundSymmetric(incArea * 100)
 	finalAreaPercent := roundSymmetric(math.Max(0, moreArea) * 100)
@@ -23,7 +23,7 @@ func calcAreaMod(incArea, moreArea float64) float64 {
 
 // calcRadius calculates skill radius; radiusMod 1 is Lua's nil.
 //
-//pob2:src/Modules/CalcOffence.lua:242-247
+//pob2:src/Modules/CalcOffence.lua:246-251
 func calcRadius(baseRadius, areaMod, radiusMod float64) float64 {
 	radiusPercent := math.Floor(100 * math.Sqrt(areaMod))
 	// Final radius modifiers apply after Area of Effect has been converted to radius.
@@ -33,7 +33,7 @@ func calcRadius(baseRadius, areaMod, radiusMod float64) float64 {
 
 // calcRadiusBreakpoints is nil where the radius is 0.
 //
-//pob2:src/Modules/CalcOffence.lua:267-293
+//pob2:src/Modules/CalcOffence.lua:271-297
 func calcRadiusBreakpoints(baseRadius, incArea, moreArea, radiusMod float64) *areaBreakpoints {
 	radius := calcRadius(baseRadius, calcAreaMod(incArea, moreArea), radiusMod)
 	if radius <= 0 {
@@ -69,7 +69,7 @@ func calcRadiusBreakpoints(baseRadius, incArea, moreArea, radiusMod float64) *ar
 
 // calcMoltenStrikeTertiaryRadius calculates the tertiary radius for Molten Strike, correctly handling the deadzone.
 //
-//pob2:src/Modules/CalcOffence.lua:254-259
+//pob2:src/Modules/CalcOffence.lua:258-263
 func calcMoltenStrikeTertiaryRadius(baseRadius, deadzoneRadius, areaMod, speedMod float64) float64 {
 	// For now, we assume that PoE only rounds at the end.
 	maxDistIgnoringSpeed := math.Sqrt(float64(baseRadius*baseRadius*areaMod) - float64(deadzoneRadius*deadzoneRadius*(areaMod-1)))
@@ -78,7 +78,7 @@ func calcMoltenStrikeTertiaryRadius(baseRadius, deadzoneRadius, areaMod, speedMo
 
 // calcCrossbowReloadTime returns false where Lua returns nil.
 //
-//pob2:src/Modules/CalcOffence.lua:368-376
+//pob2:src/Modules/CalcOffence.lua:372-380
 func calcCrossbowReloadTime(weaponData map[string]float64, boltSkill *ActiveSkill) (float64, bool) {
 	baseReloadTime, ok := weaponData["ReloadTime"]
 	if !ok {
@@ -99,7 +99,7 @@ type crossbowAmmoStats struct {
 // calcCrossbowAmmoStats calculates stats from the parent Ammo skill that are not available on children,
 // such as mana cost and reload speed.
 //
-//pob2:src/Modules/CalcOffence.lua:381-408
+//pob2:src/Modules/CalcOffence.lua:385-412
 func calcCrossbowAmmoStats(env *Environment, actor *Actor, activeSkill *ActiveSkill) crossbowAmmoStats {
 	// Iterate over all skills in activeSkillList. If one is an ammo skill from the same base gem as current skill, take those stats
 	for _, skill := range actor.ActiveSkillList {
@@ -132,10 +132,17 @@ func grantedEffectLevelCost(effect *GemEffect) (map[string]float64, bool) {
 }
 
 // calcSkillCooldown returns the cooldown, whether it was rounded to server ticks, the added cooldown
-// (hasAdded false where Lua returns nil) and the chance not to consume a cooldown.
-//
-//pob2:src/Modules/CalcOffence.lua:410-433
+// (hasAdded is always true: the Lua never returns nil there) and the chance not to consume a cooldown.
 func calcSkillCooldown(skillModList *moddb.ModList, skillCfg *moddb.ListCfg, skillData map[string]any) (float64, bool, float64, bool, float64) {
+	cooldown, rounded, addedCooldown, hasAdded, noCooldownChance, _ := calcSkillCooldownUnrounded(skillModList, skillCfg, skillData)
+	return cooldown, rounded, addedCooldown, hasAdded, noCooldownChance
+}
+
+// calcSkillCooldownUnrounded is calcSkillCooldown with the Lua's fifth result, the cooldown before server tick
+// rounding.
+//
+//pob2:src/Modules/CalcOffence.lua:414-438
+func calcSkillCooldownUnrounded(skillModList *moddb.ModList, skillCfg *moddb.ListCfg, skillData map[string]any) (float64, bool, float64, bool, float64, float64) {
 	var cooldown float64
 	cooldownOverride := skillModList.Override(skillCfg, "CooldownRecovery")
 	addedCooldown := skillModList.Sum(mod.TypeBase, skillCfg, "CooldownRecovery")
@@ -159,16 +166,15 @@ func calcSkillCooldown(skillModList *moddb.ModList, skillCfg *moddb.ListCfg, ski
 	vaalStoredUses, _ := sdNum(skillData, "VaalStoredUses")
 	if storedUses > 1 || vaalStoredUses > 1 || skillModList.Sum(mod.TypeBase, skillCfg, "AdditionalCooldownUses") > 0 {
 		// if the skill does not have an innate cooldown, we need to pass the added otherwise things go boom
-		if hasCooldown {
-			return cooldown, false, 0, false, noCooldownChance
-		}
-		return cooldown, false, addedCooldown, true, noCooldownChance
+		// Go: `skillData.cooldown and nil or addedCooldown` is addedCooldown whether or not the cooldown exists.
+		return cooldown, false, addedCooldown, true, noCooldownChance, cooldown
 	}
+	unroundedCooldown := cooldown
 	cooldown = math.Ceil(cooldown*miscConstant("ServerTickRate")) / miscConstant("ServerTickRate")
-	return cooldown, true, addedCooldown, true, noCooldownChance
+	return cooldown, true, addedCooldown, true, noCooldownChance, unroundedCooldown
 }
 
-//pob2:src/Modules/CalcOffence.lua:435-444
+//pob2:src/Modules/CalcOffence.lua:440-449
 func calcWarcryCastTime(skillModList *moddb.ModList, skillCfg *moddb.ListCfg, skillData map[string]any, actor *Actor) float64 {
 	baseSpeed := 1 / skillModList.Sum(mod.TypeBase, skillCfg, "WarcryCastTime")
 	warcryCastTime := baseSpeed * calcLibMod(skillModList, skillCfg, "WarcrySpeed") * actionSpeedMod(actor)
@@ -182,12 +188,12 @@ func calcWarcryCastTime(skillModList *moddb.ModList, skillCfg *moddb.ListCfg, sk
 
 // calcBuffExpirationMult calculates effect of buff/debuff expiration rate on actors
 //
-//pob2:src/Modules/CalcOffence.lua:447-449
+//pob2:src/Modules/CalcOffence.lua:452-454
 func calcBuffExpirationMult(actorDB moddb.ModStoreFuncs, cfg *moddb.ListCfg) float64 {
 	return 1 / math.Max(miscConstant("BuffExpirationSlowCap"), calcLibMod(actorDB, cfg, "BuffExpireFaster"))
 }
 
-//pob2:src/Modules/CalcOffence.lua:451-464
+//pob2:src/Modules/CalcOffence.lua:456-469
 func calcSkillDuration(skillModList *moddb.ModList, skillCfg *moddb.ListCfg, skillData map[string]any, env *Environment, enemyDB *moddb.ModDB) float64 {
 	durationMod := calcLibMod(skillModList, skillCfg, durationModNames(skillData, "Duration", "PrimaryDuration", "DamagingAilmentDuration")...)
 	durationMod = math.Max(durationMod, 0)
@@ -225,7 +231,7 @@ func sdNum(skillData map[string]any, key string) (float64, bool) {
 
 // floorDec rounds down a number to the nearest dec decimal places.
 //
-//pob2:src/Modules/Common.lua:734-741
+//pob2:src/Modules/Common.lua:744-751
 func floorDec(val float64, dec int) float64 {
 	mult := math.Pow(10, float64(dec))
 	return math.Floor(float64(val*mult)+0.0001) / mult
@@ -299,11 +305,11 @@ func minionModifierMod(v any) mod.Mod {
 }
 
 // offence performs the offence calculations up to the ailments; the ailment half
-// (CalcOffence.lua:4968-6471) is not ported. The CALCS-mode
+// (CalcOffence.lua 5317-6799) is not ported. The CALCS-mode
 // statSetCalcs, the grantedEffect initialFunc/preSkillTypeFunc (no PoE2 skill has one) and the
 // breakdowns are not ported.
 //
-//pob2:src/Modules/CalcOffence.lua:527-2424
+//pob2:src/Modules/CalcOffence.lua:670-2575
 func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	if activeSkill == nil || activeSkill.SkillModList == nil || activeSkill.SkillCfg == nil ||
 		activeSkill.ActiveEffect == nil || activeSkill.ActiveEffect.StatSet == nil {
@@ -348,7 +354,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	}
 
 	// Update skill data
-	//pob2:block:src/Modules/CalcOffence.lua:728-744
+	//pob2:block:src/Modules/CalcOffence.lua:871-887
 	skillCfg.SkillCond["SkillIsTriggered"] = truthy(skillData["triggered"])
 	if skillCfg.SkillCond["SkillIsTriggered"] {
 		skillFlags["triggered"] = true
@@ -376,7 +382,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	}
 
 	// Add addition stat bonuses
-	//pob2:block:src/Modules/CalcOffence.lua:747-761
+	//pob2:block:src/Modules/CalcOffence.lua:890-904
 	if skillModList.Flag(nil, "TransfigurationOfBody") {
 		skillModList.AddMod(newMod("Damage", mod.TypeIncrease, math.Floor(skillModList.Sum(mod.TypeIncrease, nil, "Life")*miscConstant("Transfiguration")), "Transfiguration of Body").Flag(ModFlagAttack))
 	}
@@ -393,12 +399,12 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	}
 
 	// set other limits
-	//pob2:block:src/Modules/CalcOffence.lua:764-765
+	//pob2:block:src/Modules/CalcOffence.lua:907-908
 	output["ActiveTrapLimit"] = skillModList.Sum(mod.TypeBase, skillCfg, "ActiveTrapLimit")
 	output["ActiveMineLimit"] = skillModList.Sum(mod.TypeBase, skillCfg, "ActiveMineLimit")
 
 	// set flask scaling
-	//pob2:block:src/Modules/CalcOffence.lua:768-772
+	//pob2:block:src/Modules/CalcOffence.lua:911-915
 	for _, name := range []string{"LifeFlaskRecovery", "LifeFlask1MaxCharges", "LifeFlask2MaxCharges", "ManaFlask1MaxCharges", "ManaFlask2MaxCharges"} {
 		if v, ok := env.ItemModDB.Multipliers[name]; ok {
 			output[name] = v
@@ -409,12 +415,12 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	weaponData2 := weaponData(env, actor, 2)
 	weapon1Equipped := actor.ItemList["Weapon 1"] != nil && actor.ItemList["Weapon 1"].WeaponData[1] != nil
 
-	// Energy Blade's weapon base swap (CalcOffence.lua:774-789) needs the weapon's base name on
+	// Energy Blade's weapon base swap (CalcOffence.lua 917-932) needs the weapon's base name on
 	// actor.weaponData, which the item data does not carry; it is not ported.
 
 	// account for Battlemage
 	// Note: we check conditions of Main Hand weapon using actor.itemList as actor.weaponData1 is populated with unarmed values when no weapon slotted.
-	//pob2:block:src/Modules/CalcOffence.lua:793-800
+	//pob2:block:src/Modules/CalcOffence.lua:936-943
 	if skillModList.Flag(nil, "Battlemage") && weapon1Equipped {
 		multiplier := maxOr(skillModList, skillCfg, 100, "MainHandWeaponDamageAppliesToSpells") / 100
 		for _, damageType := range dmgTypeList {
@@ -422,7 +428,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 			skillModList.AddMod(newMod(damageType+"Max", mod.TypeBase, math.Floor(weaponData1[damageType+"Max"]*multiplier), "Battlemage").Flag(ModFlagSpell))
 		}
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:801-818
+	//pob2:block:src/Modules/CalcOffence.lua:944-961
 	weapon1info := weaponTypeInfo[actor.WeaponData1Type]
 	_, hasWeapon2Info := weaponTypeInfo[actor.WeaponData2Type]
 	// -- account for Spellblade
@@ -444,7 +450,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 		}
 	}
 	// Add bonus mods for Tactician's "Watch How I Do It" (technically this could be done in ModParser, but it would always add 10 mods instead of just the necessary ones)
-	//pob2:block:src/Modules/CalcOffence.lua:820-834
+	//pob2:block:src/Modules/CalcOffence.lua:963-977
 	if actor.Parent != nil && modDB.Flag(nil, "GainMainHandDmgFromParent") && actor.Parent.ItemList["Weapon 1"] != nil {
 		var modSource mod.Source
 		for _, value := range modDB.Tabulate(mod.TypeFlag, nil, "GainMainHandDmgFromParent") {
@@ -463,7 +469,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 		}
 	}
 	// Apply Gemling's "Integrated Efficiency" Passive
-	//pob2:block:src/Modules/CalcOffence.lua:836-873
+	//pob2:block:src/Modules/CalcOffence.lua:979-1016
 	if skillModList.Flag(nil, "SkillDamageIncreasedPerRedSupport") ||
 		skillModList.Flag(nil, "SkillSpeedIncreasedPerGreenSupport") ||
 		skillModList.Flag(nil, "SkillCritChanceIncreasedPerBlueSupport") {
@@ -506,7 +512,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	}
 	offenceStatConversions(env, actor, activeSkill, skillFlags, skillCfg)
 
-	//pob2:block:src/Modules/CalcOffence.lua:1107-1113
+	//pob2:block:src/Modules/CalcOffence.lua:1253-1259
 	if truthy(skillData["arrowSpeedAppliesToAreaOfEffect"]) {
 		// Arrow Speed conversion for Galvanic Arrow
 		for _, value := range skillModList.Tabulate(mod.TypeIncrease, flagsCfg(ModFlagBow), "ProjectileSpeed") {
@@ -514,7 +520,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 			skillModList.AddMod(copyMod("AreaOfEffect", mod.TypeIncrease, m.Value().Float(), m.GetSource(), m.Flags(), m.KeywordFlags(), m.Tags()))
 		}
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:1114-1128
+	//pob2:block:src/Modules/CalcOffence.lua:1260-1274
 	if activeSkill.SkillTypes["Barrageable"] && skillModList.Flag(nil, "SequentialProjectiles") && !skillModList.Flag(nil, "OneShotProj") && !skillModList.Flag(nil, "NoAdditionalProjectiles") && !skillModList.Flag(nil, "TriggeredBySnipe") {
 		// Applies DPS multiplier based on projectile count
 		if skillModList.Sum(mod.TypeBase, skillCfg, "BarrageRepeats") > 0 {
@@ -537,7 +543,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 
 	// Crossbow calculations
 	// Calculate ammo stats for bolt skills
-	//pob2:block:src/Modules/CalcOffence.lua:1274-1279
+	//pob2:block:src/Modules/CalcOffence.lua:1420-1425
 	if activeSkill.SkillTypes["CrossbowSkill"] && !(activeSkill.SkillTypes["Grenade"] || activeSkill.SkillTypes["CrossbowAmmoSkill"]) {
 		ammoStats := calcCrossbowAmmoStats(env, actor, activeSkill)
 		if activeSkill.ActiveEffect.GrantedEffectLevel != nil {
@@ -551,19 +557,19 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 		}
 	}
 
-	//pob2:block:src/Modules/CalcOffence.lua:1281-1284
+	//pob2:block:src/Modules/CalcOffence.lua:1427-1430
 	if activeSkill.SkillTypes["Grenade"] {
 		detonateTwice := math.Min(skillModList.Sum(mod.TypeBase, skillCfg, "GrenadeActivateTwice"), 100)
 		modDB.AddMod(newMod("DPS", mod.TypeMore, detonateTwice, "Grenade Activate Twice"))
 	}
 
 	// Dual wield DPS multiplier
-	//pob2:block:src/Modules/CalcOffence.lua:1287-1289
+	//pob2:block:src/Modules/CalcOffence.lua:1433-1435
 	if skillFlags["bothWeaponAttack"] && truthy(skillData["doubleHitsWhenDualWielding"]) {
 		skillModList.AddMod(newMod("DPS", mod.TypeMore, 100, "Hits with both weapons"))
 	}
 
-	//pob2:block:src/Modules/CalcOffence.lua:1291-1336
+	//pob2:block:src/Modules/CalcOffence.lua:1437-1482
 	if skillModList.Flag(nil, "HasSeals") && !skillModList.Flag(nil, "NoRepeatBonuses") {
 		// Applies seal bonuses based on seal count
 		castTime := activeSkill.ActiveEffect.GrantedEffect.CastTime
@@ -622,7 +628,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	offenceRandomElement(env, activeSkill, skillFlags)
 
 	// momentum stacks
-	//pob2:block:src/Modules/CalcOffence.lua:1399-1411
+	//pob2:block:src/Modules/CalcOffence.lua:1545-1557
 	if skillModList.Flag(nil, "SupportedByMomentum") {
 		maxMomentumStacks := skillModList.Sum(mod.TypeBase, skillCfg, "MomentumStacksMax")
 		extraMomentumStacks := skillModList.Sum(mod.TypeBase, skillCfg, "MomentumStacksExtra")
@@ -642,7 +648,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	hasCosts := offenceCosts(env, actor, activeSkill, output)
 
 	// Eldritch Battery adds maximum Energy Shield to the Mana available for payable-cost damage.
-	//pob2:block:src/Modules/CalcOffence.lua:2397
+	//pob2:block:src/Modules/CalcOffence.lua:2548
 	output["ManaCostPayablePool"] = output["ManaUnreserved"]
 	if modDB.Flag(nil, "EnergyShieldProtectsMana") {
 		output["ManaCostPayablePool"] += output["EnergyShield"]
@@ -650,7 +656,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 
 	// account for Sacrificial Zeal
 	// Note: Sacrificial Zeal grants Added Spell Physical Damage equal to 25% of the Skill's Mana Cost, and causes you to take Physical Damage over Time, for 4 seconds
-	//pob2:block:src/Modules/CalcOffence.lua:2401-2405
+	//pob2:block:src/Modules/CalcOffence.lua:2552-2556
 	if skillModList.Flag(nil, "Condition:SacrificialZeal") && hasCosts["Mana"] {
 		multiplier := 0.25
 		skillModList.AddMod(newMod("PhysicalMin", mod.TypeBase, math.Floor(output["ManaCost"]*multiplier), "Sacrificial Zeal").Flag(ModFlagSpell))
@@ -662,7 +668,7 @@ func offence(env *Environment, actor *Actor, activeSkill *ActiveSkill) {
 	offenceHitHalf(env, actor, activeSkill, skillFlags, monsterLife, hasCosts)
 }
 
-//pob2:src/Modules/CalcOffence.lua:566-684
+//pob2:src/Modules/CalcOffence.lua:709-827
 func calcAreaOfEffect(actor *Actor, skillModList *moddb.ModList, skillCfg *moddb.ListCfg, skillData map[string]any, skillFlags map[string]bool, output map[string]float64, breakdown *Breakdown) {
 	label := func(key string) string { v, _ := skillData[key].(string); return v }
 	incArea, moreArea := calcLibMods(skillModList, skillCfg, "AreaOfEffect", "AreaOfEffectPrimary")
@@ -684,7 +690,7 @@ func calcAreaOfEffect(actor *Actor, skillModList *moddb.ModList, skillCfg *moddb
 		baseRadius := radius + radiusExtra + skillModList.Sum(mod.TypeBase, skillCfg, "AreaOfEffect")
 		output["AreaOfEffectRadius"] = calcRadius(baseRadius, output["AreaOfEffectMod"], radiusMod)
 		output["AreaOfEffectRadiusMetres"] = output["AreaOfEffectRadius"] / 10
-		//pob2:block:src/Modules/CalcOffence.lua:585-588
+		//pob2:block:src/Modules/CalcOffence.lua:728-731
 		if breakdown != nil {
 			breakdown.setEntry("AreaOfEffectRadius", breakdown.area(baseRadius, output["AreaOfEffectMod"], output["AreaOfEffectRadius"], calcRadiusBreakpoints(baseRadius, incArea, moreArea, radiusMod), label("radiusLabel"), radiusMod))
 		}
@@ -695,7 +701,7 @@ func calcAreaOfEffect(actor *Actor, skillModList *moddb.ModList, skillCfg *moddb
 			baseRadius = radiusSecondary + radiusExtra
 			output["AreaOfEffectRadiusSecondary"] = calcRadius(baseRadius, output["AreaOfEffectModSecondary"], radiusMod)
 			output["AreaOfEffectRadiusSecondaryMetres"] = output["AreaOfEffectRadiusSecondary"] / 10
-			//pob2:block:src/Modules/CalcOffence.lua:595-601
+			//pob2:block:src/Modules/CalcOffence.lua:738-744
 			if breakdown != nil {
 				var bp *areaBreakpoints
 				if !truthy(skillData["projectileSpeedAppliesToMSAreaOfEffect"]) {
@@ -729,7 +735,7 @@ func calcAreaOfEffect(actor *Actor, skillModList *moddb.ModList, skillCfg *moddb
 				output["AreaOfEffectRadiusTertiary"] = sumOfRandomRadii / marginWidth
 			} else {
 				output["AreaOfEffectRadiusTertiary"] = calcRadius(baseRadius, output["AreaOfEffectModTertiary"], radiusMod)
-				//pob2:block:src/Modules/CalcOffence.lua:666-669
+				//pob2:block:src/Modules/CalcOffence.lua:809-812
 				if breakdown != nil {
 					breakdown.setEntry("AreaOfEffectRadiusTertiary", breakdown.area(baseRadius, output["AreaOfEffectModTertiary"], output["AreaOfEffectRadiusTertiary"], calcRadiusBreakpoints(baseRadius, incAreaTertiary, moreAreaTertiary, radiusMod), label("radiusTertiaryLabel"), radiusMod))
 				}
@@ -737,7 +743,7 @@ func calcAreaOfEffect(actor *Actor, skillModList *moddb.ModList, skillCfg *moddb
 			output["AreaOfEffectRadiusTertiaryMetres"] = output["AreaOfEffectRadiusTertiary"] / 10
 		}
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:674-683
+	//pob2:block:src/Modules/CalcOffence.lua:817-826
 	if breakdown != nil {
 		e := &BreakdownEntry{}
 		if output["AreaOfEffectMod"] != 1 {

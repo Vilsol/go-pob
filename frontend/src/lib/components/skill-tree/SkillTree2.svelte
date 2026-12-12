@@ -18,6 +18,7 @@
     zoomOf,
     scaleOf,
     SPRITE2_FLOATS,
+    STROKE2_FLOATS,
     type Tree2,
     type Scene2,
     type Tree2Node,
@@ -191,7 +192,8 @@
     renderer?.setView(view);
   });
 
-  // overlays counts the strokes drawn over the connectors: search highlights and jewel radius rings
+  // overlays counts the strokes drawn over the connectors: search highlights and jewel radius rings; overlayRadii is
+  // each one's radius in tree units
   const afterDraw = (ms: number) =>
     probe()?.frame?.({
       view: { ...view },
@@ -201,6 +203,10 @@
       renderer: renderer?.kind,
       complete: renderer?.complete(),
       overlays: scene.counts.strokes - scene.counts.connectorStrokes,
+      overlayRadii: Array.from(
+        { length: scene.counts.strokes - scene.counts.connectorStrokes },
+        (_, k) => scene.strokes[(scene.counts.connectorStrokes + k) * STROKE2_FLOATS + 2]
+      ),
       sprites: scene.counts.under + scene.counts.over,
       lines: scene.counts.lines,
       compared: compared?.size,

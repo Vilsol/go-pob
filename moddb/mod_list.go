@@ -579,7 +579,7 @@ var highPrecisionMods = map[string]map[mod.Type]int{
 
 const defaultHighPrecision = 1
 
-//pob2:src/Modules/Common.lua:744-758
+//pob2:src/Modules/Common.lua:754-768
 func roundSymmetric(val float64) float64 {
 	if val >= 0 {
 		return math.Floor(val + 0.5)

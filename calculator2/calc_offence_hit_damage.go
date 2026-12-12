@@ -4,24 +4,16 @@ import (
 	"math"
 	"strings"
 
+	"github.com/Vilsol/go-pob/data/poe2"
 	"github.com/Vilsol/go-pob/mod"
 	"github.com/Vilsol/go-pob/moddb"
 )
-
-//pob2:block:src/Modules/CalcOffence.lua:3341-3347
-func getLeechInstances(amount, total, hitRate float64) (float64, float64) {
-	if total == 0 {
-		return 0, 0
-	}
-	duration := amount / total / miscConstant("LeechRateBase")
-	return duration, duration * hitRate
-}
 
 // calcAncestralBoost is the dynamic way of calculating the Ancestral Boost from a single source
 // without duplicating the code. Its output is calcs.offence's own, not the pass's: the closure is
 // defined before the pass loop declares its local.
 //
-//pob2:block:src/Modules/CalcOffence.lua:3351-3383
+//pob2:block:src/Modules/CalcOffence.lua:3497-3529
 func (h *offenceHit) calcAncestralBoost(skillName string, moreDmg float64, uptimeOverride float64, hasUptimeOverride bool) {
 	h.actor.setOutputFlag("CreateWarcryOffensiveCalcSection", true) // labels for the CalcSection
 	globalOutput := h.actor.Output
@@ -66,7 +58,7 @@ func (h *offenceHit) calcAncestralBoost(skillName string, moreDmg float64, uptim
 
 // combine Ancestral Empowerment with other sources of Slam Ancestral Boost, namely Fist of War, when both active
 //
-//pob2:block:src/Modules/CalcOffence.lua:3386-3429
+//pob2:block:src/Modules/CalcOffence.lua:3532-3575
 func (h *offenceHit) calcCombinedAncestralBoost(skillName string, moreDmg float64, uptimeOverride float64, additionalSkillName string) {
 	h.actor.setOutputFlag("CreateWarcryOffensiveCalcSection", true) // labels for the CalcSection
 	globalOutput := h.actor.Output
@@ -128,7 +120,7 @@ func (h *offenceHit) calcAreaOfEffect() {
 
 // Check if player is supposed to ignore a damage type, or if it's ignored on enemy side
 //
-//pob2:block:src/Modules/CalcOffence.lua:3431-3433
+//pob2:block:src/Modules/CalcOffence.lua:3577-3579
 func (h *offenceHit) useThisResist(cfg *moddb.ListCfg, damageType string) bool {
 	names := []string{"Ignore" + damageType + "Resistance"}
 	if isElemental[damageType] {
@@ -140,7 +132,7 @@ func (h *offenceHit) useThisResist(cfg *moddb.ListCfg, damageType string) bool {
 // offenceWarcryExerts iterates over all the active skills to account for exerted attacks provided
 // by warcries. The breakdowns are not ported.
 //
-//pob2:block:src/Modules/CalcOffence.lua:3445-3667
+//pob2:block:src/Modules/CalcOffence.lua:3591-3813
 func (h *offenceHit) offenceWarcryExerts(cfg *moddb.ListCfg) {
 	env, actor, activeSkill := h.env, h.actor, h.activeSkill
 	globalOutput := actor.Output
@@ -321,7 +313,7 @@ func (h *offenceHit) offenceWarcryExerts(cfg *moddb.ListCfg) {
 
 // offenceAncestralBoosts handles Ruthless, Ancestral Boost and Empowered attack uptimes.
 //
-//pob2:block:src/Modules/CalcOffence.lua:3669-3808
+//pob2:block:src/Modules/CalcOffence.lua:3815-3954
 func (h *offenceHit) offenceAncestralBoosts(pass *offencePass) {
 	env, activeSkill := h.env, h.activeSkill
 	globalOutput := h.actor.Output
@@ -402,7 +394,7 @@ func (h *offenceHit) offenceAncestralBoosts(pass *offencePass) {
 		}
 	}
 	globalBreakdown := h.actor.Breakdown
-	//pob2:block:src/Modules/CalcOffence.lua:3740-3749
+	//pob2:block:src/Modules/CalcOffence.lua:3886-3895
 	if globalBreakdown != nil {
 		lines := []string{sFormat("Maximum of:")}
 		for _, cryTimeRatio := range combinedList {
@@ -448,7 +440,7 @@ func (h *offenceHit) offenceAncestralBoosts(pass *offencePass) {
 			globalOutput["BoostedAttackUptimeRatio"] = math.Max(globalOutput["BoostedAttackUptimeRatio"], globalOutput[boostUptimeRatio])
 		}
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:3775-3784
+	//pob2:block:src/Modules/CalcOffence.lua:3921-3930
 	if globalBreakdown != nil {
 		lines := []string{sFormat("Maximum of:")}
 		for _, boostUptimeRatio := range ancestralBoostList {
@@ -477,7 +469,7 @@ func (h *offenceHit) offenceAncestralBoosts(pass *offencePass) {
 		globalOutput["BoostedAttackAvgDmg"] = calcLibMod(skillModList, skillCfg, "AncestralBoostDamage")
 		globalOutput["BoostedAttackHitEffect"] = globalOutput["BoostedAttackAvgDmg"] * globalOutput["BoostedAttackUptimeRatio"] / 100
 		globalOutput["BoostedAttackMaxHitEffect"] = globalOutput["BoostedAttackAvgDmg"]
-		//pob2:block:src/Modules/CalcOffence.lua:3800-3806
+		//pob2:block:src/Modules/CalcOffence.lua:3946-3952
 		if globalBreakdown != nil {
 			globalBreakdown.set("BoostedAttackHitEffect",
 				sFormat("(%.2f ^8(average Boosted damage)", globalOutput["BoostedAttackAvgDmg"]),
@@ -500,7 +492,7 @@ func uptimeRatioName(ratio string) string {
 // offenceCrit calculates crit chance, crit multiplier, and their combined effect. The breakdowns
 // are not ported.
 //
-//pob2:block:src/Modules/CalcOffence.lua:3816-4040
+//pob2:block:src/Modules/CalcOffence.lua:3962-4195
 func (h *offenceHit) offenceCrit(pass *offencePass) {
 	env, actor, activeSkill := h.env, h.actor, h.activeSkill
 	enemyDB := actor.Enemy.ModDB
@@ -558,7 +550,7 @@ func (h *offenceHit) offenceCrit(pass *offencePass) {
 		if skillModList.Flag(cfg, "MainHandCritIsEqualToParent") && actor.Parent != nil {
 			critOverride, hasCritOverride = weaponData(env, actor.Parent, 1)["CritChance"], true
 		} else if skillModList.Flag(cfg, "MainHandCritIsEqualToPartyMember") {
-			//pob2:block:src/Modules/CalcOffence.lua:3856-3857
+			//pob2:block:src/Modules/CalcOffence.lua:4002-4003
 			critOverride, hasCritOverride = 0, true
 			if actor.partyMembers != nil {
 				if v, ok := actor.partyMembers.outputTables["MainHand"]["CritChance"]; ok {
@@ -591,18 +583,19 @@ func (h *offenceHit) offenceCrit(pass *offencePass) {
 			base := 0.0
 			inc := 0.0
 			more := 1.0
+			enemyCritChance := 0.0
 			if !hasCritOverride {
-				selfBase, selfInc := 0.0, 0.0
+				base = skillModList.Sum(mod.TypeBase, cfg, "CritChance")
+				selfInc := 0.0
 				if env.ModeEffective {
-					selfBase = enemyDB.Sum(mod.TypeBase, nil, "SelfCritChance")
+					enemyCritChance = enemyDB.Sum(mod.TypeBase, nil, "SelfCritChance")
 					selfInc = enemyDB.Sum(mod.TypeIncrease, nil, "SelfCritChance")
 				}
-				base = skillModList.Sum(mod.TypeBase, cfg, "CritChance") + selfBase
 				inc = skillModList.Sum(mod.TypeIncrease, cfg, "CritChance") + selfInc
 				more = skillModList.More(cfg, "CritChance")
 			}
 			// The game uses an integer permyriad chance for each critical strike roll.
-			output["CritChance"] = round((baseCrit+base)*(1+inc/100)*more*100) / 100
+			output["CritChance"] = round((float64((baseCrit+base)*(1+inc/100)*more)+enemyCritChance)*100) / 100
 			critCap := skillModList.Sum(mod.TypeBase, cfg, "CritChanceCap")
 			if o := skillModList.Override(nil, "CritChanceCap"); o != nil {
 				critCap = o.Float()
@@ -636,10 +629,15 @@ func (h *offenceHit) offenceCrit(pass *offencePass) {
 				critChance := output["CritChance"] / 100
 				nonCritChance := 1 - critChance
 
-				critBonusMultiplier := 1*critChance + // 100% crit damage, crit% of the time
-					float64(0.7*nonCritChance*critChance) + // 70% if we roll non-crit then a crit
-					float64(0.4*math.Pow(nonCritChance, 2)*critChance) + // 40% if we roll two non-crit then a crit
-					float64(0.1*math.Pow(nonCritChance, 3)*critChance) // 10% if we roll three non-crits then a crit
+				// Each re-roll stacks the less Critical Damage Bonus additively, until no bonus is left
+				critBonusMultiplier := 0.0
+				for rerolls := 0; rerolls <= 99; rerolls++ {
+					bonus := 1 + float64(float64(poe2.InevitableCritDamageBonusPerReroll)/100*float64(rerolls))
+					if bonus <= 0 {
+						break
+					}
+					critBonusMultiplier += float64(bonus * math.Pow(nonCritChance, float64(rerolls)) * critChance)
+				}
 				if skillModList.Flag(cfg, "BifurcateCrit") {
 					// The terminating stage can crit twice, so scale its one-or-more-crit bonus
 					// by the expected number of crits on that stage.
@@ -654,7 +652,7 @@ func (h *offenceHit) offenceCrit(pass *offencePass) {
 				// For the sake of any logic that depends on it, every hit is considered a crit
 				output["CritChance"] = 100
 			}
-			//pob2:block:src/Modules/CalcOffence.lua:3935-3976
+			//pob2:block:src/Modules/CalcOffence.lua:4087-4131
 			if breakdown := pass.breakdown; breakdown != nil && output["CritChance"] != baseCrit {
 				baseCritFromMainHandStr := ""
 				if baseCritFromMainHand {
@@ -673,6 +671,9 @@ func (h *offenceHit) offenceCrit(pass *offencePass) {
 				}
 				if more != 1 {
 					lines = append(lines, sFormat("x %.2f", more)+" ^8(more/less)")
+				}
+				if enemyCritChance != 0 {
+					lines = append(lines, sFormat("+ %g ^8(Critical Weakness)", enemyCritChance))
 				}
 				lines = append(lines, sFormat("= %.2f%% ^8(crit chance)", output["PreEffectiveCritChance"]))
 				if preCapCritChance > 100 {
@@ -725,7 +726,7 @@ func (h *offenceHit) offenceCrit(pass *offencePass) {
 				output["CritBifurcates"] = 1 + conditionalBifurcateChance
 				damageBonus := extraDamage
 				bifurcatedBonus := float64(conditionalBifurcateChance * extraDamage)
-				//pob2:block:src/Modules/CalcOffence.lua:4003-4011
+				//pob2:block:src/Modules/CalcOffence.lua:4158-4166
 				if breakdown := pass.breakdown; breakdown != nil {
 					breakdown.set("CritBifurcates",
 						sFormat("%.2f%% ^8(pre-bifurcate crit chance)", critChancePercentage),
@@ -742,7 +743,7 @@ func (h *offenceHit) offenceCrit(pass *offencePass) {
 				enemyInc := 1 + enemyDB.Sum(mod.TypeIncrease, nil, "SelfCritMultiplier")/100
 				extraDamage += enemyDB.Sum(mod.TypeBase, nil, "SelfCritMultiplier") / 100
 				extraDamage = round(extraDamage*enemyInc, 2)
-				//pob2:block:src/Modules/CalcOffence.lua:4020-4026
+				//pob2:block:src/Modules/CalcOffence.lua:4175-4181
 				if breakdown := pass.breakdown; breakdown != nil && enemyInc != 1 {
 					breakdown.set("CritMultiplier",
 						sFormat("%d%% ^8(additional extra damage)", (enemyDB.Sum(mod.TypeBase, nil, "SelfCritMultiplier")+skillModList.Sum(mod.TypeBase, cfg, "CritMultiplier"))/100),
@@ -755,7 +756,7 @@ func (h *offenceHit) offenceCrit(pass *offencePass) {
 		critChancePercentage := output["CritChance"] / 100
 		output["CritEffect"] = 1 - critChancePercentage + float64(critChancePercentage*output["CritMultiplier"])
 		output["BonusCritDotMultiplier"] = (skillModList.Sum(mod.TypeBase, cfg, "CritMultiplier") - 50) * skillModList.Sum(mod.TypeBase, cfg, "CritMultiplierAppliesToDegen") / 10000
-		//pob2:block:src/Modules/CalcOffence.lua:4033-4039
+		//pob2:block:src/Modules/CalcOffence.lua:4188-4194
 		if breakdown := pass.breakdown; breakdown != nil && output["CritEffect"] != 1 {
 			breakdown.set("CritEffect",
 				sFormat("(1 - %.4f) ^8(portion of damage from non-crits)", critChancePercentage),
@@ -767,7 +768,7 @@ func (h *offenceHit) offenceCrit(pass *offencePass) {
 
 // offenceDamagePass calculates damage (exerts, crits, ruthless, DPS, etc) for one pass.
 //
-//pob2:block:src/Modules/CalcOffence.lua:3435-4719
+//pob2:block:src/Modules/CalcOffence.lua:3581-4960
 func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier float64) {
 	env, actor, activeSkill, state, skillFlags := h.env, h.actor, h.activeSkill, h.state, h.skillFlags
 	globalOutput := actor.Output
@@ -779,11 +780,11 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 	h.offenceAncestralBoosts(pass)
 
 	// Calculate maximum sustainable fuses and explosion rate for Explosive Arrow
-	// Explosive Arrow's explosiveArrowFunc (CalcOffence.lua:3812-3814) is not ported.
+	// Explosive Arrow's explosiveArrowFunc (CalcOffence.lua 3958-3960) is not ported.
 
 	h.offenceCrit(pass)
 
-	//pob2:block:src/Modules/CalcOffence.lua:4042-4065
+	//pob2:block:src/Modules/CalcOffence.lua:4197-4220
 	output["ScaledDamageEffect"] = 1
 
 	// Calculate chance and multiplier for dealing triple damage on Normal and Crit
@@ -817,6 +818,19 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 		dpsMultiplier = 1
 	}
 	output["DpsMultiplier"] = dpsMultiplier * calcLibMod(skillModList, skillCfg, "DPS")
+	// Triggered skills that keep hitting for their duration overlap instead of replacing each other
+	triggerRate, hasTriggerRate := sdNum(skillData, "triggerRate")
+	if duration, hasDuration := globalOutput["Duration"]; truthy(skillData["triggerOverlapsDuration"]) && hasTriggerRate && hasDuration {
+		globalOutput["TriggerOverlaps"] = triggerRate * duration
+		output["DpsMultiplier"] *= globalOutput["TriggerOverlaps"]
+		//pob2:block:src/Modules/CalcOffence.lua:4225-4231
+		if globalBreakdown := h.actor.Breakdown; globalBreakdown != nil {
+			globalBreakdown.set("TriggerOverlaps",
+				sFormat("%.2f ^8(trigger rate)", triggerRate),
+				sFormat("x %.2fs ^8(duration)", duration),
+				sFormat("= %.2f ^8(average active at once)", globalOutput["TriggerOverlaps"]))
+		}
+	}
 
 	hitSpeed, ok := globalOutput["HitSpeed"]
 	if !ok {
@@ -824,7 +838,7 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 	}
 	hitRate := output["HitChance"] / 100 * hitSpeed * output["DpsMultiplier"]
 
-	//pob2:block:src/Modules/CalcOffence.lua:4069-4100
+	//pob2:block:src/Modules/CalcOffence.lua:4236-4270
 	enemyRarity := "Normal"
 	if enemyDB.Flag(nil, "Condition:Unique") {
 		enemyRarity = "Unique"
@@ -848,7 +862,10 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 		regularCull = gameConstant("CullingStrike" + enemyRarity + "Threshold")
 	}
 	incCullPercent := 1 + skillModList.Sum(mod.TypeIncrease, cfg, "CullPercent")/100
-	maxCullPercent := math.Max(criticalCull, regularCull) * incCullPercent
+	maxCullPercent := 0.0
+	if !skillFlags["fakeHit"] {
+		maxCullPercent = math.Max(criticalCull, regularCull) * incCullPercent
+	}
 	globalOutput["CullPercent"] = maxCullPercent
 	globalOutput["CullMultiplier"] = 100 / (100 - globalOutput["CullPercent"])
 	if globalBreakdown := h.actor.Breakdown; globalBreakdown != nil && maxCullPercent > 0 {
@@ -873,7 +890,7 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 	//Calculate reservation DPS
 	globalOutput["ReservationDpsMultiplier"] = 100 / (100 - enemyDB.Sum(mod.TypeBase, nil, "LifeReservationPercent"))
 
-	//pob2:block:src/Modules/CalcOffence.lua:4102-4125
+	//pob2:block:src/Modules/CalcOffence.lua:4272-4295
 	for _, damageType := range dmgTypeList {
 		state.gainTable[damageType] = map[string]float64{}
 		for _, toType := range dmgTypeList {
@@ -898,7 +915,7 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 	}
 
 	// Calculate base hit damage
-	//pob2:block:src/Modules/CalcOffence.lua:4127-4158
+	//pob2:block:src/Modules/CalcOffence.lua:4297-4328
 	baseMultiplier, ok := activeSkill.ActiveEffect.GrantedEffectLevel.Extra["baseMultiplier"]
 	if !ok {
 		if baseMultiplier, ok = sdNum(skillData, "baseMultiplier"); !ok {
@@ -940,7 +957,7 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 		}
 	}
 
-	//pob2:block:src/Modules/CalcOffence.lua:4160-4190
+	//pob2:block:src/Modules/CalcOffence.lua:4330-4360
 	for _, damageType := range dmgTypeList {
 		convMult := state.conversionTable[damageType].mult
 		convertedMin, convertedMax := calcConvertedDamage(state, output, damageType)
@@ -971,26 +988,14 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 	}
 
 	// Calculate hit damage for each damage type
-	//pob2:block:src/Modules/CalcOffence.lua:4192-4476
+	//pob2:block:src/Modules/CalcOffence.lua:4362-4592
 	totalHitMin, totalHitMax, totalHitAvg := 0.0, 0.0, 0.0
 	totalCritMin, totalCritMax, totalCritAvg := 0.0, 0.0, 0.0
-	ghostReaver := skillModList.Flag(nil, "GhostReaver")
-	output["LifeLeech"] = 0
-	output["LifeLeechInstant"] = 0
-	output["EnergyShieldLeech"] = 0
-	output["EnergyShieldLeechInstant"] = 0
-	output["ManaLeech"] = 0
-	output["ManaLeechInstant"] = 0
 
 	for critPass := 1; critPass <= 2; critPass++ {
 		// Pass 1 is critical strike damage, pass 2 is non-critical strike
 		cfg.SkillCond["CriticalStrike"] = critPass == 1
-		lifeLeechTotal := 0.0
-		energyShieldLeechTotal := 0.0
-		manaLeechTotal := 0.0
-		noLifeLeech := skillModList.Flag(cfg, "CannotLeechLife") || enemyDB.Flag(nil, "CannotLeechLifeFromSelf") || skillModList.Flag(cfg, "CannotGainLife")
-		noEnergyShieldLeech := skillModList.Flag(cfg, "CannotLeechEnergyShield") || enemyDB.Flag(nil, "CannotLeechEnergyShieldFromSelf") || skillModList.Flag(cfg, "CannotGainEnergyShield")
-		noManaLeech := skillModList.Flag(cfg, "CannotLeechMana") || enemyDB.Flag(nil, "CannotLeechManaFromSelf") || skillModList.Flag(cfg, "CannotGainMana")
+
 		for _, damageType := range dmgTypeList {
 			damageTypeHitMin, damageTypeHitMax, damageTypeHitAvg := 0.0, 0.0, 0.0
 			if skillFlags["hit"] && state.canDeal[damageType] {
@@ -1073,11 +1078,8 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 					damageTypeHitMin *= effMult
 					damageTypeHitMax *= effMult
 					damageTypeHitAvg *= effMult
-					//pob2:block:src/Modules/CalcOffence.lua:4392-4394
-					if env.Mode == "CALCS" {
-						output[damageType+"EffMult"] = effMult
-					}
-					//pob2:block:src/Modules/CalcOffence.lua:4395-4402
+					output[damageType+"EffMult"] = effMult
+					//pob2:block:src/Modules/CalcOffence.lua:4554-4561
 					breakdownResist := e.normalHitResist
 					if e.invertChance > 0 {
 						breakdownResist = e.resist
@@ -1093,78 +1095,31 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 				if critPass == 2 && breakdown != nil {
 					breakdown.insert(damageType, sFormat("= %d to %d", damageTypeHitMin, damageTypeHitMax))
 				}
-
-				// Beginning of Leech Calculation for this DamageType
-				lifeLeech := 0.0
-				energyShieldLeech := 0.0
-				manaLeech := 0.0
-
-				if skillFlags["mine"] || skillFlags["trap"] || skillFlags["totem"] {
-					lifeLeech = skillModList.Sum(mod.TypeBase, cfg, "DamageLifeLeechToPlayer")
-				} else {
-					lifeLeech = getBaseLeech("Life", damageType, skillModList, cfg, enemyDB)
-					energyShieldLeech = getBaseLeech("EnergyShield", damageType, skillModList, cfg, enemyDB)
-					manaLeech = getBaseLeech("Mana", damageType, skillModList, cfg, enemyDB)
-				}
-
-				if ghostReaver && !noLifeLeech {
-					energyShieldLeech += lifeLeech
-					lifeLeech = 0
-				}
-
-				if lifeLeech > 0 && !noLifeLeech {
-					lifeLeechTotal += damageTypeHitAvg * lifeLeech / 100
-				}
-				if manaLeech > 0 && !noManaLeech {
-					manaLeechTotal += damageTypeHitAvg * manaLeech / 100
-				}
-				if energyShieldLeech > 0 && !noEnergyShieldLeech {
-					energyShieldLeechTotal += damageTypeHitAvg * energyShieldLeech / 100
-				}
 			} else if breakdown != nil {
 				breakdown.set(damageType, "You can't deal "+damageType+" damage")
 			}
 			if critPass == 1 {
+				output[damageType+"CritMin"] = damageTypeHitMin
+				output[damageType+"CritMax"] = damageTypeHitMax
 				output[damageType+"CritAverage"] = damageTypeHitAvg
 				totalCritAvg += damageTypeHitAvg
 				totalCritMin += damageTypeHitMin
 				totalCritMax += damageTypeHitMax
 			} else {
-				//pob2:block:src/Modules/CalcOffence.lua:4448-4451
-				if env.Mode == "CALCS" {
-					output[damageType+"Min"] = damageTypeHitMin
-					output[damageType+"Max"] = damageTypeHitMax
-				}
+				output[damageType+"Min"] = damageTypeHitMin
+				output[damageType+"Max"] = damageTypeHitMax
 				output[damageType+"HitAverage"] = damageTypeHitAvg
 				totalHitAvg += damageTypeHitAvg
 				totalHitMin += damageTypeHitMin
 				totalHitMax += damageTypeHitMax
 			}
 		}
-		if v, ok := sdNum(skillData, "lifeLeechPerUse"); ok {
-			lifeLeechTotal += v
-		}
-		if v, ok := sdNum(skillData, "manaLeechPerUse"); ok {
-			manaLeechTotal += v
-		}
-
-		// leech caps per instance
-		lifeLeechTotal = math.Min(lifeLeechTotal, globalOutput["MaxLifeLeechInstance"])
-		energyShieldLeechTotal = math.Min(energyShieldLeechTotal, globalOutput["MaxEnergyShieldLeechInstance"])
-		manaLeechTotal = math.Min(manaLeechTotal, globalOutput["MaxManaLeechInstance"])
-
-		portion := 1 - output["CritChance"]/100
-		if critPass == 1 {
-			portion = output["CritChance"] / 100
-		}
-		output["LifeLeech"] += float64(lifeLeechTotal * portion)
-		output["EnergyShieldLeech"] += float64(energyShieldLeechTotal * portion)
-		output["ManaLeech"] += float64(manaLeechTotal * portion)
 	}
+
 	output["TotalMin"] = totalHitMin
 	output["TotalMax"] = totalHitMax
 
-	//pob2:block:src/Modules/CalcOffence.lua:4478-4502
+	//pob2:block:src/Modules/CalcOffence.lua:4594-4618
 	eeIgnore := env.ConfigInput["EEIgnoreHitDamage"]
 	if skillModList.Flag(skillCfg, "ElementalEquilibrium") && !(eeIgnore.IsBoolean && eeIgnore.Boolean) && (output["FireHitAverage"]+output["ColdHitAverage"]+output["LightningHitAverage"] > 0) {
 		// Update enemy hit-by-damage-type conditions
@@ -1192,36 +1147,10 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 		skillModList.AddMod(newFlagMod("Condition:"+highestType+"IsHighestDamageType", "Config"))
 	}
 
-	//Instant Leech
-	//pob2:block:src/Modules/CalcOffence.lua:4506-4561
-	output["LifeLeechInstantProportion"] = math.Max(math.Min(skillModList.Sum(mod.TypeBase, cfg, "InstantLifeLeech"), 100), 0) / 100
-	if output["LifeLeechInstantProportion"] > 0 {
-		output["LifeLeechInstant"] = output["LifeLeech"] * output["LifeLeechInstantProportion"]
-		output["LifeLeech"] *= 1 - output["LifeLeechInstantProportion"]
-	}
-	output["ManaLeechInstantProportion"] = math.Max(math.Min(skillModList.Sum(mod.TypeBase, cfg, "InstantManaLeech"), 100), 0) / 100
-	if output["ManaLeechInstantProportion"] > 0 {
-		output["ManaLeechInstant"] = output["ManaLeech"] * output["ManaLeechInstantProportion"]
-		output["ManaLeech"] *= 1 - output["ManaLeechInstantProportion"]
-	}
-	output["EnergyShieldLeechInstantProportion"] = math.Max(math.Min(skillModList.Sum(mod.TypeBase, cfg, "InstantEnergyShieldLeech"), 100), 0) / 100
-	if skillModList.Flag(cfg, "ManaLeechRecoversEnergyShield") {
-		output["EnergyShieldLeechInstantProportion"] += output["ManaLeechInstantProportion"]
-	}
-	if output["EnergyShieldLeechInstantProportion"] > 0 {
-		output["EnergyShieldLeechInstant"] = output["EnergyShieldLeech"] * output["EnergyShieldLeechInstantProportion"]
-		output["EnergyShieldLeech"] *= 1 - output["EnergyShieldLeechInstantProportion"]
-	}
-
-	output["LifeLeechDuration"], output["LifeLeechInstances"] = getLeechInstances(output["LifeLeech"], globalOutput["Life"], hitRate)
-	output["LifeLeechInstantRate"] = output["LifeLeechInstant"] * hitRate
-	output["EnergyShieldLeechDuration"], output["EnergyShieldLeechInstances"] = getLeechInstances(output["EnergyShieldLeech"], globalOutput["EnergyShield"], hitRate)
-	output["EnergyShieldLeechInstantRate"] = output["EnergyShieldLeechInstant"] * hitRate
-	output["ManaLeechDuration"], output["ManaLeechInstances"] = getLeechInstances(output["ManaLeech"], globalOutput["Mana"], hitRate)
-	output["ManaLeechInstantRate"] = output["ManaLeechInstant"] * hitRate
+	h.offenceHandLeech(pass, hitRate, totalHitAvg, totalCritAvg, totalCritMax)
 
 	// Calculate gain on hit
-	if skillFlags["mine"] || skillFlags["trap"] || skillFlags["totem"] {
+	if skillFlags["mine"] || skillFlags["trap"] || skillFlags["totem"] || skillFlags["fakeHit"] {
 		output["LifeOnHit"] = 0
 		output["EnergyShieldOnHit"] = 0
 		output["ManaOnHit"] = 0
@@ -1244,7 +1173,7 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 	output["ManaOnHitRate"] = output["ManaOnHit"] * hitRate
 
 	// Calculate gain on kill
-	if skillFlags["mine"] || skillFlags["trap"] || skillFlags["totem"] {
+	if skillFlags["totem"] {
 		output["LifeOnKill"] = 0
 		output["EnergyShieldOnKill"] = 0
 		output["ManaOnKill"] = 0
@@ -1269,8 +1198,12 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 	output["EnemyEnergyShieldRegen"] = enemyDB.Sum(mod.TypeIncrease, cfg, "EnergyShieldRegen")
 
 	// Calculate average damage and final DPS
-	//pob2:block:src/Modules/CalcOffence.lua:4564-4576
+	//pob2:block:src/Modules/CalcOffence.lua:4801-4817
 	output["AverageHit"] = float64(totalHitAvg*(1-output["CritChance"]/100)) + totalCritAvg*output["CritChance"]/100
+	// Fake hit damage is only used for Ailments
+	if skillFlags["fakeHit"] {
+		output["AverageHit"] = 0
+	}
 	if skillFlags["monsterExplode"] {
 		output["AverageHitToMonsterLifePercentage"] = output["AverageHit"] / h.monsterLife * 100
 		if truthy(skillData["hitChanceIsExplodeChance"]) {
@@ -1290,9 +1223,9 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 	globalOutput["AverageBurstDamage"] = output["AverageDamage"] + float64(output["AverageDamage"]*(globalOutput["AverageBurstHits"]-1)*repeatPenalty)
 	h.actor.setOutputFlag("ShowBurst", globalOutput["AverageBurstHits"] > 1)
 	output["TotalDPS"] = output["AverageDamage"] * hitSpeed * output["DpsMultiplier"] * quantityMultiplier
-	//pob2:block:src/Modules/CalcOffence.lua:4577-4598
+	//pob2:block:src/Modules/CalcOffence.lua:4818-4839
 	if breakdown := pass.breakdown; breakdown != nil {
-		if output["CritEffect"] != 1 {
+		if output["CritEffect"] != 1 && !skillFlags["fakeHit"] {
 			var lines []string
 			if skillModList.Flag(skillCfg, "LuckyHits") {
 				lines = append(lines, sFormat("(1/3) x %d + (2/3) x %d = %.1f ^8(average from non-crits)", totalHitMin, totalHitMax, totalHitAvg))
@@ -1310,7 +1243,7 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 			breakdown.set("AverageDamage", sFormat("%s:", pass.label), sFormat("%.1f ^8(average hit)", output["AverageHit"]), sFormat("x %.2f ^8(chance to hit)", output["HitChance"]/100), sFormat("= %.1f", output["AverageDamage"]))
 		}
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:4599-4618
+	//pob2:block:src/Modules/CalcOffence.lua:4840-4859
 	if globalBreakdown := h.actor.Breakdown; globalBreakdown != nil && globalOutput["AverageBurstDamage"] > 0 {
 		lines := []string{sFormat("%.1f ^8(average hit)", output["AverageHit"])}
 		if output["HitChance"] < 100 {
@@ -1336,6 +1269,204 @@ func (h *offenceHit) offenceDamagePass(pass *offencePass, quantityMultiplier flo
 	h.offencePvp(pass, totalHitMin, totalHitMax, hitSpeed)
 }
 
+// List of base resources
+//
+//pob2:block:src/Modules/CalcOffence.lua:48-50
+var baseResourceList = []string{"Life", "Mana", "EnergyShield"}
+
+// leechPassEntry is one damage type's leechable damage and share in a leech pass, for the breakdown.
+type leechPassEntry struct {
+	leechableMin, leechableMax, shareMin, shareMax float64
+	leechPct                                       map[string]float64
+}
+
+// leechPassData is leechPassData: per pass tag ("Hit", "Crit"), each damage type's entry.
+type leechPassData map[string]map[string]*leechPassEntry
+
+// offenceHandLeech is Leech (per-hand): Calculate % leeched, capped leechable damage, duration, instances, and Stage 1
+// base leech.
+//
+//pob2:block:src/Modules/CalcOffence.lua:4620-4768
+func (h *offenceHit) offenceHandLeech(pass *offencePass, hitRate, totalHitAvg, totalCritAvg, totalCritMax float64) {
+	state, skillFlags := h.state, h.skillFlags
+	enemyDB := h.actor.Enemy.ModDB
+	skillModList, skillData := h.activeSkill.SkillModList, h.activeSkill.SkillData
+	output, cfg, breakdown := pass.output, pass.cfg, pass.breakdown
+
+	ghostReaver := skillModList.Flag(nil, "GhostReaver")
+	var passData leechPassData
+	if breakdown != nil {
+		passData = leechPassData{"Hit": {}, "Crit": {}}
+	}
+
+	// Separate crit/non-crit pass from hit damage: leech needs final totalCritAvg/totalHitAvg for the LeechDmgCap
+	// share calculation, while still evaluating crit-conditional leech mods and separate crit/non-crit roll ranges.
+	for leechPass := 1; leechPass <= 2; leechPass++ {
+		// Pass 1 is critical strike, pass 2 is non-critical strike (leaves cfg.skillCond["CriticalStrike"] = false)
+		isCrit := leechPass == 1
+		cfg.SkillCond["CriticalStrike"] = isCrit
+		noLifeLeech := skillModList.Flag(cfg, "CannotLeechLife") || enemyDB.Flag(nil, "CannotLeechLifeFromSelf") || skillModList.Flag(cfg, "CannotGainLife")
+		noEnergyShieldLeech := skillModList.Flag(cfg, "CannotLeechEnergyShield") || enemyDB.Flag(nil, "CannotLeechEnergyShieldFromSelf") || skillModList.Flag(cfg, "CannotGainEnergyShield")
+		noManaLeech := skillModList.Flag(cfg, "CannotLeechMana") || enemyDB.Flag(nil, "CannotLeechManaFromSelf") || skillModList.Flag(cfg, "CannotGainMana")
+
+		// NOTE: Need additional tag here because non-crit values for dmg are just `dmgType .. "Min"` but average values are `dmgType .. "HitAverage"`
+		minMaxTag, passTag, allDmgActualAvg := "", "Hit", totalHitAvg
+		if isCrit {
+			minMaxTag, passTag, allDmgActualAvg = "Crit", "Crit", totalCritAvg
+		}
+
+		for _, res := range baseResourceList {
+			output[res+"LeechAmount"+passTag+"Avg"] = 0
+			output[res+"LeechAmount"+passTag+"Min"] = 0
+			output[res+"LeechAmount"+passTag+"Max"] = 0
+		}
+
+		// NOTE: Leech amount is dependent upon the portion of the leeched dmgType compared to overall damage.
+		// That obviously heavily depends on not just the roll of the damage type itself, but also the others.
+		// For simplicity's sake, I am assuming all other damage types roll their average, rather than e.g.
+		// calculating the chance that one type rolls "max" and all others "min" and everything in between, as the chances for that are not evenly distributed
+		for _, dmgType := range dmgTypeList {
+			if skillFlags["hit"] && state.canDeal[dmgType] {
+				output["LifeLeechFrom"+dmgType] = 0
+				output["ManaLeechFrom"+dmgType] = 0
+				output["EnergyShieldLeechFrom"+dmgType] = 0
+
+				if skillFlags["totem"] {
+					if !noLifeLeech {
+						output["LifeLeechFrom"+dmgType] = skillModList.Sum(mod.TypeBase, cfg, "DamageLifeLeechToPlayer")
+					}
+				} else {
+					if !noLifeLeech {
+						output["LifeLeechFrom"+dmgType] = getDmgTypeLeechPercent("Life", dmgType, skillModList, cfg, enemyDB)
+					}
+					if !noManaLeech {
+						output["ManaLeechFrom"+dmgType] = getDmgTypeLeechPercent("Mana", dmgType, skillModList, cfg, enemyDB)
+					}
+					if !noEnergyShieldLeech {
+						output["EnergyShieldLeechFrom"+dmgType] = getDmgTypeLeechPercent("EnergyShield", dmgType, skillModList, cfg, enemyDB)
+					}
+				}
+
+				if ghostReaver && !noLifeLeech {
+					output["EnergyShieldLeechFrom"+dmgType] += output["LifeLeechFrom"+dmgType]
+					output["LifeLeechFrom"+dmgType] = 0
+				}
+
+				dmgTypeAvg := output[dmgType+passTag+"Average"]
+				dmgTypeMin := output[dmgType+minMaxTag+"Min"]
+				dmgTypeMax := output[dmgType+minMaxTag+"Max"]
+
+				// Skip if there's no damage
+				if dmgTypeMax > 0 {
+					// Subtract / Add this damage type's variable range only (assume other elements stay same)
+					allDmgAssumedMin := allDmgActualAvg - (dmgTypeAvg - dmgTypeMin)
+					allDmgAssumedMax := allDmgActualAvg + (dmgTypeMax - dmgTypeAvg)
+
+					// Calculate ratio of total damage
+					dmgTypeRatioAvg := dmgTypeAvg / allDmgActualAvg
+					dmgTypeRatioMin := 0.0 // protect against div by 0
+					if allDmgAssumedMin > 0 {
+						dmgTypeRatioMin = dmgTypeMin / allDmgAssumedMin
+					}
+					dmgTypeRatioMax := dmgTypeMax / allDmgAssumedMax
+
+					// Apply ratio to capped damage (leech damage cap exists as of patch 0.5)
+					leechDmgCap := miscConstant("LeechDmgCap")
+					leechableAvg := math.Min(leechDmgCap, allDmgActualAvg) * dmgTypeRatioAvg
+					leechableMin := math.Min(leechDmgCap, allDmgAssumedMin) * dmgTypeRatioMin
+					leechableMax := math.Min(leechDmgCap, allDmgAssumedMax) * dmgTypeRatioMax
+
+					if passData != nil {
+						passData[passTag][dmgType] = &leechPassEntry{
+							leechableMin: leechableMin,
+							leechableMax: leechableMax,
+							shareMin:     dmgTypeRatioMin,
+							shareMax:     dmgTypeRatioMax,
+							leechPct: map[string]float64{
+								"Life":         output["LifeLeechFrom"+dmgType],
+								"Mana":         output["ManaLeechFrom"+dmgType],
+								"EnergyShield": output["EnergyShieldLeechFrom"+dmgType],
+							},
+						}
+					}
+
+					// add resource-specific output values for each pass
+					for _, res := range baseResourceList {
+						leechPercent := output[res+"LeechFrom"+dmgType] / 100
+						if leechPercent > 0 {
+							output[res+"LeechAmount"+passTag+"Avg"] += float64(leechableAvg * leechPercent)
+							output[res+"LeechAmount"+passTag+"Min"] += float64(leechableMin * leechPercent)
+							output[res+"LeechAmount"+passTag+"Max"] += float64(leechableMax * leechPercent)
+						}
+					}
+				}
+			}
+		}
+	}
+
+	critChance := output["CritChance"] / 100
+	// For dual-wielding attacks where weapons hit separately (doubleHits or alternating), globalOutput.Speed is total hits/s across both weapons, so each hand contributes half
+	handHitRate := hitRate
+	if skillFlags["bothWeaponAttack"] && !truthy(skillData["combinesHitsWhenDualWielding"]) {
+		handHitRate = hitRate / 2
+	}
+
+	// Leech instant proportion, duration, and num instances per resource
+	for _, res := range baseResourceList {
+		// REVIEW: Crit-dependent instant leech mods are not handled currently, but also don't really exist in-game anymore atm
+		output[res+"LeechInstantProportion"] = math.Max(math.Min(skillModList.Sum(mod.TypeBase, cfg, "Instant"+res+"Leech"), 100), 0) / 100
+
+		// faster/slower leech clamped to max 99% slower, to avoid div by 0
+		leechRateMod := math.Max(calcLibMod(skillModList, cfg, res+"LeechRate"), 0.01)
+		output[res+"LeechDuration"] = miscConstant("LeechBaseDuration") * (1 / leechRateMod)
+		output[res+"LeechInstances"] = output[res+"LeechDuration"] * handHitRate // # of simultaneously active leech instances for this hand
+		output[res+"LeechAmountAvg"] = float64(critChance*output[res+"LeechAmountCritAvg"]) + float64((1-critChance)*output[res+"LeechAmountHitAvg"])
+	}
+
+	// Special case handling for "x leech recovers y"
+	if skillModList.Flag(cfg, "ManaLeechRecoversEnergyShield") {
+		output["EnergyShieldLeechInstantProportion"] = math.Min(output["EnergyShieldLeechInstantProportion"]+output["ManaLeechInstantProportion"], 1)
+	}
+
+	// Base leech range & breakdown per resource (Stage 1 output & breakdown)
+	for _, res := range baseResourceList {
+		if output[res+"LeechInstantProportion"] >= 1 {
+			output[res+"LeechDuration"] = 0
+			output[res+"LeechInstances"] = 0
+		}
+		handEffective, activeInst, critActive, rollData := calcHandEffectiveLeech(output, res, breakdown != nil)
+		output[res+"LeechActiveInstances"] = activeInst
+		output[res+"LeechCritActiveChance"] = critActive
+		if output[res+"LeechInstantProportion"] >= 1 {
+			output[res+"LeechBaseEffective"] = output[res+"LeechAmountAvg"]
+		} else {
+			output[res+"LeechBaseEffective"] = handEffective
+		}
+		hitMinAmt := output[res+"LeechAmountHitMin"]
+		hitMaxAmt := output[res+"LeechAmountHitMax"]
+		critMinAmt := output[res+"LeechAmountCritMin"]
+		critMaxAmt := output[res+"LeechAmountCritMax"]
+		var baseMin, baseMax float64
+		switch {
+		case critChance >= 1 || (hitMaxAmt <= 0 && critMaxAmt > 0):
+			baseMin, baseMax = critMinAmt, critMaxAmt
+		case critChance <= 0:
+			baseMin, baseMax = hitMinAmt, hitMaxAmt
+		default:
+			baseMin = math.Min(hitMinAmt, critMinAmt)
+			baseMax = math.Max(hitMaxAmt, critMaxAmt)
+		}
+		output[res+"LeechBaseMin"] = baseMin
+		output[res+"LeechBaseMax"] = baseMax
+
+		if breakdown != nil && baseMax > 0 {
+			base, crit := breakdown.leechBase(output, res, dmgTypeList, handHitRate, passData, totalCritMax, rollData)
+			breakdown.setEntry(res+"LeechBase", base)
+			breakdown.setEntry(res+"LeechBaseCrit", crit)
+		}
+	}
+}
+
 // hitEffect is what hitEffMult leaves for the hit's breakdown: the multiplier and breakdown.effMult's inputs.
 type hitEffect struct {
 	effMult, resist, pen, minPen, takenInc, takenMore           float64
@@ -1347,7 +1478,7 @@ type hitEffect struct {
 // hitEffMult applies enemy resistances and damage taken modifiers to one damage type of a hit. The
 // party member resistance source is not ported.
 //
-//pob2:block:src/Modules/CalcOffence.lua:4284-4395
+//pob2:block:src/Modules/CalcOffence.lua:4442-4554
 func (h *offenceHit) hitEffMult(cfg *moddb.ListCfg, damageType string, damageTypeHitAvg float64) hitEffect {
 	env, actor, activeSkill, skillFlags := h.env, h.actor, h.activeSkill, h.skillFlags
 	modDB := actor.ModDB
@@ -1365,8 +1496,11 @@ func (h *offenceHit) hitEffMult(cfg *moddb.ListCfg, damageType string, damageTyp
 		enemyArmourMin := 0.0
 		configSource := mod.Source("Config")
 		if canBreak, _ := modDB.GetCondition("CanArmourBreakBelowZero", cfg, false); canBreak { // check for possibility to break Armour below zero
-			enemyArmourMin = -enemyDB.Sum(mod.TypeBase, &moddb.ListCfg{Source: &configSource}, "Armour")                                                                                                                                                  // adjust minimum armour value
-			enemyDB.ReplaceMod(newMod("Armour", mod.TypeOverride, -enemyDB.Sum(mod.TypeBase, &moddb.ListCfg{Source: &configSource}, "Armour"), "ArmourBreak", mod.Condition("ArmourBrokenBelowZeroMax"), mod.GlobalEffect("Debuff").Name("ArmourBreak"))) // if Config is set to Max, add mod with max value (use replace to avoid doubling)
+			enemyArmourMin = -enemyDB.Sum(mod.TypeBase, &moddb.ListCfg{Source: &configSource}, "Armour")
+			// Keep the temporary override on this evaluation's enemy DB.
+			if brokenMax, _ := enemyDB.GetCondition("ArmourBrokenBelowZeroMax", nil, false); brokenMax && enemyDB.Override(nil, "Armour") == nil {
+				enemyDB.AddMod(newMod("Armour", mod.TypeOverride, enemyArmourMin, "ArmourBreak", mod.Condition("ArmourBrokenBelowZeroMax"), mod.GlobalEffect("Debuff").Name("ArmourBreak")))
+			}
 		}
 		var enemyArmour float64
 		if o := enemyDB.Override(nil, "Armour"); o != nil {
@@ -1447,7 +1581,7 @@ func (h *offenceHit) hitEffMult(cfg *moddb.ListCfg, damageType string, damageTyp
 	if isElemental[damageType] {
 		invertChance = math.Max(math.Min(skillModList.Sum(mod.TypeChance, cfg, "HitsInvertEleResChance"), 1), 0)
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:4363
+	//pob2:block:src/Modules/CalcOffence.lua:4524
 	if env.ModDB.Flag(nil, "Enemy"+sourceRes+"ResistEqualToYours") {
 		sourceRes = "Your " + sourceRes + " Resistance"
 	} else if env.partyMembers().modDB.Flag(nil, "Enemy"+sourceRes+"ResistEqualToYours") {
@@ -1487,7 +1621,7 @@ func (h *offenceHit) hitEffMult(cfg *moddb.ListCfg, damageType string, damageTyp
 
 // offencePvp calculates the PvP values. The breakdowns are not ported.
 //
-//pob2:block:src/Modules/CalcOffence.lua:4621-4718
+//pob2:block:src/Modules/CalcOffence.lua:4862-4959
 func (h *offenceHit) offencePvp(pass *offencePass, totalHitMin, totalHitMax, hitSpeed float64) {
 	env, skillFlags := h.env, h.skillFlags
 	globalOutput := h.actor.Output
@@ -1566,7 +1700,7 @@ func (h *offenceHit) offencePvp(pass *offencePass, totalHitMin, totalHitMax, hit
 
 // offenceCombineDamage combines crit stats, average damage and DPS.
 //
-//pob2:block:src/Modules/CalcOffence.lua:4721-4850
+//pob2:block:src/Modules/CalcOffence.lua:4962-5076
 func (h *offenceHit) offenceCombineDamage() {
 	state, skillFlags := h.state, h.skillFlags
 	output := h.actor.Output
@@ -1583,9 +1717,6 @@ func (h *offenceHit) offenceCombineDamage() {
 	combine("CritMultiplier", "AVERAGE")
 	combine("CritBifurcates", "AVERAGE")
 	for _, stat := range []string{"AverageDamage", "PvpAverageDamage", "DpsMultiplier", "TotalDPS", "PvpTotalDPS",
-		"LifeLeechDuration", "LifeLeechInstances", "LifeLeechInstant", "LifeLeechInstantRate", "LifeLeechInstantProportion",
-		"EnergyShieldLeechDuration", "EnergyShieldLeechInstances", "EnergyShieldLeechInstant", "EnergyShieldLeechInstantRate", "EnergyShieldLeechInstantProportion",
-		"ManaLeechDuration", "ManaLeechInstances", "ManaLeechInstant", "ManaLeechInstantRate", "ManaLeechInstantProportion",
 		"LifeOnHit", "LifeOnHitRate", "LifeOnKill", "EnergyShieldOnHit", "EnergyShieldOnHitRate", "EnergyShieldOnKill",
 		"ManaOnHit", "ManaOnHitRate", "ManaOnKill"} {
 		combine(stat, "DPS")
@@ -1599,7 +1730,7 @@ func (h *offenceHit) offenceCombineDamage() {
 		for _, stat := range []string{"FiringRate", "ReloadTime", "EffectiveReloadTime", "ReloadRate", "BoltCount", "EffectiveBoltCount", "TotalFiringTime", "ChanceToNotConsumeAmmo", "ChanceToReloadInstantly"} {
 			combine(stat, "AVERAGE")
 		}
-		//pob2:block:src/Modules/CalcOffence.lua:4774-4790
+		//pob2:block:src/Modules/CalcOffence.lua:5000-5016
 		if breakdown := h.actor.Breakdown; breakdown != nil {
 			if chance, ok := output["ChanceToNotConsumeAmmo"]; ok {
 				effective, ok := output["EffectiveBoltCount"]
@@ -1625,7 +1756,7 @@ func (h *offenceHit) offenceCombineDamage() {
 		skillFlags["showAverage"] = false
 		skillFlags["notAverage"] = true
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:4796-4825
+	//pob2:block:src/Modules/CalcOffence.lua:5022-5051
 	if breakdown := h.actor.Breakdown; breakdown != nil {
 		if skillFlags["bothWeaponAttack"] {
 			for _, critStat := range []string{"PreEffectiveCritChance", "CritChance"} {
@@ -1661,7 +1792,7 @@ func (h *offenceHit) offenceCombineDamage() {
 			}
 		}
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:4826-4837
+	//pob2:block:src/Modules/CalcOffence.lua:5052-5063
 	if breakdown := h.actor.Breakdown; breakdown != nil && skillFlags["bothWeaponAttack"] {
 		mh, oh := state.mainHand["AverageDamage"], state.offHand["AverageDamage"]
 		line := sFormat("(%.1f + %.1f) / 2 ^8(skill alternates weapons)", mh, oh)
@@ -1676,7 +1807,7 @@ func (h *offenceHit) offenceCombineDamage() {
 
 // calcsDisplayDamage is output.DisplayDamage, which formatNumSep leaves to the page.
 //
-//pob2:block:src/Modules/CalcOffence.lua:4851-4857
+//pob2:block:src/Modules/CalcOffence.lua:5077-5083
 func (h *offenceHit) calcsDisplayDamage() {
 	if h.env.Mode != "CALCS" {
 		return
@@ -1689,7 +1820,7 @@ func (h *offenceHit) calcsDisplayDamage() {
 	}
 }
 
-//pob2:block:src/Modules/CalcOffence.lua:4858-4881
+//pob2:block:src/Modules/CalcOffence.lua:5084-5107
 func (h *offenceHit) totalDPSBreakdown() {
 	output := h.actor.Output
 	breakdown := h.actor.Breakdown
@@ -1717,13 +1848,17 @@ func (h *offenceHit) totalDPSBreakdown() {
 	breakdown.set("TotalDPS", append(lines, sFormat("= %.1f", output["TotalDPS"]))...)
 }
 
-// offenceLeechRates calculates leech rates.
+// offenceLeechRates is Leech (combined): Combine per-hand leech stats, apply global modifiers, and fill breakdowns.
+// Handles dual-wield combination, "LeechAmount" mods, enemy "LeechResistance", recovery rate, and On-Hit totals.
 //
-//pob2:block:src/Modules/CalcOffence.lua:4903-4948
+//pob2:block:src/Modules/CalcOffence.lua:5129-5309
 func (h *offenceHit) offenceLeechRates() {
+	state, env := h.state, h.env
 	output := h.actor.Output
+	globalOutput := output
 	skillFlags := h.skillFlags
 	skillModList, skillCfg, skillData := h.activeSkill.SkillModList, h.activeSkill.SkillCfg, h.activeSkill.SkillData
+	breakdown := h.actor.Breakdown
 
 	if skillFlags["minion"] {
 		hitSpeed, ok := output["HitSpeed"]
@@ -1733,58 +1868,196 @@ func (h *offenceHit) offenceLeechRates() {
 		skillData["summonSpeed"] = output["SummonedMinionsPerCast"] * hitSpeed * output["DpsMultiplier"]
 	}
 
-	leechRateBase := miscConstant("LeechRateBase")
-	output["LifeLeechInstanceRate"] = output["Life"] * leechRateBase * calcLibMod(skillModList, skillCfg, "LifeLeechRate")
-	output["LifeLeechRate"] = output["LifeLeechInstances"] * output["LifeLeechInstanceRate"]
-	output["LifeLeechPerHit"] = output["LifeLeechInstanceRate"]
-	output["EnergyShieldLeechInstanceRate"] = output["EnergyShield"] * leechRateBase * calcLibMod(skillModList, skillCfg, "EnergyShieldLeechRate")
-	output["EnergyShieldLeechRate"] = output["EnergyShieldLeechInstances"] * output["EnergyShieldLeechInstanceRate"]
-	output["EnergyShieldLeechPerHit"] = output["EnergyShieldLeechInstanceRate"]
-	output["ManaLeechInstanceRate"] = output["Mana"] * leechRateBase * calcLibMod(skillModList, skillCfg, "ManaLeechRate")
-	output["ManaLeechRate"] = output["ManaLeechInstances"] * output["ManaLeechInstanceRate"]
-	output["ManaLeechPerHit"] = output["ManaLeechInstanceRate"]
+	combineStat := func(stat, mode string) {
+		state.combineStat(output, breakdown, skillFlags, skillData, stat, mode)
+	}
+	dpsMultiplier, ok := output["DpsMultiplier"]
+	if !ok {
+		dpsMultiplier = 1
+	}
+	hitRate := output["HitChance"] / 100 * outputDefault(globalOutput, "HitSpeed", globalOutput["Speed"]) * dpsMultiplier
+
+	enemyLeechResistance := poe2.MonsterLeechResistanceTable[env.EnemyLevel-1] / 100
+	enemyLeechResMod := math.Max((100-enemyLeechResistance)/100, 0)
+
+	var leechBreakdownData map[string]*leechData
+	if breakdown != nil {
+		leechBreakdownData = map[string]*leechData{}
+	}
+	for _, res := range baseResourceList {
+		amountMod := math.Max(calcLibMod(skillModList, skillCfg, res+"LeechAmount"), 0)
+		recoveryRateMod, ok := output[res+"RecoveryRateMod"]
+		if !ok {
+			recoveryRateMod = 1
+		}
+
+		// Combine attack-specific
+		effectiveRaw, activeInstances := 0.0, 0.0
+		mhAmount, ohAmount := 0.0, 0.0
+		mhInstances, ohInstances := 0.0, 0.0
+		combinedHitCapped := false
+		alternatingNonOverlap := false
+
+		if state.isAttack {
+			combineStat(res+"LeechInstantProportion", "AVERAGE")
+			combineStat(res+"LeechAmountAvg", "DPS")
+			combineStat(res+"LeechDuration", "OR")
+			if skillFlags["bothWeaponAttack"] && output[res+"LeechInstantProportion"] < 1 && output[res+"LeechDuration"] <= 0 {
+				output[res+"LeechDuration"] = math.Max(state.mainHand[res+"LeechDuration"], state.offHand[res+"LeechDuration"])
+			}
+
+			mhAmount, mhInstances, _, _ = calcHandEffectiveLeech(state.mainHand, res, false)
+			ohAmount, ohInstances, _, _ = calcHandEffectiveLeech(state.offHand, res, false)
+
+			if skillFlags["bothWeaponAttack"] {
+				switch {
+				case truthy(skillData["combinesHitsWhenDualWielding"]):
+					// Both weapons combine into a single hit capped at LeechDmgCap
+					mhHit := state.mainHand["AverageHit"]
+					ohHit := state.offHand["AverageHit"]
+					combinedHit := mhHit + ohHit
+					leechDmgCap := miscConstant("LeechDmgCap")
+					if combinedHit > leechDmgCap && mhHit > 0 && ohHit > 0 {
+						mhCapScale := mhHit / math.Min(leechDmgCap, mhHit)
+						ohCapScale := ohHit / math.Min(leechDmgCap, ohHit)
+						combinedScale := leechDmgCap / combinedHit
+						effectiveRaw = (float64(mhAmount*mhCapScale) + float64(ohAmount*ohCapScale)) * combinedScale
+						mhAvg := state.mainHand[res+"LeechAmountAvg"]
+						ohAvg := state.offHand[res+"LeechAmountAvg"]
+						output[res+"LeechAmountAvg"] = (float64(mhAvg*mhCapScale) + float64(ohAvg*ohCapScale)) * combinedScale
+						combinedHitCapped = true
+					} else {
+						effectiveRaw = mhAmount + ohAmount
+					}
+					activeInstances = math.Max(mhInstances, ohInstances)
+				case truthy(skillData["doubleHitsWhenDualWielding"]):
+					// Both weapons hit separately on the same attack: strongest instance applies, with pooled roll boost when both hands overlap
+					pooledAmount := 0.0
+					if mhAmount > 0 && ohAmount > 0 {
+						pooledAmount = calcPooledDualWieldLeech(state.mainHand, state.offHand, res, mhInstances, ohInstances)
+					}
+					effectiveRaw = math.Max(math.Max(mhAmount, ohAmount), pooledAmount)
+					activeInstances = math.Max(mhInstances, ohInstances)
+				default:
+					// Alternating weapons
+					activeInstances = mhInstances + ohInstances
+					if activeInstances > 0 && activeInstances < 1 {
+						// Non-overlapping alternating hits: each hand runs separately during its share of uptime
+						effectiveRaw = (float64(mhAmount*mhInstances) + float64(ohAmount*ohInstances)) / activeInstances
+						alternatingNonOverlap = true
+					} else {
+						// Overlapping alternating hits: strongest active instance applies
+						effectiveRaw = math.Max(mhAmount, ohAmount)
+					}
+				}
+			} else {
+				// Single weapon
+				// REVIEW: I believe 1.0 introduces dual wield modes where the mainhand hits twice instead, which is not yet covered here
+				if mhAmount >= ohAmount {
+					effectiveRaw, activeInstances = mhAmount, mhInstances
+				} else {
+					effectiveRaw, activeInstances = ohAmount, ohInstances
+				}
+			}
+		} else {
+			// Non-attacks
+			effectiveRaw, activeInstances, _, _ = calcHandEffectiveLeech(output, res, false)
+		}
+
+		duration := output[res+"LeechDuration"]
+		instantProp := output[res+"LeechInstantProportion"]
+		output[res+"LeechInstances"] = activeInstances
+
+		// Hit-based leech (affected by 40k dmg cap & enemy leech resistance)
+		hitAvgScaled := output[res+"LeechAmountAvg"] * amountMod * enemyLeechResMod
+		hitInstantPerHit := float64(hitAvgScaled * instantProp)
+		hitInstantRate := float64(hitInstantPerHit * hitRate)
+		hitOverTimeScaled := effectiveRaw * amountMod * enemyLeechResMod
+		hitOverTimeAmount := float64(hitOverTimeScaled * (1 - instantProp))
+		hitOverTimeRate := 0.0
+		if duration > 0 {
+			hitOverTimeRate = float64((hitOverTimeAmount / duration) * recoveryRateMod * math.Min(activeInstances, 1))
+		}
+
+		output[res+"LeechAmountInstant"] = hitInstantPerHit
+		output[res+"LeechRateInstant"] = hitInstantRate
+		output[res+"LeechRateOverTime"] = hitOverTimeRate
+		output[res+"LeechAmountTotal"] = hitOverTimeAmount + hitInstantPerHit
+		output[res+"LeechRateTotal"] = hitInstantRate + hitOverTimeRate
+		output[res+"LeechAmountPerHit"] = hitInstantPerHit + float64(hitAvgScaled*(1-instantProp)*recoveryRateMod)
+
+		if leechBreakdownData != nil {
+			leechBreakdownData[res] = &leechData{
+				amountMod:             amountMod,
+				hitRawAmount:          effectiveRaw,
+				avgBasePerHit:         output[res+"LeechAmountAvg"],
+				hitOverTimeScaled:     hitOverTimeScaled,
+				hitOverTimeAmount:     hitOverTimeAmount,
+				hitInstantPerHit:      hitInstantPerHit,
+				overTimeInstances:     activeInstances,
+				isDualWield:           state.isAttack && skillFlags["bothWeaponAttack"],
+				combinesHits:          truthy(skillData["combinesHitsWhenDualWielding"]),
+				doubleHits:            truthy(skillData["doubleHitsWhenDualWielding"]),
+				combinedHitCapped:     combinedHitCapped,
+				alternatingNonOverlap: alternatingNonOverlap,
+				mhAmount:              mhAmount,
+				ohAmount:              ohAmount,
+				mhInstances:           mhInstances,
+				ohInstances:           ohInstances,
+			}
+		}
+	}
+
+	// Disable non-instant life leech if necessary
+	if skillModList.Flag(nil, "UnaffectedByNonInstantLifeLeech") {
+		output["LifeLeechRateOverTime"] = 0
+		output["LifeLeechInstances"] = 0
+		output["LifeLeechAmountTotal"] = output["LifeLeechAmountInstant"]
+		output["LifeLeechRateTotal"] = output["LifeLeechRateInstant"]
+		output["LifeLeechAmountPerHit"] = output["LifeLeechAmountInstant"]
+	}
+
 	// On full life, Immortal Ambition treats life leech as energy shield leech
 	if skillModList.Flag(nil, "ImmortalAmbition") {
-		output["EnergyShieldLeechRate"] += output["LifeLeechRate"]
-		output["EnergyShieldLeechPerHit"] += output["LifeLeechPerHit"]
-		// Clears output.LifeLeechRate to disable leechLife flag
-		output["LifeLeechRate"] = 0
-		output["LifeLeechPerHit"] = 0
+		output["EnergyShieldLeechRateTotal"] += output["LifeLeechRateTotal"]
+		output["EnergyShieldLeechAmountTotal"] += output["LifeLeechAmountTotal"]
+		output["EnergyShieldLeechAmountPerHit"] += output["LifeLeechAmountPerHit"]
+		output["LifeLeechRateTotal"] = 0
+		output["LifeLeechAmountTotal"] = 0
+		output["LifeLeechAmountPerHit"] = 0
 	}
-	// Disable non-instant life leech
-	if skillModList.Flag(nil, "UnaffectedByNonInstantLifeLeech") {
-		output["LifeLeechRate"] = 0
-		output["LifeLeechPerHit"] = 0
-		output["LifeLeechInstances"] = 0
-	}
-	output["LifeLeechRate"] = output["LifeLeechInstantRate"] + float64(math.Min(output["LifeLeechRate"], output["MaxLifeLeechRate"])*output["LifeRecoveryRateMod"])
-	output["LifeLeechPerHit"] = output["LifeLeechInstant"] + float64(math.Min(output["LifeLeechPerHit"], output["MaxLifeLeechRate"])*output["LifeLeechDuration"]*output["LifeRecoveryRateMod"])
-	output["EnergyShieldLeechRate"] = output["EnergyShieldLeechInstantRate"] + float64(math.Min(output["EnergyShieldLeechRate"], output["MaxEnergyShieldLeechRate"])*output["EnergyShieldRecoveryRateMod"])
-	output["EnergyShieldLeechPerHit"] = output["EnergyShieldLeechInstant"] + float64(math.Min(output["EnergyShieldLeechPerHit"], output["MaxEnergyShieldLeechRate"])*output["EnergyShieldLeechDuration"]*output["EnergyShieldRecoveryRateMod"])
-	output["ManaLeechRate"] = output["ManaLeechInstantRate"] + float64(math.Min(output["ManaLeechRate"], output["MaxManaLeechRate"])*output["ManaRecoveryRateMod"])
-	output["ManaLeechPerHit"] = output["ManaLeechInstant"] + float64(math.Min(output["ManaLeechPerHit"], output["MaxManaLeechRate"])*output["ManaLeechDuration"]*output["ManaRecoveryRateMod"])
-	skillFlags["leechLife"] = output["LifeLeechRate"] > 0
-	skillFlags["leechES"] = output["EnergyShieldLeechRate"] > 0
-	skillFlags["leechMana"] = output["ManaLeechRate"] > 0
+
+	skillFlags["leechLife"] = output["LifeLeechRateTotal"] > 0 || output["LifeLeechAmountPerHit"] > 0
+	skillFlags["leechES"] = output["EnergyShieldLeechRateTotal"] > 0 || output["EnergyShieldLeechAmountPerHit"] > 0
+	skillFlags["leechMana"] = output["ManaLeechRateTotal"] > 0 || output["ManaLeechAmountPerHit"] > 0
+
 	if truthy(skillData["showAverage"]) {
-		output["LifeLeechGainPerHit"] = output["LifeLeechPerHit"] + output["LifeOnHit"]
-		output["EnergyShieldLeechGainPerHit"] = output["EnergyShieldLeechPerHit"] + output["EnergyShieldOnHit"]
-		output["ManaLeechGainPerHit"] = output["ManaLeechPerHit"] + output["ManaOnHit"]
+		output["LifeLeechGainPerHit"] = output["LifeLeechAmountPerHit"] + output["LifeOnHit"]
+		output["EnergyShieldLeechGainPerHit"] = output["EnergyShieldLeechAmountPerHit"] + output["EnergyShieldOnHit"]
+		output["ManaLeechGainPerHit"] = output["ManaLeechAmountPerHit"] + output["ManaOnHit"]
 	} else {
-		output["LifeLeechGainRate"] = output["LifeLeechRate"] + output["LifeOnHitRate"]
-		output["EnergyShieldLeechGainRate"] = output["EnergyShieldLeechRate"] + output["EnergyShieldOnHitRate"]
-		output["ManaLeechGainRate"] = output["ManaLeechRate"] + output["ManaOnHitRate"]
+		output["LifeLeechGainRate"] = output["LifeLeechRateTotal"] + output["LifeOnHitRate"]
+		output["EnergyShieldLeechGainRate"] = output["EnergyShieldLeechRateTotal"] + output["EnergyShieldOnHitRate"]
+		output["ManaLeechGainRate"] = output["ManaLeechRateTotal"] + output["ManaOnHitRate"]
 	}
-	//pob2:block:src/Modules/CalcOffence.lua:4949-4960
-	if breakdown := h.actor.Breakdown; breakdown != nil {
-		hitSpeed, ok := output["HitSpeed"]
-		if !ok {
-			hitSpeed = output["Speed"]
-		}
-		hitRate := output["HitChance"] / 100 * hitSpeed * output["DpsMultiplier"]
-		for _, l := range []struct{ flag, pool string }{{"leechLife", "Life"}, {"leechES", "EnergyShield"}, {"leechMana", "Mana"}} {
-			if skillFlags[l.flag] {
-				breakdown.setEntry(l.pool+"Leech", breakdown.leech(output[l.pool+"LeechInstant"], output[l.pool+"LeechInstantRate"], output[l.pool+"LeechInstances"], output[l.pool], l.pool+"LeechRate", output["Max"+l.pool+"LeechRate"], output[l.pool+"LeechDuration"], output[l.pool+"LeechInstantProportion"], hitRate))
+	if breakdown != nil {
+		leechFlagMap := map[string]bool{"Life": skillFlags["leechLife"], "EnergyShield": skillFlags["leechES"], "Mana": skillFlags["leechMana"]}
+		for _, res := range baseResourceList {
+			if leechFlagMap[res] {
+				leechData := leechBreakdownData[res]
+				rawSpeedMod := calcLibMod(skillModList, skillCfg, res+"LeechRate")
+				breakdown.setEntry(res+"LeechDuration", breakdown.leechDuration(res, rawSpeedMod))
+				breakdown.setEntry(res+"LeechAmount", breakdown.leechAmount(res, leechData, enemyLeechResistance, env.EnemyLevel))
+				breakdown.setEntry(res+"Leech", breakdown.leechRate(res, hitRate, leechData))
+			}
+			if output[res+"OnHitRate"] > 0 {
+				breakdown.set(res+"OnHitRate",
+					sFormat("%.1f ^8(gain per hit)", output[res+"OnHit"]),
+					sFormat("x %.2f ^8(hits per second)", hitRate),
+					sFormat("= %.1f ^8per second", output[res+"OnHitRate"]))
+			}
+			if leechFlagMap[res] || output[res+"OnHitRate"] > 0 || output[res+"OnHit"] > 0 {
+				breakdown.setEntry(res+"LeechGain", breakdown.leechGain(res, hitRate, breakdown.Entries[res+"Leech"]))
 			}
 		}
 	}

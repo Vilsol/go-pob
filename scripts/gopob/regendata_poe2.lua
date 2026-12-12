@@ -1,7 +1,7 @@
 -- Dumps one of PoB-PoE2's loaded data tables as JSON for `gopob poe2-data-emit`.
--- usage: regendata_poe2.lua <out.json> <bases|runes|constants|gems|legion|bosses|boss-skills|runeforging|item-db|item-mods|item-mods-exclusive|mod-scalability>
+-- usage: regendata_poe2.lua <out.json> <bases|renamed-bases|runes|constants|gems|legion|bosses|boss-skills|runeforging|item-db|item-mods|item-mods-exclusive|mod-scalability>
 local outPath, which = arg[1], arg[2]
-assert(outPath and which, "usage: regendata_poe2.lua <out.json> <bases|runes|constants|gems|legion|bosses|boss-skills|runeforging|item-db|item-mods|item-mods-exclusive|mod-scalability>")
+assert(outPath and which, "usage: regendata_poe2.lua <out.json> <bases|renamed-bases|runes|constants|gems|legion|bosses|boss-skills|runeforging|item-db|item-mods|item-mods-exclusive|mod-scalability>")
 
 -- GAMEDATA_DUMP is `gamedatadump`'s {fileName = source} map: those data files load in place of the pin's.
 local overlayPath = os.getenv("GAMEDATA_DUMP")
@@ -114,10 +114,20 @@ local dumpers = {}
 function dumpers.bases()
 	local rows = {}
 	for _, name in ipairs(sortedKeys(data.itemBases)) do
-		local row = copy(data.itemBases[name])
-		row.name = name
+		-- 1.0 keys bases by base type id and gives each its name; implicitLines is Data.lua's split of implicit
+		local row = copy(data.itemBases[name], { implicitLines = true })
+		row.name = row.name or name
 		row.tags = tagList(row.tags)
 		rows[#rows + 1] = row
+	end
+	return rows
+end
+
+-- data.renamedBases: old base name to its 1.0 name, sorted by old name
+dumpers["renamed-bases"] = function()
+	local rows = {}
+	for _, old in ipairs(sortedKeys(data.renamedBases)) do
+		rows[#rows + 1] = { old = old, new = data.renamedBases[old] }
 	end
 	return rows
 end
@@ -150,7 +160,8 @@ function dumpers.constants()
 	for _, name in ipairs({ "misc", "gameConstants", "characterConstants", "monsterConstants", "playerMinionIntrinsicStats",
 		"monsterEvasionTable", "monsterAccuracyTable", "monsterLifeTable", "monsterAllyLifeTable", "monsterDamageTable",
 		"monsterAllyDamageTable", "monsterArmourTable", "monsterAilmentThresholdTable", "monsterPoiseThresholdTable",
-		"minionLevelTable", "hollowPalmAddedPhys", "goldRespecPrices" }) do
+		"monsterLeechResistanceTable", "minionLevelTable", "hollowPalmAddedPhys", "goldRespecPrices",
+		"inevitableCritDamageBonusPerReroll" }) do
 		out[name] = assert(data[name], "REFUSING: data." .. name .. " is absent")
 	end
 	-- keyed by skillTotemId, a sparse integer key the encoder refuses

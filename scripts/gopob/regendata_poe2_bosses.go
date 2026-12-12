@@ -57,7 +57,7 @@ func p2eBosses(body []byte) (string, error) {
 		return "", fmt.Errorf("bossStats holds %d entries, the emitter knows %d", len(dump.BossStats), len(p2eBossStatNames))
 	}
 	var b strings.Builder
-	p2eHeader(&b, "bosses", "src/Modules/Data.lua:851-876")
+	p2eHeader(&b, "bosses", "src/Modules/Data.lua:896-921")
 	b.WriteString("// Boss is one row of data.bosses.\ntype Boss struct {\n\tArmourMult  float64\n\tEvasionMult float64\n\tIsUber      bool\n}\n\n")
 	fmt.Fprintf(&b, "// Bosses is data.bosses, %d bosses keyed by name.\nvar Bosses = map[string]Boss{\n", len(dump.Bosses))
 	for _, r := range dump.Bosses {
@@ -208,7 +208,7 @@ func p2eBossSkills(body []byte) (string, error) {
 		return "", fmt.Errorf("holds no boss skills")
 	}
 	var b strings.Builder
-	p2eHeader(&b, "boss-skills", "src/Modules/Data.lua:878-880")
+	p2eHeader(&b, "boss-skills", "src/Modules/Data.lua:923-925")
 	b.WriteString(p2eBossSkillTypes)
 	fmt.Fprintf(&b, "// BossSkills is data.bossSkills, %d presets keyed by the presetBossSkills value.\nvar BossSkills = map[string]BossSkill{\n", len(rows))
 	for _, r := range rows {

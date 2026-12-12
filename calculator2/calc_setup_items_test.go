@@ -94,3 +94,13 @@ func TestBuildOutputEnemyLevel(t *testing.T) {
 		testza.AssertEqual(t, want, env.EnemyLevel)
 	}
 }
+
+// "per Equipped Item with a <Type> Resistance Modifier" counts an all-elemental line for each element, never chaos.
+func TestItemHasResistModifier(t *testing.T) {
+	item := ParseItem("Rarity: RARE\nX\nStudded Boots\nImplicits: 0\n+10% to all Elemental Resistances", ItemModSource(WithParser(ParseMod)))
+	for resist, want := range map[string]bool{"Fire": true, "Cold": true, "Lightning": true, "Chaos": false} {
+		if got := itemHasResistModifier(item, resist); got != want {
+			t.Errorf("%s: %v, want %v", resist, got, want)
+		}
+	}
+}

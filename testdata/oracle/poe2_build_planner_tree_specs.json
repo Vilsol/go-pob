@@ -56,7 +56,7 @@
             "inventory_id":"Weapon1",
             "slot_x":0
           },{
-            "additional_text":"<rgb(255, 255, 119)>{<b>{Mind Song\nTwisted Wand}}\n\n<rgb(184, 218, 241)>{30% increased Spell Damage}\n<rgb(184, 218, 241)>{Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt}\n<rgb(136, 136, 255)>{Grants Skill: Level 15 Coiling Bolts}\n<rgb(136, 136, 255)>{80% increased Spell Damage}\n<rgb(136, 136, 255)>{+2 to Level of all Lightning Spell Skills}",
+            "additional_text":"<rgb(255, 255, 119)>{<b>{Mind Song\nTwisted Wand}}\n\n<rgb(184, 218, 241)>{50% increased Spell Damage}\n<rgb(184, 218, 241)>{Bonded: 15% increased Immobilisation Buildup}\n<rgb(136, 136, 255)>{Grants Skill: Level 15 Coiling Bolts}\n<rgb(136, 136, 255)>{80% increased Spell Damage}\n<rgb(136, 136, 255)>{+2 to Level of all Lightning Spell Skills}",
             "inventory_id":"Weapon2",
             "slot_x":0
           }],
@@ -155,9 +155,6 @@
           },{
             "additional_text":"Level 1",
             "id":"Metadata/Items/Gem/SkillGemShieldBlock"
-          },{
-            "additional_text":"Level 18",
-            "id":"Metadata/Items/Gem/SkillGemPlayerDefault1HMace"
           }]
       },
       "itemSetId":1,
@@ -265,9 +262,6 @@
           },{
             "additional_text":"Level 1",
             "id":"Metadata/Items/Gem/SkillGemShieldBlock"
-          },{
-            "additional_text":"Level 18",
-            "id":"Metadata/Items/Gem/SkillGemPlayerDefault1HMace"
           }]
       },
       "itemSetId":1,
@@ -332,7 +326,7 @@
             "inventory_id":"Weapon1",
             "slot_x":0
           },{
-            "additional_text":"<rgb(255, 255, 119)>{<b>{Mind Song\nTwisted Wand}}\n\n<rgb(184, 218, 241)>{30% increased Spell Damage}\n<rgb(184, 218, 241)>{Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt}\n<rgb(136, 136, 255)>{Grants Skill: Level 15 Coiling Bolts}\n<rgb(136, 136, 255)>{80% increased Spell Damage}\n<rgb(136, 136, 255)>{+2 to Level of all Lightning Spell Skills}",
+            "additional_text":"<rgb(255, 255, 119)>{<b>{Mind Song\nTwisted Wand}}\n\n<rgb(184, 218, 241)>{50% increased Spell Damage}\n<rgb(184, 218, 241)>{Bonded: 15% increased Immobilisation Buildup}\n<rgb(136, 136, 255)>{Grants Skill: Level 15 Coiling Bolts}\n<rgb(136, 136, 255)>{80% increased Spell Damage}\n<rgb(136, 136, 255)>{+2 to Level of all Lightning Spell Skills}",
             "inventory_id":"Weapon2",
             "slot_x":0
           }],
@@ -356,9 +350,6 @@
           },{
             "additional_text":"Level 1",
             "id":"Metadata/Items/Gem/SkillGemShieldBlock"
-          },{
-            "additional_text":"Level 18",
-            "id":"Metadata/Items/Gem/SkillGemPlayerDefault1HMace"
           }]
       },
       "itemSetId":1,
@@ -391,9 +382,6 @@
           },{
             "additional_text":"Level 1",
             "id":"Metadata/Items/Gem/SkillGemShieldBlock"
-          },{
-            "additional_text":"Level 18",
-            "id":"Metadata/Items/Gem/SkillGemPlayerDefault1HMace"
           }]
       },
       "itemSetId":1,

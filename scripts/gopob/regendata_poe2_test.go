@@ -6,7 +6,15 @@ import (
 	"testing"
 
 	"github.com/Vilsol/go-pob-data/poe2/pobdata"
+
+	"github.com/Vilsol/go-pob/data/poe2"
 )
+
+func TestPoE2AssetVersionIsTheDataVersion(t *testing.T) {
+	if p2eAssetVersion != poe2.DataVersion {
+		t.Fatalf("the published item tables are written for %s, but data/poe2 reads %s", p2eAssetVersion, poe2.DataVersion)
+	}
+}
 
 func TestRegenDataGameFlag(t *testing.T) {
 	for _, tc := range []struct {
@@ -78,16 +86,23 @@ func TestPoE2DataEmitRefuses(t *testing.T) {
 		{"item mods too few", "item-mods", `[{"category":"Item","id":"A","lines":["x"],"statOrder":[1]}]`, "did not load"},
 		{"exclusive mods too few", "item-mods-exclusive", `[{"id":"A","lines":["x"],"statOrder":[1]}]`, "did not load"},
 		{"mod scalability too few", "mod-scalability", `[{"line":"#","entries":[{"isScalable":true}]}]`, "did not load"},
+		{"keyed bases unsorted", "bases", `[{"id":"b","name":"A","type":"Ring"},{"id":"a","name":"B","type":"Ring"}]`, "not sorted by id"},
+		{"keyed base without id", "bases", `[{"id":"a","name":"A","type":"Ring"},{"name":"B","type":"Ring"}]`, "has no id"},
+		{"renamed bases unsorted", "renamed-bases", `[{"old":"B","new":"X"},{"old":"A","new":"Y"}]`, "not sorted"},
+		{"renamed bases empty", "renamed-bases", `[]`, "holds no renamed bases"},
 		{"rune unsorted slot", "runes", `[{"rune":"R","slot":"b"},{"rune":"R","slot":"a"}]`, "not sorted"},
 		{"constants string", "constants", `{"misc":{"a":"x"}}`, "holds 1 tables"},
-		{"constants pair shape", "constants", `{"misc":{"a":1},"gameConstants":{"a":1},"characterConstants":{"a":1},"monsterConstants":{"a":1},"playerMinionIntrinsicStats":{"a":1},"monsterEvasionTable":[1],"monsterAccuracyTable":[1],"monsterLifeTable":[1],"monsterAllyLifeTable":[1],"monsterDamageTable":[1],"monsterAllyDamageTable":[1],"monsterArmourTable":[1],"monsterAilmentThresholdTable":[1],"monsterPoiseThresholdTable":[1],"minionLevelTable":[1],"goldRespecPrices":[1],"hollowPalmAddedPhys":[[1,2,3]],"totemLifeMult":{"1":1}}`, "not 2"},
-		{"constants totem key", "constants", `{"misc":{"a":1},"gameConstants":{"a":1},"characterConstants":{"a":1},"monsterConstants":{"a":1},"playerMinionIntrinsicStats":{"a":1},"monsterEvasionTable":[1],"monsterAccuracyTable":[1],"monsterLifeTable":[1],"monsterAllyLifeTable":[1],"monsterDamageTable":[1],"monsterAllyDamageTable":[1],"monsterArmourTable":[1],"monsterAilmentThresholdTable":[1],"monsterPoiseThresholdTable":[1],"minionLevelTable":[1],"goldRespecPrices":[1],"hollowPalmAddedPhys":[[1,2]],"totemLifeMult":{"x":1}}`, "not a skill totem id"},
+		{"constants pair shape", "constants", `{"misc":{"a":1},"gameConstants":{"a":1},"characterConstants":{"a":1},"monsterConstants":{"a":1},"playerMinionIntrinsicStats":{"a":1},"monsterEvasionTable":[1],"monsterAccuracyTable":[1],"monsterLifeTable":[1],"monsterAllyLifeTable":[1],"monsterDamageTable":[1],"monsterAllyDamageTable":[1],"monsterArmourTable":[1],"monsterAilmentThresholdTable":[1],"monsterPoiseThresholdTable":[1],"monsterLeechResistanceTable":[1],"inevitableCritDamageBonusPerReroll":1,"minionLevelTable":[1],"goldRespecPrices":[1],"hollowPalmAddedPhys":[[1,2,3]],"totemLifeMult":{"1":1}}`, "not 2"},
+		{"constants totem key", "constants", `{"misc":{"a":1},"gameConstants":{"a":1},"characterConstants":{"a":1},"monsterConstants":{"a":1},"playerMinionIntrinsicStats":{"a":1},"monsterEvasionTable":[1],"monsterAccuracyTable":[1],"monsterLifeTable":[1],"monsterAllyLifeTable":[1],"monsterDamageTable":[1],"monsterAllyDamageTable":[1],"monsterArmourTable":[1],"monsterAilmentThresholdTable":[1],"monsterPoiseThresholdTable":[1],"monsterLeechResistanceTable":[1],"inevitableCritDamageBonusPerReroll":1,"minionLevelTable":[1],"goldRespecPrices":[1],"hollowPalmAddedPhys":[[1,2]],"totemLifeMult":{"x":1}}`, "not a skill totem id"},
+		{"constants scalar shape", "constants", `{"misc":{"a":1},"gameConstants":{"a":1},"characterConstants":{"a":1},"monsterConstants":{"a":1},"playerMinionIntrinsicStats":{"a":1},"monsterEvasionTable":[1],"monsterAccuracyTable":[1],"monsterLifeTable":[1],"monsterAllyLifeTable":[1],"monsterDamageTable":[1],"monsterAllyDamageTable":[1],"monsterArmourTable":[1],"monsterAilmentThresholdTable":[1],"monsterPoiseThresholdTable":[1],"monsterLeechResistanceTable":[1],"inevitableCritDamageBonusPerReroll":[1],"minionLevelTable":[1],"goldRespecPrices":[1],"hollowPalmAddedPhys":[[1,2]],"totemLifeMult":{"1":1}}`, "is not a number"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var err error
 			switch tc.table {
 			case "bases":
 				_, _, err = p2eBases([]byte(tc.body))
+			case "renamed-bases":
+				_, err = p2eRenamedBases([]byte(tc.body))
 			case "gems":
 				_, err = p2eGems([]byte(tc.body))
 			case "runes":

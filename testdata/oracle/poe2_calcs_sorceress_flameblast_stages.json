@@ -172,7 +172,6 @@
     "HitDamage:0:1:3":"0",
     "HitDamage:0:1:4":"0",
     "HitDamage:0:1:5":"0",
-    "HitDamage:0:27:0":"17.9",
     "HitDamage:0:2:1":"0",
     "HitDamage:0:2:2":"0",
     "HitDamage:0:2:3":"0",
@@ -206,12 +205,12 @@
     "Ignite:0:15:0":"266 to 399",
     "Ignite:0:1:0":"1",
     "Ignite:0:21:0":"x 0.5",
-    "Ignite:0:23:0":"0",
-    "Ignite:0:25:0":"4s",
-    "Ignite:0:26:0":"0.1",
-    "Ignite:0:2:0":"0.04%",
+    "Ignite:0:23:0":"23.2",
+    "Ignite:0:25:0":"5s",
+    "Ignite:0:26:0":"116",
+    "Ignite:0:2:0":"64.46%",
     "Ignite:0:3:0":"50%",
-    "Ignite:0:4:0":"0%",
+    "Ignite:0:4:0":"3%",
     "Ignite:0:5:0":"x 1",
     "Life:0:0:0":"90",
     "Life:0:11:0":"0 (0%)",
@@ -281,16 +280,14 @@
     "Resist:0:2:0":"-50% (+0%)",
     "Resist:0:3:0":"0% (+0%)",
     "SkillTypeStats:0:0:0":"10",
-    "SkillTypeStats:0:25:0":"10.032s",
-    "SkillTypeStats:0:26:0":"1",
     "SkillTypeStats:0:62:0":"1",
     "SkillTypeStats:0:6:0":"19",
-    "SkillTypeStats:0:74:0":"x 1",
+    "SkillTypeStats:0:75:0":"x 1",
     "Speed:0:14:0":"0%",
     "Speed:0:15:0":"0%",
-    "Speed:0:16:0":"0.1",
-    "Speed:0:24:0":"10.03s",
-    "Speed:0:26:0":"1.25s",
+    "Speed:0:16:0":"4",
+    "Speed:0:23:0":"0.25s",
+    "Speed:0:24:0":"1.25s",
     "Spirit:0:0:0":"0",
     "Spirit:0:1:0":"0%",
     "Spirit:0:2:0":"100",
@@ -1071,113 +1068,105 @@
       "modName":["ImpaleChance"],
       "modType":"BASE"
     },
-    "LeechGain:0:10:0:0":{
+    "LeechGain:0:0:0:2":{
       "cfg":"skill",
-      "modName":["EnergyShieldOnHit"],
+      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
       "modType":"BASE"
     },
-    "LeechGain:0:10:0:1":{
-      "cfg":"weapon1",
-      "modName":["EnergyShieldOnHit"],
+    "LeechGain:0:0:0:3":{
+      "cfg":"skill",
+      "modName":["DamageLifeLeechToPlayer"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:0:0:4":{
+      "enemy":true,
+      "modName":["SelfDamageLifeLeech"],
       "modType":"BASE"
     },
     "LeechGain:0:10:0:2":{
-      "cfg":"weapon2",
-      "modName":["EnergyShieldOnHit"],
+      "cfg":"skill",
+      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
       "modType":"BASE"
     },
     "LeechGain:0:10:0:3":{
       "cfg":"skill",
+      "modName":["DamageEnergyShieldLeechToPlayer"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:10:0:4":{
+      "enemy":true,
+      "modName":["SelfDamageEnergyShieldLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:11:0:2":{
+      "cfg":"weapon1",
+      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:11:0:3":{
+      "cfg":"skill",
+      "modName":["DamageEnergyShieldLeechToPlayer"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:11:0:4":{
+      "enemy":true,
+      "modName":["SelfDamageEnergyShieldLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:12:0:2":{
+      "cfg":"weapon2",
+      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:12:0:3":{
+      "cfg":"skill",
+      "modName":["DamageEnergyShieldLeechToPlayer"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:12:0:4":{
+      "enemy":true,
+      "modName":["SelfDamageEnergyShieldLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:17:0:1":{
+      "cfg":"skill",
+      "modName":["EnergyShieldOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:17:0:2":{
+      "cfg":"weapon1",
+      "modName":["EnergyShieldOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:17:0:3":{
+      "cfg":"weapon2",
+      "modName":["EnergyShieldOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:17:0:4":{
       "enemy":true,
       "modName":["SelfEnergyShieldOnHit"],
       "modType":"BASE"
     },
-    "LeechGain:0:13:0:1":{
+    "LeechGain:0:18:0:0":{
       "cfg":"skill",
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
+      "modName":["EnergyShieldOnHit"],
       "modType":"BASE"
     },
-    "LeechGain:0:13:0:2":{
+    "LeechGain:0:18:0:1":{
       "cfg":"weapon1",
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
+      "modName":["EnergyShieldOnHit"],
       "modType":"BASE"
     },
-    "LeechGain:0:13:0:3":{
+    "LeechGain:0:18:0:2":{
       "cfg":"weapon2",
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
+      "modName":["EnergyShieldOnHit"],
       "modType":"BASE"
     },
-    "LeechGain:0:13:0:4":{
+    "LeechGain:0:18:0:3":{
       "cfg":"skill",
       "enemy":true,
-      "modName":["SelfDamageManaLeech"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:14:0:1":{
-      "cfg":"skill",
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:14:0:2":{
-      "cfg":"weapon1",
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:14:0:3":{
-      "cfg":"weapon2",
-      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:14:0:4":{
-      "enemy":true,
-      "modName":["SelfDamageManaLeech"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:15:0:0":{
-      "cfg":"skill",
-      "modName":["ManaOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:15:0:1":{
-      "cfg":"weapon1",
-      "modName":["ManaOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:15:0:2":{
-      "cfg":"weapon2",
-      "modName":["ManaOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:15:0:3":{
-      "cfg":"skill",
-      "enemy":true,
-      "modName":["SelfManaOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:16:0:0":{
-      "cfg":"skill",
-      "modName":["ManaOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:16:0:1":{
-      "cfg":"weapon1",
-      "modName":["ManaOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:16:0:2":{
-      "cfg":"weapon2",
-      "modName":["ManaOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:16:0:3":{
-      "cfg":"skill",
-      "enemy":true,
-      "modName":["SelfManaOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:1:0:1":{
-      "cfg":"skill",
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
+      "modName":["SelfEnergyShieldOnHit"],
       "modType":"BASE"
     },
     "LeechGain:0:1:0:2":{
@@ -1186,155 +1175,145 @@
       "modType":"BASE"
     },
     "LeechGain:0:1:0:3":{
-      "cfg":"weapon2",
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:1:0:4":{
       "cfg":"skill",
       "modName":["DamageLifeLeechToPlayer"],
       "modType":"BASE"
     },
-    "LeechGain:0:1:0:5":{
+    "LeechGain:0:1:0:4":{
       "enemy":true,
       "modName":["SelfDamageLifeLeech"],
       "modType":"BASE"
     },
-    "LeechGain:0:2:0:1":{
+    "LeechGain:0:20:0:2":{
       "cfg":"skill",
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
+      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:20:0:3":{
+      "cfg":"skill",
+      "enemy":true,
+      "modName":["SelfDamageManaLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:21:0:2":{
+      "cfg":"weapon1",
+      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:21:0:3":{
+      "cfg":"skill",
+      "enemy":true,
+      "modName":["SelfDamageManaLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:22:0:2":{
+      "cfg":"weapon2",
+      "modName":["DamageLeech","DamageManaLeech","PhysicalDamageManaLeech","LightningDamageManaLeech","ColdDamageManaLeech","FireDamageManaLeech","ChaosDamageManaLeech","ElementalDamageManaLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:22:0:3":{
+      "cfg":"skill",
+      "enemy":true,
+      "modName":["SelfDamageManaLeech"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:27:0:1":{
+      "cfg":"skill",
+      "modName":["ManaOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:27:0:2":{
+      "cfg":"weapon1",
+      "modName":["ManaOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:27:0:3":{
+      "cfg":"weapon2",
+      "modName":["ManaOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:27:0:4":{
+      "cfg":"skill",
+      "enemy":true,
+      "modName":["SelfManaOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:28:0:0":{
+      "cfg":"skill",
+      "modName":["ManaOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:28:0:1":{
+      "cfg":"weapon1",
+      "modName":["ManaOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:28:0:2":{
+      "cfg":"weapon2",
+      "modName":["ManaOnHit"],
+      "modType":"BASE"
+    },
+    "LeechGain:0:28:0:3":{
+      "cfg":"skill",
+      "enemy":true,
+      "modName":["SelfManaOnHit"],
       "modType":"BASE"
     },
     "LeechGain:0:2:0:2":{
-      "cfg":"weapon1",
+      "cfg":"weapon2",
       "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
       "modType":"BASE"
     },
     "LeechGain:0:2:0:3":{
-      "cfg":"weapon2",
-      "modName":["DamageLeech","DamageLifeLeech","PhysicalDamageLifeLeech","LightningDamageLifeLeech","ColdDamageLifeLeech","FireDamageLifeLeech","ChaosDamageLifeLeech","ElementalDamageLifeLeech"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:2:0:4":{
       "cfg":"skill",
       "modName":["DamageLifeLeechToPlayer"],
       "modType":"BASE"
     },
-    "LeechGain:0:2:0:5":{
+    "LeechGain:0:2:0:4":{
       "enemy":true,
       "modName":["SelfDamageLifeLeech"],
       "modType":"BASE"
     },
-    "LeechGain:0:3:0:0":{
-      "cfg":"skill",
-      "modName":["LifeOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:3:0:1":{
-      "cfg":"weapon1",
-      "modName":["LifeOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:3:0:2":{
-      "cfg":"weapon2",
-      "modName":["LifeOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:3:0:3":{
-      "cfg":"skill",
-      "enemy":true,
-      "modName":["SelfLifeOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:4:0:0":{
-      "cfg":"skill",
-      "modName":["LifeOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:4:0:1":{
-      "cfg":"weapon1",
-      "modName":["LifeOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:4:0:2":{
-      "cfg":"weapon2",
-      "modName":["LifeOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:4:0:3":{
-      "cfg":"skill",
-      "enemy":true,
-      "modName":["SelfLifeOnHit"],
-      "modType":"BASE"
-    },
     "LeechGain:0:7:0:1":{
       "cfg":"skill",
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "modName":["LifeOnHit"],
       "modType":"BASE"
     },
     "LeechGain:0:7:0:2":{
       "cfg":"weapon1",
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "modName":["LifeOnHit"],
       "modType":"BASE"
     },
     "LeechGain:0:7:0:3":{
       "cfg":"weapon2",
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "modName":["LifeOnHit"],
       "modType":"BASE"
     },
     "LeechGain:0:7:0:4":{
       "cfg":"skill",
-      "modName":["DamageEnergyShieldLeechToPlayer"],
+      "enemy":true,
+      "modName":["SelfLifeOnHit"],
       "modType":"BASE"
     },
-    "LeechGain:0:7:0:5":{
-      "enemy":true,
-      "modName":["SelfDamageEnergyShieldLeech"],
+    "LeechGain:0:8:0:0":{
+      "cfg":"skill",
+      "modName":["LifeOnHit"],
       "modType":"BASE"
     },
     "LeechGain:0:8:0:1":{
-      "cfg":"skill",
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "cfg":"weapon1",
+      "modName":["LifeOnHit"],
       "modType":"BASE"
     },
     "LeechGain:0:8:0:2":{
-      "cfg":"weapon1",
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
+      "cfg":"weapon2",
+      "modName":["LifeOnHit"],
       "modType":"BASE"
     },
     "LeechGain:0:8:0:3":{
-      "cfg":"weapon2",
-      "modName":["DamageEnergyShieldLeech","PhysicalDamageEnergyShieldLeech","LightningDamageEnergyShieldLeech","ColdDamageEnergyShieldLeech","FireDamageEnergyShieldLeech","ChaosDamageEnergyShieldLeech","ElementalDamageEnergyShieldLeech"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:8:0:4":{
       "cfg":"skill",
-      "modName":["DamageEnergyShieldLeechToPlayer"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:8:0:5":{
       "enemy":true,
-      "modName":["SelfDamageEnergyShieldLeech"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:9:0:0":{
-      "cfg":"skill",
-      "modName":["EnergyShieldOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:9:0:1":{
-      "cfg":"weapon1",
-      "modName":["EnergyShieldOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:9:0:2":{
-      "cfg":"weapon2",
-      "modName":["EnergyShieldOnHit"],
-      "modType":"BASE"
-    },
-    "LeechGain:0:9:0:3":{
-      "enemy":true,
-      "modName":["SelfEnergyShieldOnHit"],
+      "modName":["SelfLifeOnHit"],
       "modType":"BASE"
     },
     "Life:0:0:0:0":{
@@ -1490,30 +1469,15 @@
       "modName":["Speed"],
       "modType":"MORE"
     },
-    "Speed:0:18:0:1":{
+    "Speed:0:17:0:1":{
       "cfg":"skill",
       "modName":["CooldownRecovery"],
       "modType":"INC"
-    },
-    "Speed:0:19:0:1":{
-      "cfg":"skill",
-      "modName":["CooldownRecovery"],
-      "modType":"OVERRIDE"
     },
     "Speed:0:1:0:0":{
       "cfg":"weapon1",
       "modName":["Speed"],
       "modType":"MORE"
-    },
-    "Speed:0:20:0:1":{
-      "cfg":"skill",
-      "modName":["FocusCooldownRecovery"],
-      "modType":"INC"
-    },
-    "Speed:0:23:0:2":{
-      "cfg":"skill",
-      "modName":["FocusCooldownRecovery"],
-      "modType":"INC"
     },
     "Speed:0:3:0:0":{
       "cfg":"weapon2",
@@ -1607,13 +1571,13 @@
     "Flasks:2":"0/s",
     "Flasks:3":"0/s",
     "Flasks:4":"+0%, 0",
-    "HitDamage:0":"17.9 DPS",
-    "Ignite:0":"0% 0 4s",
+    "HitDamage:0":"179.6 average damage",
+    "Ignite:0":"3% 23.2 5s",
     "Life:0":"683/683",
     "Mana:0":"231/231",
     "Rage:0":"0 (0)",
     "Resist:0":"^xB97123-15+0^7/^x3F6DB3-50+0^7/^xADAA47-50+0",
-    "Speed:0":"0.1/s",
+    "Speed:0":"4/s",
     "Spirit:0":"100/100",
     "Warcries:0":"1 Avg Combined Impact  |  1 Max Combined Impact",
     "Ward:0":"0"
@@ -1770,58 +1734,54 @@
     "Impale:0:3:0:0":0,
     "Impale:0:6:0:0":0,
     "Impale:0:9:0:0":0,
-    "LeechGain:0:10:0:0":0,
-    "LeechGain:0:10:0:1":0,
+    "LeechGain:0:0:0:2":0,
+    "LeechGain:0:0:0:3":0,
+    "LeechGain:0:0:0:4":0,
     "LeechGain:0:10:0:2":0,
     "LeechGain:0:10:0:3":0,
-    "LeechGain:0:13:0:1":0,
-    "LeechGain:0:13:0:2":0,
-    "LeechGain:0:13:0:3":0,
-    "LeechGain:0:13:0:4":0,
-    "LeechGain:0:14:0:1":0,
-    "LeechGain:0:14:0:2":0,
-    "LeechGain:0:14:0:3":0,
-    "LeechGain:0:14:0:4":0,
-    "LeechGain:0:15:0:0":0,
-    "LeechGain:0:15:0:1":0,
-    "LeechGain:0:15:0:2":0,
-    "LeechGain:0:15:0:3":0,
-    "LeechGain:0:16:0:0":0,
-    "LeechGain:0:16:0:1":0,
-    "LeechGain:0:16:0:2":0,
-    "LeechGain:0:16:0:3":0,
-    "LeechGain:0:1:0:1":0,
+    "LeechGain:0:10:0:4":0,
+    "LeechGain:0:11:0:2":0,
+    "LeechGain:0:11:0:3":0,
+    "LeechGain:0:11:0:4":0,
+    "LeechGain:0:12:0:2":0,
+    "LeechGain:0:12:0:3":0,
+    "LeechGain:0:12:0:4":0,
+    "LeechGain:0:17:0:1":0,
+    "LeechGain:0:17:0:2":0,
+    "LeechGain:0:17:0:3":0,
+    "LeechGain:0:17:0:4":0,
+    "LeechGain:0:18:0:0":0,
+    "LeechGain:0:18:0:1":0,
+    "LeechGain:0:18:0:2":0,
+    "LeechGain:0:18:0:3":0,
     "LeechGain:0:1:0:2":0,
     "LeechGain:0:1:0:3":0,
     "LeechGain:0:1:0:4":0,
-    "LeechGain:0:1:0:5":0,
-    "LeechGain:0:2:0:1":0,
+    "LeechGain:0:20:0:2":0,
+    "LeechGain:0:20:0:3":0,
+    "LeechGain:0:21:0:2":0,
+    "LeechGain:0:21:0:3":0,
+    "LeechGain:0:22:0:2":0,
+    "LeechGain:0:22:0:3":0,
+    "LeechGain:0:27:0:1":0,
+    "LeechGain:0:27:0:2":0,
+    "LeechGain:0:27:0:3":0,
+    "LeechGain:0:27:0:4":0,
+    "LeechGain:0:28:0:0":0,
+    "LeechGain:0:28:0:1":0,
+    "LeechGain:0:28:0:2":0,
+    "LeechGain:0:28:0:3":0,
     "LeechGain:0:2:0:2":0,
     "LeechGain:0:2:0:3":0,
     "LeechGain:0:2:0:4":0,
-    "LeechGain:0:2:0:5":0,
-    "LeechGain:0:3:0:0":0,
-    "LeechGain:0:3:0:1":0,
-    "LeechGain:0:3:0:2":0,
-    "LeechGain:0:3:0:3":0,
-    "LeechGain:0:4:0:0":0,
-    "LeechGain:0:4:0:1":0,
-    "LeechGain:0:4:0:2":0,
-    "LeechGain:0:4:0:3":0,
     "LeechGain:0:7:0:1":0,
     "LeechGain:0:7:0:2":0,
     "LeechGain:0:7:0:3":0,
     "LeechGain:0:7:0:4":0,
-    "LeechGain:0:7:0:5":0,
+    "LeechGain:0:8:0:0":0,
     "LeechGain:0:8:0:1":0,
     "LeechGain:0:8:0:2":0,
     "LeechGain:0:8:0:3":0,
-    "LeechGain:0:8:0:4":0,
-    "LeechGain:0:8:0:5":0,
-    "LeechGain:0:9:0:0":0,
-    "LeechGain:0:9:0:1":0,
-    "LeechGain:0:9:0:2":0,
-    "LeechGain:0:9:0:3":0,
     "Life:0:0:0:0":90,
     "Life:0:11:0:1":0,
     "Life:0:11:0:2":0,
@@ -1856,10 +1816,8 @@
     "Speed:0:0:0:0":0,
     "Speed:0:14:0:0":0,
     "Speed:0:15:0:0":1,
-    "Speed:0:18:0:1":0,
+    "Speed:0:17:0:1":0,
     "Speed:0:1:0:0":1,
-    "Speed:0:20:0:1":0,
-    "Speed:0:23:0:2":0,
     "Speed:0:3:0:0":0,
     "Speed:0:4:0:0":1,
     "Speed:0:8:0:0":0,
@@ -1883,8 +1841,8 @@
     "Accuracy":276,
     "AccuracyHitChance":100,
     "ActionSpeedMod":1,
-    "ActiveMineLimit":15,
-    "ActiveTrapLimit":15,
+    "ActiveMineLimit":0,
+    "ActiveTrapLimit":0,
     "AfflictionCharges":0,
     "AfflictionChargesMax":0,
     "AfflictionChargesMin":0,
@@ -1956,6 +1914,8 @@
     "ChaosAttackTakenHitMult":1,
     "ChaosBaseTakenHitMult":1,
     "ChaosCritAverage":0,
+    "ChaosCritMax":0,
+    "ChaosCritMin":0,
     "ChaosDamageReduction":0,
     "ChaosDamageReductionMax":90,
     "ChaosDotEHP":683,
@@ -2014,6 +1974,8 @@
     "ColdAttackTakenHitMult":1,
     "ColdBaseTakenHitMult":1.5,
     "ColdCritAverage":0,
+    "ColdCritMax":0,
+    "ColdCritMin":0,
     "ColdDamageReduction":0,
     "ColdDamageReductionMax":90,
     "ColdDotEHP":455.33333333333331,
@@ -2061,13 +2023,12 @@
     "ColdTotalPool":683,
     "ColdtakenFlat":0,
     "CombatList":"",
-    "CombinedAvg":17.897727272727273,
-    "CombinedDPS":17.91305930219265,
+    "CombinedAvg":295.52343337587479,
+    "CombinedDPS":179.55000000000001,
     "CompanionAllyDamageMitigation":0,
     "ConfiguredDamageChance":100,
     "ConfiguredEvadeChance":0,
     "ConfiguredNotHitChance":0,
-    "Cooldown":10.032,
     "CrabBarriers":0,
     "CrabBarriersMax":0,
     "CritChance":8,
@@ -2092,7 +2053,7 @@
     "DeflectionRating":0,
     "Devotion":0,
     "Dex":7,
-    "DisplayDamage":"17.9 DPS",
+    "DisplayDamage":"179.6 average damage",
     "DoubleDamageChance":0,
     "DoubleDamageChanceOnCrit":0,
     "DoubleDamageEffect":0,
@@ -2105,7 +2066,6 @@
     "EffectiveAttackDodgeChance":0,
     "EffectiveAverageBlockChance":0,
     "EffectiveBlockChance":0,
-    "EffectiveCooldown":10.032,
     "EffectiveLootRarityMod":1,
     "EffectiveMovementSpeedMod":0.94999999999999996,
     "EffectiveProjectileBlockChance":0,
@@ -2131,16 +2091,33 @@
     "EnemyStunThresholdMod":1,
     "EnergyShield":0,
     "EnergyShieldDegen":0,
-    "EnergyShieldLeech":0,
-    "EnergyShieldLeechDuration":0,
-    "EnergyShieldLeechGainRate":0,
-    "EnergyShieldLeechInstanceRate":0,
+    "EnergyShieldLeechActiveInstances":0,
+    "EnergyShieldLeechAmountAvg":0,
+    "EnergyShieldLeechAmountCritAvg":0,
+    "EnergyShieldLeechAmountCritMax":0,
+    "EnergyShieldLeechAmountCritMin":0,
+    "EnergyShieldLeechAmountHitAvg":0,
+    "EnergyShieldLeechAmountHitMax":0,
+    "EnergyShieldLeechAmountHitMin":0,
+    "EnergyShieldLeechAmountInstant":0,
+    "EnergyShieldLeechAmountPerHit":0,
+    "EnergyShieldLeechAmountTotal":0,
+    "EnergyShieldLeechBaseEffective":0,
+    "EnergyShieldLeechBaseMax":0,
+    "EnergyShieldLeechBaseMin":0,
+    "EnergyShieldLeechCritActiveChance":0,
+    "EnergyShieldLeechDuration":1,
+    "EnergyShieldLeechFromChaos":0,
+    "EnergyShieldLeechFromCold":0,
+    "EnergyShieldLeechFromFire":0,
+    "EnergyShieldLeechFromLightning":0,
+    "EnergyShieldLeechFromPhysical":0,
+    "EnergyShieldLeechGainPerHit":0,
     "EnergyShieldLeechInstances":0,
-    "EnergyShieldLeechInstant":0,
     "EnergyShieldLeechInstantProportion":0,
-    "EnergyShieldLeechInstantRate":0,
-    "EnergyShieldLeechPerHit":0,
-    "EnergyShieldLeechRate":0,
+    "EnergyShieldLeechRateInstant":0,
+    "EnergyShieldLeechRateOverTime":0,
+    "EnergyShieldLeechRateTotal":0,
     "EnergyShieldOnBlock":0,
     "EnergyShieldOnHit":0,
     "EnergyShieldOnHitRate":0,
@@ -2168,6 +2145,8 @@
     "FireAttackTakenHitMult":1,
     "FireBaseTakenHitMult":1.1499999999999999,
     "FireCritAverage":332.5,
+    "FireCritMax":399,
+    "FireCritMin":266,
     "FireDamageReduction":0,
     "FireDamageReductionMax":90,
     "FireDotEHP":593.91304347826087,
@@ -2225,6 +2204,7 @@
     "FreezeChanceOnHit":0,
     "FreezeColdMax":0,
     "FreezeColdMin":0,
+    "FreezeDurationMod":1,
     "FrenzyCharges":0,
     "FrenzyChargesDuration":15,
     "FrenzyChargesMax":3,
@@ -2257,21 +2237,22 @@
     "HeavyStunPhysicalMin":0,
     "HitChance":100,
     "IgniteAvoidChance":0,
-    "IgniteChance":0.10072507468128969,
-    "IgniteChanceOnCrit":0.18652791607646241,
-    "IgniteChanceOnHit":0.093263958038231204,
-    "IgniteChancePerHit":0.1007250746812897,
-    "IgniteDPS":0.015332029465375886,
-    "IgniteDamage":0.061328117861503544,
-    "IgniteDuration":4,
+    "IgniteChance":3.2232023898012705,
+    "IgniteChanceOnCrit":3.3090052311964433,
+    "IgniteChanceOnHit":3.215741273158212,
+    "IgniteChancePerHit":3.2232023898012705,
+    "IgniteDPS":23.194686675174957,
+    "IgniteDamage":115.97343337587478,
+    "IgniteDuration":5,
     "IgniteEffMult":0.5,
     "IgniteFireMax":399,
     "IgniteFireMin":266,
     "IgniteMagnitudeEffect":1,
     "IgniteRollAverage":50,
-    "IgniteStackPotential":0.00040161513030817264,
-    "IgniteStackPotentialPercent":0.040161513030817261,
+    "IgniteStackPotential":0.64464047796025414,
+    "IgniteStackPotentialPercent":64.464047796025412,
     "IgniteStacksMax":1,
+    "IgniteUnmitigatedDamage":359.80810185185186,
     "ImpaleAvoidChance":0,
     "ImpaleChance":0,
     "ImpaleChanceOnCrit":0,
@@ -2288,16 +2269,33 @@
     "LifeDegen":0,
     "LifeFlaskChargeGen":0,
     "LifeHitPool":683,
-    "LifeLeech":0,
-    "LifeLeechDuration":0,
-    "LifeLeechGainRate":0,
-    "LifeLeechInstanceRate":13.66,
+    "LifeLeechActiveInstances":0,
+    "LifeLeechAmountAvg":0,
+    "LifeLeechAmountCritAvg":0,
+    "LifeLeechAmountCritMax":0,
+    "LifeLeechAmountCritMin":0,
+    "LifeLeechAmountHitAvg":0,
+    "LifeLeechAmountHitMax":0,
+    "LifeLeechAmountHitMin":0,
+    "LifeLeechAmountInstant":0,
+    "LifeLeechAmountPerHit":0,
+    "LifeLeechAmountTotal":0,
+    "LifeLeechBaseEffective":0,
+    "LifeLeechBaseMax":0,
+    "LifeLeechBaseMin":0,
+    "LifeLeechCritActiveChance":0,
+    "LifeLeechDuration":1,
+    "LifeLeechFromChaos":0,
+    "LifeLeechFromCold":0,
+    "LifeLeechFromFire":0,
+    "LifeLeechFromLightning":0,
+    "LifeLeechFromPhysical":0,
+    "LifeLeechGainPerHit":0,
     "LifeLeechInstances":0,
-    "LifeLeechInstant":0,
     "LifeLeechInstantProportion":0,
-    "LifeLeechInstantRate":0,
-    "LifeLeechPerHit":0,
-    "LifeLeechRate":0,
+    "LifeLeechRateInstant":0,
+    "LifeLeechRateOverTime":0,
+    "LifeLeechRateTotal":0,
     "LifeOnBlock":0,
     "LifeOnHit":0,
     "LifeOnHitRate":0,
@@ -2326,6 +2324,8 @@
     "LightningAttackTakenHitMult":1,
     "LightningBaseTakenHitMult":1.5,
     "LightningCritAverage":0,
+    "LightningCritMax":0,
+    "LightningCritMin":0,
     "LightningDamageReduction":0,
     "LightningDamageReductionMax":90,
     "LightningDotEHP":455.33333333333331,
@@ -2386,16 +2386,33 @@
     "ManaCostRaw":0,
     "ManaDegen":0,
     "ManaFlaskChargeGen":0,
-    "ManaLeech":0,
-    "ManaLeechDuration":0,
-    "ManaLeechGainRate":0,
-    "ManaLeechInstanceRate":4.6200000000000001,
+    "ManaLeechActiveInstances":0,
+    "ManaLeechAmountAvg":0,
+    "ManaLeechAmountCritAvg":0,
+    "ManaLeechAmountCritMax":0,
+    "ManaLeechAmountCritMin":0,
+    "ManaLeechAmountHitAvg":0,
+    "ManaLeechAmountHitMax":0,
+    "ManaLeechAmountHitMin":0,
+    "ManaLeechAmountInstant":0,
+    "ManaLeechAmountPerHit":0,
+    "ManaLeechAmountTotal":0,
+    "ManaLeechBaseEffective":0,
+    "ManaLeechBaseMax":0,
+    "ManaLeechBaseMin":0,
+    "ManaLeechCritActiveChance":0,
+    "ManaLeechDuration":1,
+    "ManaLeechFromChaos":0,
+    "ManaLeechFromCold":0,
+    "ManaLeechFromFire":0,
+    "ManaLeechFromLightning":0,
+    "ManaLeechFromPhysical":0,
+    "ManaLeechGainPerHit":0,
     "ManaLeechInstances":0,
-    "ManaLeechInstant":0,
     "ManaLeechInstantProportion":0,
-    "ManaLeechInstantRate":0,
-    "ManaLeechPerHit":0,
-    "ManaLeechRate":0,
+    "ManaLeechRateInstant":0,
+    "ManaLeechRateOverTime":0,
+    "ManaLeechRateTotal":0,
     "ManaOnBlock":0,
     "ManaOnHit":0,
     "ManaOnHitRate":0,
@@ -2416,13 +2433,6 @@
     "ManaUncancellableReservation":0,
     "ManaUnreserved":231,
     "ManaUnreservedPercent":100,
-    "MaxEnergyShieldLeechInstance":0,
-    "MaxEnergyShieldLeechRate":0,
-    "MaxLifeLeechInstance":68.299999999999997,
-    "MaxLifeLeechRate":136.59999999999999,
-    "MaxLifeLeechRatePercent":20,
-    "MaxManaLeechInstance":23.100000000000001,
-    "MaxManaLeechRate":46.200000000000003,
     "MaxOffensiveWarcryEffect":1,
     "MaximumChill":50,
     "MaximumEnergyShield":0,
@@ -2450,6 +2460,8 @@
     "PhysicalAttackTakenHitMult":1,
     "PhysicalBaseTakenHitMult":0.91000000000000003,
     "PhysicalCritAverage":0,
+    "PhysicalCritMax":0,
+    "PhysicalCritMin":0,
     "PhysicalDamageReduction":9,
     "PhysicalDamageReductionMax":90,
     "PhysicalDotEHP":683,
@@ -2562,7 +2574,7 @@
     "SoulCost":0,
     "SoulLinkMitigation":0,
     "SpectreAllyDamageMitigation":0,
-    "Speed":0.099681020733652315,
+    "Speed":4,
     "SpellBlockChance":0,
     "SpellBlockChanceMax":50,
     "SpellBlockChanceOverCap":0,
@@ -2588,7 +2600,6 @@
     "SpiritUncancellableReservation":0,
     "SpiritUnreserved":100,
     "SpiritUnreservedPercent":100,
-    "StoredUses":1,
     "Str":7,
     "StrRequirementsOnBody Armour":60,
     "StunAvoidChance":0,
@@ -2598,13 +2609,13 @@
     "SurroundedRadiusMetres":3,
     "TheoreticalMaxOffensiveWarcryEffect":1,
     "TheoreticalOffensiveWarcryEffect":1,
-    "Time":10.032,
+    "Time":0.25,
     "TotalAttr":29,
     "TotalCharges":0,
-    "TotalDPS":17.897727272727273,
+    "TotalDPS":718.20000000000005,
     "TotalDot":0,
     "TotalDotCalcSection":0,
-    "TotalDotDPS":0.015332029465375886,
+    "TotalDotDPS":23.194686675174957,
     "TotalDotInstance":0,
     "TotalEHP":542.26889694869999,
     "TotalMax":199.5,
@@ -2649,9 +2660,9 @@
     "WardRegenRecovery":0,
     "WeaponSwapSpeed":0,
     "WeaponSwapSpeedMod":1,
-    "WithBleedDPS":17.897727272727273,
-    "WithIgniteDPS":17.91305930219265,
-    "WithPoisonDPS":17.897727272727273,
+    "WithBleedDPS":179.55000000000001,
+    "WithIgniteDPS":295.52343337587479,
+    "WithPoisonDPS":179.55000000000001,
     "WitherEffectOnSelf":100,
     "allMult":1,
     "anyRecoup":0,
@@ -2700,10 +2711,9 @@
     "FireMax":true,
     "FireMin":true,
     "channelTimeMultiplier":true,
-    "cooldown":true,
     "minChannelTime":true,
     "radiusExtra":true,
-    "storedUses":true
+    "showAverage":true
   },
   "skillFlags":{
     "area":true,
@@ -2717,8 +2727,8 @@
     "inflictIgnite":true,
     "inflictPoison":true,
     "multiStage":true,
-    "notAverage":true,
     "selfCast":true,
+    "showAverage":true,
     "spell":true
   }
 }

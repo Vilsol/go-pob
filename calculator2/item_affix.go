@@ -50,7 +50,7 @@ func (i *Item) Affixes() []poe2.ItemMod {
 	return i.affixes
 }
 
-//pob2:src/Classes/Item.lua:1838-1855
+//pob2:src/Classes/Item.lua:1987-2004
 func (i *Item) GetModSpawnWeight(mod *poe2.ItemMod, includeTags, excludeTags map[string]bool) float64 {
 	weight := 0.0
 	if i.Base != nil {
@@ -185,25 +185,6 @@ func (i *Item) takePendingAffix(line string, ml *ModLine) string {
 	return line
 }
 
-// affixLimitFromLine is the "N prefix/suffix modifiers allowed" count.
-//
-//pob2:block:src/Classes/Item.lua:1263-1266
-func affixLimitFromLine(limit *int, lineLower string, plus, minus *regexp.Regexp) *int {
-	n := 0
-	if limit != nil {
-		n = *limit
-	}
-	if m := plus.FindStringSubmatch(lineLower); m != nil {
-		v, _ := strconv.Atoi(m[1])
-		n += v
-	}
-	if m := minus.FindStringSubmatch(lineLower); m != nil {
-		v, _ := strconv.Atoi(m[1])
-		n -= v
-	}
-	return &n
-}
-
 // listLimit is `list.limit or (self.affixLimit / 2)`.
 func (i *Item) listLimit(suffix bool) int {
 	if suffix {
@@ -232,11 +213,13 @@ func clampLimit(limit *int, add, hi int) *int {
 	return &n
 }
 
-//pob2:block:src/Classes/Item.lua:1751-1792
-func (i *Item) applyAffixLimit() {
+// applyAffixLimit returns trimmedAffixes and needsRecraft.
+//
+//pob2:block:src/Classes/Item.lua:1827-1875
+func (i *Item) applyAffixLimit() (bool, bool) {
 	i.AffixLimit = 0
 	if !i.Crafted {
-		return
+		return false, false
 	}
 	switch {
 	case i.affixes == nil:
@@ -263,11 +246,18 @@ func (i *Item) applyAffixLimit() {
 		i.Crafted = false
 	}
 	if !i.Crafted {
-		return
+		return false, false
 	}
+	trimmedAffixes, needsRecraft := false, false
 	for _, suffix := range []bool{false, true} {
 		list := i.affixList(suffix)
-		for n := range i.listLimit(suffix) {
+		limit := i.listLimit(suffix)
+		for n := len(*list) - 1; n >= max(limit, 0); n-- {
+			needsRecraft = needsRecraft || (*list)[n].ModID != "None"
+			*list = (*list)[:n]
+			trimmedAffixes = true
+		}
+		for n := range limit {
 			if n >= len(*list) {
 				*list = append(*list, ItemAffix{ModID: "None"})
 			} else if (*list)[n].ModID != "None" && i.affix((*list)[n].ModID) == nil {
@@ -283,17 +273,20 @@ func (i *Item) applyAffixLimit() {
 			}
 		}
 	}
+	return trimmedAffixes, needsRecraft
 }
 
 // Craft rebuilds the explicit modifiers from the item's affixes.
 //
-//pob2:src/Classes/Item.lua:2257-2321
+//pob2:src/Classes/Item.lua:2416-2485
 func (i *Item) Craft() {
-	// Save off any custom mods so they can be re-added at the end
 	var savedMods []*ModLine
+	disabledCapacityLines := map[string]bool{}
 	for _, ml := range i.ExplicitModLines {
 		if ml.Custom {
 			savedMods = append(savedMods, ml)
+		} else if affixType, _ := getAffixLimitChange(strings.ToLower(ml.Line)); ml.Disabled && affixType != "" {
+			disabledCapacityLines[ml.Line] = true
 		}
 	}
 	i.ExplicitModLines = []*ModLine{}
@@ -358,6 +351,9 @@ func (i *Item) Craft() {
 		}
 	}
 
+	for _, ml := range i.ExplicitModLines {
+		ml.Disabled = disabledCapacityLines[ml.Line]
+	}
 	// Restore the custom mods
 	i.ExplicitModLines = append(i.ExplicitModLines, savedMods...)
 	if len(i.ExplicitModLines) > 1 {

@@ -321,15 +321,15 @@ describe('the PoE2 config and main skill writes', () => {
     expect([...skill.options].map((o) => o.text)).toEqual(['Spark', 'Fireball']);
     skill.value = '2';
     await fireEvent.change(skill);
-    await vi.waitFor(() => expect(get(poe2Build)?.output.TotalDPS).toBe(32.76875));
-    await vi.waitFor(() => expect(stat('TotalDPS')).toBe('32.8'));
+    await vi.waitFor(() => expect(get(poe2Build)?.output.TotalDPS).toBeCloseTo(36.78125, 9));
+    await vi.waitFor(() => expect(stat('TotalDPS')).toBe('36.8'));
 
     const group = box.getByRole<HTMLSelectElement>('combobox', { name: 'Main skill' });
     expect([...group.options].map((o) => o.text)).toEqual(['Spark, Fireball', 'Arc']);
     // the frame's picker counts groups from 0
     group.value = '1';
     await fireEvent.change(group);
-    await vi.waitFor(() => expect(get(poe2Build)?.output.TotalDPS).toBeCloseTo(25.020454545455, 9));
+    await vi.waitFor(() => expect(get(poe2Build)?.output.TotalDPS).toBeCloseTo(38.15, 9));
     expect(issued).toEqual(['SetMainActiveSkill(2)', 'SetMainSocketGroup(2)']);
   }, 120_000);
 
@@ -530,7 +530,7 @@ describe('the PoE2 tree list and class dropdown', () => {
     await fireEvent.click(within(manager).getByRole('button', { name: 'New' }));
     await fireEvent.input(within(manager).getByRole('textbox', { name: 'Name for this passive tree' }), { target: { value: 'Second' } });
     await fireEvent.click(within(manager).getByRole('button', { name: 'Save' }));
-    await vi.waitFor(() => expect((get(poe2Build) as Poe2Calc | undefined)?.treeSpecs?.labels).toEqual(['Radius', 'Weapon sets', 'Second']));
+    await vi.waitFor(() => expect((get(poe2Build) as Poe2Calc | undefined)?.treeSpecs?.labels).toEqual(['[0_5] Radius', '[0_5] Weapon sets', 'Second']));
     const second = /<Spec [^>]*title="Second"[^>]*>/.exec(worker2Instance.Serialize())?.[0] ?? '';
     expect(second).toContain('classId="6"');
     expect(second).toContain('nodes="47175"');
@@ -550,7 +550,7 @@ describe('the PoE2 tree list and class dropdown', () => {
     expect(/<Spec [^>]*title="Radius"[^>]*>/.exec(worker2Instance.Serialize())?.[0]).toContain(
       'nodes="1207,3041,3936,4739,5710,6744,6839,10156,13397,16725,17468,18407,22419,22558,22616,22928,26725,27373,32194,33556,38323,39581,46325,47555,49357,51052,53405,53697,53921,54447,54811,55473,55933,57703,58838,59795"'
     );
-    expect(get(poe2Build)?.output.Life).toBe(1812);
+    expect(get(poe2Build)?.output.Life).toBe(1699);
     expect(issued.filter((c) => !c.startsWith('TreeSpecRows('))).toEqual([
       'EditTreeSpecs({"op":"new","title":"Second"})',
       'SetActiveTreeSpec(2)',
@@ -1110,7 +1110,7 @@ describe('the PoE2 Skills and Items pages', () => {
       });
     }
     const tip = () => page.getByRole('checkbox', { name: 'Set 2' }).closest('[title]')?.getAttribute('title');
-    expect(tip()).toBe('Default attack skills can only be used in the weapon set that grants them.');
+    expect(tip()).toBe('This skill cannot be used with the weapons equipped in Set 2.');
     await fireEvent.click(groupButtons(page.container)[0]);
     await vi.waitFor(() => expect(tip()).toBe('This skill cannot be used with the weapons equipped in Set 2.'));
   }, 120_000);

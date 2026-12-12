@@ -37,7 +37,7 @@ func treeLinkBytes(url string) []byte {
 	return luaBase64Decode(strings.NewReplacer("-", "+", "_", "/").Replace(url))
 }
 
-//pob2:src/Classes/PassiveSpec.lua:442-459
+//pob2:src/Classes/PassiveSpec.lua:516-533
 func (s *PassiveSpec) AllocateDecodedNodes(nodes []byte, isCluster bool, endian string) {
 	for i := 0; i+1 < len(nodes); i += 2 {
 		var id int
@@ -59,7 +59,7 @@ func (s *PassiveSpec) AllocateDecodedNodes(nodes []byte, isCluster bool, endian 
 // AllocateMasteryEffects finds no effect: PassiveTree.lua:208 leaves tree.masteryEffects empty in PoB-PoE2, so every
 // entry deallocates its node. Go must differ: a node id the tree lacks is skipped where Lua raises.
 //
-//pob2:src/Classes/PassiveSpec.lua:461-502
+//pob2:src/Classes/PassiveSpec.lua:535-576
 func (s *PassiveSpec) AllocateMasteryEffects(masteryEffects []byte, endian string) {
 	for i := 0; i+3 < len(masteryEffects); i += 4 {
 		var id int
@@ -82,7 +82,7 @@ func (s *PassiveSpec) AllocateMasteryEffects(masteryEffects []byte, endian strin
 // DecodePoePlannerTreeVersion is DecodePoePlannerURL(url, true): the link's tree version, or the error message. The
 // decode proper is not ported: every version it accepts is a PoE1 tree, which PoB-PoE2 cannot load.
 //
-//pob2:src/Classes/PassiveSpec.lua:505-547
+//pob2:src/Classes/PassiveSpec.lua:579-621
 func DecodePoePlannerTreeVersion(url string) (string, error) {
 	byteToInt := func(bytes []byte, start int) int {
 		return int(bytes[start-1]) + int(bytes[start])*256
@@ -106,7 +106,7 @@ func DecodePoePlannerTreeVersion(url string) (string, error) {
 	return fmt.Sprintf("%d_%d", majorVersion, minorVersion), nil
 }
 
-//pob2:src/Classes/PassiveSpec.lua:590-633
+//pob2:src/Classes/PassiveSpec.lua:665-709
 func (s *PassiveSpec) DecodeURL(url string) error {
 	b := treeLinkBytes(url)
 	if len(b) < 6 {
@@ -176,7 +176,7 @@ func (s *PassiveSpec) DecodeURL(url string) error {
 	return nil
 }
 
-//pob2:src/Classes/PassiveSpec.lua:637-686
+//pob2:src/Classes/PassiveSpec.lua:713-762
 func (s *PassiveSpec) EncodeURL(prefix string) string {
 	nodeCount := 0
 	clusterCount := 0

@@ -30,16 +30,16 @@ var offenceSliceStats = []string{
 	"EnemyStunDuration", "EnemyStunThresholdMod", "LifePerSecondCost",
 }
 
-const poe2OffenceMatchedFloor = 540242
+const poe2OffenceMatchedFloor = 528923
 
-const poe2SkillsOnMatchedFloor = 180000
+const poe2SkillsOnMatchedFloor = 178110
 
 // poe2MinionNonzeroFloor and poe2HandNonzeroFloor are the skills-on nonzero matched floors of the
 // minion and per-hand lines, and poe2SkillsOffMinionNonzeroFloor the skills-off minion line's.
 const (
-	poe2MinionNonzeroFloor          = 101403
-	poe2HandNonzeroFloor            = 551623
-	poe2SkillsOffMinionNonzeroFloor = 101496
+	poe2MinionNonzeroFloor          = 181001
+	poe2HandNonzeroFloor            = 534380
+	poe2SkillsOffMinionNonzeroFloor = 182206
 )
 
 func checkPoE2NonzeroFloor(t *testing.T, line string, got, floor int) {
@@ -471,11 +471,11 @@ func (g *poe2SliceGrade) check(t *testing.T, floor int) {
 // PoB-PoE2's skills-off oracle, whose main skill is the build's own.
 func TestCorpusPoE2OffenceVsOracle(t *testing.T) { runPoE2Job(t, "TestCorpusPoE2OffenceVsOracle") }
 
-var prepPoE2Offence = poe2SliceJob("corpus-poe2-0.5-skillsoff",
-	filepath.Join("..", "testdata", "oracle-poe2-0.5", "output-poe2-0.5-skillsoff.jsonl.gz"), offenceSliceStats, reportPoE2Offence)
+var prepPoE2Offence = poe2SliceJob(poe2CorpusName+"-skillsoff",
+	filepath.Join("..", "testdata", poe2OracleName, poe2OracleFile+"-skillsoff.jsonl.gz"), offenceSliceStats, reportPoE2Offence)
 
 func reportPoE2Offence(t *testing.T, g *poe2SliceGrade) {
-	g.printSlice("CORPUS PoE2 0.5 vs ORACLE PoE2 0.5 (skills off, offence slice)", offenceSliceStats)
+	g.printSlice("CORPUS "+poe2Label+" vs ORACLE "+poe2Label+" (skills off, offence slice)", offenceSliceStats)
 	minionOK := g.printMinion("skills off: every numeric minion oracle output")
 	g.check(t, poe2OffenceMatchedFloor)
 	checkPoE2NonzeroFloor(t, "skills-off minion", minionOK, poe2SkillsOffMinionNonzeroFloor)
@@ -485,11 +485,11 @@ func reportPoE2Offence(t *testing.T, g *poe2SliceGrade) {
 // corpus build against PoB-PoE2's skills-on oracle, where buffs, auras, curses and reservations apply.
 func TestCorpusPoE2SkillsOnVsOracle(t *testing.T) { runPoE2Job(t, "TestCorpusPoE2SkillsOnVsOracle") }
 
-var prepPoE2SkillsOn = poe2SliceJob("corpus-poe2-0.5",
-	filepath.Join("..", "testdata", "oracle-poe2-0.5", "output-poe2-0.5.jsonl.gz"), defenceSliceStats, reportPoE2SkillsOn)
+var prepPoE2SkillsOn = poe2SliceJob(poe2CorpusName,
+	filepath.Join("..", "testdata", poe2OracleName, poe2OracleFile+".jsonl.gz"), defenceSliceStats, reportPoE2SkillsOn)
 
 func reportPoE2SkillsOn(t *testing.T, g *poe2SliceGrade) {
-	g.printSlice("CORPUS PoE2 0.5 vs ORACLE PoE2 0.5 (skills on, defence slice)", defenceSliceStats)
+	g.printSlice("CORPUS "+poe2Label+" vs ORACLE "+poe2Label+" (skills on, defence slice)", defenceSliceStats)
 	g.printAll("skills on: every numeric oracle output (report only; a stat we do not produce counts as 0)")
 	minionOK := g.printMinion("skills on: every numeric minion oracle output")
 	handOK := g.printHand("skills on: every numeric per-hand oracle output")

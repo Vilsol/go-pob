@@ -14,9 +14,9 @@ import (
 	"github.com/Vilsol/go-pob/pob2"
 )
 
-const poe2ConfigMatchedFloor = 36000
+const poe2ConfigMatchedFloor = 35658
 
-const poe2ConfigNonzeroFloor = 775465
+const poe2ConfigNonzeroFloor = 764430
 
 type poe2ConfigMiss struct {
 	stat     string
@@ -40,9 +40,9 @@ func TestCorpusPoE2ConfigVsOracle(t *testing.T) {
 	if os.Getenv("CORPUS") != "true" {
 		t.Skip("CORPUS=true reads the local PoE2 config corpus")
 	}
-	corpusDir := filepath.Join("..", "testdata", "corpus-poe2-0.5-config")
-	oracleDir := filepath.Join("..", "testdata", "oracle-poe2-0.5-config")
-	oraclePath := filepath.Join(oracleDir, "output-poe2-0.5-config.jsonl.gz")
+	corpusDir := filepath.Join("..", "testdata", poe2CorpusName+"-config")
+	oracleDir := filepath.Join("..", "testdata", poe2OracleName+"-config")
+	oraclePath := filepath.Join(oracleDir, poe2OracleFile+"-config.jsonl.gz")
 	for _, p := range []string{oraclePath, corpusDir, filepath.Join(oracleDir, "configs.tsv"), filepath.Join(oracleDir, "MANIFEST.json")} {
 		if _, err := os.Stat(p); err != nil {
 			t.Skipf("no PoE2 config corpus input at %s", p)
@@ -203,7 +203,7 @@ func TestCorpusPoE2ConfigVsOracle(t *testing.T) {
 	}
 
 	pct := func(a, b int) float64 { return 100 * float64(a) / float64(max(1, b)) }
-	fmt.Printf("\n=== CORPUS PoE2 0.5 CONFIG vs ORACLE PoE2 0.5 CONFIG (skills on, random config inputs) ===\n")
+	fmt.Printf("\n=== CORPUS " + poe2Label + " CONFIG vs ORACLE " + poe2Label + " CONFIG (skills on, random config inputs) ===\n")
 	fmt.Printf("%d graded, %d failed to calculate\n", built, failed)
 	if firstErr != "" {
 		fmt.Printf("first failure: %s\n", firstErr)

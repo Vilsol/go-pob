@@ -231,7 +231,7 @@ func appendEvalMods(out []BreakdownMod, db *moddb.ModDB, mods []mod.Mod) []Break
 // Breakdown is the table CalcBreakdown.lua returns: the generators over one actor, and the entries the calc
 // modules write into it by stat name.
 //
-//pob2:src/Modules/CalcBreakdown.lua:16-18
+//pob2:src/Modules/CalcBreakdown.lua:17-19
 type Breakdown struct {
 	modDB  moddb.ModStoreFuncs
 	output map[string]float64
@@ -272,7 +272,7 @@ func (b *Breakdown) insert(key string, lines ...string) {
 // simple is breakdown.simple: the base of the first name with extraBase, then the increased and more multipliers,
 // nil where nothing scales it.
 //
-//pob2:src/Modules/CalcBreakdown.lua:47-70
+//pob2:src/Modules/CalcBreakdown.lua:48-71
 func (b *Breakdown) simple(extraBase float64, cfg *moddb.ListCfg, total float64, names ...string) *BreakdownEntry {
 	base := b.modDB.Sum(mod.TypeBase, cfg, names[0])
 	if base+extraBase != 0 {
@@ -303,7 +303,7 @@ type areaBreakpoints struct{ inc, more, red, less float64 }
 
 // area is breakdown.area; label "" is nil, radiusMod 1 is nil.
 //
-//pob2:src/Modules/CalcBreakdown.lua:98-115
+//pob2:src/Modules/CalcBreakdown.lua:99-116
 func (b *Breakdown) area(base, areaMod, total float64, bp *areaBreakpoints, label string, radiusMod float64) *BreakdownEntry {
 	var out []string
 	if label != "" {
@@ -324,68 +324,9 @@ func (b *Breakdown) area(base, areaMod, total float64, bp *areaBreakpoints, labe
 	return &BreakdownEntry{Lines: out, Radius: total, HasRadius: true}
 }
 
-// leech is breakdown.leech. The Lua reads a skillCfg it never defines, so the rate modifier has no cfg.
-//
-//pob2:src/Modules/CalcBreakdown.lua:209-263
-func (b *Breakdown) leech(instant, instantRate, instances, pool float64, rate string, maxRate, dur, instantLeechProportion, hitRate float64) *BreakdownEntry {
-	var out []string
-	leechRateBase := miscConstant("LeechRateBase")
-	if truthy(b.actor.MainSkill.SkillData["showAverage"]) {
-		if instant > 0 {
-			if instantLeechProportion != 1 {
-				out = append(out, sFormat("Instant Leech: %.1f ^8(%d%% x %.1f)", instant, instantLeechProportion*100, dur*pool*leechRateBase/(1-instantLeechProportion)))
-			} else {
-				out = append(out, sFormat("Instant Leech: %.1f", instant))
-			}
-		}
-		if instances > 0 {
-			out = append(out, "Total leeched per instance:",
-				sFormat("%d ^8(size of leech destination pool)", pool),
-				sFormat("x %.2f ^8(base leech rate is %d%% per second)", leechRateBase, 100*leechRateBase))
-			rateMod := calcLibMod(b.modDB, nil, rate)
-			if rateMod != 1 {
-				out = append(out, sFormat("x %.2f ^8(leech rate modifier)", rateMod))
-			}
-			out = append(out, sFormat("x %.2fs ^8(instance duration)", dur), sFormat("= %.1f", pool*leechRateBase*rateMod*dur))
-		}
-	} else {
-		if instantRate > 0 {
-			if instantLeechProportion != 1 {
-				out = append(out, sFormat("Instant Leech: %.1f ^8(%d%% x %.1f)", instant, instantLeechProportion*100, dur*pool*leechRateBase/(1-instantLeechProportion)))
-			} else {
-				out = append(out, sFormat("Instant Leech: %.1f", instant))
-			}
-			out = append(out, sFormat("Instant Leech per second: %.1f ^8(%.1f x %.2f)", instantRate, instant, hitRate))
-		}
-		if instances > 0 {
-			out = append(out, "Rate per instance:",
-				sFormat("%d ^8(size of leech destination pool)", pool),
-				sFormat("x %.2f ^8(base leech rate is %d%% per second)", leechRateBase, 100*leechRateBase))
-			rateMod := calcLibMod(b.modDB, nil, rate)
-			if rateMod != 1 {
-				out = append(out, sFormat("x %.2f ^8(leech rate modifier)", rateMod))
-			}
-			out = append(out, sFormat("= %.1f ^8per second", pool*leechRateBase*rateMod),
-				"Maximum leech rate against one target:",
-				sFormat("%.1f", pool*leechRateBase*rateMod),
-				sFormat("x %.2f ^8(average instances)", instances))
-			total := pool * leechRateBase * rateMod * instances
-			out = append(out, sFormat("= %.1f ^8per second", total))
-			if total <= maxRate {
-				out = append(out, sFormat("Time to reach max: %.1fs", dur))
-			}
-			out = append(out, sFormat("Leech rate cap: %.1f", maxRate))
-			if total > maxRate {
-				out = append(out, sFormat("Time to reach cap: %.1fs", dur/total*maxRate))
-			}
-		}
-	}
-	return &BreakdownEntry{Lines: out}
-}
-
 // mod is breakdown.mod: the increased and more multipliers of names, nil where either is neutral.
 //
-//pob2:src/Modules/CalcBreakdown.lua:72-82
+//pob2:src/Modules/CalcBreakdown.lua:73-83
 func (b *Breakdown) mod(modList moddb.ModStoreFuncs, cfg *moddb.ListCfg, names ...string) *BreakdownEntry {
 	inc := modList.Sum(mod.TypeIncrease, cfg, names...)
 	more := modList.More(cfg, names...)
@@ -422,7 +363,7 @@ type multiChainSpec struct {
 	NoTotal bool
 }
 
-//pob2:src/Modules/CalcBreakdown.lua:20-45
+//pob2:src/Modules/CalcBreakdown.lua:21-46
 func (b *Breakdown) multiChain(out []string, chain multiChainSpec) ([]string, int) {
 	var base *float64
 	if chain.Base != nil {
@@ -457,6 +398,26 @@ func (b *Breakdown) multiChain(out []string, chain multiChainSpec) ([]string, in
 	return out, lines
 }
 
+// dot is breakdown.dot; a nil rate or aura is the Lua's nil.
+//
+//pob2:src/Modules/CalcBreakdown.lua:174-185
+func (b *Breakdown) dot(baseVal, inc, more, mult float64, rate, aura *float64, effMult, total float64) []string {
+	base := link("%.1f ^8(base damage per second)", baseVal)
+	out, _ := b.multiChain(nil, multiChainSpec{
+		Base: &base,
+		Links: []chainLink{
+			link("%.2f ^8(increased/reduced)", 1+inc/100),
+			link("%.2f ^8(more/less)", more),
+			link("%.2f ^8(multiplier)", 1+mult/100),
+			{Format: "%.2f ^8(rate modifier)", Value: rate},
+			{Format: "%.3f ^8(aura effect modifier)", Value: aura},
+			link("%.3f ^8(effective DPS modifier)", effMult),
+		},
+		Total: sFormat("= %.1f ^8per second", total),
+	})
+	return out
+}
+
 // luaMin is LuaJIT's math.min of two numbers: b where a is NaN, NaN where only b is.
 func luaMin(a, b float64) float64 {
 	if a < b {
@@ -468,7 +429,7 @@ func luaMin(a, b float64) float64 {
 // effMult is breakdown.effMult; Lua's optional minPen, effectiveResist, normalHitResist and invertedHitResist are
 // always given here.
 //
-//pob2:src/Modules/CalcBreakdown.lua:117-171
+//pob2:src/Modules/CalcBreakdown.lua:118-172
 func (b *Breakdown) effMult(damageType string, resist, pen, taken, mult, takenMore float64, sourceRes string, useRes bool, invertChance, minPen, effectiveResist, normalHitResist, invertedHitResist float64) []string {
 	out := []string{}
 	resistForm := "resistance"
@@ -519,7 +480,7 @@ func (b *Breakdown) effMult(damageType string, resist, pen, taken, mult, takenMo
 	return out
 }
 
-//pob2:src/Modules/CalcBreakdown.lua:84-96
+//pob2:src/Modules/CalcBreakdown.lua:85-97
 func (b *Breakdown) slot(source, sourceName string, cfg *moddb.ListCfg, base float64, total *float64, names ...string) {
 	inc := b.modDB.Sum(mod.TypeIncrease, cfg, names...)
 	more := b.modDB.More(cfg, names...)

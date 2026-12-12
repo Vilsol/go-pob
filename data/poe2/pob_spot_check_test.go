@@ -24,26 +24,29 @@ func spotGoSide() (map[spotKey]string, map[string]int) {
 			m[spotKey{kind, key, field}] = v
 		}
 	}
-	for _, b := range ItemBases() {
-		str("base", b.Name, "type", b.Type)
-		str("base", b.Name, "subType", b.SubType)
-		str("base", b.Name, "implicit", b.Implicit)
-		num("base", b.Name, "quality", b.Quality)
-		num("base", b.Name, "socketLimit", b.SocketLimit)
-		num("base", b.Name, "req.level", b.Req.Level)
-		num("base", b.Name, "req.str", b.Req.Str)
-		num("base", b.Name, "req.dex", b.Req.Dex)
-		num("base", b.Name, "req.int", b.Req.Int)
+	ids := ItemBaseIDs()
+	for i, b := range ItemBases() {
+		id := ids[i]
+		str("base", id, "name", b.Name)
+		str("base", id, "type", b.Type)
+		str("base", id, "subType", b.SubType)
+		str("base", id, "implicit", b.Implicit)
+		num("base", id, "quality", b.Quality)
+		num("base", id, "socketLimit", b.SocketLimit)
+		num("base", id, "req.level", b.Req.Level)
+		num("base", id, "req.str", b.Req.Str)
+		num("base", id, "req.dex", b.Req.Dex)
+		num("base", id, "req.int", b.Req.Int)
 		if a := b.Armour; a != nil {
 			for f, v := range map[string]float64{"Armour": a.Armour, "Evasion": a.Evasion, "EnergyShield": a.EnergyShield,
 				"Ward": a.Ward, "BlockChance": a.BlockChance, "MovementPenalty": a.MovementPenalty} {
-				num("base", b.Name, "armour."+f, v)
+				num("base", id, "armour."+f, v)
 			}
 		}
 		if w := b.Weapon; w != nil {
 			for f, v := range map[string]float64{"PhysicalMin": w.PhysicalMin, "PhysicalMax": w.PhysicalMax, "CritChanceBase": w.CritChanceBase,
 				"AttackRateBase": w.AttackRateBase, "Range": w.Range, "ReloadTimeBase": w.ReloadTimeBase} {
-				num("base", b.Name, "weapon."+f, v)
+				num("base", id, "weapon."+f, v)
 			}
 		}
 	}
@@ -141,7 +144,7 @@ func spotPoB(t *testing.T) (map[spotKey]string, map[string]int) {
 	main := filepath.Dir(strings.TrimSpace(string(common)))
 	pob := os.Getenv("POB2_DIR")
 	if pob == "" {
-		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2")
+		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2-1.0")
 	}
 	luajit := filepath.Join(main, ".luajit-det", "bin", "luajit")
 	for _, p := range []string{filepath.Join(pob, "src", "HeadlessWrapper.lua"), luajit} {
@@ -208,13 +211,19 @@ func TestGeneratedTablesMatchPoBPoE2(t *testing.T) {
 	for k, v := range ourCounts {
 		mutCounts[k] = v
 	}
-	evasion := spotKey{"base", "Leather Vest", "armour.Evasion"}
+	vest := ""
+	for i, b := range ItemBases() {
+		if b.Name == "Leather Vest" {
+			vest = ItemBaseIDs()[i]
+		}
+	}
+	evasion := spotKey{"base", vest, "armour.Evasion"}
 	if _, ok := pob[evasion]; !ok {
 		t.Fatalf("the control row %v is not in PoB's output", evasion)
 	}
 	mut[evasion] = "31"
 	mutCounts["gem"]--
-	mut[spotKey{"base", "Leather Vest", "armour.Armour"}] = "1"
+	mut[spotKey{"base", vest, "armour.Armour"}] = "1"
 	if _, bad := spotDiff(pob, pobCounts, mut, mutCounts); len(bad) != 3 {
 		t.Errorf("the must-mismatch control reports %d disagreements, want 3: %v", len(bad), bad)
 	}

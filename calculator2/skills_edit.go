@@ -2,6 +2,7 @@ package calculator2
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"sort"
@@ -63,11 +64,13 @@ func savedPositions(list []pob2.Skill) []int {
 
 func strPtr(s string) *string { return &s }
 
+func boolPtr(b bool) *bool { return &b }
+
 // saveGeneratedGem is SkillsTab:Save's <Gem> for a gem the calculation made or rewrote, over the saved one it
 // rewrote.
 //
-//pob2:block:src/Classes/SkillsTab.lua:497-526
-//pob2:block:src/Modules/CalcSetup.lua:1943-1965
+//pob2:block:src/Classes/SkillsTab.lua:517-546
+//pob2:block:src/Modules/CalcSetup.lua:2007-2029
 func saveGeneratedGem(gemInstance *GemInstance, gem pob2.Gem) pob2.Gem {
 	gem.NameSpec = gemInstance.NameSpec
 	gem.SkillID, gem.GemID, gem.VariantID = nil, nil, nil
@@ -91,13 +94,14 @@ func saveGeneratedGem(gemInstance *GemInstance, gem pob2.Gem) pob2.Gem {
 
 // saveGeneratedGroup is SkillsTab:Save's <Skill> for a group the calculation made.
 //
-//pob2:block:src/Classes/SkillsTab.lua:479-496
+//pob2:block:src/Classes/SkillsTab.lua:500-516
 func saveGeneratedGroup(socketGroup *SocketGroup) pob2.Skill {
 	skill := pob2.Skill{
 		Enabled:              socketGroup.Enabled,
 		IncludeInFullDPS:     pob2.Nil[bool]{IsNil: !socketGroup.IncludeInFullDPS, V: socketGroup.IncludeInFullDPS},
-		Set1:                 socketGroup.Set1,
-		Set2:                 socketGroup.Set2,
+		Set1:                 boolPtr(socketGroup.Set1),
+		Set2:                 boolPtr(socketGroup.Set2),
+		Set3:                 boolPtr(socketGroup.Set3),
 		MainActiveSkill:      pob2.Nil[int]{V: socketGroup.MainActiveSkill},
 		MainActiveSkillCalcs: pob2.Nil[int]{V: socketGroup.MainActiveSkillCalcs},
 	}
@@ -147,6 +151,9 @@ func SyncSocketGroups(build *pob2.PathOfBuilding2, env *Environment) {
 		} else {
 			skill.Slot = strPtr(socketGroup.Slot)
 		}
+		// ProcessSocketGroup ties a granted group to its slot's weapon set; Save writes the sets it left
+		//pob2:block:src/Classes/SkillsTab.lua:507-509
+		skill.Set1, skill.Set2, skill.Set3 = boolPtr(socketGroup.Set1), boolPtr(socketGroup.Set2), boolPtr(socketGroup.Set3)
 		// a group the calculation merged supports into, or gave a granted skill
 		for i, gemInstance := range socketGroup.GemList {
 			switch {
@@ -158,16 +165,51 @@ func SyncSocketGroups(build *pob2.PathOfBuilding2, env *Environment) {
 		}
 		groups = append(groups, skill)
 	}
-	var removed []pob2.Skill
+	//pob2:block:src/Classes/SkillsTab.lua:489-497
+	removed := map[string]pob2.Skill{}
 	for i := range *list {
-		if isRemoved(&(*list)[i]) {
-			removed = append(removed, (*list)[i])
+		if s := (*list)[i]; isRemoved(&s) && !env.restoredSocketGroups[removedSkillKey(&s)] {
+			removed[removedSkillKey(&s)] = s
 		}
 	}
-	*list = append(groups, removed...)
+	for key, state := range env.removedSocketGroups {
+		source, rest, _ := strings.Cut(key, "\x00")
+		slot, skillID, _ := strings.Cut(rest, "\x00")
+		state.Removed, state.RemovedSource, state.RemovedSlot, state.RemovedSkillID = boolPtr(true), strPtr(source), strPtr(slot), strPtr(skillID)
+		removed[key] = state
+	}
+	for _, key := range slices.Sorted(maps.Keys(removed)) {
+		groups = append(groups, saveSocketGroupSets(env, removed[key]))
+	}
+	*list = groups
+	for i := range build.Skills.SkillSets {
+		if set := &build.Skills.SkillSets[i]; &set.Skills != list {
+			for j := range set.Skills {
+				set.Skills[j] = saveSocketGroupSets(env, set.Skills[j])
+			}
+		}
+	}
 	for i, socketGroup := range env.SocketGroupList {
 		socketGroup.savedIndex = i + 1
 	}
+}
+
+// saveSocketGroupSets is Save's set1, set2 and set3 for a group the calculation did not load: as LoadSkill and
+// ProcessSocketGroup left them.
+//
+//pob2:block:src/Classes/SkillsTab.lua:507-509
+func saveSocketGroupSets(env *Environment, skill pob2.Skill) pob2.Skill {
+	group := &SocketGroup{}
+	if skill.Source != nil {
+		group.Source = *skill.Source
+	}
+	if skill.Slot != nil {
+		group.Slot = *skill.Slot
+	}
+	group.Set1, group.Set2, group.Set3 = loadSocketGroupSets(&skill)
+	processSocketGroupSets(env, group)
+	skill.Set1, skill.Set2, skill.Set3 = boolPtr(group.Set1), boolPtr(group.Set2), boolPtr(group.Set3)
+	return skill
 }
 
 // savedGroup is socketGroupList[index]'s saved entry after a sync.
@@ -209,8 +251,9 @@ func NewSocketGroup(build *pob2.PathOfBuilding2, env *Environment) int {
 		Enabled:              true,
 		Label:                strPtr(""),
 		IncludeInFullDPS:     pob2.Nil[bool]{IsNil: true},
-		Set1:                 true,
-		Set2:                 true,
+		Set1:                 boolPtr(true),
+		Set2:                 boolPtr(true),
+		Set3:                 boolPtr(true),
 		MainActiveSkill:      pob2.Nil[int]{V: 1},
 		MainActiveSkillCalcs: pob2.Nil[int]{V: 1},
 	}
@@ -220,7 +263,7 @@ func NewSocketGroup(build *pob2.PathOfBuilding2, env *Environment) int {
 
 // DeleteSocketGroup is the socket group list's Delete, confirmed.
 //
-//pob2:src/Classes/SkillListControl.lua:139-173
+//pob2:src/Classes/SkillListControl.lua:141-175
 func DeleteSocketGroup(build *pob2.PathOfBuilding2, env *Environment, index int) error {
 	SyncSocketGroups(build, env)
 	socketGroup := savedGroup(build, index)
@@ -259,7 +302,7 @@ func DeleteAllSocketGroups(build *pob2.PathOfBuilding2) {
 // the Calcs tab's skill follow it.
 //
 //pob2:block:src/Classes/ListControl.lua:440-448
-//pob2:src/Classes/SkillListControl.lua:108-127
+//pob2:src/Classes/SkillListControl.lua:110-129
 func MoveSocketGroup(build *pob2.PathOfBuilding2, env *Environment, selIndex, selDragIndex int) error {
 	SyncSocketGroups(build, env)
 	list := savedSkillList(build)
@@ -346,7 +389,7 @@ func SetSocketGroupIncludeInFullDPS(build *pob2.PathOfBuilding2, env *Environmen
 
 // SetSocketGroupCount is the Count box of a group with a source.
 //
-//pob2:block:src/Classes/SkillsTab.lua:229-233
+//pob2:block:src/Classes/SkillsTab.lua:242-246
 func SetSocketGroupCount(build *pob2.PathOfBuilding2, env *Environment, index, count int) error {
 	socketGroup, err := editGroup(build, env, index)
 	if err != nil {
@@ -359,21 +402,32 @@ func SetSocketGroupCount(build *pob2.PathOfBuilding2, env *Environment, index, c
 	return nil
 }
 
-// SetSocketGroupWeaponSet is the group's Set 1 or Set 2 box: a group stays in at least one weapon set.
+// SetSocketGroupWeaponSet is the group's Set 1, Set 2 or Set 3 box: a group stays in at least one available weapon set.
 //
-//pob2:block:src/Classes/SkillsTab.lua:157-165
+//pob2:block:src/Classes/SkillsTab.lua:157-171
 func SetSocketGroupWeaponSet(build *pob2.PathOfBuilding2, env *Environment, index, set int, state bool) error {
 	socketGroup, err := editGroup(build, env, index)
 	if err != nil {
 		return err
 	}
-	if !state && (set == 1 && !socketGroup.Set2 || set == 2 && !socketGroup.Set1) {
-		return nil
+	if !state {
+		sets := &SocketGroup{}
+		sets.Set1, sets.Set2, sets.Set3 = loadSocketGroupSets(socketGroup)
+		otherSetEnabled := false
+		for otherSet := 1; otherSet <= getWeaponSetCount(env, env.ModDB); otherSet++ {
+			otherSetEnabled = otherSetEnabled || otherSet != set && sets.InWeaponSet(otherSet)
+		}
+		if !otherSetEnabled {
+			return nil
+		}
 	}
-	if set == 1 {
-		socketGroup.Set1 = state
-	} else {
-		socketGroup.Set2 = state
+	switch set {
+	case 1:
+		socketGroup.Set1 = boolPtr(state)
+	case 2:
+		socketGroup.Set2 = boolPtr(state)
+	case 3:
+		socketGroup.Set3 = boolPtr(state)
 	}
 	return nil
 }
@@ -404,7 +458,7 @@ func defaultGemQuality(build *pob2.PathOfBuilding2) int {
 
 // defaultGemLevel is skillsTab.defaultGemLevel as Load reads it.
 //
-//pob2:block:src/Classes/SkillsTab.lua:405-413
+//pob2:block:src/Classes/SkillsTab.lua:424-432
 func defaultGemLevel(build *pob2.PathOfBuilding2) string {
 	skills := &build.Skills
 	if skills.MatchGemLevelToCharacterLevel != nil && *skills.MatchGemLevelToCharacterLevel {
@@ -502,7 +556,7 @@ func SetGem(build *pob2.PathOfBuilding2, env *Environment, group, gem int, gemID
 
 // RemoveGem is a gem slot's x button.
 //
-//pob2:block:src/Classes/SkillsTab.lua:773-789
+//pob2:block:src/Classes/SkillsTab.lua:794-810
 func RemoveGem(build *pob2.PathOfBuilding2, env *Environment, group, gem int) error {
 	if _, err := editGem(build, env, group, gem); err != nil {
 		return err
@@ -635,7 +689,7 @@ func SetGemCorruption(build *pob2.PathOfBuilding2, env *Environment, group, gem,
 
 // CorruptIndex is SkillsTab:GetCorruptIndex: the Corrupt dropdown's entry for a gem.
 //
-//pob2:src/Classes/SkillsTab.lua:276-286
+//pob2:src/Classes/SkillsTab.lua:289-299
 func CorruptIndex(gemInstance *GemInstance) int {
 	switch {
 	case gemInstance.CorruptLevel == 1:
@@ -660,7 +714,7 @@ type GemOptions struct {
 
 // ReadGemOptions is the gem options Load reads.
 //
-//pob2:block:src/Classes/SkillsTab.lua:405-427
+//pob2:block:src/Classes/SkillsTab.lua:424-446
 func ReadGemOptions(build *pob2.PathOfBuilding2) GemOptions {
 	skills := &build.Skills
 	out := GemOptions{
@@ -1040,7 +1094,7 @@ func GemSortDPS(build *pob2.PathOfBuilding2, env *Environment, misc *MiscCalcula
 
 // CopySocketGroup is the text Ctrl+C on a socket group copies; a group a source creates copies nothing.
 //
-//pob2:block:src/Classes/SkillListControl.lua:133-137
+//pob2:block:src/Classes/SkillListControl.lua:135-139
 //pob2:src/Classes/SkillsTab.lua:639-657
 func CopySocketGroup(env *Environment, index int) (string, error) {
 	if env == nil || index < 1 || index > len(env.SocketGroupList) {
@@ -1054,7 +1108,7 @@ func CopySocketGroup(env *Environment, index int) (string, error) {
 	if strings.TrimSpace(socketGroup.Label) != "" {
 		skillText += "Label: " + socketGroup.Label + "\r\n"
 	}
-	skillText += "Weapon Set: " + weaponSetLabel(socketGroup) + "\r\n"
+	skillText += "Weapon Set: " + weaponSetLabel(env, socketGroup) + "\r\n"
 	for _, gemInstance := range socketGroup.GemList {
 		state := ""
 		if !gemInstance.Enabled {
@@ -1074,20 +1128,36 @@ func CopySocketGroup(env *Environment, index int) (string, error) {
 	return skillText, nil
 }
 
-//pob2:src/Classes/SkillsTab.lua:1407-1414
-func weaponSetLabel(socketGroup *SocketGroup) string {
-	if socketGroup.Set1 && socketGroup.Set2 {
+//pob2:src/Classes/SkillsTab.lua:1447-1465
+func weaponSetLabel(env *Environment, socketGroup *SocketGroup) string {
+	count := getWeaponSetCount(env, env.ModDB)
+	if socketGroup == nil || isSocketGroupInAllWeaponSets(env, env.ModDB, socketGroup) {
+		if count == 3 {
+			return "All"
+		}
 		return "Both"
-	} else if socketGroup.Set2 {
-		return "Set 2"
 	}
-	return "Set 1"
+	var sets []string
+	for _, limit := range []int{count, 3} {
+		for set := 1; set <= limit; set++ {
+			if socketGroup.InWeaponSet(set) {
+				sets = append(sets, strconv.Itoa(set))
+			}
+		}
+		if len(sets) > 0 {
+			break
+		}
+	}
+	if len(sets) == 1 {
+		return "Set " + sets[0]
+	}
+	return "Sets " + strings.Join(sets, ", ")
 }
 
 var (
 	pasteLabel     = regexp.MustCompile(`Label: ([^\x00-\x1f\x7f]+)`)
 	pasteSlot      = regexp.MustCompile(`Slot: ([^\x00-\x1f\x7f]+)`)
-	pasteWeaponSet = regexp.MustCompile(`Weapon Set: Set ([12])`)
+	pasteWeaponSet = regexp.MustCompile(`Weapon Set: Sets? ([\d, ]+)`)
 	pasteLines     = regexp.MustCompile(`[^\r\n]+`)
 	pasteSkillID   = regexp.MustCompile(`^skillId:([0-9A-Za-z]+) `)
 	pasteGem       = regexp.MustCompile(`^([ A-Za-z':]+) ([0-9]+)/([0-9]+)[\t\n\v\f\r ]*([A-Z]*)[\t\n\v\f\r ]+([0-9.]+)[\t\n\v\f\r ]*(C?)([+-]?[0-9]*)[\t\n\v\f\r ]*$`)
@@ -1107,8 +1177,9 @@ func PasteSocketGroup(build *pob2.PathOfBuilding2, env *Environment, text string
 		Enabled:              true,
 		Label:                strPtr(""),
 		IncludeInFullDPS:     pob2.Nil[bool]{IsNil: true},
-		Set1:                 true,
-		Set2:                 true,
+		Set1:                 boolPtr(true),
+		Set2:                 boolPtr(true),
+		Set3:                 boolPtr(true),
 		MainActiveSkill:      pob2.Nil[int]{V: 1},
 		MainActiveSkillCalcs: pob2.Nil[int]{IsNil: true},
 	}
@@ -1119,8 +1190,9 @@ func PasteSocketGroup(build *pob2.PathOfBuilding2, env *Environment, text string
 		newGroup.Slot = strPtr(m[1])
 	}
 	if m := pasteWeaponSet.FindStringSubmatch(skillText); m != nil {
-		newGroup.Set1 = m[1] == "1"
-		newGroup.Set2 = m[1] == "2"
+		newGroup.Set1 = boolPtr(strings.Contains(m[1], "1"))
+		newGroup.Set2 = boolPtr(strings.Contains(m[1], "2"))
+		newGroup.Set3 = boolPtr(strings.Contains(m[1], "3"))
 	}
 	for _, currentLine := range pasteLines.FindAllString(skillText, -1) {
 		// Check if specific skillId was provided via `testInput`
@@ -1138,7 +1210,7 @@ func PasteSocketGroup(build *pob2.PathOfBuilding2, env *Environment, text string
 		if grantedEffect := data.effect(skillID); skillID != "" && (grantedEffect == nil || grantedEffect.BaseTypeName != nameSpec) {
 			skillID = ""
 		}
-		//pob2:block:src/Classes/SkillsTab.lua:713-721
+		//pob2:block:src/Classes/SkillsTab.lua:734-742
 		if strings.Contains(nameSpec, "Spectre") {
 			nameSpec = "Summon Spectre"
 		} else if strings.Contains(nameSpec, "Companion") {
@@ -1197,7 +1269,7 @@ func PasteSocketGroup(build *pob2.PathOfBuilding2, env *Environment, text string
 // one gem's name; a pattern that matches two is an ambiguous name, and none an unrecognised one. The two names an
 // ambiguous name reports are the first two in the game data's gem order, where PoB-PoE2 takes them in pairs() order.
 //
-//pob2:src/Classes/SkillsTab.lua:1233-1257
+//pob2:src/Classes/SkillsTab.lua:1254-1278
 func findSkillGem(data *skillData, nameSpec string) (string, *poe2skills.Gem) {
 	letters := func(s string, f func(r rune) string) string {
 		var b strings.Builder
@@ -1232,7 +1304,7 @@ func findSkillGem(data *skillData, nameSpec string) (string, *poe2skills.Gem) {
 		var foundGemData *poe2skills.Gem
 		for i := range poe2.Gems {
 			gemData := data.gem(poe2.Gems[i].ID)
-			if gemData == nil || !re.MatchString(" "+gemData.Data.Name) {
+			if gemData == nil || gemData.Data.UniqueTriggered || !re.MatchString(" "+gemData.Data.Name) {
 				continue
 			}
 			if foundGemData != nil {
@@ -1273,12 +1345,12 @@ func GemErrMsg(gemInstance *GemInstance) string {
 	return errMsg
 }
 
-// SocketGroupWeaponSets is the Set 1 and Set 2 boxes of socketGroupList[index]: whether each set is valid for the
-// group (its label in NEGATIVE when not), whether each box can be changed, and whether the group must be in both.
+// SocketGroupWeaponSets is the Set 1, Set 2 and Set 3 boxes of socketGroupList[index]: whether each set is valid for
+// the group (its label in NEGATIVE when not), whether each box can be changed, and whether the group must be in all.
 //
-//pob2:block:src/Classes/SkillsTab.lua:172-186
-func SocketGroupWeaponSets(env *Environment, index int) ([2]bool, [2]bool, bool) {
-	valid, enabled := [2]bool{true, true}, [2]bool{false, false}
+//pob2:block:src/Classes/SkillsTab.lua:172-193
+func SocketGroupWeaponSets(env *Environment, index int) ([3]bool, [3]bool, bool) {
+	valid, enabled := [3]bool{true, true, true}, [3]bool{false, false, false}
 	if env == nil || index < 1 || index > len(env.SocketGroupList) {
 		return valid, enabled, false
 	}
@@ -1287,10 +1359,10 @@ func SocketGroupWeaponSets(env *Environment, index int) ([2]bool, [2]bool, bool)
 	v.cacheSocketGroupWeaponSetValidity(env)
 	forcedBoth := v.forcedBoth[socketGroup]
 	locked := isSocketGroupWeaponSetLocked(env, socketGroup)
-	for set := 1; set <= 2; set++ {
+	for set := 1; set <= 3; set++ {
 		switch {
 		case locked:
-			valid[set-1] = set == 1 && socketGroup.Set1 || set == 2 && socketGroup.Set2
+			valid[set-1] = socketGroup.InWeaponSet(set)
 		case !forcedBoth:
 			valid[set-1] = v.isSocketGroupWeaponSetValid(socketGroup, set)
 		}
@@ -1308,7 +1380,7 @@ type SkillsUndo struct {
 
 // createSkillsUndoState is a deep copy, through the file format.
 //
-//pob2:src/Classes/SkillsTab.lua:1680-1695
+//pob2:src/Classes/SkillsTab.lua:1756-1771
 func createSkillsUndoState(build *pob2.PathOfBuilding2) *pob2.PathOfBuilding2 {
 	state := &pob2.PathOfBuilding2{Skills: build.Skills}
 	state.Build.MainSocketGroup = build.Build.MainSocketGroup
@@ -1326,7 +1398,7 @@ func createSkillsUndoState(build *pob2.PathOfBuilding2) *pob2.PathOfBuilding2 {
 	return copied
 }
 
-//pob2:src/Classes/SkillsTab.lua:1697-1715
+//pob2:src/Classes/SkillsTab.lua:1773-1791
 func restoreSkillsUndoState(build *pob2.PathOfBuilding2, state *pob2.PathOfBuilding2) {
 	restored := createSkillsUndoState(state)
 	build.Skills = restored.Skills

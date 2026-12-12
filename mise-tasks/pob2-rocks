@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Install the Lua rocks the headless PoB-PoE2 dumpers load (lua-utf8, lfs) into <checkout>/.luarocks; POB2_LUAROCKS still overrides that tree for every dumper"
+#USAGE flag "--pob2-dir <dir>" env="POB2_DIR" help="the PoB-PoE2 checkout (default: the pinned one beside the repository)"
+set -euo pipefail
+pob2="${usage_pob2_dir:-${POB2_DIR:-$(realpath "$(git rev-parse --path-format=absolute --git-common-dir)/../../PathOfBuilding-PoE2-1.0")}}"
+ls "$pob2/src/HeadlessWrapper.lua" >/dev/null
+lj="$(mise where luajit)"
+rocks=(mise x github:luarocks/luarocks@3.11.1 -- luarocks --lua-version=5.1 --lua-dir="$lj" --tree="$pob2/.luarocks"
+	LUA_INCDIR="$lj/include/luajit-2.1" LUA_LIBDIR="$lj/lib" CC="zig cc" LD="zig cc")
+# the versions the PoE2 oracle was dumped with
+"${rocks[@]}" install luautf8 0.2.1-1
+"${rocks[@]}" install luafilesystem 1.9.0-1
+ls "$pob2/.luarocks/lib/lua/5.1/lua-utf8.so" "$pob2/.luarocks/lib/lua/5.1/lfs.so"

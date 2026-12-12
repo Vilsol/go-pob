@@ -150,6 +150,7 @@ describe("the PoE2 tree page on a spec's own tree version", () => {
   it('a spec on the latest tree offers no Convert, and with one tree version the selector stays as it was', async () => {
     const opened = await worker2Instance.Open(await fixture('sorceress_spark.xml'));
     expect(opened.treeSpecs?.version).toBe('0_5');
+    vi.spyOn(worker2Instance, 'TreeVersionOptions').mockReturnValue({ options: [{ value: '0_5', label: '0_5' }], latest: '0_5' });
     const treeData = vi.spyOn(worker2Instance, 'TreeData').mockImplementation((v) => Promise.resolve(treeOf(v ?? '')));
     poe2Build.set(opened);
     const page = render(AppTree2);

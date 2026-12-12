@@ -22,8 +22,8 @@ func TestCorpusPoE2AllOutputsWorklist(t *testing.T) {
 	if os.Getenv("CORPUS") != "true" || dir == "" {
 		t.Skip("CORPUS=true ALL_OUTPUTS_WORKLIST=<dir> reads the local PoE2 corpus")
 	}
-	corpusDir := filepath.Join("..", "testdata", "corpus-poe2-0.5-skillsoff")
-	oraclePath := filepath.Join("..", "testdata", "oracle-poe2-0.5", "output-poe2-0.5-skillsoff.jsonl.gz")
+	corpusDir := filepath.Join("..", "testdata", poe2CorpusName+"-skillsoff")
+	oraclePath := filepath.Join("..", "testdata", poe2OracleName, poe2OracleFile+"-skillsoff.jsonl.gz")
 	if _, err := os.Stat(oraclePath); err != nil {
 		t.Skipf("no PoE2 skills-off oracle at %s", oraclePath)
 	}

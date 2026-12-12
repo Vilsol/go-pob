@@ -11423,7 +11423,7 @@ func parseMod(line string, order int) ([]mod.Mod, string) {
 	if *modForm == "PEN" {
 		modName, line, _ = scan(line, penTypesCompiled, true)
 		if modName == nil {
-			//pob:block:src/Modules/ModParser.lua:6722-6724
+			//pob:block:src/Modules/ModParser.lua:6850-6852
 			return []mod.Mod{}, line
 		}
 		_, line, _ = scanAny(line, modNameIndex)
@@ -11599,7 +11599,7 @@ func parseMod(line string, order int) ([]mod.Mod, string) {
 	}
 
 	if modName == nil {
-		//pob:block:src/Modules/ModParser.lua:6873-6875
+		//pob:block:src/Modules/ModParser.lua:7001-7003
 		return []mod.Mod{}, line
 	}
 

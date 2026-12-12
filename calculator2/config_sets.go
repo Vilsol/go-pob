@@ -16,7 +16,7 @@ type ConfigSetView struct {
 // configSets is SetActiveConfigSet's first step; a build saved before config sets holds its options directly under
 // Config, which Load reads as set 1.
 //
-//pob2:block:src/Classes/ConfigTab.lua:1409-1412
+//pob2:block:src/Classes/ConfigTab.lua:1465-1468
 func configSets(build *pob2.PathOfBuilding2) []pob2.ConfigSet {
 	c := &build.Config
 	if len(c.ConfigSets) == 0 {
@@ -45,7 +45,7 @@ func ConfigSetList(build *pob2.PathOfBuilding2) ([]ConfigSetView, int) {
 	return out, activeConfigSetID(build)
 }
 
-//pob2:src/Classes/ConfigTab.lua:1407-1434
+//pob2:src/Classes/ConfigTab.lua:1463-1490
 func SetActiveConfigSet(build *pob2.PathOfBuilding2, id int) {
 	sets := configSets(build)
 	if configSetIndex(build, id) < 0 {
@@ -67,7 +67,7 @@ func nextConfigSetID(build *pob2.PathOfBuilding2) int {
 // made active. The defaults are absent rather than written, as Save drops an input at its default state.
 //
 //pob2:block:src/Classes/ConfigSetService.lua:17-22
-//pob2:block:src/Classes/ConfigTab.lua:1317-1342
+//pob2:block:src/Classes/ConfigTab.lua:1373-1398
 func NewConfigSet(build *pob2.PathOfBuilding2, title string) int {
 	id := nextConfigSetID(build)
 	enabled := true
@@ -78,7 +78,7 @@ func NewConfigSet(build *pob2.PathOfBuilding2, title string) int {
 }
 
 //pob2:block:src/Classes/ConfigSetService.lua:24-29
-//pob2:block:src/Classes/ConfigTab.lua:1344-1353
+//pob2:block:src/Classes/ConfigTab.lua:1400-1409
 func CopyConfigSet(build *pob2.PathOfBuilding2, id int, title string) int {
 	i := configSetIndex(build, id)
 	if i < 0 {
@@ -94,7 +94,7 @@ func CopyConfigSet(build *pob2.PathOfBuilding2, id int, title string) int {
 	return set.ID
 }
 
-//pob2:block:src/Classes/ConfigTab.lua:1355-1364
+//pob2:block:src/Classes/ConfigTab.lua:1411-1420
 func RenameConfigSet(build *pob2.PathOfBuilding2, id int, title string) {
 	if i := configSetIndex(build, id); i >= 0 {
 		build.Config.ConfigSets[i].Title = &title
@@ -102,7 +102,7 @@ func RenameConfigSet(build *pob2.PathOfBuilding2, id int, title string) {
 }
 
 //pob2:block:src/Classes/ConfigSetService.lua:37-46
-//pob2:block:src/Classes/ConfigTab.lua:1367-1371
+//pob2:block:src/Classes/ConfigTab.lua:1423-1427
 func DeleteConfigSet(build *pob2.PathOfBuilding2, id int) {
 	sets := configSets(build)
 	i := configSetIndex(build, id)
@@ -147,7 +147,7 @@ func SetCustomModifierBlocks(build *pob2.PathOfBuilding2, blocks []pob2.CustomMo
 
 // CustomModLine is a custom modifier line as BuildModList hands it to parseMod.
 //
-//pob2:block:src/Classes/ConfigTab.lua:1208
+//pob2:block:src/Classes/ConfigTab.lua:1264
 func CustomModLine(line string) string {
 	return strings.Trim(stripEscapes(line), luaSpace)
 }

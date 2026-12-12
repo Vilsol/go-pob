@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/Vilsol/go-pob/data/poe2"
 )
 
 // dirCache serves go-pob-data's json tables from a directory of <Table>.json.gz files.
@@ -43,7 +45,7 @@ func testSkills(t *testing.T) *Skills {
 	if dir == "" {
 		t.Skip("SKIP: set POE2_SKILL_TABLES to a directory of go-pob-data's PoE2 json tables")
 	}
-	skills, err := Load(context.Background(), "0.5", dirCache(dir))
+	skills, err := Load(context.Background(), poe2.DataVersion, dirCache(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +104,25 @@ func flattenTo(out map[string]string, path string, v any) {
 func names(list []string) []any {
 	out := make([]any, len(list))
 	for i, n := range list {
-		out[i] = rawName(n)
+		out[i] = rawName(typeName(n))
+	}
+	return out
+}
+
+// typeName is a skill type's name as the dump prints it: the first sorted name of its id.
+func typeName(n string) string {
+	if id, ok := poe2.SkillType[n]; ok {
+		if name, ok := poe2.SkillTypeName(id); ok {
+			return name
+		}
+	}
+	return n
+}
+
+func typeSet(m map[string]bool) map[string]any {
+	out := map[string]any{}
+	for k, v := range m {
+		out[typeName(k)] = v
 	}
 	return out
 }
@@ -321,10 +341,10 @@ func goRows(ge *GrantedEffect) map[string]string {
 		t["weaponTypes"] = set(ge.WeaponTypes)
 	}
 	if ge.SkillTypes != nil {
-		t["skillTypes"] = set(ge.SkillTypes)
+		t["skillTypes"] = typeSet(ge.SkillTypes)
 	}
 	if ge.MinionSkillTypes != nil {
-		t["minionSkillTypes"] = set(ge.MinionSkillTypes)
+		t["minionSkillTypes"] = typeSet(ge.MinionSkillTypes)
 	}
 	if ge.HasSkillTotemID {
 		t["skillTotemId"] = ge.SkillTotemID
@@ -479,7 +499,7 @@ func runPoBLua(t *testing.T, script string) []byte {
 	main := filepath.Dir(strings.TrimSpace(string(common)))
 	pob := os.Getenv("POB2_DIR")
 	if pob == "" {
-		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2")
+		pob = filepath.Join(main, "..", "PathOfBuilding-PoE2-1.0")
 	}
 	luajit := filepath.Join(main, ".luajit-det", "bin", "luajit")
 	for _, p := range []string{filepath.Join(pob, "src", "HeadlessWrapper.lua"), luajit} {

@@ -47,7 +47,7 @@ var calcsMinionCombatFlags = []struct{ flag, label string }{
 // calcsBuffLists writes output.BuffList, CombatList and CurseList, and the minion's, and the SkillBuffs and
 // SkillDebuffs breakdowns' mod lists.
 //
-//pob2:block:src/Modules/Calcs.lua:745-938
+//pob2:block:src/Modules/Calcs.lua:735-928
 func calcsBuffLists(env *Environment, multipliersUsed map[string][]mod.Mod) {
 	if env.buffs == nil {
 		return

@@ -57,7 +57,7 @@ local function row(step)
 		end
 	end
 	out:write('{"step":', encodeString(step), ',"activeItemSet":', tab.activeItemSetId, ',"useSecondWeaponSet":',
-		tostring(tab.activeItemSet.useSecondWeaponSet == true), ',"slots":{', table.concat(slots, ","), '},"output":{',
+		tostring(tab.activeItemSet.weaponSet == 2), ',"slots":{', table.concat(slots, ","), '},"output":{',
 		table.concat(parts, ","), "}}\n")
 end
 
