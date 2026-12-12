@@ -332,7 +332,7 @@ func checkOps(n, maxOps int) *ToolError {
 		return invalidArg("ops must hold at least one op.", nil)
 	}
 	if n > maxOps {
-		return invalidArg(fmt.Sprintf("ops holds at most %d ops.", maxOps), nil)
+		return invalidArg(fmt.Sprintf("ops holds at most %d ops; this call held %d and none was applied. Send the first %d, then the other %d in another call.", maxOps, n, maxOps, n-maxOps), nil)
 	}
 	return nil
 }

@@ -111,6 +111,79 @@ func (ec *edit2Ctx) placed(group int, from int) string {
 	return strings.Join(parts, ", ")
 }
 
+// groupKey2 is what a socket group keeps across an item or tree edit: its source, slot, own label and gems.
+func groupKey2(g exposition2.SkillGroupView) string {
+	parts := make([]string, 0, 3+len(g.Gems))
+	parts = append(parts, g.Source, g.Slot, g.UserLabel)
+	for _, gem := range g.Gems {
+		parts = append(parts, gem.Name)
+	}
+	return strings.Join(parts, "\x00")
+}
+
+// groupMoves2 says which socket groups the batch renumbered, added or removed: Path of Building inserts and drops
+// the groups items and passives grant and renumbers the rest, its main group following its group.
+func groupMoves2(before, after []exposition2.SkillGroupView) map[string]any {
+	left := map[string][]int{}
+	for i, g := range before {
+		left[groupKey2(g)] = append(left[groupKey2(g)], i)
+	}
+	seen := make([]bool, len(before))
+	var moved, added, removed []map[string]any
+	for i, g := range after {
+		k := groupKey2(g)
+		if q := left[k]; len(q) > 0 {
+			left[k] = q[1:]
+			seen[q[0]] = true
+			if q[0] != i {
+				moved = append(moved, map[string]any{"from": q[0] + 1, "to": i + 1, "label": plain(g.Label)})
+			}
+			continue
+		}
+		added = append(added, map[string]any{"group": i + 1, "label": plain(g.Label), "source": g.Source})
+	}
+	for i, g := range before {
+		if !seen[i] {
+			removed = append(removed, map[string]any{"group": i + 1, "label": plain(g.Label), "source": g.Source})
+		}
+	}
+	if len(moved)+len(added)+len(removed) == 0 {
+		return nil
+	}
+	out := map[string]any{}
+	for k, v := range map[string][]map[string]any{"renumbered": moved, "added": added, "removed": removed} {
+		if len(v) > 0 {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// trackGroups2 adds groupMoves2 of the whole batch to its result.
+func trackGroups2(n int, apply func(ec *edit2Ctx, i int) *ToolError) func(ec *edit2Ctx, i int) *ToolError {
+	var before []exposition2.SkillGroupView
+	return func(ec *edit2Ctx, i int) *ToolError {
+		if i == 0 {
+			before = ec.groups()
+		}
+		if e := apply(ec, i); e != nil {
+			return e
+		}
+		if i == n-1 {
+			if moves := groupMoves2(before, ec.groups()); moves != nil {
+				if ec.extra == nil {
+					ec.extra = map[string]any{}
+				}
+				ec.extra["socket_groups"] = moves
+				if moves["renumbered"] != nil || moves["removed"] != nil {
+					ec.hints = append(ec.hints, "Socket group numbers changed; use the new ones in socket_groups for edit_skills.")
+				}
+			}
+		}
+		return nil
+	}
+}
+
 var skillOps2 = []string{"add_group", "set_gems", "add_gem", "remove_gem", "set_main", "enable_group", "disable_group", "remove_group", "set_gem_level"}
 
 func (s *Server) editSkills2(args json.RawMessage) (any, *ToolError) {
@@ -310,9 +383,9 @@ func (s *Server) editItems2(args json.RawMessage) (any, *ToolError) {
 	if e := checkOps(len(in.Ops), 10); e != nil {
 		return nil, e
 	}
-	return s.runEdit2(in.Handle, in.DryRun, in.Watch, len(in.Ops), func(ec *edit2Ctx, i int) *ToolError {
+	return s.runEdit2(in.Handle, in.DryRun, in.Watch, len(in.Ops), trackGroups2(len(in.Ops), func(ec *edit2Ctx, i int) *ToolError {
 		return applyItemOp2(ec, in.Ops[i])
-	})
+	}))
 }
 
 func (ec *edit2Ctx) page() (*exposition2.ItemsPageView, *ToolError) {
@@ -323,11 +396,14 @@ func (ec *edit2Ctx) page() (*exposition2.ItemsPageView, *ToolError) {
 	return p, nil
 }
 
+// itemSlot2 is a slot the item ops take and list: every slot the items tab shows, the tree's jewel sockets included.
+func itemSlot2(sl exposition2.ItemSlotView) bool { return sl.Parent == "" }
+
 // slot2 resolves a slot name against the items tab's shown slots.
 func slot2(page *exposition2.ItemsPageView, name string) (exposition2.ItemSlotView, *ToolError) {
 	var names []string
 	for _, sl := range page.Slots {
-		if sl.NodeID != 0 || sl.Parent != "" {
+		if !itemSlot2(sl) {
 			continue
 		}
 		if norm(sl.Name) == norm(name) || norm(sl.Label) == norm(name) {
@@ -343,7 +419,7 @@ func slot2(page *exposition2.ItemsPageView, name string) (exposition2.ItemSlotVi
 func fitsFor(page *exposition2.ItemsPageView, id int) []string {
 	var out []string
 	for _, sl := range page.Slots {
-		if slices.Contains(sl.Choices, id) && sl.NodeID == 0 && sl.Parent == "" {
+		if slices.Contains(sl.Choices, id) && itemSlot2(sl) {
 			out = append(out, sl.Name)
 		}
 	}
@@ -384,7 +460,12 @@ func (ec *edit2Ctx) equipDisplay(slot, what string) *ToolError {
 	if page.Display == nil {
 		return errf(CodeParseError, "The item did not open in the editor.")
 	}
-	fits := page.Display.Fits
+	var fits []string
+	for _, sl := range page.Slots {
+		if itemSlot2(sl) && slices.Contains(page.Display.Fits, sl.Name) {
+			fits = append(fits, sl.Name)
+		}
+	}
 	if slot == "" {
 		if len(fits) == 0 {
 			e := errf(CodeInvalidSlot, "%s fits no item slot.", what)
@@ -418,7 +499,11 @@ func applyItemOp2(ec *edit2Ctx, op itemOp) *ToolError {
 		if e != nil {
 			return e
 		}
-		if e := ec.do(func() error { return ec.c.OpenDBItem(string(calculator2.ItemDBUnique), name) }); e != nil {
+		raw, err := exposition2.ItemDBRaw(string(calculator2.ItemDBUnique), name)
+		if err != nil {
+			return errf(CodeInternal, "unique %s: %v", name, err)
+		}
+		if e := ec.do(func() error { return ec.c.OpenItemText(raw, true) }); e != nil {
 			return e
 		}
 		return ec.equipDisplay(op.Slot, "equip_unique "+name)
@@ -426,7 +511,7 @@ func applyItemOp2(ec *edit2Ctx, op itemOp) *ToolError {
 		if strings.TrimSpace(op.Text) == "" {
 			return invalidArg("equip_text needs text.", nil)
 		}
-		if err := ec.c.PasteItem(op.Text); err != nil {
+		if err := ec.c.OpenItemText(op.Text, false); err != nil {
 			e := errf(CodeParseError, "The item text does not parse: %v", err)
 			return e
 		}

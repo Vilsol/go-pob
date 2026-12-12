@@ -205,6 +205,12 @@ func (c *Calculator) PasteItem(raw string) error {
 	return c.displayEdit(func(tab *calculator2.ItemsTab) error { return tab.CreateDisplayItemFromRaw(raw, true) })
 }
 
+// OpenItemText opens the item text in the editor as written, without the runes and anoint of the item it replaces;
+// normalise sets its quality as a new item's.
+func (c *Calculator) OpenItemText(raw string, normalise bool) error {
+	return c.displayEdit(func(tab *calculator2.ItemsTab) error { return tab.OpenItemText(raw, normalise) })
+}
+
 // EditItem opens the build's item in the editor.
 func (c *Calculator) EditItem(id int) error {
 	return c.displayEdit(func(tab *calculator2.ItemsTab) error { return tab.EditItem(id) })

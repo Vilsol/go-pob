@@ -277,6 +277,8 @@ func (c *Calculator) Calculate() (*Outputs, error) {
 	if err != nil {
 		return nil, err
 	}
+	// PoB keeps the socket group list the pass left, and mainSocketGroup now indexes it; the next pass reads it back
+	calculator2.SyncSocketGroups(c.build, env)
 	c.env, c.used, c.items, c.calcsEnv = env, calculator2.BuildOutputUsed(env), items, nil
 	// Go must differ: PoB sets the level after the pass and shows that pass's stats; this calculates again at it
 	//pob2:block:src/Modules/Build.lua:1045-1049
@@ -287,6 +289,7 @@ func (c *Calculator) Calculate() (*Outputs, error) {
 			if err != nil {
 				return nil, err
 			}
+			calculator2.SyncSocketGroups(c.build, env)
 			c.env, c.used, c.calcsEnv = env, calculator2.BuildOutputUsed(env), nil
 		}
 	}

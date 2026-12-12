@@ -450,6 +450,7 @@ export declare namespace exposition {
     NodeTip(id: number, trace: Array<number> | undefined, tracing: boolean): Result<(exposition.NodeTipView | undefined)>;
     Notes(): string;
     OpenDBItem(kind: string, name: string): Result<void>;
+    OpenItemText(raw: string, normalise: boolean): Result<void>;
     PartyBuffers(): (Record<string, string> | undefined);
     PartyEffectsApplied(): boolean;
     PartyEffectsDisabled(): boolean;

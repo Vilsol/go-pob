@@ -723,6 +723,21 @@ func (tab *ItemsTab) CreateDisplayItemFromRaw(itemRaw string, normalise bool) er
 	return nil
 }
 
+// OpenItemText is CreateDisplayItemFromRaw without CopyAnointsAndAugments: the item keeps only the runes, sockets
+// and anoint its text names, not the ones of the item it would replace.
+func (tab *ItemsTab) OpenItemText(itemRaw string, normalise bool) error {
+	newItem := ParseItem(itemRaw, tab.modSource)
+	if newItem.Base == nil {
+		return errNoBase
+	}
+	if normalise {
+		newItem.NormaliseQuality()
+		newItem.BuildModList()
+	}
+	tab.SetDisplayItem(newItem)
+	return nil
+}
+
 // SetDisplayItem opens the item in the editor; nil closes it.
 //
 //pob2:block:src/Classes/ItemsTab.lua:2096-2160

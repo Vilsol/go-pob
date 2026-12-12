@@ -269,9 +269,9 @@ func (s *Server) editTree2(args json.RawMessage) (any, *ToolError) {
 	if e := checkOps(len(in.Ops), 20); e != nil {
 		return nil, e
 	}
-	return s.runEdit2(in.Handle, in.DryRun, in.Watch, len(in.Ops), func(ec *edit2Ctx, i int) *ToolError {
+	return s.runEdit2(in.Handle, in.DryRun, in.Watch, len(in.Ops), trackGroups2(len(in.Ops), func(ec *edit2Ctx, i int) *ToolError {
 		return applyTreeOp2(ec, in.Ops[i])
-	})
+	}))
 }
 
 func applyTreeOp2(ec *edit2Ctx, op treeOp) *ToolError {
