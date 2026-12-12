@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 
@@ -398,6 +399,30 @@ func (c *Calculator) AllocateAttributeNode(id int, attributeIndex int, allocMode
 	return err
 }
 
+// TreeCheckpoint is the spec as an undo state records it (PassiveSpec:CreateUndoState); RestoreTree returns the spec
+// to it. Neither touches the undo buffers.
+func TreeCheckpoint(c *Calculator) (*tree2.UndoState, error) {
+	spec, err := c.spec()
+	if err != nil {
+		return nil, err
+	}
+	return spec.CreateUndoState(), nil
+}
+
+// RestoreTree is spec:RestoreUndoState(state) on a copy of the state's overrides, which the restored spec then edits,
+// and saves the spec into the build.
+func RestoreTree(c *Calculator, state *tree2.UndoState) error {
+	spec, err := c.spec()
+	if err != nil {
+		return err
+	}
+	st := *state
+	st.HashOverrides = maps.Clone(state.HashOverrides)
+	spec.RestoreUndoState(&st, "")
+	c.saveSpec(spec)
+	return nil
+}
+
 // Undo is spec:Undo on Ctrl+Z; it reports whether a state was restored, and saves the spec when one was.
 //
 //pob2:block:src/Classes/TreeTab.lua:357-360
@@ -482,6 +507,8 @@ type TreeNode struct {
 	Ascendancy        string
 	IsAttribute       bool
 	IsAscendancyStart bool
+	// Linked is the spec node's linked nodes, by id.
+	Linked []int
 }
 
 // TreeNodes is the nodes of treeVersion's tree a spec holds, by id.
@@ -500,7 +527,7 @@ func TreeNodes(treeVersion string) ([]TreeNode, error) {
 	for _, id := range ids {
 		n := spec.Nodes[id].Node
 		out = append(out, TreeNode{ID: n.ID, Type: n.Type, Name: n.Dn, Stats: n.Sd, Ascendancy: n.AscendancyName,
-			IsAttribute: n.IsAttribute, IsAscendancyStart: n.IsAscendancyStart})
+			IsAttribute: n.IsAttribute, IsAscendancyStart: n.IsAscendancyStart, Linked: nodeIDs(spec.Nodes[id].Linked)})
 	}
 	return out, nil
 }

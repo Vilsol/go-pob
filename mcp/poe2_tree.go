@@ -21,6 +21,7 @@ type tree2Node struct {
 	Ascendancy  string
 	IsAttribute bool
 	AscStart    bool
+	Linked      []int
 }
 
 // kind is the node's type in the PoE1 tools' words, plus "attribute" for PoE2's attribute nodes.
@@ -67,7 +68,7 @@ func tree2Nodes(version string) tree2IndexT {
 		return idx
 	}
 	for _, t := range nodes {
-		n := tree2Node{ID: t.ID, Type: t.Type, Name: t.Name, Stats: t.Stats, Ascendancy: t.Ascendancy, IsAttribute: t.IsAttribute, AscStart: t.IsAscendancyStart}
+		n := tree2Node{ID: t.ID, Type: t.Type, Name: t.Name, Stats: t.Stats, Ascendancy: t.Ascendancy, IsAttribute: t.IsAttribute, AscStart: t.IsAscendancyStart, Linked: t.Linked}
 		if n.kind() == "" || n.Name == "" {
 			continue
 		}

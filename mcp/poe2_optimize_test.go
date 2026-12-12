@@ -157,13 +157,14 @@ func TestPoE2OptimizeSupportsAndGemMatchEditSkills(t *testing.T) {
 	}
 }
 
-// TestPoE2OptimizeRefusesWhatItCannotSearch: passives, prices and corrupted gems answer the named error.
+// TestPoE2OptimizeRefusesWhatItCannotSearch: passives without their paths, prices and corrupted gems answer the named
+// error.
 func TestPoE2OptimizeRefusesWhatItCannotSearch(t *testing.T) {
 	s := testServer2(t)
 	h := importPoE2(t, s)
 	obj := map[string]any{"stat": mainDPS}
 	for name, args := range map[string]map[string]any{
-		"nodes":     {"handle": h, "objective": obj, "slots": []any{map[string]any{"kind": "nodes", "candidates": []string{"1"}}}},
+		"nodes":     {"handle": h, "objective": obj, "slots": []any{map[string]any{"kind": "nodes", "candidates": []string{"51184"}, "path": false}}},
 		"BuildCost": {"handle": h, "objective": map[string]any{"stat": "BuildCost", "goal": "minimize"}, "slots": []any{map[string]any{"kind": "item", "slot": "Amulet", "uniques": []string{"Astramentis, Stellar Amulet"}}}},
 		"corrupted": {"handle": h, "objective": obj, "slots": []any{map[string]any{"kind": "gem", "gem": "Spark", "corrupted": true}}},
 	} {

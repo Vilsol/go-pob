@@ -3,12 +3,16 @@ package mcp
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/Vilsol/go-pob/calculator2"
 	"github.com/Vilsol/go-pob/data/poe2"
+	"github.com/Vilsol/go-pob/data/tree2"
 	exposition2 "github.com/Vilsol/go-pob/wasm2/exposition"
 )
 
@@ -46,6 +50,12 @@ type opt2 struct {
 	acts []act2
 	// order is the item acts in the items tab's slot order, which restores Weapon 1 before the Weapon 2 it decides
 	order []int
+	// trees marks a nodes slot, whose states are told apart by the tree they build; tree is the working
+	// calculator's tree, which a state's tree edits are undone to
+	trees bool
+	tree  *tree2.UndoState
+	// fail is the working calculator failing to restore, which every later calculation answers
+	fail *ToolError
 }
 
 // act2 is how one slot's selection edits a PoE2 build.
@@ -61,6 +71,8 @@ type act2 struct {
 	baseID int
 	ids    []int
 	open   []func(c *exposition2.Calculator) error
+	// tree is a nodes slot's, made after the items' as edit_tree after edit_items
+	tree *nodes2
 }
 
 func (g *opt2) known(stat string) bool             { return g.base.known(stat) }
@@ -94,9 +106,7 @@ func (g *opt2) slots(in []optSlotIn) ([]optSlot, *ToolError) {
 		item:     g.itemSlot,
 		supports: g.supportsSlot,
 		gem:      g.gemSlot,
-		nodes: func(optSlotIn) (optSlot, *ToolError) {
-			return optSlot{}, poe2Unsupported("optimize kind=nodes", "On a PoE2 build optimize item, supports and gem slots; rank passives with rank_candidates kind=nodes.")
-		},
+		nodes:    g.nodesSlot,
 	})
 	if e != nil {
 		return nil, e
@@ -106,7 +116,7 @@ func (g *opt2) slots(in []optSlotIn) ([]optSlot, *ToolError) {
 		return nil, errf(CodeInternal, "items page: %v", err)
 	}
 	for _, sl := range page.Slots {
-		if i := slices.IndexFunc(g.acts, func(a act2) bool { return !a.skills && a.slot == sl.Name }); i >= 0 {
+		if i := slices.IndexFunc(g.acts, func(a act2) bool { return !a.skills && a.tree == nil && a.slot == sl.Name }); i >= 0 {
 			g.order = append(g.order, i)
 		}
 	}
@@ -132,11 +142,57 @@ func skillsSave2(xml []byte) ([]byte, *ToolError) {
 	return []byte(text), nil
 }
 
-func (g *opt2) build(st state) (any, string) { return st, st.key() }
+// built2 is the save a state's edits make, or why they cannot make it.
+type built2 struct {
+	text string
+	bad  error
+}
 
-// stage makes a state's edits on c: skills, then items in slot order. It reports whether it edited the skills, the
-// item acts it changed, and why the edits cannot make the state.
-func (g *opt2) stage(c *exposition2.Calculator, st state, add bool) (bool, []int, error) {
+// build makes a state's edits on the working calculator, saves the build they make and undoes them. A state with a
+// nodes slot is named by the other slots' picks and the tree it builds.
+func (g *opt2) build(st state) (any, string) {
+	c := g.w.c
+	skills, placed, clicks, bad := g.stage(c, st, false)
+	key := st.key()
+	var text string
+	if bad == nil {
+		if g.trees {
+			key = g.treeKey(c, st)
+		}
+		var err error
+		if text, err = c.Serialize(); err != nil {
+			bad = err
+		}
+	}
+	if e := g.restore(c, skills, placed, clicks); e != nil && g.fail == nil {
+		g.fail = e
+	}
+	return built2{text: text, bad: bad}, key
+}
+
+// treeKey is a state's other picks and the allocated nodes, their weapon sets and their attribute choices.
+func (g *opt2) treeKey(c *exposition2.Calculator, st state) string {
+	ts, err := c.TreeState()
+	if err != nil {
+		return st.key()
+	}
+	var b strings.Builder
+	b.WriteString("tree ")
+	for i, a := range g.acts {
+		if a.tree == nil {
+			fmt.Fprint(&b, st[i], "|")
+		}
+	}
+	fmt.Fprint(&b, ts.Alloc, ts.AllocMode, "|")
+	for _, t := range ts.Text {
+		fmt.Fprint(&b, t.ID, ":", t.Name, ",")
+	}
+	return b.String()
+}
+
+// stage makes a state's edits on c: skills, then items in slot order, then the tree. It reports whether it edited the
+// skills, the item acts it changed, how many tree edits changed the tree and why the edits cannot make the state.
+func (g *opt2) stage(c *exposition2.Calculator, st state, add bool) (bool, []int, int, error) {
 	skills := false
 	for i, a := range g.acts {
 		if !a.skills {
@@ -145,12 +201,12 @@ func (g *opt2) stage(c *exposition2.Calculator, st state, add bool) (bool, []int
 		changed, err := a.stage(c, st[i])
 		skills = skills || changed
 		if err != nil {
-			return skills, nil, err
+			return skills, nil, 0, err
 		}
 	}
 	var placed []int
 	for i, a := range g.acts {
-		if a.skills {
+		if a.skills || a.tree != nil {
 			continue
 		}
 		p := st[i][0]
@@ -167,21 +223,29 @@ func (g *opt2) stage(c *exposition2.Calculator, st state, add bool) (bool, []int
 			err = c.SetSlotItem(a.slot, a.ids[p])
 		}
 		if err != nil {
-			return skills, placed, err
+			return skills, placed, 0, err
 		}
 	}
-	return skills, placed, nil
+	clicks := 0
+	for i, a := range g.acts {
+		if a.tree == nil {
+			continue
+		}
+		n, err := a.tree.stage(c, st[i])
+		clicks += n
+		if err != nil {
+			return skills, placed, clicks, err
+		}
+	}
+	return skills, placed, clicks, nil
 }
 
-func (g *opt2) measure(built any, ev *evaluation, watch []string) *ToolError {
-	st := built.(state)
-	c := g.w.c
-	skills, placed, bad := g.stage(c, st, false)
-	var text string
-	if bad == nil {
-		var err error
-		if text, err = c.Serialize(); err != nil {
-			bad = err
+// restore undoes a state's edits: the tree's by restoring its undo state, the items' by equipping the slots' own items again in
+// slot order, the skills' by the Skills tab's undo.
+func (g *opt2) restore(c *exposition2.Calculator, skills bool, placed []int, clicks int) *ToolError {
+	if clicks > 0 {
+		if err := exposition2.RestoreTree(c, g.tree); err != nil {
+			return errf(CodeInternal, "the working build does not restore: %v", err)
 		}
 	}
 	for _, i := range placed {
@@ -202,22 +266,43 @@ func (g *opt2) measure(built any, ev *evaluation, watch []string) *ToolError {
 			return errf(CodeInternal, "the working build does not restore: %v", err)
 		}
 	}
-	if bad != nil {
-		ev.unbuildable = bad.Error()
+	return nil
+}
+
+const (
+	weaponSet1Key = "weapon_set_1_points"
+	weaponSet2Key = "weapon_set_2_points"
+)
+
+func (g *opt2) measure(built any, ev *evaluation, watch []string) *ToolError {
+	if g.fail != nil {
+		return g.fail
+	}
+	b := built.(built2)
+	if b.bad != nil {
+		ev.unbuildable = b.bad.Error()
 		return nil
 	}
-	p, err := calc2([]byte(text))
+	p, err := calc2([]byte(b.text))
 	if err != nil {
 		return errf(CodeInternal, "the build does not calculate: %v", err)
 	}
 	for _, w := range watch {
 		ev.vals[w] = p.value(w)
 	}
-	pts := pointsInfo2(p)
-	ev.points = pts.Used - g.points().Used
-	ev.vals[levelKey] = float64(pts.LevelNeeded)
-	ev.vals[ascKey] = float64(pts.AscUsed)
+	q := points2(p)
+	ev.points = q.Used - g.points().Used
+	ev.vals[levelKey] = float64(q.LevelNeeded)
+	ev.vals[ascKey] = float64(q.AscUsed)
+	ev.vals[weaponSet1Key] = float64(q.WeaponSetUsed[0])
+	ev.vals[weaponSet2Key] = float64(q.WeaponSetUsed[1])
 	return nil
+}
+
+// pools are PoB-PoE2's passive and weapon set points, each against its maximum (Build.lua:1025-1103).
+func (g *opt2) pools() []pool {
+	q := points2(g.base)
+	return []pool{{pointsTotalKey, q.Max, q.Used}, {weaponSet1Key, q.WeaponSetMax, q.WeaponSetUsed[0]}, {weaponSet2Key, q.WeaponSetMax, q.WeaponSetUsed[1]}}
 }
 
 func (g *opt2) change(state) change                              { return nil }
@@ -230,7 +315,7 @@ func (g *opt2) commit(h *handle, st state) (int, any, *ToolError) {
 	if err != nil {
 		return 0, nil, errf(CodeInternal, "snapshot does not calculate: %v", err)
 	}
-	if _, _, err := g.stage(w.c, st, true); err != nil {
+	if _, _, _, err := g.stage(w.c, st, true); err != nil {
 		return 0, nil, errf(CodeInvalidValue, "%v", err)
 	}
 	xml, after, e := snapshot2(w.c)
@@ -575,4 +660,271 @@ func (g *opt2) gemSlot(in optSlotIn) (optSlot, *ToolError) {
 		sizeMsg: fmt.Sprintf("%d level and quality pairs", len(pairs)),
 		moveMsg: fmt.Sprintf("%d level and quality pairs", len(pairs)),
 	}, nil
+}
+
+// nodes2 is a nodes slot on a PoE2 build: passives to add, each with the path a click on it takes, and allocated
+// passives to remove with the nodes that depend on them, as edit_tree allocates and deallocates them.
+type nodes2 struct {
+	idx     tree2IndexT
+	adds    []tree2Node
+	removes []tree2Node
+	// branch marks a removal of the dead end that ends at the node, by its index in removes
+	branch map[int]bool
+}
+
+// allocOf is the spec's allocated nodes as the last edit left them.
+func allocOf(c *exposition2.Calculator) map[int]bool {
+	out := map[int]bool{}
+	if st, err := c.TreeState(); err == nil {
+		for _, id := range st.Alloc {
+			out[id] = true
+		}
+	}
+	return out
+}
+
+// stage makes a selection's edits on c, removals first, and returns how many edits changed the tree. A removal clicks the
+// allocated node (or the top of its dead end), which deallocates the nodes that depend on it; an add clicks the node,
+// which allocates its path, or allocates an attribute node as the attribute popup does with the spec's attribute.
+func (t *nodes2) stage(c *exposition2.Calculator, sel []int) (int, error) {
+	clicks := 0
+	click := func(id int) error {
+		r, err := c.ClickNode(id, false, 0, false, 0, nil)
+		if tree2.ClickResult(r) == tree2.ClickChanged {
+			clicks++
+		}
+		return err
+	}
+	for _, p := range sel {
+		if p < len(t.adds) {
+			continue
+		}
+		r := p - len(t.adds)
+		id := t.removes[r].ID
+		alloc := allocOf(c)
+		if !alloc[id] {
+			continue
+		}
+		if t.branch[r] {
+			if top := t.leafTop(c, alloc, id); top != 0 {
+				id = top
+			}
+		}
+		if err := click(id); err != nil {
+			return clicks, err
+		}
+	}
+	for _, p := range sel {
+		if p >= len(t.adds) {
+			continue
+		}
+		n := t.adds[p]
+		if allocOf(c)[n.ID] {
+			continue
+		}
+		if n.kind() == "attribute" {
+			attr := 1
+			if st, err := c.TreeState(); err == nil && st.AttributeIndex > 0 {
+				attr = st.AttributeIndex
+			}
+			clicks++
+			if err := c.AllocateAttributeNode(n.ID, attr, 0); err != nil {
+				return clicks, err
+			}
+			continue
+		}
+		if err := click(n.ID); err != nil {
+			return clicks, err
+		}
+	}
+	return clicks, nil
+}
+
+// leafTop is the top of the allocated dead end that ends at id: the furthest node towards the class start whose
+// removal takes away only id, its dependents and the path nodes that lead only to them, up to maxBranch points; 0
+// when no path node leads only to id.
+func (t *nodes2) leafTop(c *exposition2.Calculator, alloc map[int]bool, id int) int {
+	top, cut := id, c.HoverNode(id, 0).Depends
+	for {
+		var out []int
+		for _, o := range t.idx.byID[top].Linked {
+			if alloc[o] && !slices.Contains(cut, o) {
+				out = append(out, o)
+			}
+		}
+		if len(out) != 1 {
+			break
+		}
+		p := t.idx.byID[out[0]]
+		next := c.HoverNode(out[0], 0).Depends
+		if p.kind() == "start" || p.Ascendancy != "" || t.charged(next) > maxBranch {
+			break
+		}
+		top, cut = out[0], next
+	}
+	if top == id {
+		return 0
+	}
+	return top
+}
+
+// charged counts the passive points a node list costs: its nodes outside the ascendancies and the starts.
+func (t *nodes2) charged(ids []int) int {
+	n := 0
+	for _, id := range ids {
+		if m := t.idx.byID[id]; m.Ascendancy == "" && m.kind() != "start" {
+			n++
+		}
+	}
+	return n
+}
+
+func nodeLabel2(n tree2Node) string {
+	return fmt.Sprintf("%s (%d)", n.Name, n.ID)
+}
+
+// nodesSlot offers passives to add and to remove on the build's own tree. The class and the ascendancy stay: a node of
+// another ascendancy is refused rather than switching to it.
+func (g *opt2) nodesSlot(in optSlotIn) (optSlot, *ToolError) {
+	if in.Path != nil && !*in.Path {
+		return optSlot{}, poe2Unsupported("optimize nodes path:false", "Drop path: a PoE2 allocation always takes the path, as a click on the tree does.")
+	}
+	c := g.w.c
+	ts, err := c.TreeState()
+	if err != nil {
+		return optSlot{}, errf(CodeInternal, "tree state: %v", err)
+	}
+	if g.tree == nil {
+		if g.tree, err = exposition2.TreeCheckpoint(c); err != nil {
+			return optSlot{}, errf(CodeInternal, "tree state: %v", err)
+		}
+	}
+	t := &nodes2{idx: tree2Nodes(treeVersion2(c)), branch: map[int]bool{}}
+	alloc := allocOf(c)
+	for _, cand := range in.Candidates {
+		n, e := resolveNode2(c, json.RawMessage(strconv.Quote(cand)), false)
+		if e != nil {
+			return optSlot{}, e
+		}
+		switch {
+		case n.kind() == "start":
+			return optSlot{}, errf(CodeInvalidValue, "%s (id %d) is a start node.", n.Name, n.ID)
+		case n.Ascendancy != "" && n.Ascendancy != ts.AscendClassBaseName:
+			e := errf(CodeNotReachable, "%s (id %d) belongs to the %s ascendancy, not the build's.", n.Name, n.ID, n.Ascendancy)
+			e.Reason = "another ascendancy"
+			e.Hint = "optimize keeps the build's class and ascendancy; change them first with edit_tree."
+			return optSlot{}, e
+		case !alloc[n.ID] && len(c.HoverNode(n.ID, 0).Path) == 0:
+			e := errf(CodeNotReachable, "%s (id %d) has no path from the allocated tree.", n.Name, n.ID)
+			e.Reason = "no path"
+			return optSlot{}, e
+		}
+		if !slices.ContainsFunc(t.adds, func(x tree2Node) bool { return x.ID == n.ID }) {
+			t.adds = append(t.adds, n)
+		}
+	}
+	for _, r := range in.Remove {
+		n, e := resolveNode2(c, json.RawMessage(strconv.Quote(r)), true)
+		if e != nil {
+			return optSlot{}, e
+		}
+		if !alloc[n.ID] || n.kind() == "start" {
+			return optSlot{}, errf(CodeInvalidValue, "%s (id %d) is not an allocated passive, so it cannot be removed.", n.Name, n.ID)
+		}
+		if !slices.ContainsFunc(t.removes, func(x tree2Node) bool { return x.ID == n.ID }) {
+			t.removes = append(t.removes, n)
+		}
+	}
+	k := len(t.adds)
+	if in.K != nil {
+		k = *in.K
+	}
+	if k < 0 || k > len(t.adds) {
+		return optSlot{}, invalidArg(fmt.Sprintf("k=%d but only %d nodes are listed.", k, len(t.adds)), nil)
+	}
+	// a removal at the end of a dead end is offered with the path nodes that lead only to it too, which frees the
+	// points a node further away needs
+	points := map[int]int{}
+	var seen [][]int
+	for _, r := range slices.Clone(t.removes) {
+		top := t.leafTop(c, alloc, r.ID)
+		if top == 0 {
+			continue
+		}
+		br := c.HoverNode(top, 0).Depends
+		if slices.ContainsFunc(seen, func(x []int) bool {
+			return len(x) == len(br) && !slices.ContainsFunc(x, func(id int) bool { return !slices.Contains(br, id) })
+		}) {
+			continue
+		}
+		seen = append(seen, br)
+		t.branch[len(t.removes)] = true
+		points[len(t.removes)] = t.charged(br)
+		t.removes = append(t.removes, r)
+	}
+	nAdd := len(t.adds)
+	sl := optSlot{name: "nodes", kind: slotUpTo, n: nAdd + len(t.removes), k: k, addN: nAdd, start: []int{}}
+	sl.sizeMsg = fmt.Sprintf("subsets of up to %d of %d nodes to add, any of %d to remove (%d of them with the dead-end path that leads only to them) = %.0f; a new attribute node takes the attribute edit_tree gives it", k, nAdd, len(t.removes), len(t.branch), math.Min(sl.count(), 1e18))
+	sl.moveMsg = fmt.Sprintf("%d nodes to add and %d to remove need %d moves per sweep", nAdd, len(t.removes), sl.movesFor(sl.n))
+	g.acts = append(g.acts, act2{tree: t})
+	g.trees = true
+	baseText := map[int]string{}
+	for _, x := range ts.Text {
+		baseText[x.ID] = x.Name
+	}
+	sl.label = func(sel []int) any {
+		out := map[string]any{"add": []string{}}
+		var add, rem []string
+		for _, p := range sel {
+			switch r := p - nAdd; {
+			case p < nAdd:
+				add = append(add, nodeLabel2(t.adds[p]))
+			case t.branch[r]:
+				rem = append(rem, fmt.Sprintf("%s with the path that leads only to it (%d points)", nodeLabel2(t.removes[r]), points[r]))
+			default:
+				rem = append(rem, nodeLabel2(t.removes[r]))
+			}
+		}
+		out["add"] = nonNil(add)
+		if len(t.removes) > 0 {
+			out["remove"] = nonNil(rem)
+		}
+		removed, attrs := g.treeChange(t, alloc, baseText, sel)
+		if len(rem) > 0 {
+			out["removed_nodes"] = nonNil(removed)
+		}
+		if len(attrs) > 0 {
+			out["attributes"] = attrs
+		}
+		return out
+	}
+	return sl, nil
+}
+
+// treeChange is what a selection does to the build's tree: the nodes it takes away, and the attribute each attribute
+// node it allocates afresh takes.
+func (g *opt2) treeChange(t *nodes2, before map[int]bool, baseText map[int]string, sel []int) ([]string, []string) {
+	c := g.w.c
+	clicks, err := t.stage(c, sel)
+	var removed, attrs []string
+	if ts, e := c.TreeState(); err == nil && e == nil {
+		after := map[int]bool{}
+		for _, id := range ts.Alloc {
+			after[id] = true
+		}
+		for _, id := range slices.Sorted(maps.Keys(before)) {
+			if !after[id] {
+				removed = append(removed, nodeLabel2(t.idx.byID[id]))
+			}
+		}
+		for _, x := range ts.Text {
+			if n := t.idx.byID[x.ID]; n.IsAttribute && after[x.ID] && baseText[x.ID] != x.Name {
+				attrs = append(attrs, fmt.Sprintf("%s: %s", nodeLabel2(n), x.Name))
+			}
+		}
+	}
+	if e := g.restore(c, false, nil, clicks); e != nil && g.fail == nil {
+		g.fail = e
+	}
+	return removed, attrs
 }

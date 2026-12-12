@@ -417,6 +417,14 @@ type optGame interface {
 	commit(h *handle, st state) (int, any, *ToolError)
 	// describe adds the game's own fields to the result: its points
 	describe(res map[string]any)
+	// pools are the point pools besides the ascendancy's that a result may not overspend
+	pools() []pool
+}
+
+// pool is a point pool: the evaluation key counting it, its maximum and the build's count.
+type pool struct {
+	key       string
+	max, base int
 }
 
 // opt1 is optimize over a PoE1 build: copies of the build, each calculated by the PoE1 calculator.
@@ -514,6 +522,8 @@ func (g *opt1) describe(res map[string]any) {
 	p := g.points()
 	res["points"] = map[string]any{"used": p.Used, "available": p.Available}
 }
+
+func (g *opt1) pools() []pool { return nil }
 
 const (
 	pointsAddedKey = "points_added"
@@ -668,6 +678,7 @@ func (s *Server) search(h *handle, in optimizeIn, g optGame) (any, *ToolError) {
 		}
 	}
 
+	pools := g.pools()
 	scoreVals := func(vals map[string]float64) (float64, bool, []map[string]any) {
 		score, feasible := sign*vals[in.Objective.Stat], true
 		checks := make([]map[string]any, 0, len(in.Constraints))
@@ -696,6 +707,12 @@ func (s *Server) search(h *handle, in optimizeIn, g optGame) (any, *ToolError) {
 		if asc := vals[ascKey]; asc > ascMax && asc > float64(basePoints.AscUsed) {
 			feasible = false
 			checks = append(checks, map[string]any{"stat": ascKey, "op": "<=", "value": ascMax, "actual": asc, "ok": false, "short": asc - ascMax})
+		}
+		for _, p := range pools {
+			if v := vals[p.key]; v > float64(p.max) && v > float64(p.base) {
+				feasible = false
+				checks = append(checks, map[string]any{"stat": p.key, "op": "<=", "value": p.max, "actual": v, "ok": false, "short": v - float64(p.max)})
+			}
 		}
 		return score, feasible, checks
 	}
