@@ -47,7 +47,7 @@ test('PoE2 game data the browser cannot fetch and has not kept shows the reason,
   const refused: string[] = [];
   await context.route(`${DATA_HOST}**`, (route) => {
     const url = route.request().url();
-    if (/\/data\/0\.\d+\//.test(url)) {
+    if (/\/data\/[01]\.\d+\//.test(url)) {
       refused.push(url);
       return route.abort('internetdisconnected');
     }
