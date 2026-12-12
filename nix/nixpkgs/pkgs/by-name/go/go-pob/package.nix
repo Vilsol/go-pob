@@ -29,7 +29,7 @@ buildGoModule (finalAttrs: {
   # desktop/ is its own module with a `replace` to the repository root, which also holds the wasm
   modRoot = "desktop";
   proxyVendor = true;
-  vendorHash = "sha256-unQKVXo0QuJmU9A/GaklJCQo7sICl4Rurx1e9y3yUWk=";
+  vendorHash = "sha256-HVG98yIG2lUBGAtfhR2zpvUJaWHB2hQqf64OovC+sa0=";
 
   overrideModAttrs = {
     dontPnpmConfigure = true;

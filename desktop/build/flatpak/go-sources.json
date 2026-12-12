@@ -15,17 +15,17 @@
   },
   {
     "type": "file",
-    "url": "https://proxy.golang.org/github.com/!vilsol/go-pob-data/@v/v0.5.18-0.20261212020934-5f252fb19456.mod",
+    "url": "https://proxy.golang.org/github.com/!vilsol/go-pob-data/@v/v0.5.18-0.20261212061502-95ff4823f57b.mod",
     "sha256": "227b1e1e4ed10b5cd2bd80bb985b2faa566fbe1d5f27a33655db3312483221b9",
     "dest": "goproxy/github.com/!vilsol/go-pob-data/@v",
-    "dest-filename": "v0.5.18-0.20261212020934-5f252fb19456.mod"
+    "dest-filename": "v0.5.18-0.20261212061502-95ff4823f57b.mod"
   },
   {
     "type": "file",
-    "url": "https://proxy.golang.org/github.com/!vilsol/go-pob-data/@v/v0.5.18-0.20261212020934-5f252fb19456.zip",
-    "sha256": "6c597bb070aa4c6ffe8c50db92ce46b339e7dedca3f1d5d23077ca28853b07be",
+    "url": "https://proxy.golang.org/github.com/!vilsol/go-pob-data/@v/v0.5.18-0.20261212061502-95ff4823f57b.zip",
+    "sha256": "69aa5cf2fbf78785e74fc8da31312f3425f1f1e274a8f01717b8b0c6bf400c6e",
     "dest": "goproxy/github.com/!vilsol/go-pob-data/@v",
-    "dest-filename": "v0.5.18-0.20261212020934-5f252fb19456.zip"
+    "dest-filename": "v0.5.18-0.20261212061502-95ff4823f57b.zip"
   },
   {
     "type": "file",
