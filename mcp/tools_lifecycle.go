@@ -87,11 +87,13 @@ func (s *Server) newBuild(args json.RawMessage) (any, *ToolError) {
 	}
 	var b *pob.PathOfBuilding
 	source := ""
+	var from map[string]any
 	if in.FromHandle != "" {
 		h, e := s.get(in.FromHandle)
 		if e != nil {
 			return nil, e
 		}
+		from = copiedFrom(h)
 		if b, e = h.parseRev(h.cur); e != nil {
 			return nil, e
 		}
@@ -146,10 +148,14 @@ func (s *Server) newBuild(args json.RawMessage) (any, *ToolError) {
 	if e != nil {
 		return nil, e
 	}
-	return map[string]any{
+	res := map[string]any{
 		"handle": h.id, "revision": 0, "versions": h.versions, "summary": sum,
 		"next": "Add a skill with edit_skills op=add_group and a slot (e.g. Body Armour) so its gems are linked, allocate passives with edit_tree, gear with edit_items.",
-	}, nil
+	}
+	if from != nil {
+		res["copied_from"] = from
+	}
+	return res, nil
 }
 
 type importIn struct {

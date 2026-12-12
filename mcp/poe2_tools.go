@@ -3,6 +3,7 @@ package mcp
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strconv"
@@ -96,11 +97,13 @@ func (s *Server) newBuild2(args json.RawMessage) (any, *ToolError) {
 	}
 	var c *exposition2.Calculator
 	source := ""
+	var from map[string]any
 	if in.FromHandle != "" {
 		h, e := s.get(in.FromHandle)
 		if e != nil {
 			return nil, e
 		}
+		from = copiedFrom(h)
 		if !h.poe2 || gameOf(in.Game) == "poe1" {
 			return nil, invalidArg("from_handle and game must name the same game.", []string{"game", "from_handle"})
 		}
@@ -178,10 +181,14 @@ func (s *Server) newBuild2(args json.RawMessage) (any, *ToolError) {
 		}
 		h.source = h.again
 	}
-	return map[string]any{
+	res := map[string]any{
 		"handle": h.id, "revision": 0, "versions": h.versions, "summary": sum,
 		"next": "Add a skill with edit_skills op=add_group, allocate passives with edit_tree, gear with edit_items.",
-	}, nil
+	}
+	if from != nil {
+		res["copied_from"] = from
+	}
+	return res, nil
 }
 
 func (s *Server) importBuild2(in importIn, src, xml, kind string) (any, *ToolError) {
@@ -194,6 +201,8 @@ func (s *Server) importBuild2(in importIn, src, xml, kind string) (any, *ToolErr
 		e.Hint = "Pass the full PoB export code or XML."
 		return nil, e
 	}
+	droppedRows, droppedLines := droppedPassives2(c, xml)
+	var conversion map[string]any
 	// the build keeps its own tree, as the PoE2 app opens it; convert_tree:true is the tree page's Convert
 	buildTree := ""
 	if in.ConvertTree != nil && *in.ConvertTree {
@@ -201,10 +210,25 @@ func (s *Server) importBuild2(in importIn, src, xml, kind string) (any, *ToolErr
 			return nil, e
 		}
 		if v := treeVersion2(c); v != tree2.LatestTreeVersion {
+			before := allocSet(&poe2Calc{c: c})
 			if msg, err := c.ConvertTreeSpec(tree2.LatestTreeVersion, true); err != nil || msg != "" {
 				return nil, errf(CodeInternal, "tree conversion failed: %v %s", err, msg)
 			}
 			buildTree = v
+			if e := recalc(c); e != nil {
+				return nil, e
+			}
+			after := allocSet(&poe2Calc{c: c})
+			var lost []int
+			for _, id := range slices.Sorted(maps.Keys(before)) {
+				if !after[id] {
+					lost = append(lost, id)
+				}
+			}
+			if len(lost) > 0 {
+				conversion = map[string]any{"from": v, "to": tree2.LatestTreeVersion, "allocated": len(before), "dropped": len(lost), "dropped_ids": lost[:min(len(lost), 10)],
+					"note": fmt.Sprintf("Converting to %s kept %d of %d allocated nodes; the rest are not on %s or no longer connect to the class start.", tree2.LatestTreeVersion, len(before)-len(lost), len(before), tree2.LatestTreeVersion)}
+			}
 		}
 	}
 	source, again := "the "+map[string]string{"code": "PoB code", "xml": "build XML"}[kind]+" passed to import_build", ""
@@ -220,7 +244,15 @@ func (s *Server) importBuild2(in importIn, src, xml, kind string) (any, *ToolErr
 	if e != nil {
 		return nil, e
 	}
-	return map[string]any{"handle": h.id, "revision": 0, "versions": h.versions, "summary": sum, "source_kind": kind}, nil
+	res := map[string]any{"handle": h.id, "revision": 0, "versions": h.versions, "summary": sum, "source_kind": kind}
+	if conversion != nil {
+		res["conversion"] = conversion
+	}
+	if len(droppedRows) > 0 {
+		res["dropped_passives"] = droppedRows
+		res["import_warnings"] = droppedLines
+	}
+	return res, nil
 }
 
 // exportXML2 is the current revision as PoB-PoE2 saves it, with its PlayerStat rows from the sidebar's stat list.
@@ -439,6 +471,9 @@ func treeSection2(res map[string]any, p *poe2Calc, detail bool) {
 	res["jewel_sockets"] = nonNil(jewels)
 	res["small_node_count"] = small
 	res["attribute_node_count"] = attributes
+	if attributes > 0 {
+		res["attribute_nodes"] = byAttribute(allocatedAttributes(p.c), nil)
+	}
 	res["tree_version"] = version
 	if detail {
 		res["node_ids"] = all

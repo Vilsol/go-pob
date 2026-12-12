@@ -439,6 +439,57 @@ func (c *Calculator) AllocateAttributeNode(id int, attributeIndex int, allocMode
 	return err
 }
 
+// AttributeChoice is one attribute an attribute node's popup offers; Index is spec:GetAttributeIndexForNodeId of it,
+// the attribute hotkey that picks it.
+type AttributeChoice struct {
+	Name  string
+	Index int
+}
+
+// AttributeChoices is the attribute popup's dropdown for node id (spec:GetUnlockedAttributeListForNodeId), empty for
+// a node that is not an attribute node.
+func AttributeChoices(c *Calculator, id int) ([]AttributeChoice, error) {
+	spec, err := c.spec()
+	if err != nil {
+		return nil, err
+	}
+	var out []AttributeChoice
+	for _, name := range spec.GetUnlockedAttributeListForNodeID(id) {
+		out = append(out, AttributeChoice{Name: name, Index: spec.GetAttributeIndexForNodeID(id, name)})
+	}
+	return out, nil
+}
+
+// SpecAllocations is each <Spec>'s allocated node ids once PassiveSpec:Load has read it on version, or on the tree it
+// calculates on when version is "".
+func SpecAllocations(c *Calculator, version string) ([][]int, error) {
+	out := make([][]int, 0, len(c.build.Tree.Specs))
+	for i := range c.build.Tree.Specs {
+		v := version
+		if v == "" {
+			v = c.specCalcVersion(i + 1)
+		}
+		t, err := loadTree(v)
+		if err != nil {
+			return nil, err
+		}
+		spec := tree2.NewPassiveSpec(t)
+		if c.items != nil {
+			spec.Items = c.items.SpecItem
+		}
+		if err := spec.Load(specInput(&c.build.Tree.Specs[i])); err != nil {
+			return nil, err
+		}
+		ids := make([]int, 0, len(spec.AllocNodes))
+		for id := range spec.AllocNodes {
+			ids = append(ids, id)
+		}
+		slices.Sort(ids)
+		out = append(out, ids)
+	}
+	return out, nil
+}
+
 // TreeCheckpoint is the spec as an undo state records it (PassiveSpec:CreateUndoState); RestoreTree returns the spec
 // to it. Neither touches the undo buffers.
 func TreeCheckpoint(c *Calculator) (*tree2.UndoState, error) {

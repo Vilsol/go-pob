@@ -63,6 +63,7 @@ func TestStdioEndToEnd(t *testing.T) {
 	}
 
 	var res *sdk.CallToolResult
+	var handle string
 	for {
 		res, err = session.CallTool(ctx, &sdk.CallToolParams{Name: "new_build", Arguments: map[string]any{"class": "Templar"}})
 		if err != nil {
@@ -78,13 +79,14 @@ func TestStdioEndToEnd(t *testing.T) {
 			t.Fatalf("new_build: %s", body)
 		}
 		var out map[string]any
-		if err := json.Unmarshal([]byte(body), &out); err != nil || out["handle"] != "b1" {
+		if err := json.Unmarshal([]byte(body), &out); err != nil || out["handle"] == nil {
 			t.Fatalf("new_build = %s", body)
 		}
+		handle = out["handle"].(string)
 		break
 	}
 
-	res, err = session.CallTool(ctx, &sdk.CallToolParams{Name: "export_build", Arguments: map[string]any{"handle": "b1"}})
+	res, err = session.CallTool(ctx, &sdk.CallToolParams{Name: "export_build", Arguments: map[string]any{"handle": handle}})
 	if err != nil || res.IsError {
 		t.Fatalf("export_build: %v %v", err, res.Content)
 	}

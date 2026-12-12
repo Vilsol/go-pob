@@ -37,7 +37,6 @@ type Server struct {
 	mu              sync.Mutex
 	handles         map[string]*handle
 	order           []string
-	nextHandle      int
 	useSeq          int64
 	evicted         map[string]evictedHandle
 	pendingWarnings []string

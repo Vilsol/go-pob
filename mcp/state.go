@@ -1,9 +1,10 @@
 package mcp
 
 import (
+	"crypto/rand"
 	"fmt"
+	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/Vilsol/go-pob/builds"
@@ -88,6 +89,10 @@ func (s *Server) get(id string) (*handle, *ToolError) {
 			e.Hint = ev.hint + " Continue on the new handle."
 		}
 		e.ValidHandles = s.handleIDs()
+		if numberedHandleRe.MatchString(id) && e.Hint == "" {
+			e.Message = fmt.Sprintf("No build handle %q: handles are not numbered, so the next one cannot be guessed.", id)
+			e.Hint = "Use the handle the call that made your build returned (new_build and import_build return it); valid_handles can hold other callers' builds, and get_build without handle lists each with its name and source."
+		}
 		if len(e.ValidHandles) == 0 && e.Hint == "" {
 			e.Hint = "Create one with new_build or import_build."
 		}
@@ -248,10 +253,45 @@ func (s *Server) addHandle(b *pob.PathOfBuilding, name, source, again string, ve
 	return h, nil
 }
 
+// numberedHandleRe is the shape handles had while they were numbered (b1, b2, ...).
+var numberedHandleRe = regexp.MustCompile(`^b[0-9]+$`)
+
+// handleAlphabet leaves out 0, 1, i, l and o, which read alike.
+const handleAlphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+
+// newHandleID is "b" and five random letters or digits, none in use or evicted: several callers share one server, so
+// no caller can reach another's build by guessing the next id.
+func (s *Server) newHandleID() string {
+	for {
+		b := []byte{'b', 0, 0, 0, 0, 0}
+		_, _ = rand.Read(b[1:])
+		for i := 1; i < len(b); i++ {
+			b[i] = handleAlphabet[int(b[i])%len(handleAlphabet)]
+		}
+		id := string(b)
+		if _, live := s.handles[id]; live {
+			continue
+		}
+		if _, gone := s.evicted[id]; gone || numberedHandleRe.MatchString(id) {
+			continue
+		}
+		return id
+	}
+}
+
+// copiedFrom is what new_build from_handle names of the build it copies: the handle, its current revision, its name
+// and where it came from.
+func copiedFrom(h *handle) map[string]any {
+	out := map[string]any{"handle": h.id, "revision": h.cur, "source": h.source}
+	if h.name != "" {
+		out["name"] = h.name
+	}
+	return out
+}
+
 // allocHandle names the next handle, evicting the least recently used unexported one when the server is full.
 func (s *Server) allocHandle() string {
-	s.nextHandle++
-	id := "b" + strconv.Itoa(s.nextHandle)
+	id := s.newHandleID()
 	if len(s.order) >= maxHandles {
 		byUse := s.handlesByUse()
 		evict := byUse[0]

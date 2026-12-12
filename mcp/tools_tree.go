@@ -316,6 +316,7 @@ type treeOp struct {
 	WithDependents *bool           `json:"with_dependents"`
 	Class          string          `json:"class"`
 	Ascendancy     string          `json:"ascendancy"`
+	Attribute      string          `json:"attribute"`
 }
 
 type editTreeIn struct {

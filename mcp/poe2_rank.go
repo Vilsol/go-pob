@@ -105,7 +105,7 @@ func (s *Server) rankCandidates2(args json.RawMessage) (any, *ToolError) {
 	case "nodes":
 		rows, considered, partial, e = r.nodes(limit)
 		res["points"] = points2(base)
-		res["hint"] = "Allocate with edit_tree op=allocate node=<id>; re-rank after each pick (gains interact)."
+		res["hint"] = "Allocate with edit_tree op=allocate node=<id>; re-rank after each pick (gains interact). Attribute nodes are graded as Strength, edit_tree's default; pass attribute to allocate to choose another."
 	case "remove_nodes":
 		var dropped int
 		rows, considered, dropped, partial, e = r.removeNodes()

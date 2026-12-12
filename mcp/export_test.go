@@ -64,8 +64,8 @@ func TestExportDirNamesDifferAcrossServers(t *testing.T) {
 	ha, hb := importFixture(t, a), importFixture(t, b)
 	fa := call(t, a, "export_build", map[string]any{"handle": ha})["export_file"].(string)
 	fb := call(t, b, "export_build", map[string]any{"handle": hb})["export_file"].(string)
-	name := regexp.MustCompile(`^.+-0001-b1-r0\.xml$`)
-	if !name.MatchString(filepath.Base(fa)) || !name.MatchString(filepath.Base(fb)) || filepath.Base(fa) == filepath.Base(fb) {
+	name := func(h string) *regexp.Regexp { return regexp.MustCompile(`^.+-0001-` + h + `-r0\.xml$`) }
+	if !name(ha).MatchString(filepath.Base(fa)) || !name(hb).MatchString(filepath.Base(fb)) || filepath.Base(fa) == filepath.Base(fb) {
 		t.Fatalf("export names %s and %s", filepath.Base(fa), filepath.Base(fb))
 	}
 }
