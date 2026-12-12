@@ -302,7 +302,6 @@ func TestPoE2UnsupportedAnswerNamedError(t *testing.T) {
 		"rank_candidates": {"handle": h, "kind": "supports", "stat": "OffenceDefence"},
 		"optimize":        {"handle": h, "objective": map[string]any{"stat": "Life"}, "slots": []any{map[string]any{"kind": "nodes", "candidates": []string{"51184"}, "path": false}}},
 		"scan_build":      {"handle": h, "parts": []string{"affixes"}},
-		"price_build":     {"handle": h},
 		"get_build":       {"handle": h, "section": "sockets"},
 		"compare_builds":  {"a": h, "b": p1},
 	} {

@@ -29,7 +29,7 @@ func (s *Server) scanBuild2(args json.RawMessage) (any, *ToolError) {
 		})
 	}
 	if len(in.CostBudget) > 0 || in.RankBy != "" || in.FitBudget || in.AllowUnknownPrice {
-		return nil, poe2Unsupported("scan_build cost_budget/rank_by/fit_budget", "Prices are Path of Exile 1's; drop the budget options.")
+		return nil, poe2Unsupported("scan_build cost_budget/rank_by/fit_budget", "PoE2 budgets are not priced yet (price_build prices the build); drop the budget options.")
 	}
 	for _, p := range in.Parts {
 		if p != "uniques" {

@@ -35,7 +35,7 @@ func (s *Server) optimize2(args json.RawMessage) (any, *ToolError) {
 	priced := in.Objective.Stat == buildCostKey || slices.ContainsFunc(in.Constraints, func(c constraintIn) bool { return c.Stat == buildCostKey }) ||
 		(len(in.CostBudget) > 0 && string(in.CostBudget) != "null") || in.AllowUnknownPrice || in.RankBy != "" || in.FitBudget
 	if priced {
-		return nil, poe2Unsupported("optimize prices", "Path of Exile 2 builds have no prices: drop BuildCost, cost_budget, allow_unknown_price, rank_by and fit_budget.")
+		return nil, poe2Unsupported("optimize prices", "optimize does not price PoE2 candidates yet (price_build prices the build): drop BuildCost, cost_budget, allow_unknown_price, rank_by and fit_budget.")
 	}
 	return s.search(h, in, &opt2{s: s, base: base, xml: h.revs[h.cur].xml})
 }

@@ -17,6 +17,7 @@ const (
 	// which asks desktop clients to proxy through their own backend rather than call it directly.
 	DefaultURL = "https://prices.pob.gg"
 	apiPath    = "/poe1/api/economy"
+	apiPath2   = "/poe2/api/economy"
 	userAgent  = "go-pob (+https://github.com/Vilsol/go-pob)"
 	// DefaultTTL is how long a fetched overview is used before it is fetched again.
 	DefaultTTL = 6 * time.Hour
@@ -27,7 +28,9 @@ const (
 // league poe.ninja lists), one request per category per TTL, and keeps them in Dir. A stale copy answers when a refetch
 // fails.
 type Live struct {
-	Base   string
+	Base string
+	// API is the game's economy path under Base; empty is Path of Exile 1's.
+	API    string
 	Dir    string
 	TTL    time.Duration
 	Client *http.Client
@@ -52,11 +55,21 @@ func NewLive(dir, serviceURL string) (*Book, error) {
 		dir = filepath.Join(base, "go-pob", "prices")
 	}
 	dir = filepath.Join(dir, safeName(u.Host))
-	return newBook(&Live{Base: strings.TrimSuffix(serviceURL, "/"), Dir: dir, TTL: DefaultTTL, Client: http.DefaultClient, Now: time.Now}), nil
+	base := strings.TrimSuffix(serviceURL, "/")
+	b := newBook(&Live{Base: base, Dir: dir, TTL: DefaultTTL, Client: http.DefaultClient, Now: time.Now})
+	b.poe2 = newBook2(&Live{Base: base, API: apiPath2, Dir: filepath.Join(dir, "poe2"), TTL: DefaultTTL, Client: http.DefaultClient, Now: time.Now})
+	return b, nil
+}
+
+func (f *Live) api() string {
+	if f.API == "" {
+		return apiPath
+	}
+	return f.API
 }
 
 func (f *Live) league() (string, error) {
-	body, _, err := f.cached("leagues.json", f.Base+apiPath+"/leagues")
+	body, _, err := f.cached("leagues.json", f.Base+f.api()+"/leagues")
 	if err != nil {
 		return "", fmt.Errorf("leagues: %w", err)
 	}
@@ -80,7 +93,18 @@ func (f *Live) overview(league string, c Category) ([]byte, time.Time, error) {
 	case Exchange:
 		path, typ = "exchange/current", string(Currency)
 	}
-	u := fmt.Sprintf("%s%s/%s/overview?league=%s&type=%s", f.Base, apiPath, path, url.QueryEscape(league), typ)
+	u := fmt.Sprintf("%s%s/%s/overview?league=%s&type=%s", f.Base, f.api(), path, url.QueryEscape(league), typ)
+	return f.cached(filepath.Join(safeName(league), string(c)+".json"), u)
+}
+
+// overview2 is one Path of Exile 2 overview: the Currency Exchange's for an exchange type, the item overview's for a
+// unique type.
+func (f *Live) overview2(league string, c Category2) ([]byte, time.Time, error) {
+	path := "stash/current/item"
+	if c.Exchange() {
+		path = "exchange/current"
+	}
+	u := fmt.Sprintf("%s%s/%s/overview?league=%s&type=%s", f.Base, f.api(), path, url.QueryEscape(league), c)
 	return f.cached(filepath.Join(safeName(league), string(c)+".json"), u)
 }
 

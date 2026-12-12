@@ -1,0 +1,429 @@
+{
+ "poe2": {
+  "league": "Conquerors of Wraeclast",
+  "fetched_at": "2026-12-12T16:00:00Z",
+  "responses": {
+   "Currency": {
+    "core": {
+     "primary": "divine",
+     "rates": {
+      "exalted": 56.58,
+      "chaos": 19.24
+     }
+    },
+    "lines": [
+     {
+      "id": "exalted",
+      "primaryValue": 0.01767
+     },
+     {
+      "id": "chaos",
+      "primaryValue": 0.05197
+     },
+     {
+      "id": "divine",
+      "primaryValue": 1
+     }
+    ],
+    "items": [
+     {
+      "id": "exalted",
+      "name": "Exalted Orb"
+     },
+     {
+      "id": "chaos",
+      "name": "Chaos Orb"
+     },
+     {
+      "id": "divine",
+      "name": "Divine Orb"
+     }
+    ]
+   },
+   "Runes": {
+    "core": {
+     "primary": "divine",
+     "rates": {
+      "exalted": 56.58,
+      "chaos": 19.24
+     }
+    },
+    "lines": [
+     {
+      "id": "greater-desert-rune",
+      "primaryValue": 0.04172
+     },
+     {
+      "id": "desert-rune",
+      "primaryValue": 0.02227
+     },
+     {
+      "id": "greater-iron-rune",
+      "primaryValue": 0.0921
+     }
+    ],
+    "items": [
+     {
+      "id": "greater-desert-rune",
+      "name": "Greater Desert Rune"
+     },
+     {
+      "id": "desert-rune",
+      "name": "Desert Rune"
+     },
+     {
+      "id": "greater-iron-rune",
+      "name": "Greater Iron Rune"
+     }
+    ]
+   },
+   "SoulCores": {
+    "core": {
+     "primary": "divine",
+     "rates": {
+      "exalted": 56.58,
+      "chaos": 19.24
+     }
+    },
+    "lines": [
+     {
+      "id": "soul-core-of-tacati",
+      "primaryValue": 0.03179
+     }
+    ],
+    "items": [
+     {
+      "id": "soul-core-of-tacati",
+      "name": "Soul Core of Tacati"
+     }
+    ]
+   },
+   "Idols": {
+    "core": {
+     "primary": "divine",
+     "rates": {
+      "exalted": 56.58,
+      "chaos": 19.24
+     }
+    },
+    "lines": [
+     {
+      "id": "cat-idol",
+      "primaryValue": 0.01767
+     }
+    ],
+    "items": [
+     {
+      "id": "cat-idol",
+      "name": "Cat Idol"
+     }
+    ]
+   },
+   "Abyss": {
+    "core": {
+     "primary": "divine",
+     "rates": {
+      "exalted": 56.58,
+      "chaos": 19.24
+     }
+    },
+    "lines": [
+     {
+      "id": "amanamus-gaze",
+      "primaryValue": 3
+     }
+    ],
+    "items": [
+     {
+      "id": "amanamus-gaze",
+      "name": "Amanamu's Gaze"
+     }
+    ]
+   },
+   "UncutGems": {
+    "core": {
+     "primary": "divine",
+     "rates": {
+      "exalted": 56.58,
+      "chaos": 19.24
+     }
+    },
+    "lines": [
+     {
+      "id": "uncut-skill-gem-19",
+      "primaryValue": 0.09469
+     },
+     {
+      "id": "uncut-spirit-gem-19",
+      "primaryValue": 0.03009
+     },
+     {
+      "id": "uncut-skill-gem-10",
+      "primaryValue": 0.01351
+     },
+     {
+      "id": "uncut-skill-gem-20",
+      "primaryValue": 0.8063
+     },
+     {
+      "id": "uncut-spirit-gem-10",
+      "primaryValue": 0.02481
+     },
+     {
+      "id": "uncut-spirit-gem-20",
+      "primaryValue": 0.2876
+     },
+     {
+      "id": "uncut-support-gem-1",
+      "primaryValue": 0.008153
+     },
+     {
+      "id": "uncut-support-gem-2",
+      "primaryValue": 0.0133
+     },
+     {
+      "id": "uncut-support-gem-3",
+      "primaryValue": 0.03107
+     },
+     {
+      "id": "uncut-support-gem-4",
+      "primaryValue": 0.03441
+     },
+     {
+      "id": "uncut-support-gem-5",
+      "primaryValue": 0.041
+     }
+    ],
+    "items": [
+     {
+      "id": "uncut-skill-gem-19",
+      "name": "Uncut Skill Gem (Level 19)"
+     },
+     {
+      "id": "uncut-spirit-gem-19",
+      "name": "Uncut Spirit Gem (Level 19)"
+     },
+     {
+      "id": "uncut-skill-gem-10",
+      "name": "Uncut Skill Gem (Level 10)"
+     },
+     {
+      "id": "uncut-skill-gem-20",
+      "name": "Uncut Skill Gem (Level 20)"
+     },
+     {
+      "id": "uncut-spirit-gem-10",
+      "name": "Uncut Spirit Gem (Level 10)"
+     },
+     {
+      "id": "uncut-spirit-gem-20",
+      "name": "Uncut Spirit Gem (Level 20)"
+     },
+     {
+      "id": "uncut-support-gem-1",
+      "name": "Uncut Support Gem (Level 1)"
+     },
+     {
+      "id": "uncut-support-gem-2",
+      "name": "Uncut Support Gem (Level 2)"
+     },
+     {
+      "id": "uncut-support-gem-3",
+      "name": "Uncut Support Gem (Level 3)"
+     },
+     {
+      "id": "uncut-support-gem-4",
+      "name": "Uncut Support Gem (Level 4)"
+     },
+     {
+      "id": "uncut-support-gem-5",
+      "name": "Uncut Support Gem (Level 5)"
+     }
+    ]
+   },
+   "LineageSupportGems": {
+    "core": {
+     "primary": "divine",
+     "rates": {
+      "exalted": 56.58,
+      "chaos": 19.24
+     }
+    },
+    "lines": [
+     {
+      "id": "ahns-citadel",
+      "primaryValue": 2.59
+     }
+    ],
+    "items": [
+     {
+      "id": "ahns-citadel",
+      "name": "Ahn's Citadel"
+     }
+    ]
+   },
+   "UniqueWeapons": {
+    "core": {
+     "primary": "exalted",
+     "rates": {
+      "divine": 0.0232,
+      "chaos": 0.44
+     }
+    },
+    "lines": [
+     {
+      "name": "Tyranny's Grip",
+      "baseType": "Runemastered Ironhead Spear",
+      "corrupted": false,
+      "primaryValue": 86.22,
+      "listingCount": 4
+     },
+     {
+      "name": "Tyranny's Grip",
+      "baseType": "Runeforged Ironhead Spear",
+      "corrupted": false,
+      "primaryValue": 35.86,
+      "listingCount": 3
+     },
+     {
+      "name": "Tyranny's Grip",
+      "baseType": "Ironhead Spear",
+      "corrupted": false,
+      "primaryValue": 2.27,
+      "listingCount": 689
+     }
+    ]
+   },
+   "UniqueArmours": {
+    "core": {
+     "primary": "exalted",
+     "rates": {
+      "divine": 0.01848,
+      "chaos": 0.3792
+     }
+    },
+    "lines": [
+     {
+      "name": "Sacrosanctum",
+      "baseType": "Runemastered Corvus Mantle",
+      "corrupted": false,
+      "primaryValue": 92.56,
+      "listingCount": 1
+     },
+     {
+      "name": "Sacrosanctum",
+      "baseType": "Corvus Mantle",
+      "corrupted": false,
+      "primaryValue": 17.25,
+      "listingCount": 18
+     },
+     {
+      "name": "Birth of Fury",
+      "baseType": "Stone Greaves",
+      "corrupted": false,
+      "primaryValue": 13.37,
+      "listingCount": 54
+     },
+     {
+      "name": "Deidbell",
+      "baseType": "Elite Greathelm",
+      "corrupted": false,
+      "primaryValue": 2.24,
+      "listingCount": 347
+     },
+     {
+      "name": "Lochtonial Caress",
+      "baseType": "Tempered Mitts",
+      "corrupted": false,
+      "primaryValue": 1.91,
+      "listingCount": 178
+     }
+    ]
+   },
+   "UniqueAccessories": {
+    "core": {
+     "primary": "exalted",
+     "rates": {
+      "divine": 0.02161,
+      "chaos": 0.4463
+     }
+    },
+    "lines": [
+     {
+      "name": "Revered Resin",
+      "baseType": "Amber Amulet",
+      "corrupted": false,
+      "primaryValue": 2.24,
+      "listingCount": 561
+     },
+     {
+      "name": "Blackheart",
+      "baseType": "Iron Ring",
+      "corrupted": false,
+      "primaryValue": 2.24,
+      "listingCount": 470
+     },
+     {
+      "name": "Goregirdle",
+      "baseType": "Plate Belt",
+      "corrupted": false,
+      "primaryValue": 2.24,
+      "listingCount": 38
+     },
+     {
+      "name": "Cracklecreep",
+      "baseType": "Ruby Ring",
+      "corrupted": false,
+      "primaryValue": 2.24,
+      "listingCount": 837
+     }
+    ]
+   },
+   "UniqueFlasks": {
+    "core": {
+     "primary": "exalted",
+     "rates": {
+      "divine": 0.02161,
+      "chaos": 0.4463
+     }
+    },
+    "lines": []
+   },
+   "UniqueJewels": {
+    "core": {
+     "primary": "exalted",
+     "rates": {
+      "divine": 0.02161,
+      "chaos": 0.4463
+     }
+    },
+    "lines": []
+   },
+   "UniqueCharms": {
+    "core": {
+     "primary": "exalted",
+     "rates": {
+      "divine": 0.02161,
+      "chaos": 0.4463
+     }
+    },
+    "lines": [
+     {
+      "name": "Nascent Hope",
+      "baseType": "Thawing Charm",
+      "corrupted": false,
+      "primaryValue": 10.98,
+      "listingCount": 30
+     },
+     {
+      "name": "Ngamahu's Chosen",
+      "baseType": "Ruby Charm",
+      "corrupted": false,
+      "primaryValue": 2.24,
+      "listingCount": 98
+     }
+    ]
+   }
+  }
+ }
+}

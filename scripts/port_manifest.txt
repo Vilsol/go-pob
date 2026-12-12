@@ -81,8 +81,10 @@ mcp/scan_swaps.go                   GO-NATIVE  scan_build swaps: each support re
 mcp/price.go                        GO-NATIVE  item and gem prices for the MCP server: poe.ninja listings for uniques and gems, an affix-tier estimate plus bench costs for other items; PoB prices nothing
 mcp/price_table.go                  GO-NATIVE  the chaos value of each affix tier in the item estimate; no PoB analogue
 mcp/price_tool.go                   GO-NATIVE  price_build: a build's cost by slot and gem; no PoB analogue
+mcp/price2.go                       GO-NATIVE  price_build on a Path of Exile 2 build: uniques, socketed runes and soul cores, gems as uncut gems, in exalted; PoB-PoE2 prices nothing
 mcp/prices/prices.go                GO-NATIVE  lookups over poe.ninja's economy overviews and the price snapshot format; PoB reads no market data
 mcp/prices/fetch.go                 GO-NATIVE  fetches and caches poe.ninja's economy overviews with a TTL and ETags; PoB reads no market data
+mcp/prices/poe2.go                  GO-NATIVE  lookups over poe.ninja's Path of Exile 2 economy overviews in exalted and their snapshot half; PoB-PoE2 reads no market data
 
 calculator2/build_export.go         GO-NATIVE  the skills list of PoB-PoE2's .build export (BuildExportPoE2.lua, a PoE2-only module); each function cites the Lua it ports
 calculator2/item.go                 PORT       src/Classes/Item.lua,src/Classes/ItemsTab.lua,src/Modules/Common.lua

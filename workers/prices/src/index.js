@@ -1,5 +1,5 @@
-// A read-only pass-through to poe.ninja's PoE1 economy API for go-pob's price lookups: the paths go-pob uses, cached
-// for six hours, nothing else.
+// A read-only pass-through to poe.ninja's PoE1 and PoE2 economy APIs for go-pob's price lookups: the paths go-pob uses,
+// cached for six hours, nothing else.
 
 export const UPSTREAM = "https://poe.ninja";
 export const USER_AGENT = "go-pob-prices (+https://github.com/Vilsol/go-pob)";
@@ -9,6 +9,8 @@ export const STALE_TTL = 7 * 86400;
 export const MAX_LEAGUE = 64;
 
 const API = "/poe1/api/economy";
+const API2 = "/poe2/api/economy";
+const LEAGUES = new Set([API + "/leagues", API2 + "/leagues"]);
 const OVERVIEWS = {
   [API + "/stash/current/currency/overview"]: new Set(["Currency"]),
   [API + "/exchange/current/overview"]: new Set(["Currency"]),
@@ -22,12 +24,29 @@ const OVERVIEWS = {
     "BaseType",
     "ClusterJewel",
   ]),
+  [API2 + "/exchange/current/overview"]: new Set([
+    "Currency",
+    "Runes",
+    "SoulCores",
+    "Idols",
+    "Abyss",
+    "UncutGems",
+    "LineageSupportGems",
+  ]),
+  [API2 + "/stash/current/item/overview"]: new Set([
+    "UniqueWeapons",
+    "UniqueArmours",
+    "UniqueAccessories",
+    "UniqueFlasks",
+    "UniqueJewels",
+    "UniqueCharms",
+  ]),
 };
 
 // upstreamPath is the normalised path and query url asks for, or null when it is not one go-pob uses.
 export function upstreamPath(url) {
   const params = [...url.searchParams.keys()];
-  if (url.pathname === API + "/leagues") {
+  if (LEAGUES.has(url.pathname)) {
     return params.length === 0 ? url.pathname : null;
   }
   const types = OVERVIEWS[url.pathname];

@@ -118,13 +118,18 @@ type Book struct {
 	errs      []string
 	warned    bool
 	now       func() time.Time
+	poe2      *Book2
 }
+
+// PoE2 is the Path of Exile 2 book beside this one; a book without one (a snapshot with no PoE2 half) answers every
+// PoE2 lookup with nothing and Ready with why.
+func (b *Book) PoE2() *Book2 { return b.poe2 }
 
 // retryFailed is how long a category that failed to load stays unanswered before the next lookup tries again.
 const retryFailed = 15 * time.Minute
 
 func newBook(src source) *Book {
-	return &Book{src: src, lines: map[Category][]Line{}, fetched: map[Category]time.Time{}, failed: map[Category]time.Time{}, now: time.Now}
+	return &Book{src: src, lines: map[Category][]Line{}, fetched: map[Category]time.Time{}, failed: map[Category]time.Time{}, now: time.Now, poe2: newBook2(noPoE2{})}
 }
 
 func (b *Book) league() (string, error) {
@@ -518,6 +523,8 @@ type Snapshot struct {
 	FetchedAt   time.Time                    `json:"fetched_at"`
 	DivineChaos float64                      `json:"divine_chaos"`
 	Responses   map[Category]json.RawMessage `json:"responses"`
+	// PoE2 is the Path of Exile 2 half, absent from a snapshot that holds none.
+	PoE2 *Snapshot2 `json:"poe2,omitempty"`
 }
 
 type snapshotSource struct{ snap Snapshot }
@@ -543,21 +550,37 @@ func FromSnapshot(r io.Reader) (*Book, error) {
 	if err := json.NewDecoder(r).Decode(&snap); err != nil {
 		return nil, fmt.Errorf("price snapshot: %w", err)
 	}
-	if snap.League == "" || len(snap.Responses) == 0 {
+	poe1 := snap.League != "" && len(snap.Responses) > 0
+	if snap.PoE2 != nil && (snap.PoE2.League == "" || len(snap.PoE2.Responses) == 0) {
+		return nil, fmt.Errorf("price snapshot: poe2 league or responses missing")
+	}
+	if !poe1 && snap.PoE2 == nil {
 		return nil, fmt.Errorf("price snapshot: league or responses missing")
 	}
-	return newBook(snapshotSource{snap}), nil
+	b := newBook(snapshotSource{snap})
+	if snap.PoE2 != nil {
+		b.poe2 = newBook2(snapshotSource2{*snap.PoE2})
+	}
+	return b, nil
 }
 
-// WriteSnapshot loads every category and writes them as a snapshot; it fails when any category fails to load.
+// WriteSnapshot loads every category of both games and writes them as a snapshot; it fails when any category fails to
+// load. A book with no Path of Exile 2 side writes Path of Exile 1's alone.
 func (b *Book) WriteSnapshot(w io.Writer) error {
+	var poe2 *Snapshot2
+	if _, none := b.poe2.src.(noPoE2); !none {
+		var err error
+		if poe2, err = b.poe2.snapshot(); err != nil {
+			return err
+		}
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	league, err := b.league()
 	if err != nil {
 		return err
 	}
-	snap := Snapshot{League: league, Responses: map[Category]json.RawMessage{}}
+	snap := Snapshot{League: league, Responses: map[Category]json.RawMessage{}, PoE2: poe2}
 	for _, c := range Categories {
 		raw, at, err := b.src.overview(league, c)
 		if err != nil {

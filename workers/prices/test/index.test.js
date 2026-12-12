@@ -46,6 +46,12 @@ test("allowlist", () => {
     "/poe1/api/economy/stash/current/item/overview?type=UniqueArmour&league=Hardcore+Covens",
     "/poe1/api/economy/stash/current/item/overview?league=Standard&type=ClusterJewel",
     "/poe1/api/economy/exchange/current/overview?league=Covens&type=Currency",
+    "/poe2/api/economy/leagues",
+    "/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=Currency",
+    "/poe2/api/economy/exchange/current/overview?league=Conquerors+of+Wraeclast&type=SoulCores",
+    "/poe2/api/economy/exchange/current/overview?type=UncutGems&league=Standard",
+    "/poe2/api/economy/stash/current/item/overview?league=Conquerors+of+Wraeclast&type=UniqueWeapons",
+    "/poe2/api/economy/stash/current/item/overview?league=Standard&type=UniqueCharms",
   ];
   for (const p of ok) {
     assert.notEqual(upstreamPath(new URL(ORIGIN + p)), null, p);
@@ -63,7 +69,15 @@ test("allowlist", () => {
     "/poe1/api/economy/exchange/current/overview?league=Covens&type=Fragment",
     "/poe1/api/economy/exchange/current/overview?type=Currency",
     "/poe1/api/builds/profile?account=x",
-    "/poe2/api/economy/leagues",
+    "/poe2/api/economy/leagues?x=1",
+    "/poe2/api/economy/exchange/current/overview?league=Standard&type=Fragments",
+    "/poe2/api/economy/exchange/current/overview?league=Standard&type=UniqueWeapons",
+    "/poe2/api/economy/exchange/current/overview?league=Standard&type=Runes&extra=1",
+    "/poe2/api/economy/stash/current/item/overview?league=Standard&type=UniqueWeapon",
+    "/poe2/api/economy/stash/current/item/overview?league=Standard&type=Runes",
+    "/poe2/api/economy/stash/current/item/overview?league=" + "x".repeat(65) + "&type=UniqueArmours",
+    "/poe2/api/economy/stash/current/currency/overview?league=Standard&type=Currency",
+    "/poe2/api/builds/profile?account=x",
   ];
   for (const p of bad) {
     assert.equal(upstreamPath(new URL(ORIGIN + p)), null, p);
@@ -73,6 +87,25 @@ test("allowlist", () => {
 test("query order is normalised", () => {
   const a = upstreamPath(new URL(ORIGIN + "/poe1/api/economy/stash/current/item/overview?type=SkillGem&league=Covens"));
   assert.equal(a, GEMS);
+});
+
+test("a PoE2 overview is fetched from poe.ninja's PoE2 path", async () => {
+  const path = "/poe2/api/economy/stash/current/item/overview?league=Conquerors+of+Wraeclast&type=UniqueArmours";
+  const res = await get("/poe2/api/economy/stash/current/item/overview?type=UniqueArmours&league=Conquerors+of+Wraeclast");
+  assert.equal(res.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://poe.ninja" + path);
+});
+
+test("a PoE2 request with a refused type or an extra parameter is 404 and never fetched", async () => {
+  for (const p of [
+    "/poe2/api/economy/exchange/current/overview?league=Standard&type=Breach",
+    "/poe2/api/economy/exchange/current/overview?league=Standard&type=Runes&league2=x",
+  ]) {
+    const res = await get(p);
+    assert.equal(res.status, 404, p);
+  }
+  assert.equal(calls.length, 0);
 });
 
 test("anything else is 404 and never fetched", async () => {
