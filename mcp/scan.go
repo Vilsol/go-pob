@@ -13,10 +13,9 @@ import (
 	"github.com/Vilsol/go-pob/pob"
 )
 
-const (
-	scanBudget = 50 * time.Second
-	capScan    = 10 * 1024
-)
+const capScan = 10 * 1024
+
+var scanBudget = 50 * time.Second
 
 var scanParts = []string{"uniques", "flasks", "affixes", "anoints", "clusters", "reservation", "resists", "sockets", "links", "gems", "swaps"}
 
