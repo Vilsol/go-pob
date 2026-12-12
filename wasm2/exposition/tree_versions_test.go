@@ -2,9 +2,11 @@ package exposition
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"math"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -45,6 +47,15 @@ func useFixtureTree(t *testing.T) treeFixture {
 	}
 	compressed, err := assetcache.AssetLoaderWrapper{Storage: storage.Get()}.Get(tree2.DataURL(fx.From))
 	mustOK(t, err)
+	if len(compressed) == 0 {
+		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, tree2.DataURL(fx.From), nil)
+		mustOK(t, err)
+		resp, err := http.DefaultClient.Do(req)
+		mustOK(t, err)
+		defer resp.Body.Close()
+		compressed, err = io.ReadAll(resp.Body)
+		mustOK(t, err)
+	}
 	base, err := io.ReadAll(brotli.NewReader(bytes.NewReader(compressed)))
 	mustOK(t, err)
 	var doc map[string]any
