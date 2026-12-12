@@ -300,7 +300,7 @@ func TestPoE2UnsupportedAnswerNamedError(t *testing.T) {
 	p1 := importFixture(t, s)
 	for name, args := range map[string]map[string]any{
 		"rank_candidates": {"handle": h, "kind": "supports", "stat": "OffenceDefence"},
-		"optimize":        {"handle": h},
+		"optimize":        {"handle": h, "objective": map[string]any{"stat": "Life"}, "slots": []any{map[string]any{"kind": "nodes", "candidates": []string{"1"}}}},
 		"scan_build":      {"handle": h, "parts": []string{"affixes"}},
 		"price_build":     {"handle": h},
 		"get_build":       {"handle": h, "section": "sockets"},

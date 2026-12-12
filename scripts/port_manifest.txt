@@ -792,3 +792,4 @@ mcp/poe2_edits.go                   GO-NATIVE  edit_skills, edit_items and edit_
 mcp/poe2_search.go                  GO-NATIVE  search_data over PoE2 gems, uniques, bases, passives, config options and stats; PoB has no assistant protocol
 mcp/poe2_rank.go                    GO-NATIVE  rank_candidates for PoE2 builds: each candidate applied through the PoE2 edits and calculated, nodes shortlisted by the app's node power; PoB has no assistant protocol
 mcp/poe2_scan.go                    GO-NATIVE  scan_build's uniques part for PoE2 builds, over the PoE2 uniques ranking; PoB has no assistant protocol
+mcp/poe2_optimize.go                GO-NATIVE  optimize for PoE2 builds: item, supports and gem slots edited through the PoE2 app on a working copy, each state saved and calculated, then undone; PoB has no optimiser

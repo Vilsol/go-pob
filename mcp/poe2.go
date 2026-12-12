@@ -168,6 +168,7 @@ func poe2Tools() map[string]toolFunc {
 		"export_build":    (*Server).exportBuild,
 		"rank_candidates": (*Server).rankCandidates2,
 		"scan_build":      (*Server).scanBuild2,
+		"optimize":        (*Server).optimize2,
 	}
 }
 

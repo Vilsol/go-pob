@@ -392,6 +392,127 @@ type evaluation struct {
 	unpriced []string
 	// priceOut marks a state over cost_budget, or of unknown price without allow_unknown_price
 	priceOut bool
+	// unbuildable is why the edits cannot make the state (an item a slot cannot take beside another slot's pick)
+	unbuildable string
+}
+
+// optGame is one game's side of optimize: its stat keys, slots and points, a state's calculation and committing one.
+type optGame interface {
+	known(stat string) bool
+	unknownStat(stat string) *ToolError
+	points() pointsInfo
+	// value is a stat of the current build
+	value(stat string) float64
+	summaryKeys() []string
+	slots(in []optSlotIn) ([]optSlot, *ToolError)
+	costBudget(in budgetIn, uses bool) (*costBudget, *ToolError)
+	// build makes a state's candidate and names what it builds: states that build the same share one evaluation
+	build(st state) (any, string)
+	// measure calculates a built candidate into ev: the watched stats, level_needed, ascendancy points and points
+	measure(built any, ev *evaluation, watch []string) *ToolError
+	// change is how a result row's realism flags rebuild its state, nil when the game has none
+	change(st state) change
+	annotate(rows []map[string]any, stat string)
+	keepHint(rows []map[string]any, cons []constraintIn) string
+	commit(h *handle, st state) (int, any, *ToolError)
+	// describe adds the game's own fields to the result: its points
+	describe(res map[string]any)
+}
+
+// opt1 is optimize over a PoE1 build: copies of the build, each calculated by the PoE1 calculator.
+type opt1 struct {
+	s         *Server
+	b         *pob.PathOfBuilding
+	env       *calculator.Environment
+	sl        []optSlot
+	cb        *costBudget
+	v         pob.TreeVersion
+	baseNodes []int64
+}
+
+func newOpt1(s *Server, b *pob.PathOfBuilding, env *calculator.Environment) *opt1 {
+	return &opt1{s: s, b: b, env: env, v: specTreeVersion(b), baseNodes: slices.Clone(b.Build.PassiveNodes)}
+}
+
+func (g *opt1) known(stat string) bool             { return knownStat(g.env, stat) }
+func (g *opt1) unknownStat(stat string) *ToolError { return unknownStat(stat) }
+func (g *opt1) points() pointsInfo                 { return pointsOf(g.env) }
+func (g *opt1) summaryKeys() []string              { return summaryKeys }
+
+func (g *opt1) value(stat string) float64 {
+	v, _ := statValue(g.env, stat)
+	return v
+}
+
+func (g *opt1) slots(in []optSlotIn) ([]optSlot, *ToolError) {
+	sl, e := buildSlots(g.b, in)
+	g.sl = sl
+	return sl, e
+}
+
+func (g *opt1) costBudget(in budgetIn, uses bool) (*costBudget, *ToolError) {
+	cb, e := g.s.newCostBudget(in, g.b, uses)
+	g.cb = cb
+	return cb, e
+}
+
+func (g *opt1) apply(st state) *pob.PathOfBuilding {
+	c := cloneBuild(g.b)
+	for i, sl := range g.sl {
+		sl.apply(c, st[i])
+	}
+	return c
+}
+
+func (g *opt1) build(st state) (any, string) {
+	c := g.apply(st)
+	return c, builtKey(g.sl, st, c)
+}
+
+func (g *opt1) measure(built any, ev *evaluation, watch []string) *ToolError {
+	c := built.(*pob.PathOfBuilding)
+	ev.points = chargedPoints(g.v, c.Build.PassiveNodes) - chargedPoints(g.v, g.baseNodes)
+	env := calcEnv(c)
+	for _, w := range watch {
+		ev.vals[w], _ = statValue(env, w)
+	}
+	p := pointsOf(env)
+	ev.vals[levelKey] = float64(p.LevelNeeded)
+	ev.vals[ascKey] = float64(p.AscUsed)
+	if g.cb != nil {
+		g.cb.price(ev, c)
+	}
+	return nil
+}
+
+func (g *opt1) change(st state) change {
+	return change(func(c *pob.PathOfBuilding) {
+		for i, sl := range g.sl {
+			sl.apply(c, st[i])
+		}
+	})
+}
+
+func (g *opt1) annotate(rows []map[string]any, stat string) {
+	newRealism(g.b, g.env, stat, time.Now().Add(rankBudget)).annotate(rows, 1, false)
+}
+
+func (g *opt1) keepHint(rows []map[string]any, cons []constraintIn) string {
+	return keepHint(rows, g.env, cons)
+}
+
+func (g *opt1) commit(h *handle, st state) (int, any, *ToolError) {
+	rev, e := g.s.commit(h, g.apply(st))
+	if e != nil {
+		return 0, nil, e
+	}
+	d := deltaResult(h, rev, g.env, h.revs[rev].env, false, []string{"applied the best feasible result"}, nil)
+	return rev, d["delta"], nil
+}
+
+func (g *opt1) describe(res map[string]any) {
+	p := g.points()
+	res["points"] = map[string]any{"used": p.Used, "available": p.Available}
 }
 
 const (
@@ -426,14 +547,19 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 	if e != nil {
 		return nil, e
 	}
+	return s.search(h, in, newOpt1(s, base, baseEnv))
+}
+
+// search is optimize over one game's build: the slots, the search and the result rows are the same for both games.
+func (s *Server) search(h *handle, in optimizeIn, g optGame) (any, *ToolError) {
 	if len(in.Slots) == 0 || len(in.Slots) > 6 {
 		return nil, invalidArg("slots must hold 1-6 entries.", nil)
 	}
 	if in.Objective.Stat == "" {
 		return nil, invalidArg("objective.stat is required.", nil)
 	}
-	if !knownStat(baseEnv, in.Objective.Stat) && in.Objective.Stat != buildCostKey {
-		return nil, unknownStat(in.Objective.Stat)
+	if !g.known(in.Objective.Stat) && in.Objective.Stat != buildCostKey {
+		return nil, g.unknownStat(in.Objective.Stat)
 	}
 	if in.RankBy == rankBySavings || in.FitBudget {
 		return nil, invalidArg("optimize takes savings as BuildCost, the build's price in chaos: objective {\"stat\":\"BuildCost\",\"goal\":\"minimize\"} with constraints on what to keep, or a {\"stat\":\"BuildCost\",\"op\":\"<=\",\"value\":<chaos>} constraint.", nil)
@@ -445,14 +571,14 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 	if goal != "maximize" && goal != "minimize" {
 		return nil, invalidArg("objective.goal must be maximize or minimize.", []string{"maximize", "minimize"})
 	}
-	basePoints := pointsOf(baseEnv)
+	basePoints := g.points()
 	for i := range in.Constraints {
 		c := &in.Constraints[i]
 		if c.Stat == pointsAlias {
 			c.Stat = pointsAddedKey
 		}
-		if !syntheticStat(c.Stat) && !knownStat(baseEnv, c.Stat) {
-			e := unknownStat(c.Stat)
+		if !syntheticStat(c.Stat) && !g.known(c.Stat) {
+			e := g.unknownStat(c.Stat)
 			e.Hint = fmt.Sprintf("constraints[%d]: use a PoB output key, %q, %q, %q or %q.", i, pointsAddedKey, pointsTotalKey, levelKey, buildCostKey)
 			return nil, e
 		}
@@ -477,12 +603,12 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 		top = min(max(*in.Top, 1), 5)
 	}
 
-	slots, e := buildSlots(base, in.Slots)
+	slots, e := g.slots(in.Slots)
 	if e != nil {
 		return nil, e
 	}
 	usesCost := in.Objective.Stat == buildCostKey || slices.ContainsFunc(in.Constraints, func(c constraintIn) bool { return c.Stat == buildCostKey })
-	cb, e := s.newCostBudget(in.budgetIn, base, usesCost)
+	cb, e := g.costBudget(in.budgetIn, usesCost)
 	if e != nil {
 		return nil, e
 	}
@@ -491,7 +617,7 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 		if stat == buildCostKey {
 			return cb.baseTotal
 		}
-		return constraintCurrent(baseEnv, stat, basePoints)
+		return constraintCurrent(g.value, stat, basePoints)
 	}
 	// a start over the level's passive points is no answer: unless a constraint already bounds points, results must
 	// fit them, which repairs the start
@@ -534,7 +660,7 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 			targets[i] = c.Value * cur
 		}
 	}
-	watch := slices.Clone(summaryKeys)
+	watch := slices.Clone(g.summaryKeys())
 	watch = append(watch, in.Objective.Stat)
 	for _, c := range in.Constraints {
 		if !syntheticStat(c.Stat) {
@@ -575,7 +701,7 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 	}
 	baseVals := map[string]float64{}
 	for _, w := range watch {
-		baseVals[w], _ = statValue(baseEnv, w)
+		baseVals[w] = g.value(w)
 	}
 	baseVals[pointsAddedKey] = 0
 	baseVals[pointsTotalKey] = float64(basePoints.Used)
@@ -596,25 +722,20 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 	memo := map[string]*evaluation{}
 	used := 0
 	stopped := ""
-	baseNodes := slices.Clone(base.Build.PassiveNodes)
-	v := specTreeVersion(base)
-	build := func(st state) *pob.PathOfBuilding {
-		c := cloneBuild(base)
-		for i, sl := range slots {
-			sl.apply(c, st[i])
-		}
-		return c
-	}
+	// failed is a calculation that went wrong; the search stops and the call answers it
+	var failed *ToolError
 	// built maps what a state builds to its evaluation: a removal's dependents, or an add on another add's path,
 	// change nothing, so such states share one row, labelled by the state with the fewest picks
 	built := map[string]*evaluation{}
 	eval := func(st state) *evaluation {
+		if failed != nil {
+			return nil
+		}
 		k := st.key()
 		if ev, ok := memo[k]; ok {
 			return ev
 		}
-		c := build(st)
-		fp := builtKey(slots, st, c)
+		c, fp := g.build(st)
 		if ev, ok := built[fp]; ok {
 			if len(st.flat()) < len(ev.state.flat()) {
 				ev.state = st.clone()
@@ -633,20 +754,16 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 		}
 		used++
 		ev := &evaluation{state: st.clone(), changes: changesOf(slots, st), vals: map[string]float64{}}
-		ev.points = chargedPoints(v, c.Build.PassiveNodes) - chargedPoints(v, baseNodes)
-		env := calcEnv(c)
-		for _, w := range watch {
-			ev.vals[w], _ = statValue(env, w)
+		if e := g.measure(c, ev, watch); e != nil {
+			failed = e
+			return nil
 		}
 		ev.vals[pointsAddedKey] = float64(ev.points)
 		ev.vals[pointsTotalKey] = float64(basePoints.Used + ev.points)
-		p := pointsOf(env)
-		ev.vals[levelKey] = float64(p.LevelNeeded)
-		ev.vals[ascKey] = float64(p.AscUsed)
-		if cb != nil {
-			cb.price(ev, c)
-		}
 		ev.score, ev.feasible, ev.checks = scoreVals(ev.vals)
+		if ev.unbuildable != "" {
+			ev.score, ev.feasible = -math.MaxFloat64, false
+		}
 		if cb != nil {
 			cb.priceOut(ev, lambda)
 		}
@@ -709,8 +826,16 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 		}
 	}
 
+	if failed != nil {
+		return nil, failed
+	}
 	evals := make([]*evaluation, 0, len(built))
+	unbuildable := 0
 	for _, ev := range built {
+		if ev.unbuildable != "" {
+			unbuildable++
+			continue
+		}
 		evals = append(evals, ev)
 	}
 	sort.Slice(evals, func(i, j int) bool { return better(evals[i], evals[j]) })
@@ -777,12 +902,9 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 				row["gain_per_div"], row["gain_per_div_of"] = round(v), "gain"
 			}
 		}
-		st := ev.state
-		row[changeKey] = change(func(c *pob.PathOfBuilding) {
-			for i, sl := range slots {
-				sl.apply(c, st[i])
-			}
-		})
+		if ch := g.change(ev.state); ch != nil {
+			row[changeKey] = ch
+		}
 		shown = append(shown, ev)
 		resultRows = append(resultRows, row)
 		results = append(results, row)
@@ -816,7 +938,7 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 		resultRows[d.of]["near_duplicates"] = resultRows[d.of]["near_duplicates"].(int) - 1
 		add(d.ev)["near_duplicate_of"] = d.of + 1
 	}
-	newRealism(base, baseEnv, in.Objective.Stat, time.Now().Add(rankBudget)).annotate(resultRows, 1, false)
+	g.annotate(resultRows, in.Objective.Stat)
 	for _, row := range resultRows {
 		if row["near_duplicates"] == 0 {
 			delete(row, "near_duplicates")
@@ -831,9 +953,12 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 		"space":          map[string]any{"size": size, "method": method, "moves_per_sweep": sweep, "per_slot": perSlot},
 		"proven_optimal": proven,
 		"evaluations":    map[string]any{"used": used, "budget": budget},
-		"points":         map[string]any{"used": basePoints.Used, "available": basePoints.Available},
 		"elapsed_ms":     time.Since(start).Milliseconds(),
 		"results":        nonNil(results),
+	}
+	g.describe(res)
+	if unbuildable > 0 {
+		res["unbuildable"] = unbuildable
 	}
 	if skipped != "" {
 		res["exhaustive_skipped"] = skipped
@@ -867,17 +992,16 @@ func (s *Server) optimize(args json.RawMessage) (any, *ToolError) {
 		if best == nil {
 			res["applied"] = nil
 		} else {
-			rev, e := s.commit(h, build(best.state))
+			rev, delta, e := g.commit(h, best.state)
 			if e != nil {
 				return nil, e
 			}
-			d := deltaResult(h, rev, baseEnv, h.revs[rev].env, false, []string{"applied the best feasible result"}, nil)
 			res["applied"] = map[string]any{"revision": rev}
 			res["revision"] = rev
-			res["delta"] = d["delta"]
+			res["delta"] = delta
 		}
 	} else {
-		if keep := keepHint(resultRows, baseEnv, in.Constraints); keep != "" {
+		if keep := g.keepHint(resultRows, in.Constraints); keep != "" {
 			hint += " " + keep
 		}
 		res["hint"] = hint
@@ -1065,7 +1189,7 @@ func chargedPoints(v pob.TreeVersion, nodes []int64) int {
 	return n
 }
 
-func constraintCurrent(env *calculator.Environment, stat string, p pointsInfo) float64 {
+func constraintCurrent(value func(string) float64, stat string, p pointsInfo) float64 {
 	switch stat {
 	case pointsAddedKey:
 		return 0
@@ -1074,8 +1198,7 @@ func constraintCurrent(env *calculator.Environment, stat string, p pointsInfo) f
 	case levelKey:
 		return float64(p.LevelNeeded)
 	}
-	v, _ := statValue(env, stat)
-	return v
+	return value(stat)
 }
 
 // changesOf counts the picks a state changes from the current build: another item, a swapped support, a node added or
@@ -1398,6 +1521,20 @@ func mapDelta(a, b map[string]float64, keys, must []string, limit int) []deltaRo
 }
 
 func buildSlots(b *pob.PathOfBuilding, in []optSlotIn) ([]optSlot, *ToolError) {
+	return makeSlots(in, slotMakers{
+		item:     func(sin optSlotIn) (optSlot, *ToolError) { return itemSlot(b, sin) },
+		supports: func(sin optSlotIn) (optSlot, *ToolError) { return supportsSlot(b, sin) },
+		nodes:    func(sin optSlotIn) (optSlot, *ToolError) { return nodesSlot(b, sin) },
+		gem:      func(sin optSlotIn) (optSlot, *ToolError) { return gemSlot(b, sin) },
+	})
+}
+
+// slotMakers builds one slot of each kind for a game's build.
+type slotMakers struct {
+	item, supports, nodes, gem func(optSlotIn) (optSlot, *ToolError)
+}
+
+func makeSlots(in []optSlotIn, mk slotMakers) ([]optSlot, *ToolError) {
 	var out []optSlot
 	itemSlots := map[string]bool{}
 	for i, sin := range in {
@@ -1405,7 +1542,7 @@ func buildSlots(b *pob.PathOfBuilding, in []optSlotIn) ([]optSlot, *ToolError) {
 		var e *ToolError
 		switch sin.Kind {
 		case "item":
-			sl, e = itemSlot(b, sin)
+			sl, e = mk.item(sin)
 			if e == nil {
 				if itemSlots[sl.name] {
 					e = invalidArg(fmt.Sprintf("Item slot %s appears twice.", sl.name), nil)
@@ -1413,11 +1550,11 @@ func buildSlots(b *pob.PathOfBuilding, in []optSlotIn) ([]optSlot, *ToolError) {
 				itemSlots[sl.name] = true
 			}
 		case "supports":
-			sl, e = supportsSlot(b, sin)
+			sl, e = mk.supports(sin)
 		case "nodes":
-			sl, e = nodesSlot(b, sin)
+			sl, e = mk.nodes(sin)
 		case "gem":
-			sl, e = gemSlot(b, sin)
+			sl, e = mk.gem(sin)
 		default:
 			e = invalidArg(fmt.Sprintf("Unknown slot kind %q.", sin.Kind), []string{"item", "supports", "nodes", "gem"})
 		}
