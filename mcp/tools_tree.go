@@ -354,6 +354,9 @@ func (s *Server) editTree(args json.RawMessage) (any, *ToolError) {
 func applyTreeOp(ec *editCtx, op treeOp) *ToolError {
 	b := ec.b
 	v := specTreeVersion(b)
+	if op.Attribute != "" || op.Op == "set_attribute" {
+		return invalidArg("Path of Exile 1 attribute nodes have no choice to make: drop attribute, and set_attribute is for Path of Exile 2 builds.", nil)
+	}
 	switch op.Op {
 	case "allocate":
 		plan := planPaths(b, v)

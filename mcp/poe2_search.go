@@ -60,7 +60,28 @@ func (s *Server) searchData2(args json.RawMessage) (any, *ToolError) {
 	}
 	res := searchPage(in, hits, limit, offset)
 	res["game"] = "poe2"
+	if in.Kind == "gem" || in.Kind == "support" {
+		otherGemKind(res, in, len(hits), func(o searchIn) int { return len(searchGems2(o)) })
+		gemLevelBasis(res, in)
+	}
 	return res, nil
+}
+
+// gemLevelBasis says which gem level the rows' gem_level and level_req are for.
+func gemLevelBasis(res map[string]any, in searchIn) {
+	if in.MaxLevelReq == nil {
+		res["gem_level_basis"] = "gem_level is the gem's natural maximum, the level Path of Building adds a gem at by default; level_req is that level's requirement. Pass max_level_req for the level usable at a character level."
+		return
+	}
+	res["gem_level_basis"] = fmt.Sprintf("gem_level is the highest level a level %d character meets the requirement of (Path of Building's match-character-level gem default); level_req is that level's requirement. max_level_req drops a gem only when its level 1 needs more, which no Path of Exile 2 gem does (level 1 needs level 0).", *in.MaxLevelReq)
+}
+
+// gemGemLevel is the level a search row shows: PoB's default gem level, or the character-level one at max_level_req.
+func gemGemLevel(g calculator2.GemListEntry, in searchIn) (calculator2.GemLevelInfo, bool) {
+	if in.MaxLevelReq == nil {
+		return calculator2.GemLevelAt(g.ID, "normalMaximum", 0)
+	}
+	return calculator2.GemLevelAt(g.ID, "characterLevel", *in.MaxLevelReq)
 }
 
 func searchGems2(in searchIn) []hit {
@@ -80,7 +101,13 @@ func searchGems2(in searchIn) []hit {
 			continue
 		}
 		out = append(out, hit{r, g.Name, func() map[string]any {
-			row := map[string]any{"name": g.Name, "id": g.ID, "tags": g.Tags, "level_req": int(g.LevelRequirement), "support": g.Support}
+			row := map[string]any{"name": g.Name, "id": g.ID, "tags": g.Tags, "support": g.Support}
+			if info, ok := gemGemLevel(g, in); ok {
+				row["gem_level"], row["level_req"], row["max_level"] = info.Level, int(info.LevelRequirement), info.NaturalMaxLevel
+				if info.Tier > 0 {
+					row["tier"] = info.Tier
+				}
+			}
 			if g.Legacy {
 				row["legacy"] = true
 			}

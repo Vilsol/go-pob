@@ -351,6 +351,8 @@ type Actor struct {
 	OutputFlags map[string]bool
 	// OutputStrings is output's string entries; a key in it is absent from Output.
 	OutputStrings map[string]string
+	// ReqItemNames is output.Req<attr>Item, keyed by that name, as the requirement warning names it.
+	ReqItemNames map[string]string
 	// OutputMainHand and OutputOffHand are output.MainHand/OffHand, nil unless the main skill attacks.
 	OutputMainHand map[string]float64
 	OutputOffHand  map[string]float64

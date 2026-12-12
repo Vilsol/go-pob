@@ -10211,6 +10211,40 @@ func crystallineMarshalExpositionOutputs(v *Outputs) any {
 			return out
 		}()
 	}))
+	out.Set("ReqItemNames", crystallineJSON(func(b []byte, ok *bool) []byte {
+		if entries0 := v.ReqItemNames; entries0 == nil {
+			b = append(b, "null"...)
+		} else {
+			b = append(b, '{')
+			first0 := true
+			for k0, v0 := range entries0 {
+				if !first0 {
+					b = append(b, ',')
+				}
+
+				first0 = false
+				b = crystallineAppendString(b, string(k0))
+				b = append(b, ':')
+				b = crystallineAppendString(b, string(v0))
+			}
+
+			b = append(b, '}')
+		}
+		return b
+	}, func() any {
+		return func() any {
+			if v.ReqItemNames == nil {
+				return nil
+			}
+
+			out := crystallineObjects.New()
+			for k, v := range v.ReqItemNames {
+				out.Set(string(k), string(v))
+			}
+
+			return out
+		}()
+	}))
 	out.Set("Minion", crystallineJSON(func(b []byte, ok *bool) []byte {
 		if entries0 := v.Minion; entries0 == nil {
 			b = append(b, "null"...)
@@ -13769,6 +13803,25 @@ func crystallineAppendExpositionOutputs(b []byte, v *Outputs, ok *bool) []byte {
 			b = crystallineAppendString(b, string(k0))
 			b = append(b, ':')
 			b = crystallineAppendNumber(b, float64(v0), ok)
+		}
+
+		b = append(b, '}')
+	}
+	b = append(b, ",\"ReqItemNames\":"...)
+	if entries0 := v.ReqItemNames; entries0 == nil {
+		b = append(b, "null"...)
+	} else {
+		b = append(b, '{')
+		first0 := true
+		for k0, v0 := range entries0 {
+			if !first0 {
+				b = append(b, ',')
+			}
+
+			first0 = false
+			b = crystallineAppendString(b, string(k0))
+			b = append(b, ':')
+			b = crystallineAppendString(b, string(v0))
 		}
 
 		b = append(b, '}')

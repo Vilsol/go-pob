@@ -406,23 +406,41 @@ func (p *poe2Calc) treeState() *exposition2.TreeState {
 type points2Info struct {
 	Used          int    `json:"used"`
 	Max           int    `json:"max"`
+	MaxFromLevels int    `json:"max_from_levels"`
+	MaxFromQuests int    `json:"max_from_quests"`
+	ExtraPoints   int    `json:"extra_points"`
 	AscUsed       int    `json:"ascendancy_used"`
 	AscMax        int    `json:"ascendancy_max"`
-	WeaponSetUsed [2]int `json:"weapon_set_used"`
+	WeaponSetUsed []int  `json:"weapon_set_used"`
 	WeaponSetMax  int    `json:"weapon_set_max"`
 	LevelNeeded   int    `json:"level_needed"`
+	Act           string `json:"act"`
+	Note          string `json:"note,omitempty"`
 }
 
+// points2Note names what the point display's numbers count; summaries carry it, stat deltas do not.
+const points2Note = "used: passives outside the ascendancy, a node in several weapon sets counted once. max: Path of Building's level-100 total, the same at every character level (max_from_levels + max_from_quests + extra_points the build's mods grant). Ascendancy points are separate. level_needed: the character level Path of Building estimates the allocation needs, in act."
+
 // points2 is PoB-PoE2's points estimate (Build.lua:1025-1103): passives against the maximum, ascendancy points and
-// the weapon set passives, and the level the allocation needs.
+// the weapon set passives, and the level the allocation needs. max is Build.lua:1038's 99 + maxWeaponSets + extra,
+// maxWeaponSets being every quest's passive points.
 func points2(p *poe2Calc) points2Info {
 	st := p.treeState()
 	if st == nil {
 		return points2Info{}
 	}
 	g := st.Progress
-	return points2Info{Used: g.NormalPassives, Max: g.UsedMax, AscUsed: g.AscUsed, AscMax: g.AscMax,
-		WeaponSetUsed: [2]int{g.WeaponSet1Used, g.WeaponSet2Used}, WeaponSetMax: g.WeaponSetMax, LevelNeeded: g.Level}
+	used := []int{g.WeaponSet1Used, g.WeaponSet2Used, g.WeaponSet3Used}[:max(min(g.WeaponSetCount, 3), 2)]
+	return points2Info{Used: g.NormalPassives, Max: g.UsedMax, MaxFromLevels: 99, MaxFromQuests: g.UsedMax - 99 - g.Extra,
+		ExtraPoints: g.Extra, AscUsed: g.AscUsed, AscMax: g.AscMax, WeaponSetUsed: used, WeaponSetMax: g.WeaponSetMax,
+		LevelNeeded: g.Level, Act: g.Act}
+}
+
+// points2Summary is points2 with points2Note.
+func points2Summary(p *poe2Calc) points2Info {
+	pt := points2(p)
+	pt.Note = points2Note
+	return pt
 }
 
 // warnings2 is the PoE2 sidebar's attribute and pool warnings (BuildDisplayStats.lua's warnFuncs of the
@@ -437,7 +455,7 @@ func warnings2(p *poe2Calc) []string {
 	o := p.out.Output
 	for _, a := range []struct{ name, stat, req string }{{"Strength", "Str", "ReqStr"}, {"Dexterity", "Dex", "ReqDex"}, {"Intelligence", "Int", "ReqInt"}} {
 		if v, ok := o[a.req]; ok && v > o[a.stat] {
-			push("You do not meet the " + a.name + " requirement of ")
+			push(requirementWarning(a.name, p.out.ReqItemNames[a.req+"Item"]))
 		}
 	}
 	for _, r := range []struct{ stat, pool, text string }{
@@ -521,7 +539,7 @@ func summary2(h *handle, rev int) (map[string]any, *ToolError) {
 		"level":      p.out.Level,
 		"main_skill": mainSkill2(p),
 		"stats":      stats,
-		"points":     points2(p),
+		"points":     points2Summary(p),
 		"warnings":   nonNil(warnings2(p)),
 	}, nil
 }

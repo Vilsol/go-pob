@@ -98,7 +98,11 @@ func (s *Server) searchData(args json.RawMessage) (any, *ToolError) {
 	if e != nil {
 		return nil, e
 	}
-	return searchPage(in, hits, limit, offset), nil
+	res := searchPage(in, hits, limit, offset)
+	if in.Kind == "gem" || in.Kind == "support" {
+		otherGemKind(res, in, len(hits), func(o searchIn) int { return len(searchGems(o, nil, 0)) })
+	}
+	return res, nil
 }
 
 func searchPaging(in searchIn) (int, int, *ToolError) {
@@ -205,6 +209,18 @@ func searchGems(in searchIn, env *calculator.Environment, group int) []hit {
 		}})
 	}
 	return out
+}
+
+// otherGemKind points a gem search that found nothing at the other gem kind when that one matches.
+func otherGemKind(res map[string]any, in searchIn, hits int, count func(searchIn) int) {
+	if hits > 0 || in.Query == "" {
+		return
+	}
+	other := in
+	other.Kind = map[string]string{"gem": "support", "support": "gem"}[in.Kind]
+	if n := count(other); n > 0 {
+		res["hint"] = fmt.Sprintf("No kind=%s match; kind=%s has %d: search with kind=%s.", in.Kind, other.Kind, n, other.Kind)
+	}
 }
 
 func hasAllTags(have, want []string) bool {

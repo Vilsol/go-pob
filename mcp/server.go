@@ -75,7 +75,7 @@ func (s *Server) LoadData() error {
 
 type toolFunc func(s *Server, args json.RawMessage) (any, *ToolError)
 
-const serverInstructions = "Path of Building calculations for Path of Exile 1 and 2. Start with new_build (game=poe2 for PoE2) or import_build (it detects the game); every edit returns a stat delta; dry_run:true previews. PoE2 builds use PoB-PoE2's numbers; a tool or op that does not work on them answers UNSUPPORTED_FOR_POE2. PoE2 prices are in exalted and cover uniques, runes and soul cores, and gems as the uncut gem they are cut from; rares are unpriced."
+const serverInstructions = "Path of Building calculations for Path of Exile 1 and 2. Start with new_build (game=poe2 for PoE2) or import_build (it detects the game); every edit returns a stat delta; dry_run:true previews. PoE2 builds use PoB-PoE2's numbers; a tool or op that does not work on them answers UNSUPPORTED_FOR_POE2. PoE2 prices are in exalted and cover uniques, runes and soul cores, and gems as the uncut gem they are cut from; rares are unpriced. PoE2 attribute nodes take edit_tree's attribute (default Strength); points.note says what each point count counts. Handles are random: use the one a tool returns."
 
 type toolDef struct {
 	name   string

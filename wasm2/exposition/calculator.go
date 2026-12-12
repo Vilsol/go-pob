@@ -2,6 +2,7 @@ package exposition
 
 import (
 	"context"
+	"maps"
 	"sync"
 
 	"github.com/Vilsol/go-pob/calculator2"
@@ -103,7 +104,9 @@ type Calculator struct {
 // Outputs is the player's output table, the main skill's minion's when it has one, and the build's
 // class and level as the calculation resolved them, with what the sidebar and config page read.
 type Outputs struct {
-	Output          map[string]float64
+	Output map[string]float64
+	// ReqItemNames is output.ReqStrItem, ReqDexItem and ReqIntItem as the requirement warnings name them.
+	ReqItemNames    map[string]string
 	Minion          map[string]float64
 	ClassName       string
 	AscendClassName string
@@ -301,6 +304,7 @@ func (c *Calculator) Calculate() (*Outputs, error) {
 	calculator2.SortSkillDPS(env.Player.SkillDPS)
 	res := &Outputs{
 		Output:          env.Player.Output,
+		ReqItemNames:    maps.Clone(env.Player.ReqItemNames),
 		ClassName:       env.Spec.CurClassName,
 		AscendClassName: env.Spec.CurAscendClassName,
 		Level:           env.Player.Level,

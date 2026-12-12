@@ -811,6 +811,38 @@ func GemList() ([]GemListEntry, error) {
 	return out, nil
 }
 
+// GemLevelInfo is a gem at the level the gem list adds it at, with that level's requirement as its tooltip shows it.
+type GemLevelInfo struct {
+	Level            int
+	LevelRequirement float64
+	NaturalMaxLevel  int
+	Tier             int
+}
+
+// GemLevelAt is the level SkillsTab:ProcessGemLevel gives gemID under defaultGemLevel (normalMaximum or
+// characterLevel, at characterLevel) and GemTooltip's reqLevel for it; false for a gem data.gems lacks.
+//
+//pob2:block:src/Classes/GemTooltip.lua:205
+func GemLevelAt(gemID, defaultGemLevel string, characterLevel int) (GemLevelInfo, bool) {
+	data, err := loadSkillData()
+	if err != nil {
+		return GemLevelInfo{}, false
+	}
+	gemData := data.gem(gemID)
+	if gemData == nil || gemData.GrantedEffect == nil {
+		return GemLevelInfo{}, false
+	}
+	build := &pob2.PathOfBuilding2{}
+	build.Build.Level = characterLevel
+	build.Skills.DefaultGemLevel = &defaultGemLevel
+	level, _ := processGemLevel(build, gemData)
+	reqLevel := 1.0
+	if req, ok := levelRequirement(gemData.GrantedEffect, level); ok {
+		reqLevel = req
+	}
+	return GemLevelInfo{Level: level, LevelRequirement: reqLevel, NaturalMaxLevel: int(gemData.Data.NaturalMaxLevel), Tier: int(gemData.Data.Tier)}, true
+}
+
 // normalSkillSets is the skill sets as Load leaves them: groups saved before skill sets are set 1, and an active
 // set that is not there is the first.
 //

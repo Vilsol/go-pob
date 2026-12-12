@@ -882,6 +882,7 @@ func performScope(env *Environment, scope *triggerScope) {
 	env.Player.Output = map[string]float64{}
 	env.Player.OutputFlags = nil
 	env.Player.OutputStrings = nil
+	env.Player.ReqItemNames = nil
 	env.Player.OutputMainHand, env.Player.OutputOffHand = nil, nil
 	env.Enemy.Output = map[string]float64{}
 	env.Enemy.OutputFlags = nil

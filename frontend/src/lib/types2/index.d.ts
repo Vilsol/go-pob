@@ -712,6 +712,7 @@ export declare namespace exposition {
   }
   interface Outputs {
     readonly Output?: Record<string, number>;
+    readonly ReqItemNames?: Record<string, string>;
     readonly Minion?: Record<string, number>;
     readonly ClassName: string;
     readonly AscendClassName: string;

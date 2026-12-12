@@ -364,6 +364,15 @@ func pointsOf(env *calculator.Environment) pointsInfo {
 	return pointsInfo{Used: used, Available: max(level-1, 0) + 23 + extra, AscUsed: asc, LevelNeeded: p.Level, extraWarnings: p.Warnings}
 }
 
+// requirementWarning is the Req<attr> row's warnFunc text; a requirement with no source Path of Building names ends
+// the sentence before "of".
+func requirementWarning(attr, source string) string {
+	if source == "" {
+		return "You do not meet the " + attr + " requirement"
+	}
+	return "You do not meet the " + attr + " requirement of " + source
+}
+
 // warningsOf assembles PoB's sidebar warnings (Build.lua:907-909, 1778-1831), the attribute/pool lines of
 // BuildDisplayStats.lua that warn, then validationWarnings and unparsedWarnings.
 func warningsOf(env *calculator.Environment) []string {
@@ -379,7 +388,7 @@ func warningsOf(env *calculator.Environment) []string {
 	o := env.Player.Output
 	for _, a := range []struct{ name, stat, req string }{{"Strength", "Str", "ReqStr"}, {"Dexterity", "Dex", "ReqDex"}, {"Intelligence", "Int", "ReqInt"}} {
 		if o[a.stat] < o[a.req] {
-			push(fmt.Sprintf("You do not meet the %s requirement", a.name))
+			push(requirementWarning(a.name, env.Player.OutputStrings[a.req+"Item"]))
 		}
 	}
 	if v, ok := o["LifeUnreserved"]; ok && v <= 0 && o["Life"] > 0 {

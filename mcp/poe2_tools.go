@@ -464,7 +464,7 @@ func treeSection2(res map[string]any, p *poe2Calc, detail bool) {
 	}
 	res["class"] = p.out.ClassName
 	res["ascendancy"] = ascendancy2(p.out)
-	res["points"] = points2(p)
+	res["points"] = points2Summary(p)
 	res["keystones"] = nonNil(keystones)
 	res["notables"] = nonNil(notables)
 	res["ascendancy_nodes"] = nonNil(asc)

@@ -54,7 +54,7 @@ const schemaSearchData = `{"type":"object","required":["kind"],"additionalProper
   "slot":{"type":"string","description":"unique/base/affix: restrict to items for this slot"},
   "base":{"type":"string","description":"affix: the item base the affixes are for"},
   "tags":{"type":"array","items":{"type":"string"},"description":"gem tags, e.g. [\"fire\",\"spell\"]"},
-  "max_level_req":{"type":"integer"},
+  "max_level_req":{"type":"integer","description":"gem/support/unique: drop what a character of this level cannot use (a gem by its level 1). PoE2 gem rows then show gem_level, the highest level usable at this level, and its level_req"},
   "limit":{"type":"integer","default":10,"maximum":50},
   "cursor":{"type":"string"},
   "game":{"type":"string","enum":["poe1","poe2"],"description":"game data to search when no handle is given; default poe1"}}}`
@@ -66,7 +66,7 @@ const schemaEditTree = `{"type":"object","required":["handle","ops"],"additional
   "ops":{"type":"array","minItems":1,"maxItems":20,"items":{"type":"object","required":["op"],"additionalProperties":false,"properties":{
     "op":{"type":"string","enum":["allocate","deallocate","set_mastery","set_attribute","set_class","set_ascendancy","reset"]},
     "node":{"description":"node id (integer) or name; set_attribute also takes a list of ids"},
-    "attribute":{"type":"string","description":"Strength|Dexterity|Intelligence. PoE2 allocate: the attribute the node and the attribute nodes on its path take (default Strength); set_attribute: the attribute to switch allocated attribute nodes to"},
+    "attribute":{"type":"string","description":"PoE2 only: Strength|Dexterity|Intelligence. allocate: the attribute the node and the attribute nodes on its path take (default Strength); set_attribute: the attribute to switch allocated attribute nodes to"},
     "effect":{"type":"string","description":"set_mastery: effect id (from rank_candidates or search_data kind=mastery) or its text"},
     "path":{"type":"boolean","default":true,"description":"allocate: also allocate the cheapest path"},
     "with_dependents":{"type":"boolean","default":true,"description":"deallocate: also remove nodes that would be disconnected"},
@@ -77,7 +77,7 @@ const schemaEditItems = `{"type":"object","required":["handle","ops"],"additiona
   "watch":{"type":"array","items":{"type":"string"}},
   "ops":{"type":"array","minItems":1,"maxItems":10,"items":{"type":"object","required":["op"],"additionalProperties":false,"properties":{
     "op":{"type":"string","enum":["equip_unique","craft","equip_text","unequip","set_flask_active","socket_jewel"]},
-    "slot":{"type":"string","description":"Helmet, Body Armour, Gloves, Boots, Amulet, Ring 1, Ring 2, Belt, Weapon 1, Weapon 2, Flask 1-5"},
+    "slot":{"type":"string","description":"Helmet, Body Armour, Gloves, Boots, Amulet, Ring 1, Ring 2, Belt, Weapon 1, Weapon 2, Flask 1-5. PoE2: Weapon 1 Swap / Weapon 2 Swap (weapon set 2) and Weapon 1 Set 3 / Weapon 2 Set 3 edit that set whichever set is active"},
     "name":{"type":"string","description":"equip_unique: unique name; variant chosen as PoB's default. \"Foulborn <unique>\" equips its Foulborn form; one with several mutations takes \"Foulborn <unique>: <part of a mutated line>\" (several joined with ;)"},
     "base":{"type":"string","description":"craft: base type, e.g. Astral Plate"},
     "affixes":{"type":"array","maxItems":6,"items":{"type":"string"},"description":"craft: affix labels, e.g. \"+# to maximum Life\", or intent words resolved per base (life, mana, es, armour, evasion, fire_res, cold_res, lightning_res, chaos_res, all_res, str, dex, int, attributes, attack_speed, cast_speed, move_speed); best tier the base's item level allows, max roll"},

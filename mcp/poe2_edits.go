@@ -492,7 +492,66 @@ func (ec *edit2Ctx) equipDisplay(slot, what string) *ToolError {
 	return nil
 }
 
+// weaponSetOf2 is the weapon set a weapon slot name belongs to, 0 for any other slot: "Weapon 1" is set 1,
+// "Weapon 1 Swap" set 2 and "Weapon 1 Set 3" set 3, as PoB-PoE2 names them.
+func weaponSetOf2(slot string) int {
+	n := norm(slot)
+	switch {
+	case !strings.HasPrefix(n, "weapon"):
+		return 0
+	case strings.Contains(n, "set 3"):
+		return 3
+	case strings.Contains(n, "swap"):
+		return 2
+	}
+	return 1
+}
+
+// applyItemOp2 runs an op on a weapon slot of another weapon set with that set active, as the items tab only shows
+// the active set's weapon slots, then makes the build's own set active again.
 func applyItemOp2(ec *edit2Ctx, op itemOp) *ToolError {
+	e := applyItemOp2InSet(ec, op)
+	if e == nil || e.Code != CodeInvalidSlot || len(e.ValidSlots) == 0 {
+		return e
+	}
+	page, pe := ec.page()
+	if pe != nil {
+		return pe
+	}
+	set := weaponSetOf2(op.Slot)
+	if set == 0 || set == page.WeaponSet {
+		sets := [][]string{1: {"Weapon 1", "Weapon 2"}, 2: {"Weapon 1 Swap", "Weapon 2 Swap"}, 3: {"Weapon 1 Set 3", "Weapon 2 Set 3"}}
+		var other []string
+		for _, fit := range e.ValidSlots {
+			for k, active := range sets[min(max(page.WeaponSet, 1), 3)] {
+				if fit != active {
+					continue
+				}
+				for set := 1; set <= min(page.WeaponSetCount, 3); set++ {
+					if set != page.WeaponSet {
+						other = append(other, sets[set][k])
+					}
+				}
+			}
+		}
+		e.ValidSlots = append(e.ValidSlots, other...)
+		return e
+	}
+	if set > page.WeaponSetCount {
+		return errf(CodeInvalidSlot, "%q is weapon set %d; this build has %d weapon sets.", op.Slot, set, page.WeaponSetCount)
+	}
+	own := page.WeaponSet
+	if e := ec.do(func() error { return ec.c.SetWeaponSet(set) }); e != nil {
+		return e
+	}
+	e = applyItemOp2InSet(ec, op)
+	if back := ec.do(func() error { return ec.c.SetWeaponSet(own) }); back != nil && e == nil {
+		return back
+	}
+	return e
+}
+
+func applyItemOp2InSet(ec *edit2Ctx, op itemOp) *ToolError {
 	switch op.Op {
 	case "equip_unique":
 		name, e := resolveUnique2(op.Name)

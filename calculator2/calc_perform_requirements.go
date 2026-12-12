@@ -33,7 +33,7 @@ func luaToString(v float64) string {
 	return fmt.Sprintf("%.14g", v)
 }
 
-// Req<attr>Item is not kept, and a breakdown row has no source name tooltip.
+// Req<attr>Item keeps only the name BuildDisplayStats' warnFunc prints, and a breakdown row has no source name tooltip.
 //
 //pob2:block:src/Modules/CalcPerform.lua:1896-1992
 func processAttributeRequirements(env *Environment, requirementsTable []requirementSource) {
@@ -70,7 +70,8 @@ func processAttributeRequirements(env *Environment, requirementsTable []requirem
 			})
 		}
 		outVal := 0.0
-		for _, reqSource := range requirementsTable {
+		var outSource *requirementSource
+		for i, reqSource := range requirementsTable {
 			if reqSource.attr(attr) > 0 {
 				req := 0.0
 				switch reqSource.source {
@@ -100,6 +101,7 @@ func processAttributeRequirements(env *Environment, requirementsTable []requirem
 				}
 				if req > threshold {
 					outVal = req
+					outSource = &requirementsTable[i]
 				}
 				if breakdown != nil {
 					breakdownAttributeValue := output[breakdownAttr]
@@ -139,12 +141,34 @@ func processAttributeRequirements(env *Environment, requirementsTable []requirem
 		if outVal > output[checkedAttributeStr] {
 			output[checkedAttributeStr+"String"] = outVal
 			output[checkedAttributeStr] = outVal
+			if env.Player.ReqItemNames == nil {
+				env.Player.ReqItemNames = map[string]string{}
+			}
+			env.Player.ReqItemNames[checkedAttributeStr+"Item"] = requirementWarnName(outSource, attr)
 			// out.source is the requirement's table, so Lua's out.source == "Gem" never holds
 			if env.buildBreakdown() && outVal > checkedAttributeValue {
 				env.Player.setOutputString(checkedAttributeStr+"String", colorNegative+luaToString(outVal))
 			}
 		}
 	}
+}
+
+// requirementWarnName is the requirement source's name the Req<attr> row's warnFunc ends its warning with.
+//
+//pob2:block:src/Modules/BuildDisplayStats.lua:128-132
+func requirementWarnName(reqSource *requirementSource, attr string) string {
+	if reqSource == nil {
+		return ""
+	}
+	switch reqSource.source {
+	case "Item":
+		return reqSource.sourceItem.Name
+	case "Gem":
+		return reqSource.sourceGem.NameSpec
+	case "Support Gems":
+		return "your total " + map[string]string{"Str": "Strength", "Dex": "Dexterity", "Int": "Intelligence"}[attr] + " support gems."
+	}
+	return ""
 }
 
 // attributeColors is colorCodes[string.upper(attrName)].
