@@ -111,11 +111,20 @@ func Exports(r bind.Registry) {
 
 //pob:block:src/Classes/GemSelectControl.lua:89-91
 func DefaultGem(gemID string, nameSpec string, skillID string, level int, quality int) pob.Gem {
+	var variantID *string
 	if row, ok := raw.Gems[gemID]; ok && (skillID == "" || skillID == gemID) {
+		skillID = row.GrantedEffectID
+	} else if row, ok := raw.GemVariants[gemID]; ok && (skillID == "" || skillID == gemID) {
+		// A transfigured gem: the picker hands over its variant id, which is saved as variantId
+		// next to the gameId of the gem it transfigures, as PoB writes it.
+		variant := gemID
+		variantID = &variant
+		gemID = raw.GemGameIDForGrantedEffectID[gemID]
 		skillID = row.GrantedEffectID
 	}
 	count := 1
 	return pob.Gem{
+		VariantID:     variantID,
 		GemID:         gemID,
 		NameSpec:      nameSpec,
 		SkillID:       skillID,

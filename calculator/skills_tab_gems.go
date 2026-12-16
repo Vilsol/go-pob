@@ -32,6 +32,10 @@ func DefaultGemLevelMode(skills pob.Skills) string {
 func ProcessGemLevel(build *pob.PathOfBuilding, gemID string, imbued bool) int {
 	gemData, ok := raw2.Gems[gemID]
 	if !ok {
+		// A transfigured gem is listed under its variant id (GemSelectControl keys data.gems by it).
+		gemData, ok = raw2.GemVariants[gemID]
+	}
+	if !ok {
 		return 0
 	}
 	naturalMaxLevel := gemData.NaturalMaxLevel
