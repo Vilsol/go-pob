@@ -113,6 +113,8 @@ export const poe1SkillsPage = (): SkillsPageModel => {
   });
   const ATTR: Record<string, GemAttr> = { STR: 'str', DEX: 'dex', INT: 'int', NONE: 'white' };
   const gemById = $derived(new Map(gemList.map((g) => [g.ID, g])));
+  // A transfigured gem is listed under its variant id; its gemId is the gem it transfigures.
+  const gemDef = (m: { GemID?: string; VariantID?: string } | undefined) => (m?.VariantID && gemById.get(m.VariantID)) || gemById.get(m?.GemID ?? '');
   const gemByName = $derived.by(() => {
     const m = new Map<string, SkillGemCacheItem>();
     for (const g of gemList) if (g.Base?.Name && !m.has(g.Base.Name)) m.set(g.Base.Name, g);
@@ -161,7 +163,7 @@ export const poe1SkillsPage = (): SkillsPageModel => {
     count: g.groupCount ?? 1,
     sockets: socketsBySlot[g.slot] ?? '',
     gems: g.gems.map((m) => {
-      const def = gemById.get(m.GemID);
+      const def = gemDef(m);
       return {
         name: def?.Base?.Name || m.NameSpec || m.SkillID,
         level: m.Level,
@@ -677,7 +679,7 @@ export const poe1SkillsPage = (): SkillsPageModel => {
       return itemSourceNote(GEM_COLOR[gem.attr] ?? colorCodesX.NORMAL, gem.name, rarity, item.name);
     },
     ongemcount,
-    maxLevel: (i: number, gem: number) => gemById.get(view?.groups[i]?.gems[gem]?.GemID ?? '')?.MaxLevel ?? 40,
+    maxLevel: (i: number, gem: number) => gemDef(view?.groups[i]?.gems[gem])?.MaxLevel ?? 40,
     socketsLocked: 'Item sockets and links are edited on the Items page',
     // SkillsTab.lua:294-343
     imbued: (i: number) => {

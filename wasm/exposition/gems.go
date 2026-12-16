@@ -50,90 +50,114 @@ func GetSkillGems() []SkillGem {
 			if baseType == nil {
 				continue
 			}
-
 			pobGem, shipped := raw.Gems[baseType.ID]
 			if !shipped {
 				continue
 			}
+			if outGem, ok := skillGemEntry(gem, baseType.ID, baseType.Name, gem.Description, pobGem); ok {
+				skillGemCache = append(skillGemCache, outGem)
+			}
+		}
 
-			grantedEffect := poe.GrantedEffectByID(pobGem.GrantedEffectID)
-			if grantedEffect == nil {
+		// Transfigured gems share their BaseItemType with the gem they transfigure, so the loop above
+		// never reaches them: PoB lists each one under its variant id and its own name.
+		//pob:block:src/Classes/GemSelectControl.lua:105-152
+		variantIDs := make([]string, 0, len(raw.GemVariants))
+		for id := range raw.GemVariants {
+			variantIDs = append(variantIDs, id)
+		}
+		slices.Sort(variantIDs)
+		for _, id := range variantIDs {
+			gem := raw.SkillGemForGrantedEffectID(id)
+			if gem == nil {
 				continue
 			}
-
-			description := gem.Description
-			if description == "" {
-				if activeSkill := grantedEffect.GetActiveSkill(); activeSkill != nil {
-					description = activeSkill.Description
-				}
+			pobGem := raw.GemVariants[id]
+			if outGem, ok := skillGemEntry(gem, id, pobGem.Name, "", pobGem); ok {
+				skillGemCache = append(skillGemCache, outGem)
 			}
-
-			outGem := SkillGem{
-				MaxLevel: len(grantedEffect.Levels()),
-				ID:       baseType.ID,
-				GemType:  GemTypeNone,
-				Support:  grantedEffect.IsSupport,
-				Base: GemPart{
-					Name:        baseType.Name,
-					Description: description,
-				},
-			}
-			outGem.Name = pobGem.Name
-			pobSkill := raw.PoBSkills[pobGem.GrantedEffectID]
-			outGem.Legacy = pobSkill.Legacy
-			outGem.HideFromGemList = pobSkill.HideFromGemList
-			outGem.LegacyAwakened = pobSkill.Legacy && pobSkill.PlusVersionOf != ""
-			for tag, on := range pobGem.Tags {
-				if on {
-					outGem.Tags = append(outGem.Tags, tag)
-				}
-			}
-			slices.Sort(outGem.Tags)
-			//pob:block:src/Classes/GemSelectControl.lua:126
-			outGem.LevelRequirement = 1
-			if calc := raw.GetCalculatedGrantedEffect(grantedEffect); calc != nil {
-				if first, ok := calc.GetCalculatedLevels()[1]; ok && first.LevelRequirement != 0 {
-					outGem.LevelRequirement = first.LevelRequirement
-				}
-			}
-
-			switch {
-			case pobGem.ReqStr > pobGem.ReqDex && pobGem.ReqStr > pobGem.ReqInt:
-				outGem.GemType = GemTypeStrength
-			case pobGem.ReqDex > pobGem.ReqInt && pobGem.ReqDex > pobGem.ReqStr:
-				outGem.GemType = GemTypeDexterity
-			case pobGem.ReqInt > pobGem.ReqDex && pobGem.ReqInt > pobGem.ReqStr:
-				outGem.GemType = GemTypeIntelligence
-			}
-
-			//pob:block:src/Classes/SkillsTab.lua:1049-1076
-			if gem.IsVaalGem {
-				outGem.GlobalEffects = []string{"", ""}
-				for i, id := range []string{pobGem.GrantedEffectID, pobGem.SecondaryGrantedEffectID} {
-					if effect := poe.GrantedEffectByID(id); id != "" && effect != nil && !effect.IsSupport {
-						outGem.GlobalEffects[i] = grantedEffectName(effect)
-					}
-				}
-			}
-			if gem.IsVaalGem {
-				nonVaalGem := gem.GetNonVaal()
-				if nonVaalGem == nil && pobGem.SecondaryGrantedEffectID != "" {
-					nonVaalGem = raw.SkillGemForGrantedEffectID(pobGem.SecondaryGrantedEffectID)
-				}
-
-				if nonVaalBase := baseItemTypeOf(nonVaalGem); nonVaalBase != nil {
-					outGem.Vaal = GemPart{
-						Name:        nonVaalBase.Name,
-						Description: activeSkillDescriptionOf(nonVaalGem),
-					}
-				}
-			}
-
-			skillGemCache = append(skillGemCache, outGem)
 		}
 	}
 
 	return skillGemCache
+}
+
+// skillGemEntry builds one row of the gem list. description is the gem's own text; when it is empty,
+// the active skill's description of pobGem's granted effect stands in.
+func skillGemEntry(gem *poe.SkillGem, id, name, description string, pobGem raw.PoBGem) (SkillGem, bool) {
+	grantedEffect := poe.GrantedEffectByID(pobGem.GrantedEffectID)
+	if grantedEffect == nil {
+		return SkillGem{}, false
+	}
+
+	if description == "" {
+		if activeSkill := grantedEffect.GetActiveSkill(); activeSkill != nil {
+			description = activeSkill.Description
+		}
+	}
+
+	outGem := SkillGem{
+		MaxLevel: len(grantedEffect.Levels()),
+		ID:       id,
+		GemType:  GemTypeNone,
+		Support:  grantedEffect.IsSupport,
+		Base: GemPart{
+			Name:        name,
+			Description: description,
+		},
+	}
+	outGem.Name = pobGem.Name
+	pobSkill := raw.PoBSkills[pobGem.GrantedEffectID]
+	outGem.Legacy = pobSkill.Legacy
+	outGem.HideFromGemList = pobSkill.HideFromGemList
+	outGem.LegacyAwakened = pobSkill.Legacy && pobSkill.PlusVersionOf != ""
+	for tag, on := range pobGem.Tags {
+		if on {
+			outGem.Tags = append(outGem.Tags, tag)
+		}
+	}
+	slices.Sort(outGem.Tags)
+	//pob:block:src/Classes/GemSelectControl.lua:126
+	outGem.LevelRequirement = 1
+	if calc := raw.GetCalculatedGrantedEffect(grantedEffect); calc != nil {
+		if first, ok := calc.GetCalculatedLevels()[1]; ok && first.LevelRequirement != 0 {
+			outGem.LevelRequirement = first.LevelRequirement
+		}
+	}
+
+	switch {
+	case pobGem.ReqStr > pobGem.ReqDex && pobGem.ReqStr > pobGem.ReqInt:
+		outGem.GemType = GemTypeStrength
+	case pobGem.ReqDex > pobGem.ReqInt && pobGem.ReqDex > pobGem.ReqStr:
+		outGem.GemType = GemTypeDexterity
+	case pobGem.ReqInt > pobGem.ReqDex && pobGem.ReqInt > pobGem.ReqStr:
+		outGem.GemType = GemTypeIntelligence
+	}
+
+	//pob:block:src/Classes/SkillsTab.lua:1049-1076
+	if gem.IsVaalGem {
+		outGem.GlobalEffects = []string{"", ""}
+		for i, id := range []string{pobGem.GrantedEffectID, pobGem.SecondaryGrantedEffectID} {
+			if effect := poe.GrantedEffectByID(id); id != "" && effect != nil && !effect.IsSupport {
+				outGem.GlobalEffects[i] = grantedEffectName(effect)
+			}
+		}
+	}
+	if gem.IsVaalGem {
+		nonVaalGem := gem.GetNonVaal()
+		if nonVaalGem == nil && pobGem.SecondaryGrantedEffectID != "" {
+			nonVaalGem = raw.SkillGemForGrantedEffectID(pobGem.SecondaryGrantedEffectID)
+		}
+
+		if nonVaalBase := baseItemTypeOf(nonVaalGem); nonVaalBase != nil {
+			outGem.Vaal = GemPart{
+				Name:        nonVaalBase.Name,
+				Description: activeSkillDescriptionOf(nonVaalGem),
+			}
+		}
+	}
+
+	return outGem, true
 }
 
 func baseItemTypeOf(gem *poe.SkillGem) *poe.BaseItemType {

@@ -185,3 +185,44 @@ func TestVaalGemsNameTheirGlobalEffects(t *testing.T) {
 		t.Errorf("Fireball: %q", got)
 	}
 }
+
+// TestGetSkillGemsListsTransfiguredGems: transfigured gems share their BaseItemType with the gem they
+// transfigure, so they need their own rows, under their variant id and their own name. The picker
+// indexes the list by Base.Name, so a name shared by two rows hides one of them.
+func TestGetSkillGemsListsTransfiguredGems(t *testing.T) {
+	if err := poe.InitializeAll(raw.DataContext(t.Context()), raw.LatestVersion, assetcache.AssetLoaderWrapper{Storage: storage.Get()}, nil); err != nil {
+		t.Fatal(err)
+	}
+	skillGemCache = nil
+
+	byID := map[string]SkillGem{}
+	byName := map[string]int{}
+	for _, g := range GetSkillGems() {
+		byID[g.ID] = g
+		byName[g.Base.Name]++
+	}
+	rf, ok := byID["RighteousFireAltX"]
+	if !ok {
+		t.Fatal("Righteous Fire of Arcane Devotion is missing from the gem list")
+	}
+	if rf.Base.Name != "Righteous Fire of Arcane Devotion" || rf.Name != rf.Base.Name || rf.GemType != GemTypeIntelligence || rf.Support || rf.MaxLevel <= 1 || rf.Base.Description == "" {
+		t.Errorf("Righteous Fire of Arcane Devotion: %+v", rf)
+	}
+	if _, ok := byID["Metadata/Items/Gems/SkillGemRighteousFire"]; !ok {
+		t.Error("Righteous Fire left the gem list")
+	}
+	missing := 0
+	for id := range raw.GemVariants {
+		if _, ok := byID[id]; !ok {
+			missing++
+		}
+	}
+	if missing > 0 {
+		t.Errorf("%d of %d transfigured gems are missing from the gem list", missing, len(raw.GemVariants))
+	}
+	for name, n := range byName {
+		if n > 1 {
+			t.Errorf("%d gems share the name %q; the picker shows only one", n, name)
+		}
+	}
+}
