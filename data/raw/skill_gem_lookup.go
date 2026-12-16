@@ -17,6 +17,13 @@ func init() {
 		}
 		return row.GrantedEffectID, true
 	}
+	builds.GemVariantGameID = func(skillID string) (string, bool) {
+		if _, ok := GemVariants[skillID]; !ok {
+			return "", false
+		}
+		gameID, ok := GemGameIDForGrantedEffectID[skillID]
+		return gameID, ok
+	}
 }
 
 var (
