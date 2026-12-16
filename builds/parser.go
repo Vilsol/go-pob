@@ -107,6 +107,10 @@ func rootElement(raw []byte) string {
 // GemGrantedEffectID answers a gem id's grantedEffectId; set by data/raw, which builds cannot import.
 var GemGrantedEffectID func(gemID string) (string, bool)
 
+// GemVariantGameID answers the gameId of the gem a transfigured variant belongs to, the variant named by its
+// grantedEffectId; set by data/raw, which builds cannot import.
+var GemVariantGameID func(skillID string) (string, bool)
+
 func finishSkills(build *pob.PathOfBuilding) {
 	for i, set := range build.Skills.SkillSets {
 		for j, skill := range set.Skills {
@@ -115,6 +119,7 @@ func finishSkills(build *pob.PathOfBuilding) {
 					build.Skills.SkillSets[i].Skills[j].Gems[k].GemID = gameID
 				}
 				repairGemSkillID(&build.Skills.SkillSets[i].Skills[j].Gems[k])
+				fillGemVariantID(&build.Skills.SkillSets[i].Skills[j].Gems[k])
 			}
 		}
 	}
@@ -131,6 +136,20 @@ func repairGemSkillID(gem *pob.Gem) {
 	}
 	if id, ok := GemGrantedEffectID(gem.SkillID); ok {
 		gem.SkillID = id
+	}
+}
+
+// A save from before 3.23 names a transfigured gem by its skillId alone. PoB takes the variant of gemId whose
+// grantedEffectId is that skillId, and writes its variantId on the next save (SkillsTab.lua:606).
+//
+//pob:block:src/Classes/SkillsTab.lua:473-480
+func fillGemVariantID(gem *pob.Gem) {
+	if GemVariantGameID == nil || gem.VariantID != nil || gem.GemID == "" || gem.SkillID == "" {
+		return
+	}
+	if gameID, ok := GemVariantGameID(gem.SkillID); ok && gameID == gem.GemID {
+		variantID := gem.SkillID
+		gem.VariantID = &variantID
 	}
 }
 
