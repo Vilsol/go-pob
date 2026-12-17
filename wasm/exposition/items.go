@@ -3,6 +3,7 @@ package exposition
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Vilsol/crystalline/bind"
@@ -395,6 +396,18 @@ func EquipItem(build *pob.PathOfBuilding, text string, slotName string) (int, er
 	item, err := parseItem(text)
 	if err != nil {
 		return 0, err
+	}
+	// The Items page offers a jewel the tree sockets it fits, named "Jewel <node>". PoB keeps a tree socket's jewel
+	// in the spec, not in the item set (ItemSlotControl.lua:74-80), and validates it against the socket.
+	if node, ok := strings.CutPrefix(slotName, "Jewel "); ok {
+		nodeID, err := strconv.Atoi(node)
+		if err != nil || !slices.Contains(calculator.ActiveTreeSockets(build), nodeID) || !calculator.IsJewelValidForSocket(item, nodeID) {
+			return 0, fmt.Errorf("%s does not fit %s", item.Name, slotName)
+		}
+		id := build.AddItem(text)
+		calculator.SocketTreeJewel(build, nodeID, id)
+		calculator.PopulateSlots(build)
+		return id, nil
 	}
 	if !calculator.IsItemValidForSlot(build, item, slotName) {
 		return 0, fmt.Errorf("%s does not fit %s", item.Name, slotName)
