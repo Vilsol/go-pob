@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/Vilsol/go-pob-data/poe"
@@ -207,5 +208,36 @@ func TestModLinesDuplicateVariants(t *testing.T) {
 	got := modLines(item, item.ExplicitModLines)
 	if len(got) != 2 || got[0].Line != "+10 to Strength" || got[1].Line != "+10 to Strength" {
 		t.Errorf("explicits %v, want +10 to Strength twice", got)
+	}
+}
+
+// TestEquipItemInTreeSocket: the Items page offers a jewel the tree sockets it fits as "Jewel <node>" slots. PoB keeps
+// a tree socket's jewel in the spec (ItemSlotControl.lua:74-80), so equipping one there sockets it on the tree.
+func TestEquipItemInTreeSocket(t *testing.T) {
+	if err := poe.InitializeAll(raw.DataContext(t.Context()), raw.LatestVersion, assetcache.AssetLoaderWrapper{Storage: storage.Get()}, nil); err != nil {
+		t.Fatal(err)
+	}
+	build := corpusBuild(t, "0004-trickster-lightning-tendrils-of-eccentricity.xml")
+	sockets := calculator.ActiveTreeSockets(build)
+	if len(sockets) == 0 {
+		t.Fatal("the build has no allocated jewel socket")
+	}
+	slot := "Jewel " + strconv.Itoa(sockets[0])
+	jewel := "Rarity: UNIQUE\nReplica Reckless Defence\nCobalt Jewel\nVariant: Pre 3.25.0\nVariant: Current\nSelected Variant: 2\n" +
+		"{variant:1}+(2-4)% Chance to Block Attack Damage\n{range:1}{variant:2}+(2-6)% Chance to Block Attack Damage\n" +
+		"{variant:1}+(2-4)% Chance to Block Spell Damage\n{range:1}{variant:2}+(2-6)% Chance to Block Spell Damage\n" +
+		"+10% chance to be Frozen, Shocked and Ignited"
+	id, err := EquipItem(build, jewel, slot)
+	if err != nil {
+		t.Fatalf("EquipItem(%s): %v", slot, err)
+	}
+	if got := build.SocketedJewel(sockets[0]); got != id {
+		t.Errorf("socket %d holds item %d, want the new jewel %d", sockets[0], got, id)
+	}
+	if got := build.SetSlotItemID(build.Items.ActiveItemSet, slot); got != 0 {
+		t.Errorf("the item set gained a %q slot holding item %d", slot, got)
+	}
+	if _, err := EquipItem(build, pastedHelmet, slot); err == nil {
+		t.Errorf("a helmet was equipped in %s", slot)
 	}
 }

@@ -261,6 +261,45 @@ describe('items page', () => {
     expect(goItems().length).toBe(count);
   });
 
+  // the build's revision moves only when another build opens: after Save the page must reread a stash item itself
+  it('Save on a stash item shows the edited item', async () => {
+    const OLD_STASH = 'Rarity: RARE\nOld Stash Grip\nIron Gauntlets';
+    const id = workerInstance.currentBuild!.AddItem(OLD_STASH);
+    onTestFinished(() => void workerInstance.currentBuild!.DeleteItem(id));
+    const parse = workerInstance.ParseItem.bind(workerInstance);
+    const parseSpy = vi.spyOn(workerInstance, 'ParseItem').mockImplementation((text: string) =>
+      text === OLD_STASH
+        ? Promise.resolve({
+            item: {
+              Name: 'Old Stash Grip',
+              Title: 'Old Stash Grip',
+              BaseName: 'Iron Gauntlets',
+              Type: 'Gloves',
+              Rarity: 'RARE',
+              Flask: false,
+              FitSlots: ['Gloves'],
+              Tooltip: {}
+            } as unknown as exposition.ParsedItem
+          })
+        : parse(text)
+    );
+    onTestFinished(() => void parseSpy.mockRestore());
+    const { findByRole } = await mount();
+    await fireEvent.click(await findByRole('tab', { name: /^Stash/ }));
+    const stash = await findByRole('region', { name: 'Stash items' });
+    await fireEvent.dblClick(await within(stash).findByRole('button', { name: 'Old Stash Grip' }));
+    const box = (await findByRole('textbox', { name: 'Item text' })) as HTMLTextAreaElement;
+    await vi.waitFor(() => expect(box.value).toBe(OLD_STASH));
+    await fireEvent.input(box, { target: { value: NEW_GLOVES } });
+    replaceItem.mockClear();
+    await fireEvent.click(await findByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(replaceItem.mock.calls).toEqual([[id, NEW_GLOVES]]));
+    await fireEvent.click(await findByRole('tab', { name: /^Stash/ }));
+    const after = await findByRole('region', { name: 'Stash items' });
+    await within(after).findByRole('button', { name: 'Edited Grip' });
+    expect(within(after).queryByRole('button', { name: 'Old Stash Grip' }), 'the stash still shows the item before Save').toBeNull();
+  });
+
   it('typing an item issues no write', async () => {
     const { findByRole, queryByRole } = await mount();
     const before = JSON.stringify(goSlot('Helmet'));

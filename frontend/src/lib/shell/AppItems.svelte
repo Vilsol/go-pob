@@ -127,7 +127,6 @@
 
   let loaded: { revision: number; epoch: number; items?: pob.Items; sockets: pob.Socket[]; usage: Pick<UsageContext, 'specs' | 'activeSpec'> } | undefined;
   let epoch = 0;
-  let saved = $state<{ id: number; text: string }[]>([]);
 
   let view = $state<View>();
   let loadSeq = 0;
@@ -151,7 +150,6 @@
         alloc: new Set((sp.NodesAttr.match(/\d+/g) ?? []).map(Number))
       }));
       loaded = { revision, epoch: at, items, sockets: spec?.Sockets ?? [], usage: { specs, activeSpec: Math.max(0, (tree?.ActiveSpec ?? 1) - 1) } };
-      saved = [];
     }
     const [equipped, slotItems, tabSlots, setTips, extraSlots, filterInfo, specList, socketedGroups] = await Promise.all([
       syncWrap.GetEquippedItems().then((e) => e ?? []),
@@ -187,7 +185,6 @@
     const texts: Record<string, string> = {};
     for (const it of raw?.Items ?? []) texts[it.ID] = it.Text;
     for (const e of equipped) texts[e.ItemID] = e.Text;
-    for (const s of saved) texts[s.id] = s.text;
 
     const items: Record<string, ItemSummary> = {};
     await Promise.all(
@@ -503,22 +500,32 @@
     text = '';
   };
 
+  const reread = async () => {
+    hover = null;
+    epoch++;
+    await load($buildRevision, $outputs);
+  };
   const onsave = async (equip: boolean, slot: string | undefined) => {
     const t = text;
     if (!equip && edited) {
       // ItemsTab.lua:2626-2629
       const error = await syncWrap?.ReplaceItem(edited.id, t);
-      if (!error) oncancelpaste();
+      if (!error) {
+        oncancelpaste();
+        // the build's own revision moves only when another build opens, so the page rereads its items itself
+        await reread();
+      }
       say(error ?? 'Saved.');
       return;
     }
     if (equip && slot) {
       const error = await syncWrap?.EquipItem(t, slot);
+      if (!error) await reread();
       say(error ?? `Equipped in ${slotLabel(slot)}.`);
       return;
     }
     const r = await syncWrap?.SaveItem(t);
-    if (!r?.error && !r?.slotName) saved = [...saved, { id: -(saved.length + 1), text: t }];
+    if (!r?.error) await reread();
     say(r?.error ?? (r?.slotName ? `Saved and equipped in ${slotLabel(r.slotName)}.` : 'Saved to the item list.'));
   };
 
@@ -550,11 +557,6 @@
     await load($buildRevision, $outputs);
   };
 
-  const reread = async () => {
-    hover = null;
-    epoch++;
-    await load($buildRevision, $outputs);
-  };
   const ondelete = async (id: number, confirmed: boolean) => {
     if (!confirmed) {
       const prompt = await syncWrap?.DeleteItemPrompt(id);
