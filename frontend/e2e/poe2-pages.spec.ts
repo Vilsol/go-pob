@@ -125,6 +125,15 @@ test('the PoE2 Skills page adds a group with a skill and a support, edits them, 
     await expect(poe2Stat(page, 'TotalDPS')).toHaveText(hitDPS(step));
   }
   const editor = page.getByRole('region', { name: 'Selected group' });
+  // a gem's Corrupt select sits on its own line under the gem: a row that does not grow for it covers the next gem
+  const spill = await editor.locator('.gem-row').evaluateAll((rows) =>
+    rows.map((row) => {
+      const rowBox = row.getBoundingClientRect();
+      return Math.round(Math.max(0, ...[...row.querySelectorAll('select, input')].map((c) => c.getBoundingClientRect().bottom - rowBox.bottom)));
+    })
+  );
+  expect(spill.length, 'the group shows its two gems').toBe(2);
+  expect(spill, 'a control reaches below its own gem row').toEqual([0, 0]);
   for (const [label, value, step] of [
     ['Fireball level', '15', 'Fireball level 15'],
     ['Fireball quality', '20', 'Fireball quality 20']

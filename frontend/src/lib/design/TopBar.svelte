@@ -224,10 +224,11 @@
 
 <header
   class="relative box-border flex h-13 w-full min-w-0 items-stretch gap-3 border-b border-line bg-surface-1 px-5 font-sans text-text max-wide:gap-2.5 max-wide:px-3 max-narrow:gap-2">
-  <div class="flex min-w-0 shrink items-center gap-3 max-wide:gap-2.5">
-    <a href={backHref} onclick={onback} class="shrink-0 text-14 whitespace-nowrap text-text-2 no-underline" aria-label="Back to builds"
-      >←<span class="max-wide:hidden">&nbsp;Builds</span></a>
-    <div class="min-w-0 truncate text-16 font-semibold max-wide:text-15" title={name}>{name}</div>
+  <a href={backHref} onclick={onback} class="shrink-0 self-center text-14 whitespace-nowrap text-text-2 no-underline" aria-label="Back to builds"
+    >←<span class="max-wide:hidden">&nbsp;Builds</span></a>
+  <!-- the name gives up its width first, then the Loadout select -->
+  <div class="min-w-0 shrink-[1000] self-center truncate text-16 font-semibold max-wide:text-15 max-[64rem]:hidden" title={name}>{name}</div>
+  <div class="flex shrink-0 items-center">
     <Menu
       label="Undo history"
       items={historyItems}
@@ -293,9 +294,9 @@
 
   <div class="grow"></div>
 
-  <div class="flex shrink-0 items-center gap-3 max-wide:gap-2 max-narrow:gap-1.5">
+  <div class="flex min-w-0 shrink items-center gap-3 max-wide:gap-2 max-narrow:gap-1.5">
     {#if loadouts.length}
-      <FloatingLabel label="Loadout">
+      <FloatingLabel label="Loadout" class="min-w-16">
         <Select
           options={loadouts}
           value={loadout}
@@ -342,8 +343,10 @@
       <Button
         onclick={onsaveas}
         aria-haspopup="dialog"
+        aria-label="Save As"
         title="Save a copy of this build under a new name"
-        class="max-wide:px-2.5 max-narrow:px-1.5 max-narrow:text-12">Save As</Button>
+        class="max-wide:px-2.5 max-narrow:size-8 max-narrow:p-0"
+        ><span class="hidden max-narrow:flex"><Icon name="copy" /></span><span class="max-narrow:hidden">Save As</span></Button>
     {/if}
     {#if devMode}<span class="text-11 font-semibold whitespace-nowrap text-worse">Dev Mode</span>{/if}
     {#if onabout}<Button

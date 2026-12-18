@@ -30,7 +30,8 @@ if ((picks.length || select || tab || drawer || measure) && route !== 'ttk')
 const xmlOf = (b: string) => (b.endsWith('.xml') ? readFileSync(resolve(b), 'utf8') : buildXml(b));
 const heightOf = (w: number) => (w >= 1100 ? 1080 : w >= 640 ? 900 : 844);
 
-// the page has settled: the calculation is done and, on the ttk page, every encounter's run has landed
+// the page has settled: no calculation is pending, nothing on the page is still loading, its text
+// and geometry hold still and, on the ttk page, every encounter's run has landed
 const settled = async (page: Page) => {
   await page.waitForFunction(() => document.documentElement.dataset.calcPending !== '1', undefined, { timeout: 180_000 });
   if (route === 'ttk') {
@@ -45,6 +46,23 @@ const settled = async (page: Page) => {
     );
   }
   await page.evaluate(() => document.fonts.ready);
+  let last = '';
+  for (let i = 0; ; i++) {
+    if (i === 480) throw new Error(`REFUSING: /${route} did not settle in two minutes (still loading, or still moving)`);
+    await page.waitForTimeout(250);
+    const now = await page.evaluate(() => {
+      const root = document.querySelector('.page') ?? document.body;
+      if (root.querySelector('[aria-busy=true]') || document.documentElement.dataset.calcPending === '1') return '';
+      let geo = 0;
+      for (const el of root.querySelectorAll('*')) {
+        const r = el.getBoundingClientRect();
+        geo += r.left + 2 * r.top + 3 * r.width + 5 * r.height;
+      }
+      return `${root.textContent}|${Math.round(geo)}`;
+    });
+    if (now && now === last) break;
+    last = now;
+  }
   await page.waitForTimeout(400);
 };
 

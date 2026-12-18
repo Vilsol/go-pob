@@ -38,6 +38,12 @@ export function measureBands(root: ParentNode = document): BandGeometry {
     }
     return false;
   };
+  // a tooltip or other fixed box inside a band floats over the page in the top layer: neither it nor its content lies in
+  // the band. The walk stops at the band, so a band that itself sits in a fixed box is still measured.
+  const floating = (el: Element, band: Element) => {
+    for (let p: Element | null = el; p && p !== band; p = p.parentElement) if (getComputedStyle(p).position === 'fixed') return true;
+    return false;
+  };
   const tall: string[] = [];
   const cut: string[] = [];
   const FIXED_HEIGHT = ['strip', 'headline'];
@@ -57,7 +63,7 @@ export function measureBands(root: ParentNode = document): BandGeometry {
       if (band.scrollHeight > band.clientHeight) tall.push(`${band.dataset.frameBand}: content ${band.scrollHeight} > ${band.clientHeight}`);
       for (const el of band.querySelectorAll('*')) {
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0 || getComputedStyle(el).position === 'fixed') continue;
+        if (r.width === 0 || r.height === 0 || floating(el, band)) continue;
         if (el instanceof SVGElement && !(el instanceof SVGSVGElement)) continue;
         const c = clipBox(el, band).getBoundingClientRect();
         if (r.top < c.top - 1 || r.bottom > c.bottom + 1)
@@ -91,7 +97,7 @@ export function measureBands(root: ParentNode = document): BandGeometry {
       if (r.width === 0 && r.height === 0) continue;
       // what an svg draws past its box is ink, clipped or not, never layout; the svg's own box is the one checked
       if (el instanceof SVGElement && !(el instanceof SVGSVGElement)) continue;
-      if (getComputedStyle(el).position === 'fixed' || clipped(el, band)) continue;
+      if (floating(el, band) || clipped(el, band)) continue;
       if (r.width > b.width + 1 || r.left < b.left - 1 || r.right > b.right + 1)
         wide.push(`${band.dataset.frameBand}: ${name(el)} ${Math.round(r.left)}..${Math.round(r.right)}`);
     }

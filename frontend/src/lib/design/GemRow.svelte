@@ -78,7 +78,9 @@
   const linkLabel = $derived(`Sockets ${n - 1}–${n}: ${linked ? 'linked' : 'not linked'}`);
 </script>
 
-<div class={['gem-row', from && 'bg-info-bg', (error || shownGlobals.length) && 'h-auto py-1']} data-wiki={name ? gemWikiName(name, support) : undefined}>
+<div
+  class={['gem-row', from && 'bg-info-bg', (error || shownGlobals.length || corrupt) && 'h-auto py-1']}
+  data-wiki={name ? gemWikiName(name, support) : undefined}>
   <span class="flex max-phone:hidden">{@render grip?.()}</span>
   <div class="relative flex h-full items-center justify-center">
     {#if linked !== undefined}
