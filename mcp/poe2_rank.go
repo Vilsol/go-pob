@@ -10,9 +10,11 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Vilsol/go-pob/calculator2"
+	"github.com/Vilsol/go-pob/data/poe2"
 	exposition2 "github.com/Vilsol/go-pob/wasm2/exposition"
 )
 
@@ -28,6 +30,8 @@ type rank2 struct {
 	baseRoom map[string]float64
 	start    time.Time
 	deadline time.Time
+	// skipped names the candidates a ranking left out because their name resolves to several items
+	skipped []string
 }
 
 func (s *Server) rankCandidates2(args json.RawMessage) (any, *ToolError) {
@@ -52,10 +56,21 @@ func (s *Server) rankCandidates2(args json.RawMessage) (any, *ToolError) {
 		return nil, poe2Unsupported("rank_candidates worst_case", "Drop worst_case: PoE2 rows carry the calculation's own numbers only.")
 	}
 	if combined && in.Kind != "nodes" {
-		return nil, poe2Unsupported("rank_candidates stat=OffenceDefence kind="+in.Kind, "Rank this kind by a stat key; kind=nodes ranks by OffenceDefence.")
+		return nil, offDefRefusal2("rank_candidates", in.Kind)
 	}
 	if !combined && !base.known(key) {
 		return nil, unknownStat2(key)
+	}
+	if in.KeepRequirements && in.Kind != "remove_nodes" {
+		return nil, invalidArg("keep_requirements applies only to kind=remove_nodes.", nil)
+	}
+	xml := h.revs[h.cur].xml
+	asMain := ""
+	if in.Kind == "supports" && in.Group != 0 && in.Group != base.out.MainSocketGroup {
+		if xml, base, e = asMainGroup2(xml, in.Group); e != nil {
+			return nil, e
+		}
+		asMain = fmt.Sprintf("group %d is scored as the main skill, as edit_skills set_main %d makes it: base, base_stats and every row read its skill", in.Group, in.Group)
 	}
 	limit := in.Limit
 	if limit <= 0 {
@@ -89,11 +104,14 @@ func (s *Server) rankCandidates2(args json.RawMessage) (any, *ToolError) {
 			watch = append(watch, w)
 		}
 	}
-	r := &rank2{in: in, key: key, combined: combined, watch: watch, xml: h.revs[h.cur].xml, base: base, baseRoom: headroom2(base), start: time.Now()}
+	r := &rank2{in: in, key: key, combined: combined, watch: watch, xml: xml, base: base, baseRoom: headroom2(base), start: time.Now()}
 	r.deadline = r.start.Add(rankBudget)
 	res := map[string]any{"handle": h.id, "revision": h.cur, "game": "poe2", "stat": key, "base_stats": statsOf2(base, watch), "base_headroom": r.baseRoom}
 	if len(unknown) > 0 {
 		res["unknown_watch"] = unknown
+	}
+	if asMain != "" {
+		res["scored_as_main"] = asMain
 	}
 	if !combined {
 		res["base"] = round(base.value(key))
@@ -109,13 +127,14 @@ func (s *Server) rankCandidates2(args json.RawMessage) (any, *ToolError) {
 	case "remove_nodes":
 		var dropped int
 		rows, considered, dropped, partial, e = r.removeNodes()
-		if len(in.Keep) > 0 {
+		if len(in.Keep) > 0 || in.KeepRequirements {
 			res["dropped"] = dropped
 		}
-		res["hint"] = "Remove with edit_tree op=deallocate node=<id>."
+		res["hint"] = "Remove with edit_tree op=deallocate node=<id>. Each row's loss is its removal alone; together is the shown rows removed at once."
 	case "supports":
 		rows, considered, partial, e = r.supports(limit)
 		res["hint"] = "Apply with edit_skills op=add_gem, or op=set_gems for a swap."
+		res["tier_note"] = supportTierNote
 	case "uniques":
 		rows, considered, partial, e = r.uniques()
 		res["hint"] = "Equip with edit_items op=equip_unique name=<name> slot=<slot>."
@@ -127,6 +146,19 @@ func (s *Server) rankCandidates2(args json.RawMessage) (any, *ToolError) {
 	}
 	if len(rows) > limit {
 		rows = rows[:limit]
+	}
+	if in.Kind == "remove_nodes" && len(rows) > 1 {
+		tog, cut, e := r.together(rows)
+		if e != nil {
+			return nil, e
+		}
+		partial = partial || cut
+		if tog != nil {
+			res["together"] = tog
+		}
+	}
+	if len(r.skipped) > 0 {
+		res["skipped"] = r.skipped
 	}
 	res["results"] = toAny(nonNil(rows))
 	res["considered"] = considered
@@ -147,6 +179,57 @@ func unknownStat2(key string) *ToolError {
 	e.DidYouMean = suggest(key, statKeys2(), 5)
 	e.Hint = "search_data kind=stat game=poe2 lists the PoE2 stat keys."
 	return e
+}
+
+// offDefRefusal2 refuses stat=OffenceDefence outside kind=nodes and names the stats that rank the kind. For items it is
+// Path of Building's own choice: the power stat list marks Offence/Defence ignoreForItems (Data.lua:133), and the item
+// list's sort skips such stats (ItemDBControl.lua:219).
+func offDefRefusal2(tool, kind string) *ToolError {
+	stats := []string{mainDPS}
+	for _, p := range calculator2.PowerStatList {
+		if p.Stat != "" && !p.IgnoreForItems {
+			stats = append(stats, p.Stat)
+		}
+	}
+	what := tool + " stat=OffenceDefence"
+	if tool == "rank_candidates" {
+		what += " kind=" + kind
+	}
+	e := errf(CodeUnsupportedForPoE2, "%s does not work on Path of Exile 2 builds.", what)
+	if kind == "uniques" {
+		e.Message = what + ": Path of Building-PoE2 does not rank items by Offence/Defence (its power stat list marks it ignoreForItems)."
+	}
+	e.Game, e.Unsupported, e.Valid = "poe2", what, stats
+	e.Hint = "Rank by one of valid or any stat key search_data kind=stat game=poe2 lists; rank_candidates kind=nodes ranks by OffenceDefence."
+	return e
+}
+
+// asMainGroup2 is the build with group as its main socket group, as edit_skills set_main makes it, saved and calculated
+// afresh: a support ranking for a group that is not the main one reads that group's skill.
+func asMainGroup2(xml []byte, group int) ([]byte, *poe2Calc, *ToolError) {
+	w, err := calc2(xml)
+	if err != nil {
+		return nil, nil, errf(CodeInternal, "snapshot does not calculate: %v", err)
+	}
+	groups, err := w.c.SkillGroups()
+	if err != nil {
+		return nil, nil, errf(CodeInternal, "skill groups: %v", err)
+	}
+	if group < 1 || group > len(groups) {
+		e := errf(CodeInvalidValue, "There is no socket group %d.", group)
+		e.Allowed = []any{fmt.Sprintf("1-%d", len(groups))}
+		return nil, nil, e
+	}
+	w.c.SetMainSocketGroup(group)
+	text, err := w.c.Serialize()
+	if err != nil {
+		return nil, nil, errf(CodeInternal, "the build does not serialize: %v", err)
+	}
+	p, err := calc2([]byte(text))
+	if err != nil {
+		return nil, nil, errf(CodeInternal, "the build does not calculate: %v", err)
+	}
+	return []byte(text), p, nil
 }
 
 func statsOf2(p *poe2Calc, keys []string) map[string]float64 {
@@ -199,7 +282,11 @@ func (r *rank2) overBudget() bool {
 
 // try2 calculates a fresh copy of the revision with one candidate applied by the edit ops' own code.
 func (r *rank2) try2(apply func(ec *edit2Ctx) *ToolError) (*poe2Calc, *ToolError) {
-	w, err := calc2(r.xml)
+	return tryOn2(r.xml, apply)
+}
+
+func tryOn2(xml []byte, apply func(ec *edit2Ctx) *ToolError) (*poe2Calc, *ToolError) {
+	w, err := calc2(xml)
 	if err != nil {
 		return nil, errf(CodeInternal, "snapshot does not calculate: %v", err)
 	}
@@ -456,23 +543,12 @@ func (r *rank2) removeNodes() ([]map[string]any, int, int, bool, *ToolError) {
 				kept = false
 			}
 		}
-		if !kept {
+		broken := brokenRequirements2(r.base, after)
+		if !kept || (r.in.KeepRequirements && len(broken) > 0) {
 			dropped++
 			continue
 		}
-		left := allocSet(after)
-		freed, asc, sets := 0, 0, 0
-		for cut := range before {
-			switch {
-			case left[cut]:
-			case idx.byID[cut].Ascendancy != "":
-				asc++
-			case weaponSet[cut] > 0:
-				sets++
-			default:
-				freed++
-			}
-		}
+		freed, asc, sets := freedPoints2(idx, weaponSet, before, allocSet(after))
 		loss := r.val(r.base) - r.val(after)
 		per := loss / float64(max(freed, 1))
 		row := map[string]any{"id": id, "name": n.Name, "type": n.kind(), "loss": round(loss), "points_freed": freed}
@@ -486,6 +562,9 @@ func (r *rank2) removeNodes() ([]map[string]any, int, int, bool, *ToolError) {
 			per = loss / float64(asc+sets)
 		}
 		row["loss_per_point"] = round(per)
+		if len(broken) > 0 {
+			row["flags"] = broken
+		}
 		r.snap(row, after)
 		rows = append(rows, row)
 	}
@@ -496,6 +575,87 @@ func (r *rank2) removeNodes() ([]map[string]any, int, int, bool, *ToolError) {
 		return rows[i]["loss_per_point"].(float64) < rows[j]["loss_per_point"].(float64)
 	})
 	return rows, considered, dropped, partial, nil
+}
+
+// freedPoints2 counts the nodes of before that left lacks: passive, ascendancy and weapon set points apart.
+func freedPoints2(idx tree2IndexT, weaponSet map[int]int, before, left map[int]bool) (int, int, int) {
+	freed, asc, sets := 0, 0, 0
+	for cut := range before {
+		switch {
+		case left[cut]:
+		case idx.byID[cut].Ascendancy != "":
+			asc++
+		case weaponSet[cut] > 0:
+			sets++
+		default:
+			freed++
+		}
+	}
+	return freed, asc, sets
+}
+
+// brokenRequirements2 names the attribute requirements after leaves unmet that base meets, as the sidebar warns of them.
+func brokenRequirements2(base, after *poe2Calc) []string {
+	var out []string
+	for _, a := range []struct{ name, stat, req string }{{"Strength", "Str", "ReqStr"}, {"Dexterity", "Dex", "ReqDex"}, {"Intelligence", "Int", "ReqInt"}} {
+		unmet := func(p *poe2Calc) bool { v, ok := p.out.Output[a.req]; return ok && v > p.out.Output[a.stat] }
+		if unmet(after) && !unmet(base) {
+			out = append(out, fmt.Sprintf("requirement: %s (%g needed, %g left)", requirementWarning(a.name, after.out.ReqItemNames[a.req+"Item"]),
+				after.out.Output[a.req], after.out.Output[a.stat]))
+		}
+	}
+	return out
+}
+
+// together removes the rows' nodes at once, as one edit_tree batch of deallocations does: the rows' losses are each
+// removal alone, and removals that share a stat source cost more together than their sum.
+func (r *rank2) together(rows []map[string]any) (map[string]any, bool, *ToolError) {
+	if r.overBudget() {
+		return nil, true, nil
+	}
+	ids := make([]int, len(rows))
+	sum := 0.0
+	for i, row := range rows {
+		ids[i] = row["id"].(int)
+		sum += row["loss"].(float64)
+	}
+	after, e := r.try2(func(ec *edit2Ctx) *ToolError {
+		for _, id := range ids {
+			if !ec.alloc()[id] {
+				continue
+			}
+			if e := applyTreeOp2(ec, treeOp{Op: "deallocate", Node: json.RawMessage(strconv.Itoa(id))}); e != nil {
+				return e
+			}
+		}
+		return nil
+	})
+	if e != nil {
+		return nil, false, e
+	}
+	st := r.base.treeState()
+	weaponSet := map[int]int{}
+	for i := 0; i+1 < len(st.AllocMode); i += 2 {
+		weaponSet[st.AllocMode[i]] = st.AllocMode[i+1]
+	}
+	freed, asc, sets := freedPoints2(tree2Nodes(treeVersion2(r.base.c)), weaponSet, allocSet(r.base), allocSet(after))
+	loss := r.val(r.base) - r.val(after)
+	out := map[string]any{"ids": ids, "loss": round(loss), "sum_of_row_losses": round(sum), "points_freed": freed,
+		"note": "one more calculation: every row above removed at once; each row's own loss is its removal alone"}
+	if b := r.val(r.base); b != 0 {
+		out["loss_pct"] = round(loss / math.Abs(b) * 100)
+	}
+	if asc > 0 {
+		out["ascendancy_points_freed"] = asc
+	}
+	if sets > 0 {
+		out["weapon_set_points_freed"] = sets
+	}
+	if broken := brokenRequirements2(r.base, after); len(broken) > 0 {
+		out["flags"] = broken
+	}
+	out["after"] = statsOf2(after, r.watch)
+	return out, false, nil
 }
 
 // supports ranks each support the PoE2 gem list offers that can support the group (the gem list's own sort cache,
@@ -516,6 +676,7 @@ func (r *rank2) supports(limit int) ([]map[string]any, int, bool, *ToolError) {
 		return nil, 0, false, e
 	}
 	g := groups[group-1]
+	forced := forcedConditions2(r.base)
 	weakest, weakestLoss := -1, math.Inf(1)
 	for i, gem := range g.Gems {
 		if !gem.Support || !gem.Enabled || gem.Generated {
@@ -563,16 +724,35 @@ func (r *rank2) supports(limit int) ([]map[string]any, int, bool, *ToolError) {
 		}
 		row := map[string]any{"name": ge.Name}
 		r.gainRow(row, "gain_added", r.val(added)-r.val(r.base))
+		var flags []string
 		if after, err := added.c.SkillGroups(); err == nil && group <= len(after) {
 			if gems := after[group-1].Gems; len(gems) > len(g.Gems) && gems[len(gems)-1].Error != "" {
-				row["flags"] = []string{plain(gems[len(gems)-1].Error)}
+				flags = append(flags, plain(gems[len(gems)-1].Error))
 			}
+		}
+		if d, ok := gemData2()[ge.ID]; ok && d.Tier > 0 {
+			row["tier"] = d.Tier
+		}
+		if lvl := r.base.out.Level; ge.LevelRequirement > float64(lvl) {
+			flags = append(flags, fmt.Sprintf("level: the gem needs character level %g; the build is %d", ge.LevelRequirement, lvl))
+		}
+		flags = append(flags, copyFlags2(ge.ID, group, groups)...)
+		flags = append(flags, ailmentFlags2(r.base, added, forced)...)
+		if len(flags) > 0 {
+			row["flags"] = flags
 		}
 		r.snap(row, added)
 		rows = append(rows, row)
 		entries[ge.Name] = ge
 	}
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i]["gain_added"].(float64) > rows[j]["gain_added"].(float64) })
+	cut, e := r.configFlags(rows[:min(limit, len(rows))], forced, func(xml []byte, name string) (*poe2Calc, *ToolError) {
+		return tryOn2(xml, func(ec *edit2Ctx) *ToolError { return ec.setGem2(group, len(g.Gems)+1, entries[name].ID, skillOp{}) })
+	})
+	if e != nil {
+		return nil, 0, false, e
+	}
+	partial = partial || cut
 	if weakest >= 0 {
 		for _, row := range rows[:min(limit, len(rows))] {
 			if r.overBudget() {
@@ -589,6 +769,218 @@ func (r *rank2) supports(limit int) ([]map[string]any, int, bool, *ToolError) {
 		}
 	}
 	return rows, considered, partial, nil
+}
+
+// supportTierNote says what a support row's tier is: the gem data's own number, not a level requirement.
+const supportTierNote = "tier is the gem's Tier in the game data (SkillGems), the number Path of Building's gem tooltip shows and price_build prices a support by, as the uncut support gem of that level; supports carry no character level requirement in the data, so tier does not gate a row by level."
+
+var gemData2 = sync.OnceValue(func() map[string]poe2.Gem {
+	out := make(map[string]poe2.Gem, len(poe2.Gems))
+	for _, g := range poe2.Gems {
+		out[g.ID] = g
+	}
+	return out
+})
+
+// copyFlags2 flags a support already in use: the same gem on another enabled group, which Path of Building counts in
+// full (it limits only lineage supports, CalcPerform.lua:3786-3790), and a gem of the same gemFamily, which in the
+// group itself is one support to the calculation (CalcSetup.lua:598-610, a family member supersedes the other).
+func copyFlags2(id string, group int, groups []exposition2.SkillGroupView) []string {
+	d, ok := gemData2()[id]
+	if !ok {
+		return nil
+	}
+	var out []string
+	for i, og := range groups {
+		if !og.Enabled {
+			continue
+		}
+		for _, gem := range og.Gems {
+			if !gem.Support || !gem.Enabled || gem.Generated {
+				continue
+			}
+			od := gemData2()[gem.ID]
+			family := d.GemFamily != "" && od.GemFamily == d.GemFamily && gem.ID != id
+			switch {
+			case i+1 == group && family:
+				out = append(out, fmt.Sprintf("family: %s in this group is the same family (%s); the calculation applies only one of them", gem.Name, d.GemFamily))
+			case i+1 != group && gem.ID == id:
+				out = append(out, fmt.Sprintf("copy: already on group %d (%s); Path of Building counts every copy and limits only lineage supports", i+1, og.Label))
+			case i+1 != group && family:
+				out = append(out, fmt.Sprintf("family: %s on group %d (%s) is the same family (%s)", gem.Name, i+1, og.Label, d.GemFamily))
+			}
+		}
+	}
+	return out
+}
+
+// assumption2 is a PoE2 config option of an assumption section: its type, default and the enemy condition it sets.
+type assumption2 struct {
+	typ, enemyCond string
+	def            any
+}
+
+var assumptions2 = sync.OnceValue(func() map[string]assumption2 {
+	var all []struct {
+		Var          string `json:"var"`
+		Type         string `json:"type"`
+		Section      string `json:"section"`
+		IfEnemyCond  string `json:"ifEnemyCond"`
+		DefaultState any    `json:"defaultState"`
+	}
+	_ = json.Unmarshal(configOptionsPoE2JSON, &all)
+	out := map[string]assumption2{}
+	section := ""
+	for _, o := range all {
+		if o.Var == "" {
+			if o.Section != "" {
+				section = o.Section
+			}
+			continue
+		}
+		if _, seen := out[o.Var]; !seen && slices.Contains(assumptionSections, section) {
+			out[o.Var] = assumption2{typ: o.Type, enemyCond: o.IfEnemyCond, def: o.DefaultState}
+		}
+	}
+	return out
+})
+
+// forcedConditions2 lists the build's config inputs of the assumption sections set away from their default, sorted.
+func forcedConditions2(p *poe2Calc) []string {
+	var out []string
+	for name, v := range p.out.ConfigInputs {
+		o, ok := assumptions2()[name]
+		if !ok {
+			continue
+		}
+		switch {
+		case v.IsBoolean && v.Boolean && o.def != true:
+		case v.IsNumber && v.Number != 0 && fmt.Sprint(o.def) != fmt.Sprint(v.Number):
+		default:
+			continue
+		}
+		out = append(out, name)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// ailments2 pairs an ailment's chance output with the enemy condition a config option forces for it, by the option's
+// ifEnemyCond or its var (conditionEnemyShocked has no ifEnemyCond).
+var ailments2 = []struct{ chance, cond string }{
+	{"ShockChance", "Shocked"}, {"IgniteChance", "Ignited"}, {"FreezeChance", "Frozen"},
+	{"ChillChance", "Chilled"}, {"BleedChance", "Bleeding"}, {"PoisonChance", "Poisoned"},
+}
+
+// ailmentFlags2 flags a change that stops the skill inflicting an ailment while config forces the enemy to have it: the
+// calculation keeps the forced condition's damage (Elemental Focus sets CannotShock, SkillStatMap.lua:1494-1497).
+func ailmentFlags2(base, after *poe2Calc, forced []string) []string {
+	var out []string
+	for _, a := range ailments2 {
+		b, ok := base.stat(a.chance)
+		if !ok || b <= 0 || after.value(a.chance) > 0 {
+			continue
+		}
+		for _, f := range forced {
+			if f == "conditionEnemy"+a.cond || assumptions2()[f].enemyCond == a.cond {
+				out = append(out, fmt.Sprintf("config: %s is forced on, but with this change the skill cannot inflict it (%s %g -> 0)", f, a.chance, round(b)))
+			}
+		}
+	}
+	return out
+}
+
+// configFlags flags rows whose gain's share of the ranked stat moves when forced conditions are off: the build with
+// all of them off grades each row, and a row that moves is graded once more per condition to name the ones it needs.
+// It reports whether it ran out of time.
+func (r *rank2) configFlags(rows []map[string]any, forced []string, apply func(xml []byte, name string) (*poe2Calc, *ToolError)) (bool, *ToolError) {
+	if len(forced) == 0 || len(rows) == 0 {
+		return false, nil
+	}
+	type world struct {
+		xml  []byte
+		base *poe2Calc
+	}
+	worlds := map[string]*world{}
+	worldOff := func(off []string) (*world, *ToolError) {
+		k := strings.Join(off, ",")
+		if w, ok := worlds[k]; ok {
+			return w, nil
+		}
+		w, err := calc2(r.xml)
+		if err != nil {
+			return nil, errf(CodeInternal, "snapshot does not calculate: %v", err)
+		}
+		for _, f := range off {
+			w.c.SetConfigInput(f, calculator2.ConfigValue{}, true)
+		}
+		text, err := w.c.Serialize()
+		if err != nil {
+			return nil, errf(CodeInternal, "the build does not serialize: %v", err)
+		}
+		p, err := calc2([]byte(text))
+		if err != nil {
+			return nil, errf(CodeInternal, "the build does not calculate: %v", err)
+		}
+		worlds[k] = &world{[]byte(text), p}
+		return worlds[k], nil
+	}
+	share := func(gain float64, base *poe2Calc) float64 {
+		if b := math.Abs(r.val(base)); b != 0 {
+			return gain / b
+		}
+		return 0
+	}
+	gainIn := func(w *world, name string) (float64, *ToolError) {
+		after, e := apply(w.xml, name)
+		if e != nil {
+			return 0, e
+		}
+		return r.val(after) - r.val(w.base), nil
+	}
+	all, e := worldOff(forced)
+	if e != nil {
+		return false, e
+	}
+	for _, row := range rows {
+		if r.overBudget() {
+			return true, nil
+		}
+		name := row["name"].(string)
+		g := share(row["gain_added"].(float64), r.base)
+		wg, e := gainIn(all, name)
+		if e != nil {
+			return false, e
+		}
+		if !differs(g, share(wg, all.base)) {
+			continue
+		}
+		var needs []string
+		for _, f := range forced {
+			if len(forced) == 1 {
+				needs = forced
+				break
+			}
+			w, e := worldOff([]string{f})
+			if e != nil {
+				return false, e
+			}
+			one, e := gainIn(w, name)
+			if e != nil {
+				return false, e
+			}
+			if differs(g, share(one, w.base)) {
+				needs = append(needs, f)
+			}
+		}
+		if len(needs) == 0 {
+			needs = []string{"only the forced conditions together"}
+		}
+		flags, _ := row["flags"].([]string)
+		row["flags"] = append(flags, fmt.Sprintf("config: the gain needs %s forced on; with every forced condition off it is %g%% instead of %g%%",
+			strings.Join(needs, ", "), round(100*share(wg, all.base)), round(100*g)))
+	}
+	return false, nil
 }
 
 var itemDBSlotNum = regexp.MustCompile(` \d$`)
@@ -647,6 +1039,10 @@ func (r *rank2) uniques() ([]map[string]any, int, bool, *ToolError) {
 		})
 		if e != nil {
 			if e.Code == CodeInvalidSlot {
+				continue
+			}
+			if e.Code == CodeAmbiguous {
+				r.skipped = append(r.skipped, fmt.Sprintf("%s in %s: %s", it.Name, sl.Name, e.Message))
 				continue
 			}
 			return nil, 0, false, e

@@ -151,18 +151,23 @@ func abs(v int) int {
 	return v
 }
 
-// resolveName picks the best candidate by rank. ok is false with no hits (not found) or with several differently named
-// hits at the best rank short of exact (ambiguous); hits holds every candidate at that rank.
+// resolveName picks the best candidate by rank; a query that is a candidate's whole text ("Guiding Palm, Shrine
+// Sceptre" for a unique whose name is its title) is an exact hit. ok is false with no hits (not found) or with several
+// differently named hits at the best rank short of exact (ambiguous); hits holds every candidate at that rank.
 func resolveName[T any](query string, list []T, name func(T) string, text func(T) string) (T, bool, []T) {
 	var picked T
 	var hits []T
 	best := rankNone
+	q := norm(query)
 	for _, c := range list {
 		t := ""
 		if text != nil {
 			t = text(c)
 		}
 		r := rankMatch(query, name(c), t)
+		if r != rankExact && q != "" && norm(t) == q {
+			r = rankExact
+		}
 		switch {
 		case r < best:
 			best = r

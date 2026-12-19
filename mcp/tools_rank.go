@@ -32,6 +32,8 @@ type rankIn struct {
 	Watch       []string       `json:"watch"`
 	Keep        []constraintIn `json:"keep"`
 	WorstCase   bool           `json:"worst_case"`
+	// KeepRequirements drops PoE2 removals that leave an attribute requirement unmet
+	KeepRequirements bool `json:"keep_requirements"`
 }
 
 var resistElems = []string{"Fire", "Cold", "Lightning", "Chaos"}
@@ -145,6 +147,19 @@ func (s *Server) rankCandidates(args json.RawMessage) (any, *ToolError) {
 	if len(in.Keep) > 0 && in.Kind != "remove_nodes" {
 		return nil, invalidArg("keep applies only to kind=remove_nodes.", nil)
 	}
+	if in.KeepRequirements && in.Kind != "remove_nodes" {
+		return nil, invalidArg("keep_requirements applies only to kind=remove_nodes.", nil)
+	}
+	asMain := ""
+	if in.Kind == "supports" && in.Group != 0 && in.Group != b.Build.MainSocketGroup {
+		if _, e := groupArg(b, in.Group); e != nil {
+			return nil, e
+		}
+		b = cloneBuild(b)
+		b.Build.MainSocketGroup = in.Group
+		env = calcEnv(b)
+		asMain = fmt.Sprintf("group %d is scored as the main skill, as edit_skills set_main %d makes it: base, base_stats and every row read its skill", in.Group, in.Group)
+	}
 	extra := slices.Clone(in.Watch)
 	for i, c := range in.Keep {
 		if !knownStat(env, c.Stat) {
@@ -162,6 +177,9 @@ func (s *Server) rankCandidates(args json.RawMessage) (any, *ToolError) {
 	res := map[string]any{"handle": h.id, "revision": h.cur, "stat": key, "base_stats": statsOf(env, watch), "base_headroom": headroom(env)}
 	if len(unknown) > 0 {
 		res["unknown_watch"] = unknown
+	}
+	if asMain != "" {
+		res["scored_as_main"] = asMain
 	}
 	if !ps.Combined {
 		res["base"] = round(statOf(env, key))
@@ -190,7 +208,7 @@ func (s *Server) rankCandidates(args json.RawMessage) (any, *ToolError) {
 		if len(in.NodeTypes) > 0 {
 			rows = slices.DeleteFunc(rows, func(r map[string]any) bool { return !slices.Contains(in.NodeTypes, r["type"].(string)) })
 		}
-		if len(in.Keep) > 0 {
+		if len(in.Keep) > 0 || in.KeepRequirements {
 			res["dropped"] = dropped
 		}
 		res["hint"] = "Remove with edit_tree op=deallocate node=<id>."
@@ -220,6 +238,14 @@ func (s *Server) rankCandidates(args json.RawMessage) (any, *ToolError) {
 	}
 	if rz.annotate(rows, sign, in.WorstCase) {
 		partial = true
+	}
+	if in.KeepRequirements {
+		n := len(rows)
+		rows = slices.DeleteFunc(rows, func(r map[string]any) bool {
+			flags, _ := r["flags"].([]string)
+			return slices.ContainsFunc(flags, func(f string) bool { return strings.HasPrefix(f, "warning: You do not meet the ") })
+		})
+		res["dropped"] = res["dropped"].(int) + n - len(rows)
 	}
 	if ps.Combined {
 		ehpNote(rows, env)

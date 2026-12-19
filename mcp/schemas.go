@@ -120,7 +120,7 @@ const schemaRankCandidates = `{"type":"object","required":["handle","kind"],"add
   "stat":{"type":"string","default":"MainDPS","description":"any power stat (search_data kind=stat shows them) or \"OffenceDefence\""},
   "max_points":{"type":"integer","default":5,"description":"nodes: longest path considered"},
   "node_types":{"type":"array","items":{"type":"string","enum":["notable","keystone","mastery","small","ascendancy","attribute"]}},
-  "group":{"type":"integer","description":"supports: socket group, default main"},
+  "group":{"type":"integer","description":"supports: socket group, default main; PoE2 scores another group's supports with that group as the main skill"},
   "slot":{"type":"string","description":"uniques: slot to fill"},
   "max_level_req":{"type":"integer"},
   "limit":{"type":"integer","default":8,"maximum":25},
@@ -130,6 +130,7 @@ const schemaRankCandidates = `{"type":"object","required":["handle","kind"],"add
     "op":{"type":"string","enum":[">=","<="]},
     "value":{"type":"number"},
     "relative":{"type":"boolean","default":false,"description":"value is a fraction of the current value, e.g. Life >= 0.95; TotalEHP >= 0.9 or TotemLife >= 0.9 keeps a result from trading away defences or totem life"}}}},
+  "keep_requirements":{"type":"boolean","default":false,"description":"remove_nodes, PoE2: drop removals that leave an equipped item's or gem's attribute requirement unmet (rows flag them otherwise)"},
   "worst_case":{"type":"boolean","default":false,"description":"also score each row with its favourable combat conditions questioned (forced ones off, unset ones a modifier reads negated on) and Full DPS counts held to the totem/mine limit: worst_gain / worst_loss and change columns worst_d, go-pob estimates; rank by that. A worst_gain is capped at the gain's share of the build where the change itself provides a questioned condition"}}}`
 
 const schemaCompareBuilds = `{"type":"object","required":["a","b"],"additionalProperties":false,"properties":{

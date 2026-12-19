@@ -82,8 +82,10 @@ type optSlot struct {
 	k    int
 	addN int
 	// group marks pool entries that exclude each other (the effects of one mastery); -1 for none
-	group   []int
-	start   []int
+	group []int
+	start []int
+	// fewest are the removal entries that together spend the fewest points; nil for all of them
+	fewest  []int
 	apply   func(c *pob.PathOfBuilding, sel []int)
 	label   func(sel []int) any
 	sizeMsg string
@@ -789,6 +791,72 @@ func (s *Server) search(h *handle, in optimizeIn, g optGame) (any, *ToolError) {
 		return ev
 	}
 
+	// floor is every listed removal with nothing added and the other slots as they are: no state spends fewer points, so
+	// a points constraint it misses no state meets, and from a start that misses one it is where a search can start
+	var floor state
+	if !curFeasible && slices.ContainsFunc(slots, func(sl optSlot) bool { return sl.kind == slotUpTo && sl.n > sl.addN }) {
+		floor = make(state, len(slots))
+		for i, sl := range slots {
+			floor[i] = sl.start
+			if sl.kind == slotUpTo {
+				floor[i] = []int{}
+				for x := sl.addN; x < sl.n; x++ {
+					if sl.fewest == nil || slices.Contains(sl.fewest, x) {
+						floor[i] = append(floor[i], x)
+					}
+				}
+			}
+		}
+		if ev := eval(floor); ev != nil && ev.unbuildable == "" {
+			for i, cn := range in.Constraints {
+				actual := ev.vals[cn.Stat]
+				if (cn.Op == "<=" || cn.Op == "==") && pointsStat(cn.Stat) && actual > targets[i] {
+					e := errf(CodeInvalidValue, "No set of these choices meets %s %s %g: removing every listed node and adding none leaves it at %g.", cn.Stat, cn.Op, round(targets[i]), round(actual))
+					e.Reason = "infeasible"
+					e.Hint = "List more allocated nodes to remove, or relax the constraint."
+					if startNote != nil {
+						e.Hint += " " + startNote["note"].(string) + "."
+					}
+					return nil, e
+				}
+			}
+		}
+	}
+	// repaired takes from the start, one removal at a time, the best-scoring listed removal while a points constraint
+	// is short: a search that runs out of time still has a state that fits the points
+	var repaired state
+	if floor != nil {
+		cur := make(state, len(slots))
+		for i, sl := range slots {
+			cur[i] = sl.start
+		}
+		for ev := eval(cur); ev != nil && pointsShort(ev); {
+			var best *evaluation
+			var next state
+			for i, sl := range slots {
+				if sl.kind != slotUpTo {
+					continue
+				}
+				for x := sl.addN; x < sl.n; x++ {
+					if slices.Contains(cur[i], x) {
+						continue
+					}
+					st := cur.clone()
+					st[i] = append(st[i], x)
+					slices.Sort(st[i])
+					if e := eval(st); e != nil && (best == nil || better(e, best)) {
+						best, next = e, st
+					}
+				}
+			}
+			if best == nil {
+				break
+			}
+			// next, not best.state: a removal that builds what an earlier state built shares its evaluation and state
+			cur, ev, repaired = next, best, next.clone()
+		}
+	}
+
 	method := "exhaustive"
 	proven := false
 	if exhaustive {
@@ -838,7 +906,7 @@ func (s *Server) search(h *handle, in optimizeIn, g optGame) (any, *ToolError) {
 		}
 	} else {
 		method = "coordinate_ascent"
-		if coordinateAscent(slots, seed, eval) {
+		if coordinateAscent(slots, seed, eval, repaired, floor) {
 			stopped = "converged"
 		}
 	}
@@ -981,6 +1049,24 @@ func (s *Server) search(h *handle, in optimizeIn, g optGame) (any, *ToolError) {
 		res["exhaustive_skipped"] = skipped
 	}
 	res["stopped"] = stopped
+	if stopped == "time" || stopped == "budget" {
+		p := map[string]any{"evaluations": used, "states": size}
+		if method == "exhaustive" {
+			p["not_explored"] = fmt.Sprintf("%.0f of the %.0f states were not evaluated", math.Max(size-float64(len(memo)), 0), size)
+		} else {
+			p["not_explored"] = "the local search stopped before it converged: single moves from the best states, then the refill, k-swap and compound moves, were not all tried"
+		}
+		res["partial"] = p
+	}
+	if len(evals) > 0 && !evals[0].feasible {
+		var short []any
+		for _, c := range evals[0].checks {
+			if c["ok"] == false {
+				short = append(short, c)
+			}
+		}
+		res["no_feasible_found"] = map[string]any{"note": fmt.Sprintf("none of the %d states evaluated meets every constraint; rank 1 is the closest", used), "short": short}
+	}
 	if in.Pareto {
 		res["pareto"] = paretoFront(evals, picksOf)
 	}
@@ -1232,6 +1318,32 @@ func changesOf(slots []optSlot, st state) int {
 	return n
 }
 
+// fewestRemovals are the pool indices of a nodes slot's removals that together spend the fewest points: a removal
+// offered with its dead-end path stands for the plain removal of the same node, which would remove that node first.
+func fewestRemovals[T comparable](addN int, ids []T, branch func(r int) bool) []int {
+	out := []int{}
+	for r, id := range ids {
+		covered := false
+		for o, oid := range ids {
+			covered = covered || (!branch(r) && o != r && branch(o) && oid == id)
+		}
+		if !covered {
+			out = append(out, addN+r)
+		}
+	}
+	return out
+}
+
+// pointsStat is a constraint key that removing nodes can only lower.
+func pointsStat(stat string) bool {
+	return stat == pointsAddedKey || stat == pointsTotalKey || stat == levelKey || stat == ascKey
+}
+
+// pointsShort reports whether ev misses a points constraint.
+func pointsShort(ev *evaluation) bool {
+	return slices.ContainsFunc(ev.checks, func(c map[string]any) bool { return c["ok"] == false && pointsStat(c["stat"].(string)) })
+}
+
 // better orders results: feasible first, then score as the output rounds it, then fewer changes, then the state's
 // choice order.
 func better(a, b *evaluation) bool {
@@ -1249,10 +1361,10 @@ func better(a, b *evaluation) bool {
 
 // coordinateAscent keeps the best beamWidth states and, each sweep, tries every single move (another item, a
 // support swap, a node add/remove/swap) of every slot for every state in the beam, and once those stop helping the
-// free-and-refill moves, k-swaps and compound moves of the best state; it starts from the current build
-// plus restarts seeded random states and stops when a sweep finds no better state or eval refuses (budget or time). It
+// free-and-refill moves, k-swaps and compound moves of the best state; it starts from the current build, the seeds
+// given, and restarts seeded random states, and stops when a sweep finds no better state or eval refuses (budget or time). It
 // reports whether it converged.
-func coordinateAscent(slots []optSlot, seed int64, eval func(state) *evaluation) bool {
+func coordinateAscent(slots []optSlot, seed int64, eval func(state) *evaluation, seeds ...state) bool {
 	rng := rand.New(rand.NewPCG(uint64(seed), 0x9e3779b97f4a7c15)) //nolint:gosec // restarts must repeat for a seed
 	cur := make(state, len(slots))
 	for i, sl := range slots {
@@ -1269,6 +1381,11 @@ func coordinateAscent(slots []optSlot, seed int64, eval func(state) *evaluation)
 		}
 	}
 	add(eval(cur))
+	for _, st := range seeds {
+		if st != nil {
+			add(eval(st))
+		}
+	}
 	for range restarts {
 		st := make(state, len(slots))
 		for i, sl := range slots {
@@ -1871,6 +1988,11 @@ func nodesSlot(b *pob.PathOfBuilding, in optSlotIn) (optSlot, *ToolError) {
 		group = append(group, -1)
 	}
 	sl := optSlot{name: "nodes", kind: slotUpTo, n: len(pool), k: k, addN: len(adds), group: group, start: []int{}}
+	removeIDs := make([]int64, len(removes))
+	for i, r := range removes {
+		removeIDs[i] = r.ID
+	}
+	sl.fewest = fewestRemovals(len(adds), removeIDs, func(r int) bool { _, ok := branches[r]; return ok })
 	sl.sizeMsg = fmt.Sprintf("subsets of up to %d of %d nodes to add (one effect per mastery), any of %d to remove (%d of them with the dead-end path that leads only to them) = %.0f", k, len(adds), len(removes), len(branches), math.Min(sl.count(), 1e18))
 	sl.moveMsg = fmt.Sprintf("%d nodes to add and %d to remove need %d moves per sweep", len(adds), len(removes), sl.movesFor(sl.n))
 	sl.apply = func(c *pob.PathOfBuilding, sel []int) {

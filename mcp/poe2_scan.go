@@ -48,6 +48,9 @@ func (s *Server) scanBuild2(args json.RawMessage) (any, *ToolError) {
 	if key == "" {
 		key = mainDPS
 	}
+	if norm(key) == norm("OffenceDefence") || norm(key) == norm("Offence/Defence") {
+		return nil, offDefRefusal2("scan_build", "uniques")
+	}
 	if !base.known(key) {
 		return nil, unknownStat2(key)
 	}
@@ -103,6 +106,9 @@ func (s *Server) scanBuild2(args json.RawMessage) (any, *ToolError) {
 	sort.SliceStable(all, func(i, j int) bool { return all[i]["gain"].(float64) > all[j]["gain"].(float64) })
 	if len(empty) > 0 {
 		res["empty_parts"] = empty
+	}
+	if len(r.skipped) > 0 {
+		res["skipped"] = r.skipped
 	}
 	res["results"] = toAny(nonNil(all))
 	res["elapsed_ms"] = time.Since(start).Milliseconds()

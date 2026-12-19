@@ -864,6 +864,11 @@ func (g *opt2) nodesSlot(in optSlotIn) (optSlot, *ToolError) {
 	}
 	nAdd := len(t.adds)
 	sl := optSlot{name: "nodes", kind: slotUpTo, n: nAdd + len(t.removes), k: k, addN: nAdd, start: []int{}}
+	removeIDs := make([]int, len(t.removes))
+	for i, r := range t.removes {
+		removeIDs[i] = r.ID
+	}
+	sl.fewest = fewestRemovals(nAdd, removeIDs, func(r int) bool { return t.branch[r] })
 	sl.sizeMsg = fmt.Sprintf("subsets of up to %d of %d nodes to add, any of %d to remove (%d of them with the dead-end path that leads only to them) = %.0f; a new attribute node takes Strength, edit_tree's default, and is not searched over attributes; edit_tree op=set_attribute changes it", k, nAdd, len(t.removes), len(t.branch), math.Min(sl.count(), 1e18))
 	sl.moveMsg = fmt.Sprintf("%d nodes to add and %d to remove need %d moves per sweep", nAdd, len(t.removes), sl.movesFor(sl.n))
 	g.acts = append(g.acts, act2{tree: t})
