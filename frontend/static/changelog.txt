@@ -1,12 +1,60 @@
-VERSION[0.11.2][2026/11/19]
+VERSION[0.12.0][2026/12/18]
+
+--- New ---
+* calculator: a calc override can assert the bleed count and a repeat, and report wither, stage, explosion and Full DPS kind figures
+* calculator: a calc override can assert zero counts, ignite stacks, uptimes and skill parts, and report flask, cull and per-skill timing figures
+* calculator: a calc override can replace config and enemy inputs and report per-hit outputs
+* mcp: optimize searches item, support and gem slots on Path of Exile 2 builds
+* mcp: optimize searches passives on Path of Exile 2 builds
+* mcp: price_build prices Path of Exile 2 builds
+* mcp: rank_candidates and the unique scan work on Path of Exile 2 builds
+* mcp: the server imports, reads, edits, compares and exports Path of Exile 2 builds
+* poe2: a passive spec keeps and calculates on its own tree version
+* poe2: calculations follow Path of Building PoE2 1.0
+* ttk: brands are cast, attached and recast in the simulated fight
+* ttk: charges, rage, wither and stages build up during the simulated fight
+* ttk: encounter cards, a one-row headline, Compare and Simulated tabs
+* ttk: estimated ranking rows are marked, and a short kill shows the hit ladder
+* ttk: faster ranking, window ghosts and a stated list of what the time-to-kill engine simulates
+* ttk: life bands, rolled hits, ailment instances, boss phases and monster modifiers in the time-to-kill engine
+* ttk: monster life, defences, stock enemies and saved encounters for time to kill
+* ttk: monster modifiers as enemy modifiers for time to kill
+* ttk: one fight panel on a shared time axis, with an inspector
+* ttk: packs, ranking by time saved and the map index in the time-to-kill engine
+* ttk: packs, the map index, ranking and previews on the TTK / TTL page
+* ttk: pinnacle, uber and map boss fights run on the TTK / TTL page
+* ttk: result type, validator and fixtures for time to kill
+* ttk: skill rotation, recent-hit conditions and reaction time in the time-to-kill engine
+* ttk: the board, headline and encounter setup of the TTK / TTL page
+* ttk: the time-to-kill timeline engine with flask uptime
+* ttk: the timeline and hit ladder of the TTK / TTL page
+* ttk: the TTK / TTL page route, its worker, run store and encounter edits
+* ttk: the TTK / TTL page runs the engine and ties its panels together
+* ttk: the TTK / TTL page sits in four fixed bands
+* ttk: the where-the-time-went panel and the tabs of the TTK / TTL page
 
 --- Fixed ---
+* builds: fill a transfigured gem's variantId when a save lacks it
 * calculator: hostile minions, curses, trigger cooldowns, auras and party buffs follow PoB
+* calculator: the flask figures cite their Lua as an inline block
 * calculator: weapon-granted skills, dual-wield type rules, trap cooldowns and defence details follow PoB
 * calculator2: PoE2 parser rows, ground flags, cooldowns, custom modifiers and minion labels follow PoB-PoE2
+* compare: a long config impact keeps its number on one line
+* data: require the go-pob-data that publishes the PoE2 1.0 field list
+* data: require the go-pob-data whose field list names the fight page's tables
+* frontend: the top bar fits 960 px, and a PoE2 gem's Corrupt select keeps to its own row
 * items: item mod lists, tooltips, saved item text and talisman base enchants follow PoB
+* items: items from the unique and rare lists and shared sets carry defences at quality 20
+* items: refresh the Items page after saving an item, equip jewels in tree sockets
+* mcp: attribute choice on Path of Exile 2 nodes, dropped passives reported, random handles
+* mcp: gem levels and requirements in search_data, named point totals, whole requirement warnings
+* mcp: Path of Exile 2 item edits keep socket groups, runes and jewel slots right
 * mcp: shared caches are safe for concurrent servers, and tests no longer read the repository root
 * parser: about 130 mod lines parse as PoB 2.68.1 parses them
+* skills: list transfigured gems in the gem picker
+* ttk: an encounter card no longer stays queued behind its own run
+* ttk: cause rows stay inside the plot's axis, with the time saved drawn first
+* ttk: the strip and headline fit their bands, and the page scrolls as one
 
 
 VERSION[0.11.1][2026/11/18]
