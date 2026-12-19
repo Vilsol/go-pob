@@ -52,8 +52,8 @@ func (s *Server) rankCandidates2(args json.RawMessage) (any, *ToolError) {
 		key = mainDPS
 	}
 	combined := norm(key) == norm("OffenceDefence") || norm(key) == norm("Offence/Defence")
-	if in.WorstCase {
-		return nil, poe2Unsupported("rank_candidates worst_case", "Drop worst_case: PoE2 rows carry the calculation's own numbers only.")
+	if in.WorstCase && combined {
+		return nil, invalidArg("worst_case scores one stat; pass a stat other than OffenceDefence.", []string{"stat"})
 	}
 	if combined && in.Kind != "nodes" {
 		return nil, offDefRefusal2("rank_candidates", in.Kind)
@@ -146,6 +146,26 @@ func (s *Server) rankCandidates2(args json.RawMessage) (any, *ToolError) {
 	}
 	if len(rows) > limit {
 		rows = rows[:limit]
+	}
+	if in.WorstCase {
+		if in.Kind == "nodes" || in.Kind == "remove_nodes" {
+			op := map[bool]string{true: "allocate", false: "deallocate"}[in.Kind == "nodes"]
+			for _, row := range rows {
+				id := row["id"].(int)
+				row[apply2Key] = func(ec *edit2Ctx) *ToolError {
+					return applyTreeOp2(ec, treeOp{Op: op, Node: json.RawMessage(strconv.Itoa(id))})
+				}
+			}
+		}
+		info, cut, e := r.worstScore2(rows)
+		if e != nil {
+			return nil, e
+		}
+		res["worst_case"] = info
+		partial = partial || cut
+	}
+	for _, row := range rows {
+		delete(row, apply2Key)
 	}
 	if in.Kind == "remove_nodes" && len(rows) > 1 {
 		tog, cut, e := r.together(rows)
@@ -723,6 +743,9 @@ func (r *rank2) supports(limit int) ([]map[string]any, int, bool, *ToolError) {
 			return nil, 0, false, e
 		}
 		row := map[string]any{"name": ge.Name}
+		if r.in.WorstCase {
+			row[apply2Key] = func(ec *edit2Ctx) *ToolError { return ec.setGem2(group, len(g.Gems)+1, ge.ID, skillOp{}) }
+		}
 		r.gainRow(row, "gain_added", r.val(added)-r.val(r.base))
 		var flags []string
 		if after, err := added.c.SkillGroups(); err == nil && group <= len(after) {
@@ -737,6 +760,7 @@ func (r *rank2) supports(limit int) ([]map[string]any, int, bool, *ToolError) {
 			flags = append(flags, fmt.Sprintf("level: the gem needs character level %g; the build is %d", ge.LevelRequirement, lvl))
 		}
 		flags = append(flags, copyFlags2(ge.ID, group, groups)...)
+		flags = append(flags, usageFlags2(ge.ID)...)
 		flags = append(flags, ailmentFlags2(r.base, added, forced)...)
 		if len(flags) > 0 {
 			row["flags"] = flags
@@ -812,6 +836,26 @@ func copyFlags2(id string, group int, groups []exposition2.SkillGroupView) []str
 		}
 	}
 	return out
+}
+
+var usageSentenceRe = regexp.MustCompile(`(?i)[^.]*\b(?:cannot be used|can only be used|require you to)\b[^.]*\.`)
+
+// usageFlags2 flags a support that gives the skill a usage condition (its data adds SkillType.HasUsageCondition):
+// no Path of Building module or class reads that type, so the calculation counts the skill as usable all the time.
+func usageFlags2(id string) []string {
+	d, ok := gemData2()[id]
+	if !ok {
+		return nil
+	}
+	ge, ok := calculator2.SkillEffect(d.GrantedEffectID)
+	if !ok || !slices.Contains(ge.AddSkillTypes, "HasUsageCondition") {
+		return nil
+	}
+	cond := "it adds a usage condition"
+	if s := usageSentenceRe.FindString(ge.Description); s != "" {
+		cond = strings.TrimSpace(s)
+	}
+	return []string{fmt.Sprintf("usage: %s Path of Building calculates the skill as usable all the time; the gain assumes the condition is always met", cond)}
 }
 
 // assumption2 is a PoE2 config option of an assumption section: its type, default and the enemy condition it sets.
@@ -1049,6 +1093,11 @@ func (r *rank2) uniques() ([]map[string]any, int, bool, *ToolError) {
 		}
 		considered++
 		row := map[string]any{"name": it.Name}
+		if r.in.WorstCase {
+			row[apply2Key] = func(ec *edit2Ctx) *ToolError {
+				return applyItemOp2(ec, itemOp{Op: "equip_unique", Name: it.Name, Slot: sl.Name})
+			}
+		}
 		r.gainRow(row, "gain", r.val(after)-r.val(r.base))
 		r.snap(row, after)
 		rows = append(rows, row)

@@ -270,8 +270,8 @@ func TestPoE2RankNodesMatchEditTree(t *testing.T) {
 			}
 		}
 	}
-	if c := errCode(t, s, "rank_candidates", map[string]any{"handle": h, "kind": "nodes", "worst_case": true}); c != CodeUnsupportedForPoE2 {
-		t.Fatalf("worst_case: %s", c)
+	if res := call(t, s, "rank_candidates", map[string]any{"handle": h, "kind": "nodes", "worst_case": true, "limit": 2}); res["worst_case"] == nil {
+		t.Fatalf("worst_case: %v", res)
 	}
 }
 

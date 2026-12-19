@@ -182,7 +182,7 @@ func TestPoE2AuditManaRunsDry(t *testing.T) {
 		"ManaPerSecondCost": 20, "ManaRegenRecovery": 6, "ManaLeechGainRate": 4, "ManaUnreserved": 100,
 	}}}
 	f := manaFindings(p)
-	if len(f) != 1 || f[0].Severity != sevWarning || !strings.Contains(f[0].Message, "empty after 10.0 s") {
+	if len(f) != 1 || f[0].Severity != sevWarning || !strings.Contains(f[0].Message, "100 unreserved mana lasts 10.0 s") {
 		t.Fatalf("mana finding: %v", f)
 	}
 	p.out.Output["ManaLeechGainRate"] = 14

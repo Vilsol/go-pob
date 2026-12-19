@@ -10,7 +10,7 @@ import (
 	exposition2 "github.com/Vilsol/go-pob/wasm2/exposition"
 )
 
-var searchKinds2 = []string{"gem", "support", "unique", "base", "node", "keystone", "config", "stat"}
+var searchKinds2 = []string{"gem", "support", "unique", "base", "node", "keystone", "affix", "config", "stat"}
 
 func (s *Server) searchData2(args json.RawMessage) (any, *ToolError) {
 	var in searchIn
@@ -54,12 +54,17 @@ func (s *Server) searchData2(args json.RawMessage) (any, *ToolError) {
 	case "mastery":
 		return nil, poe2Unsupported("search_data kind=mastery", "The PoE2 tree has no masteries.")
 	case "affix":
-		return nil, poe2Unsupported("search_data kind=affix", "edit_items equip_text takes a PoE2 item's whole text, mods included.")
+		if hits, e = searchAffixes2(in); e != nil {
+			return nil, e
+		}
 	default:
 		return nil, invalidArg(fmt.Sprintf("Unknown kind %q.", in.Kind), searchKinds2)
 	}
 	res := searchPage(in, hits, limit, offset)
 	res["game"] = "poe2"
+	if in.Kind == "affix" {
+		res["affix_note"] = "One row per affix series the base rolls as a rare (spawn weight above 0), tiers listed best first: tier 1 is the highest level, as Path of Building's item editor numbers them; level is the item level the affix needs (ModItem.lua). Path of Building derives no character level requirement from affixes."
+	}
 	if in.Kind == "gem" || in.Kind == "support" {
 		otherGemKind(res, in, len(hits), func(o searchIn) int { return len(searchGems2(o)) })
 		gemLevelBasis(res, in)
@@ -291,4 +296,59 @@ func searchStats2(in searchIn, p *poe2Calc) []hit {
 		}
 	}
 	return out
+}
+
+// searchAffixes2 lists the affix series a base rolls, each with its tiers.
+func searchAffixes2(in searchIn) ([]hit, *ToolError) {
+	if in.Base == "" {
+		return nil, invalidArg("kind=affix needs base (an item base, e.g. Gold Ring).", nil)
+	}
+	var names []string
+	base := ""
+	for _, g := range exposition2.CraftBases() {
+		for _, b := range g.Bases {
+			names = append(names, b)
+			if norm(b) == norm(in.Base) {
+				base = b
+			}
+		}
+	}
+	if base == "" {
+		e := errf(CodeInvalidValue, "No PoE2 base %q.", in.Base)
+		e.DidYouMean = suggest(in.Base, names, 5)
+		e.Hint = "search_data kind=base game=poe2 lists the bases."
+		return nil, e
+	}
+	affixes, ok := exposition2.BaseAffixes(base)
+	if !ok {
+		return nil, errf(CodeInvalidValue, "%s cannot be crafted.", base)
+	}
+	type series struct {
+		label, typ string
+		tiers      []map[string]any
+	}
+	var order []*series
+	byKey := map[string]*series{}
+	for _, a := range affixes {
+		label := affixNumberRe.ReplaceAllString(affixRangeRe.ReplaceAllString(strings.Join(a.Lines, " / "), "#"), "#")
+		k := a.Type + label
+		sr, ok := byKey[k]
+		if !ok {
+			sr = &series{label: label, typ: a.Type}
+			byKey[k] = sr
+			order = append(order, sr)
+		}
+		sr.tiers = append(sr.tiers, map[string]any{"tier": a.Tier, "level": a.Level, "affix": a.Affix, "text": strings.Join(a.Lines, " / "), "id": a.ID})
+	}
+	var out []hit
+	for _, sr := range order {
+		r, ok := matchQuery(in.Query, sr.label, sr.typ)
+		if !ok {
+			continue
+		}
+		out = append(out, hit{r, sr.label, func() map[string]any {
+			return map[string]any{"label": sr.label, "type": sr.typ, "tiers": sr.tiers}
+		}})
+	}
+	return out, nil
 }

@@ -132,6 +132,15 @@ func newSkillData(skills *poe2skills.Skills) *skillData {
 	return d
 }
 
+// SkillEffect is data.skills[id], for tools that read a skill's data.
+func SkillEffect(id string) (*poe2skills.GrantedEffect, bool) {
+	d, err := loadSkillData()
+	if err != nil {
+		return nil, false
+	}
+	return d.skills.Effect(id)
+}
+
 func (d *skillData) effect(id string) *poe2skills.GrantedEffect {
 	ge, _ := d.skills.Effect(id)
 	return ge

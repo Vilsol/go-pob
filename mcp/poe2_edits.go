@@ -710,7 +710,7 @@ func applyBuildOp2(ec *edit2Ctx, op buildOp) *ToolError {
 			return invalidArg(op.Op+" needs var.", nil)
 		}
 		if op.Var == "customMods" {
-			return poe2Unsupported("edit_build customMods", "")
+			return setCustomMods2(ec, op)
 		}
 		if _, kept := ec.out.ConfigInputs[op.Var]; kept && op.Op == "unset_config" && !configVars2()[op.Var] {
 			if e := ec.do(func() error { ec.c.SetConfigInput(op.Var, calculator2.ConfigValue{}, true); return nil }); e != nil {
@@ -759,5 +759,31 @@ func applyBuildOp2(ec *edit2Ctx, op buildOp) *ToolError {
 	default:
 		return invalidArg(fmt.Sprintf("Unknown op %q.", op.Op), buildOps2)
 	}
+	return nil
+}
+
+// setCustomMods2 sets the active config set's first custom modifier block, which the calculation parses as PoB-PoE2's
+// ConfigTab does (calc_setup's custom modifier lines); unset_config clears every block.
+func setCustomMods2(ec *edit2Ctx, op buildOp) *ToolError {
+	if op.Op == "unset_config" {
+		if e := ec.do(func() error { ec.c.SetCustomModifierBlocks(nil); return nil }); e != nil {
+			return e
+		}
+		ec.note("unset_config customMods")
+		return nil
+	}
+	text, ok := op.Value.(string)
+	if !ok {
+		return invalidArg("customMods takes a string: one modifier per line.", nil)
+	}
+	blocks := ec.c.CustomModifierBlocks()
+	if len(blocks) == 0 {
+		blocks = []exposition2.CustomBlock{{Title: "Default", Enabled: true}}
+	}
+	blocks[0].Text = text
+	if e := ec.do(func() error { ec.c.SetCustomModifierBlocks(blocks); return nil }); e != nil {
+		return e
+	}
+	ec.note("set_config customMods")
 	return nil
 }

@@ -244,6 +244,13 @@ func (s *Server) importBuild2(in importIn, src, xml, kind string) (any, *ToolErr
 	if e != nil {
 		return nil, e
 	}
+	if p, e := h.calc2At(0); e == nil {
+		w, e := worstCase2(h.revs[0].xml, p)
+		if e != nil {
+			return nil, e
+		}
+		sum["worst_case"] = w
+	}
 	res := map[string]any{"handle": h.id, "revision": 0, "versions": h.versions, "summary": sum, "source_kind": kind}
 	if conversion != nil {
 		res["conversion"] = conversion
@@ -709,6 +716,13 @@ func (s *Server) getStats2(args json.RawMessage) (any, *ToolError) {
 	if len(absent) > 0 {
 		res["not_computed"] = absent
 		res["not_computed_note"] = "PoB-PoE2 did not calculate these for this build (shown as 0); some exist only under a condition."
+	}
+	if len(in.Stats) == 0 && len(in.Groups) == 0 && in.Explain == "" {
+		w, e := worstCase2(h.revs[rev].xml, p)
+		if e != nil {
+			return nil, e
+		}
+		res["worst_case"] = w
 	}
 	if in.Explain != "" {
 		ex, e := explain2(p, in.Explain)
