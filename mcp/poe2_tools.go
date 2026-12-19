@@ -252,14 +252,56 @@ func (s *Server) importBuild2(in importIn, src, xml, kind string) (any, *ToolErr
 		res["dropped_passives"] = droppedRows
 		res["import_warnings"] = droppedLines
 	}
+	if p, e := h.calc2At(0); e == nil {
+		if vars := unreadConfig2(p); len(vars) > 0 {
+			res["unread_config"] = vars
+			lines, _ := res["import_warnings"].([]string)
+			res["import_warnings"] = append(lines, fmt.Sprintf("%d config variable(s) no Path of Building option reads are kept but change nothing: %s", len(vars), strings.Join(vars, ", ")))
+		}
+	}
 	return res, nil
 }
 
-// exportXML2 is the current revision as PoB-PoE2 saves it, with its PlayerStat rows from the sidebar's stat list.
-func exportXML2(h *handle) ([]byte, *ToolError) {
+// exportGate2 refuses to export while the audit finds errors, unless accept names a reason; the reason and the
+// errors it accepts are appended to the exported build's notes.
+func exportGate2(h *handle, accept string) ([]byte, []string, *ToolError) {
+	p, e := h.calc2At(h.cur)
+	if e != nil {
+		return nil, nil, e
+	}
+	errs := auditErrors(audit2(p))
+	if len(errs) == 0 {
+		xml, e := exportXML2(h, "")
+		return xml, nil, e
+	}
+	lines := make([]string, len(errs))
+	for i, f := range errs {
+		lines[i] = f.Message
+	}
+	if strings.TrimSpace(accept) == "" {
+		e := errf(CodeAuditErrors, "The build has %d audit error(s): the game does not allow it as it stands.", len(errs))
+		for _, f := range errs {
+			e.Candidates = append(e.Candidates, map[string]any{"kind": f.Kind, "message": f.Message})
+		}
+		e.Hint = "Fix them (each edit's warnings_added and get_build's audit list them), or export with accept_warnings=\"<reason>\"; the reason goes into the build's notes."
+		return nil, nil, e
+	}
+	notes := "Exported with audit errors accepted: " + strings.TrimSpace(accept) + "\n- " + strings.Join(lines, "\n- ")
+	xml, e := exportXML2(h, notes)
+	return xml, lines, e
+}
+
+// exportXML2 is the current revision as PoB-PoE2 saves it, with its PlayerStat rows from the sidebar's stat list
+// and addNotes, if any, appended to its notes.
+func exportXML2(h *handle, addNotes string) ([]byte, *ToolError) {
 	p, e := h.calc2At(h.cur)
 	if e != nil {
 		return nil, e
+	}
+	if addNotes != "" {
+		old := p.c.Notes()
+		p.c.SetNotes(strings.TrimSpace(old + "\n\n" + addNotes))
+		defer p.c.SetNotes(old)
 	}
 	var player []exposition2.SavedStat
 	seen := map[string]bool{}
@@ -401,6 +443,7 @@ func (s *Server) getBuild2(args json.RawMessage) (any, *ToolError) {
 		res["notes"] = notes
 	case "warnings":
 		res["warnings"] = toAny(nonNil(warnings2(p)))
+		res["audit"] = nonNil(audit2(p))
 		fitBudget(res, "warnings", limit, "get_build section=warnings detail=true")
 	case "sockets":
 		return nil, poe2Unsupported("get_build section=sockets", "PoE2 items hold runes, not linked gem sockets; section=items lists each item's mods.")

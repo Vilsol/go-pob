@@ -252,15 +252,16 @@ func nodeName(v pob.TreeVersion, id int64) string {
 }
 
 type exportIn struct {
-	Handle string `json:"handle"`
-	Format string `json:"format"`
-	Path   string `json:"path"`
+	Handle         string `json:"handle"`
+	Format         string `json:"format"`
+	Path           string `json:"path"`
+	AcceptWarnings string `json:"accept_warnings"`
 }
 
 // exportXML is the current revision serialised with its PlayerStat rows, as PoB saves a build.
 func exportXML(h *handle) ([]byte, *ToolError) {
 	if h.poe2 {
-		return exportXML2(h)
+		return exportXML2(h, "")
 	}
 	b, e := h.parseRev(h.cur)
 	if e != nil {
@@ -304,7 +305,13 @@ func (s *Server) exportBuild(args json.RawMessage) (any, *ToolError) {
 		e.Allowed = []any{"code", "xml", "both"}
 		return nil, e
 	}
-	xml, e := exportXML(h)
+	var xml []byte
+	var accepted []string
+	if h.poe2 {
+		xml, accepted, e = exportGate2(h, in.AcceptWarnings)
+	} else {
+		xml, e = exportXML(h)
+	}
 	if e != nil {
 		return nil, e
 	}
@@ -366,6 +373,9 @@ func (s *Server) exportBuild(args json.RawMessage) (any, *ToolError) {
 		return nil, e
 	}
 	out["summary"] = compactSummary(sum)
+	if len(accepted) > 0 {
+		out["accepted_audit_errors"] = accepted
+	}
 	return out, nil
 }
 

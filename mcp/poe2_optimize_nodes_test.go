@@ -237,7 +237,7 @@ func legal2(r tree2Ref, sp spec2Ref, maxPassive, maxWeaponSet int, ascendancy st
 
 func export2(t *testing.T, s *Server, h string) spec2Ref {
 	t.Helper()
-	return readSpec2(t, call(t, s, "export_build", map[string]any{"handle": h, "format": "xml"})["xml"].(string))
+	return readSpec2(t, call(t, s, "export_build", map[string]any{"handle": h, "format": "xml", "accept_warnings": "the fixture's body armour is above its level"})["xml"].(string))
 }
 
 var labelIDRe = regexp.MustCompile(`\((\d+)\)`)

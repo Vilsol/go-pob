@@ -11,6 +11,7 @@ import (
 
 	"github.com/Vilsol/go-pob/data/poe2"
 	"github.com/Vilsol/go-pob/data/poe2skills"
+	"github.com/Vilsol/go-pob/mod"
 	"github.com/Vilsol/go-pob/pob2"
 )
 
@@ -1483,4 +1484,86 @@ func (h *SkillsUndo) Redo(build *pob2.PathOfBuilding2) bool {
 	restoreSkillsUndoState(build, state)
 	h.AddUndoState(build, true)
 	return true
+}
+
+// GemAssignment is one GlobalGemAssignments entry: how many enabled gem instances of a gem the enabled socket groups
+// hold, and the groups' display labels.
+type GemAssignment struct {
+	Name    string
+	Count   int
+	Support bool
+	Lineage bool
+	Groups  []string
+}
+
+// GlobalGemAssignments is SkillsTab:UpdateGlobalGemCountAssignments: each gem's assignments by gemData.name, sorted
+// by name, and the count of enabled groups whose active skill no item or tree provides.
+//
+//pob2:block:src/Classes/SkillsTab.lua:1881-1926
+func GlobalGemAssignments(env *Environment) ([]*GemAssignment, int) {
+	labels := SocketGroupViews(env)
+	byName := map[string]*GemAssignment{}
+	countSocketGroups := 0
+	for i, socketGroup := range env.SocketGroupList {
+		countGroup := false
+		if socketGroup.Enabled {
+			for _, gemInstance := range socketGroup.GemList {
+				if gemInstance.Enabled && !countGroup {
+					grantedEffect := gemInstance.GrantedEffect
+					if grantedEffect == nil && gemInstance.GemData != nil {
+						grantedEffect = gemInstance.GemData.GrantedEffect
+					}
+					// Support gems never occupy a skill slot by themselves, so they must not
+					// decide whether this group is counted.
+					if !(grantedEffect != nil && grantedEffect.Support) {
+						provided := gemInstance.FromItem || gemInstance.FromTree ||
+							grantedEffect != nil && (env.effectFromItem(grantedEffect) || grantedEffect.Overlay != nil && grantedEffect.Overlay.FromTree)
+						countGroup = !provided
+					}
+				}
+				if gemInstance.GemData != nil && gemInstance.GemData.Data != nil && gemInstance.Enabled {
+					name := gemInstance.GemData.Data.Name
+					entry := byName[name]
+					if entry == nil {
+						entry = &GemAssignment{Name: name}
+						if ge := gemInstance.GemData.GrantedEffect; ge != nil {
+							entry.Support, entry.Lineage = ge.Support, ge.IsLineage
+						}
+						byName[name] = entry
+					}
+					entry.Count++
+					if i < len(labels) && labels[i].Label != "" {
+						entry.Groups = append(entry.Groups, labels[i].Label)
+					}
+				}
+			}
+		}
+		if countGroup {
+			countSocketGroups++
+		}
+	}
+	out := slices.Collect(maps.Values(byName))
+	sort.Slice(out, func(a, b int) bool { return out[a].Name < out[b].Name })
+	return out, countSocketGroups
+}
+
+// GemAssignmentWarnings is CalcPerform's lineage support and gem group checks with the warning lines the sidebar
+// shows for them; Lua walks GlobalGemAssignments in pairs() order, this by gem name.
+//
+//pob2:block:src/Modules/CalcPerform.lua:3777-3792
+//pob2:block:src/Modules/Build.lua:2532-2541
+func GemAssignmentWarnings(env *Environment) []string {
+	assignments, gemGroupCount := GlobalGemAssignments(env)
+	var out []string
+	maxLineageCount := int(env.ModDB.Sum(mod.TypeBase, nil, "MaxLineageCount"))
+	for _, gemInfo := range assignments {
+		if gemInfo.Support && gemInfo.Lineage && gemInfo.Count > maxLineageCount {
+			// groups is always a table, so the Locations clause is always added
+			out = append(out, fmt.Sprintf("You have too many %s lineage support gems allocated. Max allowed is %d. Locations: %s", gemInfo.Name, maxLineageCount, strings.Join(gemInfo.Groups, ", ")))
+		}
+	}
+	if allowedGemGroups := int(env.ModDB.Sum(mod.TypeBase, nil, "SkillSlots")); gemGroupCount > allowedGemGroups {
+		out = append(out, fmt.Sprintf("You have too many gem groups allocated. Max allowed is %d. You have %d non-item/non-granted gem groups allocated.", allowedGemGroups, gemGroupCount))
+	}
+	return out
 }

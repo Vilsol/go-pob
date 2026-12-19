@@ -23,6 +23,8 @@ const (
 	CodeSpaceTooLarge   ErrorCode = "SPACE_TOO_LARGE"
 	CodeUnknownStat     ErrorCode = "UNKNOWN_STAT"
 	CodeInternal        ErrorCode = "INTERNAL"
+	// CodeAuditErrors is export_build refusing a PoE2 build the realism audit finds impossible in the game
+	CodeAuditErrors ErrorCode = "AUDIT_ERRORS"
 	// CodeUnsupportedForPoE2 is a tool, op or option that does not work on a Path of Exile 2 build yet
 	CodeUnsupportedForPoE2 ErrorCode = "UNSUPPORTED_FOR_POE2"
 )

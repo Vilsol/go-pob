@@ -146,7 +146,7 @@ func TestPoE2ExportRoundTrip(t *testing.T) {
 	h := importPoE2(t, s)
 	call(t, s, "edit_skills", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "set_gem_level", "group": 1, "gem": "Spark", "level": 12}}})
 	want := stats2(t, s, h)
-	res := call(t, s, "export_build", map[string]any{"handle": h, "format": "both"})
+	res := call(t, s, "export_build", map[string]any{"handle": h, "format": "both", "accept_warnings": "the fixture's body armour is above its level"})
 	xml := res["xml"].(string)
 	if builds.DetectGame([]byte(xml)) != builds.GamePoE2 || !strings.Contains(xml, `<PlayerStat stat="Life" value="683"`) {
 		t.Fatalf("export is not a PoB-PoE2 save with its stats: %.300s", xml)

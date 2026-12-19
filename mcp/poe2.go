@@ -415,11 +415,13 @@ type points2Info struct {
 	WeaponSetMax  int    `json:"weapon_set_max"`
 	LevelNeeded   int    `json:"level_needed"`
 	Act           string `json:"act"`
-	Note          string `json:"note,omitempty"`
+	// AllowedAtLevel is the most passives the character's level allows by the same estimate.
+	AllowedAtLevel int    `json:"allowed_at_level"`
+	Note           string `json:"note,omitempty"`
 }
 
 // points2Note names what the point display's numbers count; summaries carry it, stat deltas do not.
-const points2Note = "used: passives outside the ascendancy, a node in several weapon sets counted once. max: Path of Building's level-100 total, the same at every character level (max_from_levels + max_from_quests + extra_points the build's mods grant). Ascendancy points are separate. level_needed: the character level Path of Building estimates the allocation needs, in act."
+const points2Note = "used: passives outside the ascendancy, a node in several weapon sets counted once. max: Path of Building's level-100 total, the same at every character level (max_from_levels + max_from_quests + extra_points the build's mods grant). Ascendancy points are separate. level_needed: the character level Path of Building estimates the allocation needs, in act. allowed_at_level: the most passives that estimate allows at the character's level; more is an audit warning."
 
 // points2 is PoB-PoE2's points estimate (Build.lua:1025-1103): passives against the maximum, ascendancy points and
 // the weapon set passives, and the level the allocation needs. max is Build.lua:1038's 99 + maxWeaponSets + extra,
@@ -433,7 +435,7 @@ func points2(p *poe2Calc) points2Info {
 	used := []int{g.WeaponSet1Used, g.WeaponSet2Used, g.WeaponSet3Used}[:max(min(g.WeaponSetCount, 3), 2)]
 	return points2Info{Used: g.NormalPassives, Max: g.UsedMax, MaxFromLevels: 99, MaxFromQuests: g.UsedMax - 99 - g.Extra,
 		ExtraPoints: g.Extra, AscUsed: g.AscUsed, AscMax: g.AscMax, WeaponSetUsed: used, WeaponSetMax: g.WeaponSetMax,
-		LevelNeeded: g.Level, Act: g.Act}
+		LevelNeeded: g.Level, Act: g.Act, AllowedAtLevel: allowedAtLevel2(p.out.Level, g.Extra)}
 }
 
 // points2Summary is points2 with points2Note.
@@ -541,6 +543,7 @@ func summary2(h *handle, rev int) (map[string]any, *ToolError) {
 		"stats":      stats,
 		"points":     points2Summary(p),
 		"warnings":   nonNil(warnings2(p)),
+		"audit":      nonNil(audit2(p)),
 	}, nil
 }
 
@@ -586,14 +589,15 @@ func deltaResult2(h *handle, rev int, before, after *poe2Calc, dryRun bool, appl
 		rows = append(rows, r)
 	}
 	wb, wa := warnings2(before), warnings2(after)
+	ab, aa := audit2(before), audit2(after)
 	res := map[string]any{
 		"handle": h.id, "revision": rev, "dry_run": dryRun,
 		"applied":          nonNil(applied),
 		"delta":            rows,
 		"resists":          resistBlock2(before, after),
 		"points":           points2(after),
-		"warnings_added":   diffStrings(wb, wa),
-		"warnings_removed": diffStrings(wa, wb),
+		"warnings_added":   append(diffStrings(wb, wa), auditDiff(ab, aa)...),
+		"warnings_removed": append(diffStrings(wa, wb), auditDiff(aa, ab)...),
 	}
 	if len(unchanged) > 0 {
 		res["unchanged"] = unchanged

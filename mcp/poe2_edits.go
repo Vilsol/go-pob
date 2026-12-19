@@ -712,6 +712,13 @@ func applyBuildOp2(ec *edit2Ctx, op buildOp) *ToolError {
 		if op.Var == "customMods" {
 			return poe2Unsupported("edit_build customMods", "")
 		}
+		if _, kept := ec.out.ConfigInputs[op.Var]; kept && op.Op == "unset_config" && !configVars2()[op.Var] {
+			if e := ec.do(func() error { ec.c.SetConfigInput(op.Var, calculator2.ConfigValue{}, true); return nil }); e != nil {
+				return e
+			}
+			ec.note("unset_config " + op.Var + " (no option reads it)")
+			return nil
+		}
 		o, e := resolveConfigIn(configOptionsPoE2(), op.Var)
 		if e != nil {
 			if e.Hint != "" {
