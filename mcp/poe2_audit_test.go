@@ -101,45 +101,39 @@ func TestPoE2AuditPassivesAboveLevel(t *testing.T) {
 	found := call(t, s, "search_data", map[string]any{"handle": h, "kind": "node", "query": "projectile damage", "limit": 20})
 	var id float64
 	for _, r := range found["results"].([]any) {
-		if pc, ok := r.(map[string]any)["path_cost"].(float64); ok && pc >= 2 {
+		if pc, ok := r.(map[string]any)["path_cost"].(float64); ok && pc >= 3 {
 			id = r.(map[string]any)["id"].(float64)
 			break
 		}
 	}
 	if id == 0 {
-		t.Fatal("no node two or more points away")
+		t.Fatal("no node three or more points away")
 	}
 	res := call(t, s, "edit_tree", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "allocate", "node": id}}})
 	if lines := auditAdded(res, "passive points allocated"); len(lines) != 1 || !strings.HasPrefix(lines[0], "warning: ") {
 		t.Fatalf("warnings_added: %v", res["warnings_added"])
 	}
-	if pt := res["points"].(map[string]any); pt["allowed_at_level"].(float64) != 0 || pt["used"].(float64) < 2 {
+	if pt := res["points"].(map[string]any); pt["allowed_at_level"].(float64) != 2 || pt["used"].(float64) < 3 {
 		t.Fatalf("points at level 1: %v", pt)
 	}
 	res = call(t, s, "edit_build", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "set_level", "level": 30}}})
 	if removed, _ := json.Marshal(res["warnings_removed"]); !strings.Contains(string(removed), "passive points allocated") {
-		t.Fatalf("level 30 keeps the points error: %s", removed)
+		t.Fatalf("level 30 keeps the points warning: %s", removed)
 	}
 }
 
-// allowedAtLevel2 is the most passives whose estimate (Build.lua:1040-1043, replayed here) stays at the level.
-func TestPoE2AllowedAtLevelInvertsTheEstimate(t *testing.T) {
-	acts := acts2()
-	estimate := func(used, extra int) int {
-		for act := 1; ; act++ {
-			level := min(max(used+1-acts[act-1].questPoints-extra, acts[act-1].level), 100)
-			if act == len(acts) || level <= acts[act].level {
-				return level
-			}
+// The furthest a character of the 1.0 ladder is above one passive per level, by level, against every quest at level 14.
+func TestPoE2AllowedAtLevel(t *testing.T) {
+	for _, c := range []struct{ level, above int }{{19, 4}, {29, 10}, {39, 12}, {49, 16}, {51, 18}, {56, 24}, {95, 25}, {98, 26}} {
+		if n := allowedAtLevel2(c.level, 0); n < c.level-1+c.above {
+			t.Errorf("level %d allows %d; real characters hold %d", c.level, n, c.level-1+c.above)
 		}
 	}
-	for _, extra := range []int{0, 3} {
-		for level := 1; level < 100; level++ {
-			n := allowedAtLevel2(level, extra)
-			if estimate(n, extra) > level || estimate(n+1, extra) <= level {
-				t.Fatalf("level %d extra %d: allowed %d estimates %d, one more %d", level, extra, n, estimate(n, extra), estimate(n+1, extra))
-			}
-		}
+	if n := allowedAtLevel2(14, 0); n != 13+4 {
+		t.Errorf("level 14 allows %d, want its 13 and the two quests within ten levels", n)
+	}
+	if n := allowedAtLevel2(100, 3); n != 99+24+2+3 {
+		t.Errorf("level 100 with 3 extra allows %d", n)
 	}
 }
 
@@ -151,6 +145,16 @@ Implicits: 1
 Adds 1 to 4 Physical Damage to Attacks
 +12% to Cold Resistance
 +10 to Strength`
+
+// Each line alone is a prefix; a hybrid suffix also carries the first, with an attribute line this spear lacks.
+const magicSpearTwoPrefixes = `Rarity: MAGIC
+Hunting Spear of Shocks
+Item Level: 14
+LevelReq: 10
+Implicits: 1
+20% chance to Maim on Hit
+55% increased Physical Damage
+Adds 1 to 16 Lightning Damage`
 
 const highFlask = `Rarity: MAGIC
 Transcendent Life Flask
@@ -170,6 +174,10 @@ func TestPoE2AuditItems(t *testing.T) {
 	if lines := auditAdded(res, "Transcendent Life Flask in Flask 1 requires level"); len(lines) != 1 {
 		t.Fatalf("level requirement: %v", res["warnings_added"])
 	}
+	res = call(t, s, "edit_items", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "equip_text", "slot": "Weapon 1", "text": magicSpearTwoPrefixes}}})
+	if lines := auditAdded(res, "has 2 prefixes (at most 1)"); len(lines) != 1 || !strings.HasPrefix(lines[0], "error: ") {
+		t.Fatalf("two prefixes, one of them also half of a hybrid suffix: %v", res["warnings_added"])
+	}
 	fixed := strings.Replace(magicRingTwoSuffixes, "+10 to Strength", "Adds 1 to 12 Lightning damage to Attacks", 1)
 	res = call(t, s, "edit_items", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "equip_text", "slot": "Ring 1", "text": fixed}}})
 	if removed, _ := json.Marshal(res["warnings_removed"]); !strings.Contains(string(removed), "suffixes") {
@@ -177,17 +185,75 @@ func TestPoE2AuditItems(t *testing.T) {
 	}
 }
 
-func TestPoE2AuditManaRunsDry(t *testing.T) {
+const rareBelt = `Rarity: RARE
+Test Lash
+Heavy Belt
+Item Level: 80
+LevelReq: 63
+Implicits: 0
+{fractured}30% increased Charm Charges gained
++150 to maximum Life
++25% to Lightning Resistance
++15% to Chaos Resistance
+12 to 20 Physical Thorns damage
+{desecrated}Life Flasks gain 0.12 charges per Second`
+
+// Each three defence lines are one affix; read line by line they are more than three prefixes.
+const rareVestments = `Rarity: RARE
+Test Shell
+Mail Vestments
+Item Level: 22
+Implicits: 0
+{fractured}+21 to Armour
+{fractured}+7 to maximum Energy Shield
+{fractured}24% increased Armour and Energy Shield
++19 to Armour
++14 to maximum Energy Shield
++10% to Fire Resistance
++50 to Stun Threshold
+2 to 4 Physical Thorns damage`
+
+func TestPoE2AuditRareAffixes(t *testing.T) {
+	s := testServer2(t)
+	h := newBuild2(t, s, 70)
+	equip := func(slot, text string) map[string]any {
+		return call(t, s, "edit_items", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "equip_text", "slot": slot, "text": text}}})
+	}
+	for slot, text := range map[string]string{"Belt": rareBelt, "Body Armour": rareVestments} {
+		if lines := auditAdded(equip(slot, text), "(at most 3)"); len(lines) != 0 {
+			t.Errorf("%s: %v", slot, lines)
+		}
+	}
+	prefixes := strings.Replace(rareBelt, "+15% to Chaos Resistance", "+60 to Armour", 1)
+	if lines := auditAdded(equip("Belt", prefixes), "has 4 prefixes (at most 3)"); len(lines) != 1 {
+		t.Fatalf("four prefixes: %v", lines)
+	}
+	equip("Belt", rareBelt)
+	four := strings.Replace(rareBelt, "+150 to maximum Life", "+20% to Cold Resistance", 1)
+	if lines := auditAdded(equip("Belt", four), "has 4 suffixes (at most 3)"); len(lines) != 1 || !strings.HasPrefix(lines[0], "error: ") {
+		t.Fatalf("four suffixes: %v", lines)
+	}
+}
+
+func TestPoE2AuditItemLevelFromText(t *testing.T) {
+	s := testServer2(t)
+	h := newBuild2(t, s, 60)
+	res := call(t, s, "edit_items", map[string]any{"handle": h, "ops": []any{map[string]any{"op": "equip_text", "slot": "Belt", "text": rareBelt}}})
+	if lines := auditAdded(res, "Heavy Belt in Belt requires level 63"); len(lines) != 1 || !strings.HasPrefix(lines[0], "warning: ") {
+		t.Fatalf("a requirement above the base's: %v", res["warnings_added"])
+	}
+}
+
+func TestPoE2ManaUse(t *testing.T) {
 	p := &poe2Calc{out: &exposition2.Outputs{Output: map[string]float64{
 		"ManaPerSecondCost": 20, "ManaRegenRecovery": 6, "ManaLeechGainRate": 4, "ManaUnreserved": 100,
 	}}}
-	f := manaFindings(p)
-	if len(f) != 1 || f[0].Severity != sevWarning || !strings.Contains(f[0].Message, "100 unreserved mana lasts 10.0 s") {
-		t.Fatalf("mana finding: %v", f)
+	if m := manaUse2(p); m == nil || m["lasts_seconds"] != 10.0 || m["cost_per_second"] != 20.0 {
+		t.Fatalf("mana use: %v", m)
 	}
 	p.out.Output["ManaLeechGainRate"] = 14
-	if f := manaFindings(p); len(f) != 0 {
-		t.Fatalf("recovery above cost still flagged: %v", f)
+	if m := manaUse2(p); m != nil {
+		t.Fatalf("recovery above cost still listed: %v", m)
 	}
 }
 

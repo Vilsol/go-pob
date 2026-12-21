@@ -33,7 +33,7 @@ func audit2(p *poe2Calc) []finding2 {
 		return nil
 	}
 	var out []finding2
-	for _, part := range [][]finding2{gemLimitFindings(p), supportFamilyFindings(p), pointFindings(p), itemFindings(p), questRewardFindings(p), manaFindings(p), unreadConfigFindings(p), customModFindings(p)} {
+	for _, part := range [][]finding2{gemLimitFindings(p), supportFamilyFindings(p), pointFindings(p), itemFindings(p), questRewardFindings(p), unreadConfigFindings(p), customModFindings(p)} {
 		out = append(out, part...)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Severity == sevError && out[j].Severity != sevError })
@@ -123,13 +123,13 @@ func questCounted(p *poe2Calc, q poe2.QuestReward) (string, bool) {
 	return "", false
 }
 
-// questRewardFindings flags each counted reward from an area above the character's level (QuestRewards.lua's
-// AreaLevel).
+// questRewardFindings flags each counted reward from an area further above the character's level than questReach2
+// (QuestRewards.lua's AreaLevel).
 func questRewardFindings(p *poe2Calc) []finding2 {
 	level := p.out.Level
 	var out []finding2
 	for _, q := range poe2.QuestRewards {
-		if q.NoConfig || int(q.AreaLevel) <= level {
+		if q.NoConfig || int(q.AreaLevel) <= level+questReach2 {
 			continue
 		}
 		stat, ok := questCounted(p, q)
@@ -147,20 +147,20 @@ func questRewardFindings(p *poe2Calc) []finding2 {
 	return out
 }
 
-// pointFindings: Build.lua:1040-1043 estimates the level an allocation needs. A warning, not an error: ladder
-// characters allocate up to two passives more than that estimate allows at their level.
+// pointFindings: more passives than allowedAtLevel2. A warning, not an error: the limit is a count over real
+// characters, not a rule of the game's data.
 func pointFindings(p *poe2Calc) []finding2 {
 	pt := points2(p)
-	level := p.out.Level
-	if pt.LevelNeeded <= level {
+	if pt.Used <= pt.AllowedAtLevel {
 		return nil
 	}
 	return []finding2{{Severity: sevWarning, Kind: "passive_points", key: "points",
-		Message: fmt.Sprintf("%d passive points allocated, which Path of Building estimates needs character level %d; level %d allows %d (points.allowed_at_level; real characters run up to 2 above that estimate)", pt.Used, pt.LevelNeeded, level, pt.AllowedAtLevel)}}
+		Message: fmt.Sprintf("%d passive points allocated; a level %d character holds at most %d (points.allowed_at_level: one per level, the build's extra points and the quests within its reach). Path of Building estimates character level %d for them", pt.Used, p.out.Level, pt.AllowedAtLevel, pt.LevelNeeded)}}
 }
 
 // itemFindings: an item's level requirement above the character's level (PoB-PoE2's AddRequirementsToTooltip
-// colours it), a magic or rare item with more prefixes or suffixes than Item.lua:1832-1846 allows, counting the lines
+// colours it), an error when the base or a rune needs it and a warning when only the item's text or an affix does, as
+// ladder characters wear such items; a magic or rare item with more prefixes or suffixes than Item.lua:1832-1846 allows, counting the lines
 // the base's affix table places.
 func itemFindings(p *poe2Calc) []finding2 {
 	items, err := exposition2.ItemAudits(p.c)
@@ -172,11 +172,14 @@ func itemFindings(p *poe2Calc) []finding2 {
 	for _, it := range items {
 		name := plain(it.Name)
 		if it.LevelReq > level {
-			why := ""
-			if it.RuneLevel >= it.LevelReq {
+			sev, why := sevError, ""
+			switch {
+			case it.RuneLevel >= it.LevelReq:
 				why = " (a socketed rune or soul core)"
+			case max(it.BaseLevel, it.RuneLevel) <= level:
+				sev, why = sevWarning, " by its text or an affix, though its base does not"
 			}
-			out = append(out, finding2{Severity: sevError, Kind: "item_level", key: "item_level:" + it.Slot,
+			out = append(out, finding2{Severity: sev, Kind: "item_level", key: "item_level:" + it.Slot,
 				Message: fmt.Sprintf("%s in %s requires level %d%s; the character is level %d", name, it.Slot, it.LevelReq, why, level)})
 		}
 		// a rare jewel is not judged: ladder jewels carry more lines of one type than the pin's jewel table allows
@@ -208,26 +211,24 @@ func itemFindings(p *poe2Calc) []finding2 {
 	return out
 }
 
-// manaFindings: the main skill's mana cost per second (CalcOffence's PerSecondCost) against mana regeneration and
-// leech as calculated (BuildDisplayStats.lua:111, 172-174). Ladder characters trip it often: the cost assumes the
-// skill used without pause, and mana on kill and flasks are recovery the calculation gives no rate, so the line says
-// how long the pool lasts and what it leaves out rather than calling the build broken.
-func manaFindings(p *poe2Calc) []finding2 {
-	o := p.out.Output
-	cost := o["ManaPerSecondCost"]
-	recovery := o["ManaRegenRecovery"] + o["ManaLeechGainRate"]
-	if cost <= 0 || cost <= recovery {
+// manaUse2 is the main skill's mana cost per second (CalcOffence's PerSecondCost) against mana regeneration and leech
+// as calculated (BuildDisplayStats.lua:111, 172-174), when the cost is higher. Numbers, not an audit finding: half of
+// the ladder's characters cost more than they recover, with no gap between them and the rest.
+func manaUse2(p *poe2Calc) map[string]any {
+	if p == nil || p.out == nil {
 		return nil
 	}
-	net := cost - recovery
-	pool := max(o["ManaUnreserved"], 0)
-	var other []string
-	if v := o["ManaOnKill"]; v > 0 {
-		other = append(other, fmt.Sprintf("%.0f mana on kill", v))
+	o := p.out.Output
+	cost, regen, leech := o["ManaPerSecondCost"], o["ManaRegenRecovery"], o["ManaLeechGainRate"]
+	if cost <= 0 || cost <= regen+leech {
+		return nil
 	}
-	other = append(other, "mana flasks")
-	return []finding2{{Severity: sevWarning, Kind: "mana", key: "mana",
-		Message: fmt.Sprintf("used without pause, the main skill costs %.1f mana per second and mana recovers %.1f (regeneration %.1f, leech %.1f): %.0f unreserved mana lasts %.1f s; %s are not counted, as the calculation gives them no rate. A limit on sustained use, not an impossible build", cost, recovery, o["ManaRegenRecovery"], o["ManaLeechGainRate"], pool, pool/net, strings.Join(other, " and "))}}
+	pool := max(o["ManaUnreserved"], 0)
+	return map[string]any{
+		"cost_per_second": round(cost), "regeneration_per_second": round(regen), "leech_per_second": round(leech),
+		"unreserved": round(pool), "lasts_seconds": round(pool / (cost - regen - leech)),
+		"note": "The main skill used without pause; mana on kill and flasks are not counted. Usual for real characters.",
+	}
 }
 
 var configVars2 = sync.OnceValue(func() map[string]bool {

@@ -81,7 +81,7 @@ func (c *Calculator) ImportTreeLink(title, treeLink string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	newSpec := tree2.NewPassiveSpec(t)
+	newSpec := newPassiveSpec(t)
 	if err := newSpec.DecodeURL(treeLink); err != nil {
 		return err.Error(), nil //nolint:nilerr // the popup's message
 	}

@@ -2,7 +2,6 @@ package exposition
 
 import (
 	"github.com/Vilsol/go-pob/calculator2"
-	"github.com/Vilsol/go-pob/data/tree2"
 )
 
 const errNoCompare = itemsError("no compared build")
@@ -19,7 +18,7 @@ func (c *Calculator) CopyCompareSpec(from *Calculator, andUse bool) error {
 	if err != nil {
 		return err
 	}
-	newSpec := tree2.NewPassiveSpec(sourceSpec.Tree)
+	newSpec := newPassiveSpec(sourceSpec.Tree)
 	newSpec.RestoreUndoState(sourceSpec.CreateUndoState(), "")
 	title := specTitle(&from.build.Tree.Specs[from.activeSpecIndex()-1]) + " (Compared)"
 	c.build.Tree.Specs = append(c.build.Tree.Specs, newSpecElement(newSpec, title, nil))

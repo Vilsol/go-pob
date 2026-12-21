@@ -186,6 +186,16 @@ func loadSpec(build *pob2.PathOfBuilding2, tree *tree2.PassiveTree, source ModSo
 	}
 	spec := tree2.NewPassiveSpec(tree)
 	spec.Items = specItems
+	SetSpecNodeMods(spec, source)
+	if err := spec.Load(in); err != nil {
+		return nil, err
+	}
+	return spec, nil
+}
+
+// SetSpecNodeMods gives spec the mods BuildAllDependsAndPaths reads off its allocated ascendancy nodes; without them
+// Load and RestoreUndoState drop the passives those nodes let it hold unconnected.
+func SetSpecNodeMods(spec *tree2.PassiveSpec, source ModSource) {
 	spec.AllocateFromNodeRadius = func(node *tree2.SpecNode) []tree2.NodeRadius {
 		return allocateFromNodeRadius(processStats(source, node.ID, node.Type, node.Dn, node.Sd))
 	}
@@ -198,10 +208,6 @@ func loadSpec(build *pob2.PathOfBuilding2, tree *tree2.PassiveTree, source ModSo
 		}
 		return out
 	}
-	if err := spec.Load(in); err != nil {
-		return nil, err
-	}
-	return spec, nil
 }
 
 // configInput is ConfigTab:Load's input table for the active config set, as setInputAndPlaceholder

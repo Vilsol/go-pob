@@ -965,7 +965,10 @@ func applyCursesAndBuffs(env *Environment, st *buffState) {
 	enemyDB := env.Enemy.ModDB
 	output := env.Player.Output
 
-	// TODO: ExtraCurse (CalcPerform.lua:2957-3000) needs gemIdLookup; the parser keeps the skill name, not its id.
+	curses = append(curses, extraCurses(env, modDB, true)...)
+	if env.Minion != nil {
+		st.minionCurses = append(st.minionCurses, extraCurses(env, env.Minion.ModDB, false)...)
+	}
 	allyCurses := allyCurses(env)
 
 	// Set curse limit
@@ -1151,6 +1154,62 @@ func applyCursesAndBuffs(env *Environment, st *buffState) {
 			env.Minion.ModDB.AddList(slot.minionBuffModList)
 		}
 	}
+}
+
+// extraCurses checks modDB for extra curses: it applies those on the player itself to modDB and returns the ones on
+// the enemy.
+//
+//pob2:block:src/Modules/CalcPerform.lua:3031-3076
+func extraCurses(env *Environment, modDB *moddb.ModDB, fromPlayer bool) []*performCurse {
+	enemyDB := env.Enemy.ModDB
+	var out []*performCurse
+	for _, v := range modDB.List(nil, "ExtraCurse") {
+		value, ok := v.(mod.ExtraCurse)
+		if !ok {
+			continue
+		}
+		grantedEffect := env.data.effect(value.SkillID)
+		if grantedEffect == nil {
+			continue
+		}
+		gemModList := newModList()
+		mergeSkillInstanceMods(env, gemModList, &GemEffect{GrantedEffect: grantedEffect, Level: value.Level}, nil, nil)
+		var curseModList []mod.Mod
+		for _, m := range gemModList.Mods() {
+			if slices.ContainsFunc(m.Tags(), isCurseEffectTag) {
+				curseModList = append(curseModList, m)
+			}
+		}
+		if value.ApplyToPlayer {
+			// Sources for curses on the player don't usually respect any kind of limit, so there's little point bothering with slots
+			if modDB.Sum(mod.TypeBase, nil, "AvoidCurse") < 100 {
+				modDB.Conditions["Cursed"] = true
+				modDB.Multipliers["CurseOnSelf"]++
+				modDB.Conditions["AffectedBy"+strings.ReplaceAll(grantedEffect.Name, " ", "")] = true
+				cfg := &moddb.ListCfg{SkillName: grantedEffect.Name}
+				inc := modDB.Sum(mod.TypeIncrease, cfg, "CurseEffectOnSelf") + gemModList.Sum(mod.TypeIncrease, nil, "CurseEffectAgainstPlayer")
+				more := modDB.More(cfg, "CurseEffectOnSelf") * gemModList.More(nil, "CurseEffectAgainstPlayer")
+				scaled := newModList()
+				scaleAddList(scaled, curseModList, math.Max((1+inc/100)*more, 0), true)
+				modDB.AddList(scaled)
+			}
+		} else if !enemyDB.Flag(nil, "Hexproof") || modDB.Flag(nil, "CursesIgnoreHexproof") {
+			curse := &performCurse{
+				name:       grantedEffect.Name,
+				fromPlayer: fromPlayer,
+				priority:   determineCursePriority(grantedEffect.Name, nil),
+				modList:    newModList(),
+			}
+			scaleAddList(curse.modList, curseModList, (1+enemyDB.Sum(mod.TypeIncrease, nil, "CurseEffectOnSelf")/100)*enemyDB.More(nil, "CurseEffectOnSelf"), true)
+			out = append(out, curse)
+		}
+	}
+	return out
+}
+
+func isCurseEffectTag(tag mod.Tag) bool {
+	g, ok := tag.(*mod.GlobalEffectTag)
+	return ok && len(g.GlobalEffectList) > 0 && g.GlobalEffectList[0] == "Curse"
 }
 
 func sortedModListKeys(m map[string]*moddb.ModList) []string {

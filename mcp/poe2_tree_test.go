@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -121,6 +122,82 @@ func TestPoE2ImportSaysWhichPassivesItsTreeLacks(t *testing.T) {
 	if c, _ := conv["conversion"].(map[string]any); c == nil || c["dropped"].(float64) < 1 || c["from"] != "0_5" {
 		t.Fatalf("convert_tree conversion = %v", conv["conversion"])
 	}
+}
+
+// TestPoE2TreeKeepsPassivesAllocatedInARadius: the Oracle's Entwined Realities lets passives in a radius of an allocated
+// keystone be held unconnected. Import counts none of them as dropped, and a copied tree keeps them.
+func TestPoE2TreeKeepsPassivesAllocatedInARadius(t *testing.T) {
+	const keystone, entwined, inRadius = 14540, 32905, 8881 // Unwavering Stance, Entwined Realities, Unforgiving
+	s := testServer2(t)
+	h := call(t, s, "new_build", map[string]any{"game": "poe2", "class": "Druid", "ascendancy": "Oracle", "level": 95})["handle"].(string)
+	for _, id := range []int{keystone, entwined, inRadius} {
+		call(t, s, "edit_tree", map[string]any{"handle": h, "ops": ops(map[string]any{"op": "allocate", "node": id})})
+	}
+	xml := string(s.handles[h].revs[s.handles[h].cur].xml)
+	res := call(t, s, "import_build", map[string]any{"source": xml})
+	if res["dropped_passives"] != nil {
+		t.Errorf("dropped_passives = %v", res["dropped_passives"])
+	}
+
+	const socket = 63132
+	j := call(t, s, "new_build", map[string]any{"game": "poe2", "class": "Mercenary", "level": 95})["handle"].(string)
+	call(t, s, "edit_tree", map[string]any{"handle": j, "ops": ops(map[string]any{"op": "allocate", "node": socket})})
+	call(t, s, "edit_items", map[string]any{"handle": j, "ops": ops(map[string]any{"op": "equip_text", "slot": fmt.Sprintf("Jewel %d", socket), "text": fromNothing})})
+	call(t, s, "edit_tree", map[string]any{"handle": j, "ops": ops(map[string]any{"op": "allocate", "node": inRadius})})
+	jewelled := string(s.handles[j].revs[s.handles[j].cur].xml)
+	if res := call(t, s, "import_build", map[string]any{"source": jewelled}); res["dropped_passives"] != nil {
+		t.Errorf("a jewel's radius: dropped_passives = %v", res["dropped_passives"])
+	}
+	jc, err := exposition2.ParseBuild(jewelled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := recalc(jc); err != nil {
+		t.Fatal(err)
+	}
+	if specs, err := exposition2.SpecAllocations(jc, ""); err != nil || !slices.Contains(specs[0], inRadius) || !unconnected(t, specs[0], inRadius) {
+		t.Fatalf("the passive in the jewel's radius is connected or not held; the test has nothing to see (%v)", err)
+	}
+
+	c, err := exposition2.ParseBuild(xml)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.CopyTreeSpec(1, "copy"); err != nil {
+		t.Fatal(err)
+	}
+	specs, err := exposition2.SpecAllocations(c, "")
+	if err != nil || len(specs) != 2 {
+		t.Fatalf("specs: %v %v", specs, err)
+	}
+	if !slices.Contains(specs[0], inRadius) || !slices.Equal(specs[0], specs[1]) {
+		t.Fatalf("the copy holds %d of %d passives", len(specs[1]), len(specs[0]))
+	}
+	if !unconnected(t, specs[0], inRadius) {
+		t.Fatal("the passive in the radius is connected; the test has nothing to see")
+	}
+}
+
+const fromNothing = `Rarity: UNIQUE
+From Nothing
+Diamond
+Radius: Small
+Implicits: 0
+Passives in Radius of Unwavering Stance can be Allocated without being connected to your tree`
+
+// unconnected is whether none of id's neighbours on the 1_0 tree is allocated.
+func unconnected(t *testing.T, alloc []int, id int) bool {
+	t.Helper()
+	nodes, err := exposition2.TreeNodes("1_0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range nodes {
+		if n.ID == id {
+			return !slices.ContainsFunc(n.Linked, func(l int) bool { return slices.Contains(alloc, l) })
+		}
+	}
+	return false
 }
 
 var handleShape = regexp.MustCompile(`^b[a-z2-9]{5}$`)

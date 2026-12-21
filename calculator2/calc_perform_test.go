@@ -132,6 +132,27 @@ func TestPerformCurseLimitFixture(t *testing.T) {
 	assertPoE2Outputs(t, env, map[string]float64{"EnemyCurseLimit": 4, "EnemyMarkLimit": 2})
 }
 
+// A curse line on the player's own gear lands on the player: PoB-PoE2 gives level 1 Despair as -35% Chaos Resistance.
+func TestPerformCursedByItemLine(t *testing.T) {
+	raw, err := os.ReadFile("testdata/charges_curses.xml")
+	testza.AssertNoError(t, err)
+	chaos := func(line string) (float64, *Environment) {
+		build, err := pob2.ParseBuild(raw)
+		testza.AssertNoError(t, err)
+		set := &build.Config.ConfigSets[0]
+		testza.AssertEqual(t, 1, len(set.CustomModifierBlocks))
+		set.CustomModifierBlocks[0].Text = line
+		env, err := BuildOutput(build, Options{Tree: loadTestTree(t)})
+		testza.AssertNoError(t, err)
+		return env.Player.Output["ChaosResistTotal"], env
+	}
+	without, _ := chaos("+1 to Strength")
+	with, env := chaos("You are Cursed with Despair")
+	if with-without != -35 || env.ModDB.Multipliers["CurseOnSelf"] != 1 || !env.ModDB.Conditions["AffectedByDespair"] {
+		t.Fatalf("chaos resistance %v without, %v with; curses on self %v", without, with, env.ModDB.Multipliers["CurseOnSelf"])
+	}
+}
+
 func TestPerformStatOutputsFixture(t *testing.T) {
 	env := loadChargesCursesFixture(t)
 	assertPoE2Outputs(t, env, map[string]float64{

@@ -415,13 +415,13 @@ type points2Info struct {
 	WeaponSetMax  int    `json:"weapon_set_max"`
 	LevelNeeded   int    `json:"level_needed"`
 	Act           string `json:"act"`
-	// AllowedAtLevel is the most passives the character's level allows by the same estimate.
+	// AllowedAtLevel is allowedAtLevel2, which real characters stay within; LevelNeeded's estimate they exceed.
 	AllowedAtLevel int    `json:"allowed_at_level"`
 	Note           string `json:"note,omitempty"`
 }
 
 // points2Note names what the point display's numbers count; summaries carry it, stat deltas do not.
-const points2Note = "used: passives outside the ascendancy, a node in several weapon sets counted once. max: Path of Building's level-100 total, the same at every character level (max_from_levels + max_from_quests + extra_points the build's mods grant). Ascendancy points are separate. level_needed: the character level Path of Building estimates the allocation needs, in act. allowed_at_level: the most passives that estimate allows at the character's level; more is an audit warning."
+const points2Note = "used: passives outside the ascendancy, a node in several weapon sets counted once. max: Path of Building's level-100 total, the same at every character level (max_from_levels + max_from_quests + extra_points the build's mods grant). Ascendancy points are separate. level_needed: the character level Path of Building estimates the allocation needs, in act. allowed_at_level: the most passives a character of this level can hold: level - 1, extra_points and the points of quests up to 10 levels above it, the furthest ahead real 1.0 characters are, with 2 spare once every quest counts; more is an audit warning."
 
 // points2 is PoB-PoE2's points estimate (Build.lua:1025-1103): passives against the maximum, ascendancy points and
 // the weapon set passives, and the level the allocation needs. max is Build.lua:1038's 99 + maxWeaponSets + extra,
@@ -534,7 +534,7 @@ func summary2(h *handle, rev int) (map[string]any, *ToolError) {
 			stats[k] = round(v)
 		}
 	}
-	return map[string]any{
+	sum := map[string]any{
 		"game":       "poe2",
 		"class":      p.out.ClassName,
 		"ascendancy": ascendancy2(p.out),
@@ -544,7 +544,11 @@ func summary2(h *handle, rev int) (map[string]any, *ToolError) {
 		"points":     points2Summary(p),
 		"warnings":   nonNil(warnings2(p)),
 		"audit":      nonNil(audit2(p)),
-	}, nil
+	}
+	if m := manaUse2(p); m != nil {
+		sum["mana_use"] = m
+	}
+	return sum, nil
 }
 
 func resistBlock2(before, after *poe2Calc) map[string]resistRow {

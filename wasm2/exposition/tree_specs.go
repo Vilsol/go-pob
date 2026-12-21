@@ -108,7 +108,7 @@ func (c *Calculator) specAt(idx int) (*tree2.PassiveSpec, error) {
 	if err != nil {
 		return nil, err
 	}
-	spec := tree2.NewPassiveSpec(t)
+	spec := newPassiveSpec(t)
 	if c.items != nil {
 		spec.Items = c.items.SpecItem
 	}
@@ -116,6 +116,13 @@ func (c *Calculator) specAt(idx int) (*tree2.PassiveSpec, error) {
 		return nil, err
 	}
 	return spec, nil
+}
+
+// newPassiveSpec is a PassiveSpec that reads its nodes' mods as the calculation's does.
+func newPassiveSpec(t *tree2.PassiveTree) *tree2.PassiveSpec {
+	spec := tree2.NewPassiveSpec(t)
+	calculator2.SetSpecNodeMods(spec, calculator2.WithParser(calculator2.ParseMod))
+	return spec
 }
 
 // specInput is the <Spec> as PassiveSpec:Load reads it; calculator2's loadSpec reads the active one the same way.
@@ -227,7 +234,7 @@ func (c *Calculator) CopyTreeSpec(specID int, title string) error {
 	if err != nil {
 		return err
 	}
-	spec := tree2.NewPassiveSpec(from.Tree)
+	spec := newPassiveSpec(from.Tree)
 	spec.Items = from.Items
 	for node, item := range from.Jewels {
 		spec.Jewels[node] = item
@@ -402,7 +409,7 @@ func (c *Calculator) ConvertTreeSpec(version string, remove bool) (string, error
 	if err != nil {
 		return "", err
 	}
-	newSpec := tree2.NewPassiveSpec(t)
+	newSpec := newPassiveSpec(t)
 	newSpec.Items = from.Items
 	for node, item := range from.Jewels {
 		newSpec.Jewels[node] = item

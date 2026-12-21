@@ -473,7 +473,7 @@ func SpecAllocations(c *Calculator, version string) ([][]int, error) {
 		if err != nil {
 			return nil, err
 		}
-		spec := tree2.NewPassiveSpec(t)
+		spec := newPassiveSpec(t)
 		if c.items != nil {
 			spec.Items = c.items.SpecItem
 		}

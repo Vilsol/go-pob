@@ -2,6 +2,7 @@ package calculator2
 
 import (
 	"bufio"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/json"
@@ -35,9 +36,10 @@ func loadTestTree(t *testing.T) *tree2.PassiveTree {
 	return tree
 }
 
+// poe2TestTree is the tree the corpus's characters are on: 0_5, or POE2_TREE for a corpus of another version's.
 func poe2TestTree() (*tree2.PassiveTree, error) {
 	testTreeOnce.Do(func() {
-		testTree, errTestTree = tree2.LoadData(context.Background(), "0_5", assetcache.AssetLoaderWrapper{Storage: storage.Get()})
+		testTree, errTestTree = tree2.LoadData(context.Background(), cmp.Or(os.Getenv("POE2_TREE"), "0_5"), assetcache.AssetLoaderWrapper{Storage: storage.Get()})
 	})
 	return testTree, errTestTree
 }

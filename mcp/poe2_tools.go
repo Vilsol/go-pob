@@ -201,14 +201,15 @@ func (s *Server) importBuild2(in importIn, src, xml, kind string) (any, *ToolErr
 		e.Hint = "Pass the full PoB export code or XML."
 		return nil, e
 	}
+	// a jewel can hold passives its tree does not connect, and the items load with the calculation
+	if e := recalc(c); e != nil {
+		return nil, e
+	}
 	droppedRows, droppedLines := droppedPassives2(c, xml)
 	var conversion map[string]any
 	// the build keeps its own tree, as the PoE2 app opens it; convert_tree:true is the tree page's Convert
 	buildTree := ""
 	if in.ConvertTree != nil && *in.ConvertTree {
-		if e := recalc(c); e != nil {
-			return nil, e
-		}
 		if v := treeVersion2(c); v != tree2.LatestTreeVersion {
 			before := allocSet(&poe2Calc{c: c})
 			if msg, err := c.ConvertTreeSpec(tree2.LatestTreeVersion, true); err != nil || msg != "" {
@@ -451,6 +452,9 @@ func (s *Server) getBuild2(args json.RawMessage) (any, *ToolError) {
 	case "warnings":
 		res["warnings"] = toAny(nonNil(warnings2(p)))
 		res["audit"] = nonNil(audit2(p))
+		if m := manaUse2(p); m != nil {
+			res["mana_use"] = m
+		}
 		fitBudget(res, "warnings", limit, "get_build section=warnings detail=true")
 	case "sockets":
 		return nil, poe2Unsupported("get_build section=sockets", "PoE2 items hold runes, not linked gem sockets; section=items lists each item's mods.")

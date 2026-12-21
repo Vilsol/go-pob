@@ -2,9 +2,12 @@ package exposition
 
 import (
 	"fmt"
+	"math/bits"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/Vilsol/go-pob/calculator2"
 	"github.com/Vilsol/go-pob/data/poe2"
@@ -24,10 +27,12 @@ type ItemAudit struct {
 	Name   string
 	Rarity string
 	// LevelReq is item.requirements.level (Item.lua:1800-1819): the base's, a crafted affix's or a socketed rune's.
-	LevelReq  int
-	RuneLevel int
-	// Prefixes and Suffixes are the explicit lines known to be each, Unknown the ones neither a flag nor the base's
-	// affix table decides; a line that continues an affix already counted is in none of them.
+	LevelReq int
+	// BaseLevel is the base's own requirement, the lowest of the bases sharing its name, and RuneLevel a socketed
+	// rune's; LevelReq above both is what the item's text says or an affix's.
+	BaseLevel, RuneLevel int
+	// Prefixes and Suffixes are the affixes its explicit lines are at the least; Unknown the lines no affix of its
+	// tables has.
 	Prefixes, Suffixes, Unknown int
 	// PrefixLimit and SuffixLimit are Item.lua:1832-1846's limits for a magic or rare item; 0 for other rarities.
 	PrefixLimit, SuffixLimit int
@@ -42,6 +47,18 @@ var affixNumberRe = regexp.MustCompile(`\(-?[\d.]+-[\d.]+\)|-?[\d.]+`)
 
 func affixShape(line string) string {
 	return strings.ToLower(affixNumberRe.ReplaceAllString(line, "#"))
+}
+
+var tableShapes sync.Map
+
+// tableShape is affixShape of an affix table's line, kept: an item's lines compare against every line of its table.
+func tableShape(line string) string {
+	if v, ok := tableShapes.Load(line); ok {
+		return v.(string)
+	}
+	v := affixShape(line)
+	tableShapes.Store(line, v)
+	return v
 }
 
 // ItemAudits lists the equipped items the items tab shows. It is not exposed to JS.
@@ -59,6 +76,12 @@ func ItemAudits(c *Calculator) ([]ItemAudit, error) {
 		a := ItemAudit{Slot: v.Slot, Name: item.Name, Rarity: item.Rarity, RuneLevel: int(item.Requirements.RuneLevel)}
 		if item.Requirements.Level != nil {
 			a.LevelReq = int(*item.Requirements.Level)
+		}
+		if item.Base != nil {
+			a.BaseLevel = int(item.Base.Req.Level)
+			for _, b := range item.BaseCandidates {
+				a.BaseLevel = min(a.BaseLevel, int(b.Req.Level))
+			}
 		}
 		a.Jewel = item.Type == "Jewel"
 		if item.Rarity == "MAGIC" || item.Rarity == "RARE" {
@@ -97,10 +120,10 @@ func affixLimits(item *calculator2.Item) (int, int) {
 	return limit / 2, limit / 2
 }
 
-// countAffixes sorts an item's explicit lines into prefixes and suffixes: a crafted item's affix lists, else each
-// line's {prefix}/{suffix} flag, else the affixes of the base's table whose wording matches the line, when they all
-// have one type. The table's spawn weights are not read: ladder items carry the type a weight of 0 leaves out. Lines
-// of one multi-line affix count once.
+// countAffixes counts an item's prefixes and suffixes: a crafted item's affix lists, else the fewest affixes above the
+// item's limits that its explicit lines can be. A line's {prefix}/{suffix} flag decides its type; otherwise it is any
+// affix of the base's table, or a {desecrated} line's of the desecrated table, with its wording, alone or with the
+// affix's other lines. The tables' spawn weights are not read: ladder items carry the type a weight of 0 leaves out.
 func countAffixes(item *calculator2.Item, a *ItemAudit) {
 	if item.Crafted {
 		for _, affix := range item.Prefixes {
@@ -115,103 +138,148 @@ func countAffixes(item *calculator2.Item, a *ItemAudit) {
 		}
 		return
 	}
-	var table []*poe2.ItemMod
-	affixes := item.Affixes()
-	for n := range affixes {
-		if m := &affixes[n]; m.Type == "Prefix" || m.Type == "Suffix" {
-			table = append(table, m)
-		}
-	}
-	mls := activeLines(item)
-	lines := make([]string, len(mls))
-	shapes := make([]string, len(mls))
-	for i, ml := range mls {
-		lines[i] = item.RangedLine(ml)
-		shapes[i] = affixShape(lines[i])
-	}
-	continued := make([]bool, len(lines))
-	for i, ml := range mls {
-		if continued[i] {
-			continue
-		}
-		if ml.Crafted && item.Rarity == "RARE" {
+	var lines []affixLine
+	for _, ml := range item.ExplicitModLines {
+		switch {
+		case ml.Disabled:
+		case ml.Crafted && item.Rarity == "RARE":
 			a.Crafted++
-			continue
-		}
-		switch {
-		case ml.Prefix:
-			a.Prefixes++
-			continue
-		case ml.Suffix:
-			a.Suffixes++
-			continue
-		}
-		var kinds []string
-		var multi *poe2.ItemMod
-		for _, m := range table {
-			for _, l := range m.Lines {
-				if affixShape(l) != shapes[i] {
-					continue
-				}
-				if !containsString(kinds, m.Type) {
-					kinds = append(kinds, m.Type)
-				}
-				if len(m.Lines) > 1 && multi == nil && otherLinesPresent(m, l, shapes, i) {
-					multi = m
-				}
-				break
-			}
-		}
-		if multi != nil {
-			for _, l := range multi.Lines {
-				for j := i + 1; j < len(shapes); j++ {
-					if !continued[j] && shapes[j] == affixShape(l) && affixShape(l) != shapes[i] {
-						continued[j] = true
-						break
-					}
-				}
-			}
-		}
-		switch {
-		case len(kinds) == 1 && kinds[0] == "Prefix":
-			a.Prefixes++
-		case len(kinds) == 1 && kinds[0] == "Suffix":
-			a.Suffixes++
 		default:
+			text := item.RangedLine(ml)
+			lines = append(lines, affixLine{text: text, shape: affixShape(text), ml: ml})
+		}
+	}
+	s := affixSearch{limits: [2]int{a.PrefixLimit, a.SuffixLimit}, groups: make([][]affixGroup, len(lines))}
+	table := affixPool(item, item.Affixes())
+	desecrated := affixPool(item, poe2.ItemModsOf("Desecrated"))
+	var unknown uint64
+	for i, l := range lines {
+		switch {
+		case l.ml.Prefix:
+			s.groups[i] = []affixGroup{{lines: 1 << i}}
+		case l.ml.Suffix:
+			s.groups[i] = []affixGroup{{kind: 1, lines: 1 << i}}
+		default:
+			groups := affixGroups(table, lines, i)
+			if l.ml.Desecrated || len(groups) == 0 {
+				groups = append(groups, affixGroups(desecrated, lines, i)...)
+			}
+			s.groups[i] = groups
+		}
+		if len(s.groups[i]) == 0 {
+			unknown |= 1 << i
 			a.Unknown++
-			a.UnknownLines = append(a.UnknownLines, lines[i])
+			a.UnknownLines = append(a.UnknownLines, l.text)
+		}
+	}
+	s.search(unknown, [2]int{})
+	a.Prefixes, a.Suffixes = s.best[0], s.best[1]
+}
+
+type affixLine struct {
+	text, shape string
+	ml          *calculator2.ModLine
+}
+
+// affixGroup is the lines, as a bit set, one affix can account for; kind is 0 for a prefix and 1 for a suffix.
+type affixGroup struct {
+	kind  int
+	lines uint64
+}
+
+// affixSearch finds the affixes that account for every line and exceed the limits least, then the fewest of them.
+type affixSearch struct {
+	limits [2]int
+	groups [][]affixGroup
+	best   [2]int
+	found  bool
+}
+
+func (s *affixSearch) cost(n [2]int) (int, int) {
+	return max(n[0]-s.limits[0], 0) + max(n[1]-s.limits[1], 0), n[0] + n[1]
+}
+
+func (s *affixSearch) search(covered uint64, n [2]int) {
+	over, total := s.cost(n)
+	if s.found {
+		if bestOver, bestTotal := s.cost(s.best); over > bestOver || over == bestOver && total >= bestTotal {
+			return
+		}
+	}
+	line := bits.TrailingZeros64(^covered)
+	if line >= len(s.groups) {
+		s.best, s.found = n, true
+		return
+	}
+	for _, g := range s.groups[line] {
+		if g.lines&covered == 0 {
+			next := n
+			next[g.kind]++
+			s.search(covered|g.lines, next)
 		}
 	}
 }
 
-func activeLines(item *calculator2.Item) []*calculator2.ModLine {
-	var out []*calculator2.ModLine
-	for _, ml := range item.ExplicitModLines {
-		if !ml.Disabled {
-			out = append(out, ml)
+// affixPool is the prefixes and suffixes of mods an item can carry: the HandWraps mods share wordings with other bases'
+// affixes and exist only on the monk glove base.
+//
+//pob2:block:src/Classes/Item.lua:768-771
+func affixPool(item *calculator2.Item, mods []poe2.ItemMod) []*poe2.ItemMod {
+	var out []*poe2.ItemMod
+	for n := range mods {
+		m := &mods[n]
+		if m.Type != "Prefix" && m.Type != "Suffix" || strings.HasPrefix(m.ID, "HandWraps") && !strings.Contains(item.Name, "Fists of Stone") {
+			continue
 		}
+		out = append(out, m)
 	}
 	return out
 }
 
-// otherLinesPresent is whether every other line of a multi-line affix is on the item after line i.
-func otherLinesPresent(m *poe2.ItemMod, matched string, shapes []string, i int) bool {
-	for _, l := range m.Lines {
-		if l == matched {
-			continue
-		}
-		found := false
-		for j := i + 1; j < len(shapes); j++ {
-			if shapes[j] == affixShape(l) {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return false
+// affixGroups is what the pool's affixes with line i's wording can account for: line i with the lines that carry the
+// affix's other wordings and the same fractured and desecrated flags, or line i alone.
+func affixGroups(pool []*poe2.ItemMod, lines []affixLine, i int) []affixGroup {
+	var out []affixGroup
+	add := func(g affixGroup) {
+		if !slices.Contains(out, g) {
+			out = append(out, g)
 		}
 	}
-	return true
+	for _, m := range pool {
+		at := slices.IndexFunc(m.Lines, func(l string) bool { return tableShape(l) == lines[i].shape })
+		if at < 0 {
+			continue
+		}
+		kind := 0
+		if m.Type == "Suffix" {
+			kind = 1
+		}
+		sets := []uint64{1 << i}
+		for n, l := range m.Lines {
+			if n == at {
+				continue
+			}
+			var next []uint64
+			for _, set := range sets {
+				for j, o := range lines {
+					if set&(1<<j) == 0 && o.shape == tableShape(l) && o.ml.Fractured == lines[i].ml.Fractured && o.ml.Desecrated == lines[i].ml.Desecrated {
+						next = append(next, set|1<<j)
+					}
+				}
+			}
+			sets = next
+		}
+		for _, set := range sets {
+			add(affixGroup{kind: kind, lines: set})
+		}
+		// alone when each other wording is on the item, perhaps merged into another affix's line
+		if !slices.ContainsFunc(m.Lines, func(l string) bool {
+			return !slices.ContainsFunc(lines, func(o affixLine) bool { return o.shape == tableShape(l) })
+		}) {
+			add(affixGroup{kind: kind, lines: 1 << i})
+		}
+	}
+	return out
 }
 
 func containsString(list []string, s string) bool {

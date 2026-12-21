@@ -1,8 +1,6 @@
 package mcp
 
 import (
-	"sync"
-
 	"github.com/Vilsol/go-pob/data/poe2"
 )
 
@@ -47,37 +45,29 @@ func estimatePlayerProgress(pointsUsed, ascUsed, secondaryAscUsed, extra int) pr
 	return progress{Level: level, Warnings: warnings}
 }
 
-// acts2 is PoB-PoE2's acts table: each act's area level and the quest points granted by its end. PoE2's
-// data.questRewards has no Cruel quests, so a quest's act is its Act plus one.
-//
-//pob2:block:src/Modules/Build.lua:83-102
-var acts2 = sync.OnceValue(func() []struct{ level, questPoints int } {
-	acts := []struct{ level, questPoints int }{{1, 0}}
-	for _, quest := range poe2.QuestRewards {
-		if quest.QuestPoints == 0 {
-			continue
-		}
-		act := int(quest.Act) + 1
-		if act > len(acts) {
-			acts = append(acts, struct{ level, questPoints int }{int(quest.AreaLevel), int(quest.QuestPoints) + acts[act-2].questPoints})
-		} else {
-			acts[act-1].questPoints += int(quest.QuestPoints)
-			acts[act-1].level = max(acts[act-1].level, int(quest.AreaLevel))
+// questReach2 is how many levels below a quest's area characters reach it: of 3,165 characters of the 1.0 ladder's
+// first three days none holds more passives than its level and the quests up to 10 levels above it give (bonusPoints2
+// aside), and a reach of 9 leaves one out. bonusPoints2 is the most that level 94 and higher characters hold beyond every quest's points (4 of
+// 600 on the 0.5 ladder hold 2, two of the 1.0 ones 1); nothing in the data accounts for them.
+const (
+	questReach2  = 10
+	bonusPoints2 = 2
+)
+
+// allowedAtLevel2 is the most passives (outside the ascendancy, a node in several weapon sets counted once) a character
+// of level holds: one per level after the first, extra from its mods, the points of the quests in reach, and
+// bonusPoints2 once every quest is.
+func allowedAtLevel2(level, extra int) int {
+	qp, all := 0, true
+	for _, q := range poe2.QuestRewards {
+		if int(q.AreaLevel) <= level+questReach2 {
+			qp += int(q.QuestPoints)
+		} else if q.QuestPoints > 0 {
+			all = false
 		}
 	}
-	return acts
-})
-
-// allowedAtLevel2 inverts Build.lua:1040-1043's estimate: the most passives (outside the ascendancy, a node in several
-// weapon sets counted once) whose estimated level is the character's, with the quest points of the last act whose
-// area level it has reached.
-func allowedAtLevel2(level, extra int) int {
-	acts := acts2()
-	qp := 0
-	for _, a := range acts {
-		if a.level <= level {
-			qp = a.questPoints
-		}
+	if all {
+		qp += bonusPoints2
 	}
 	return max(level-1+extra+qp, 0)
 }
