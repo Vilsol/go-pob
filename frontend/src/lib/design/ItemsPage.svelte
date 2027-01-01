@@ -531,8 +531,13 @@
       <section aria-label={craft ? 'Paste or craft an item' : 'Paste an item'} class="panel flex min-w-75 flex-[1_1_0] flex-col gap-2.5 p-3.5">
         <div class="flex items-center justify-between">
           <h2 class="caps">{live?.editing ? `Editing ${live.editing}` : craft ? 'Paste or craft an item' : 'Paste an item'}</h2>
-          {#if live?.editing}
-            <Button size="sm" variant="ghost" title="Discard the edit; the build keeps the item as it was" onclick={() => oncancelpaste?.()}>Cancel</Button>
+          <!-- ItemsTab.lua:382-383: Cancel clears whatever item the panel shows, pasted or under edit -->
+          {#if live?.editing || pasteText}
+            <Button
+              size="sm"
+              variant="ghost"
+              title={live?.editing ? 'Discard the edit; the build keeps the item as it was' : 'Clear the pasted item; the build is unchanged'}
+              onclick={() => oncancelpaste?.()}>Cancel</Button>
           {:else if craft && sample}
             <Button
               variant="bare"

@@ -422,6 +422,31 @@ describe('item paste', () => {
     await vi.waitFor(() => expect(norm).toHaveBeenCalledWith(OLD_GLOVES, true));
     await vi.waitFor(() => expect(box.value).toBe(NEW_GLOVES));
   });
+
+  // ItemsTab.lua:382-383
+  it('Cancel clears a pasted item without writing to the build', async () => {
+    // the harness has no game data: the panel's display reads would throw
+    const spies = [
+      vi.spyOn(workerInstance, 'NormaliseDisplayItem').mockResolvedValue(NEW_GLOVES),
+      vi.spyOn(workerInstance, 'GetDisplayItem').mockResolvedValue(undefined),
+      vi.spyOn(workerInstance, 'GetDisplayItemCraft').mockResolvedValue(undefined),
+      vi.spyOn(workerInstance, 'GetAffixControls').mockResolvedValue(undefined),
+      vi.spyOn(workerInstance, 'GetDisplayItemExtras').mockResolvedValue(undefined),
+      vi.spyOn(workerInstance, 'RebaseChoices').mockResolvedValue([])
+    ];
+    onTestFinished(() => spies.forEach((s) => s.mockRestore()));
+    const { findByRole, queryByRole } = await mount();
+    const box = (await findByRole('textbox', { name: 'Item text' })) as HTMLTextAreaElement;
+    expect(queryByRole('button', { name: 'Cancel' }), 'Cancel with nothing pasted').toBeNull();
+    await fireEvent.paste(box, { clipboardData: { getData: () => NEW_GLOVES } });
+    await findByRole('article', { name: /^Item: / });
+    tick.mockClear();
+    await fireEvent.click(await findByRole('button', { name: 'Cancel' }));
+    await vi.waitFor(() => expect(box.value).toBe(''));
+    expect(queryByRole('article', { name: /^Item: / }), 'Cancel left the pasted item').toBeNull();
+    expect(queryByRole('button', { name: 'Cancel' }), 'Cancel outlived the item').toBeNull();
+    expect(tick, 'Cancel wrote').not.toHaveBeenCalled();
+  });
 });
 
 // ItemsTab.lua:3651-3654, 4368
